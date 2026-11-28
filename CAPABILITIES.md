@@ -1,6 +1,6 @@
 # gbakit Capabilities
 
-Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1`) for **gbakit 0.2.0** (FormatKit `0.1.19`).
+Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1`) for **gbakit 0.2.1** (FormatKit `0.1.19`).
 
 ## Supported Formats
 
