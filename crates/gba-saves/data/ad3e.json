@@ -48,8 +48,13 @@
     },
     {
       "confidence": "confirmed",
+      "constraint": {
+        "kind": "unsigned-range",
+        "maximum": 42,
+        "minimum": 0
+      },
       "description": "Progress high-water mark: only ever raised to a new maximum (or set to 7 on reset).",
-      "evidence": "FUN_080033c8 writes RAM mirror *DAT_0803415c to EEPROM byte 0x16 via FUN_08012ec0(local_8,0x16,1); called from FUN_0803410c monotonic-max update and FUN_0803418c (writes 7); baseline logical byte 0x16 = 0x07.",
+      "evidence": "FUN_080033c8 writes RAM mirror *DAT_0803415c to EEPROM byte 0x16 via FUN_08012ec0(local_8,0x16,1); called from FUN_0803410c monotonic-max update and FUN_0803418c (writes 7); baseline logical byte 0x16 = 0x07. Empirically verified via headless mGBA save-teleport sweep (safe unsigned-range [0, 42]; value 63 triggers a blank crash-sled).",
       "name": "progress_highwater",
       "offset": 22,
       "size": 1,
