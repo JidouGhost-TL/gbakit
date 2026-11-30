@@ -11,8 +11,10 @@ use std::fs;
 use std::path::Path;
 
 use gba_compress::{
-    decode_diff_filter, decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11,
-    decode_lz77, decode_rle, decode_shinen_mode7, DEFAULT_MAX_OUTPUT,
+    decode_at4p, decode_diff_filter, decode_griptonite_m3, decode_hudson_lz, decode_huffman,
+    decode_konami_dict, decode_lz11, decode_lz77, decode_rle, decode_rle_excl, decode_sgga,
+    decode_shinen_mode7, decode_sting_lz16, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL,
+    RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -21,11 +23,12 @@ use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
     validate_studio_format_slice, AgbHeader, ArchiveFormat, FORMAT_ID_ANIM_FRAM,
-    FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
-    FORMAT_ID_LV_DIR, FORMAT_ID_MAP0, FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM,
-    FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSQ0,
-    FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR,
-    FORMAT_ID_SCRP, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
+    FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_GRIPTONITE_GFX,
+    FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR,
+    FORMAT_ID_MAP0, FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0,
+    FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSQ0, FORMAT_ID_PAC3,
+    FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_SCRP,
+    FORMAT_ID_STING_LZ16, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{rom_ptr_to_offset, M4aSampleView};
 use gba_sound::{
@@ -689,6 +692,9 @@ fn generate_asset_map_inner(
         }
     }
 
+    // 3c. Tier-3 proprietary compression streams (RLE! magic + SYSTUNPK-gated SGGA)
+    collect_tier3_codec_candidates(rom, &mut candidates);
+
     // 4. Embedded MultiBoot payloads (skip any offset already claimed as a multi-cart sub-ROM)
     for mb in scan_embedded_multiboot(rom) {
         if !subrom_offsets.contains(&mb.offset) && mb.length > 0 && mb.offset + mb.length <= rom.len()
@@ -959,6 +965,68 @@ fn unique_id(used: &mut HashMap<String, usize>, base: String, offset: usize) -> 
     let count = used.entry(base.clone()).or_insert(1);
     *count += 1;
     format!("{base}_{}", *count)
+}
+
+fn collect_tier3_codec_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
+    // 1. `RLE!` magic-framed flag-byte RLE streams (4-byte aligned).
+    let mut off = 0x100usize;
+    while off + 16 <= rom.len() {
+        if &rom[off..off + 4] == MAGIC_RLE_EXCL {
+            if let Ok(outcome) = decode_rle_excl(&rom[off..], RLE_EXCL_MAX_OUTPUT) {
+                if outcome.consumed >= 16 && !outcome.bytes.is_empty() {
+                    out.push(CandidateExtent {
+                        priority: 86,
+                        offset: off,
+                        size: outcome.consumed,
+                        id: format!("rle_excl_{off:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some("compress.rle-excl".to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    });
+                    off = (off + outcome.consumed + 3) & !3;
+                    continue;
+                }
+            }
+        }
+        off += 4;
+    }
+
+    // 2. SGGA LZ + Huffman/Elias-gamma streams (gated by `SYSTUNPK` engine marker).
+    if rom.windows(8).any(|w| w == b"SYSTUNPK") {
+        let mut pos = 0x100usize;
+        while pos + 16 <= rom.len() {
+            let uncomp = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]])
+                as usize;
+            let mode = rom[pos + 4];
+            if mode == 1 && (32..=SGGA_MAX_OUTPUT).contains(&uncomp) {
+                if let Ok(outcome) = decode_sgga(&rom[pos..], uncomp) {
+                    if outcome.bytes.len() == uncomp
+                        && outcome.consumed >= 16
+                        && outcome.consumed < uncomp
+                    {
+                        out.push(CandidateExtent {
+                            priority: 85,
+                            offset: pos,
+                            size: outcome.consumed,
+                            id: format!("sgga_{pos:08x}"),
+                            status: AssetStatus::Identified,
+                            format_id: Some("compress.sgga".to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        });
+                        pos = (pos + outcome.consumed + 3) & !3;
+                        continue;
+                    }
+                }
+            }
+            pos += 4;
+        }
+    }
 }
 
 fn collect_audio_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
@@ -2031,7 +2099,11 @@ fn test_decode_entry(
             | FORMAT_ID_SCRP
             | FORMAT_ID_NSQ0
             | FORMAT_ID_LV_DIR
-            | FORMAT_ID_WEBFOOT => {
+            | FORMAT_ID_WEBFOOT
+            | FORMAT_ID_CHUNSOFT_SIRO
+            | FORMAT_ID_GRIPTONITE_GFX
+            | FORMAT_ID_STING_LZ16
+            | FORMAT_ID_KONAMI_KCE_CARDBANK => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             "video.mobiclip-v1" => {
@@ -2054,6 +2126,12 @@ fn test_decode_entry(
             }
             "compress.bios-diff" => {
                 decode_diff_filter(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            }
+            "compress.rle-excl" => {
+                decode_rle_excl(slice, RLE_EXCL_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            }
+            "compress.sgga" => {
+                decode_sgga(slice, SGGA_MAX_OUTPUT).map_err(|e| e.to_string())?;
             }
             "gfx.gba-palette" => {
                 decode_palette(slice).map_err(|e| e.to_string())?;
@@ -2110,6 +2188,17 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         "konami" | "konami-dict" | "konami_dict" => decode_konami_dict(slice, DEFAULT_MAX_OUTPUT),
         "shinen" | "shinen-mode7" | "shinen_mode7" => {
             decode_shinen_mode7(slice, DEFAULT_MAX_OUTPUT)
+        }
+        "rle-excl" | "rle_excl" | "compress.rle-excl" => {
+            decode_rle_excl(slice, RLE_EXCL_MAX_OUTPUT)
+        }
+        "sgga" | "compress.sgga" => decode_sgga(slice, SGGA_MAX_OUTPUT),
+        "at4p" | "compress.at4p" => decode_at4p(slice, DEFAULT_MAX_OUTPUT),
+        "griptonite-m3" | "griptonite_m3" | "compress.griptonite-m3" => {
+            decode_griptonite_m3(slice, DEFAULT_MAX_OUTPUT)
+        }
+        "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
+            decode_sting_lz16(slice, DEFAULT_MAX_OUTPUT)
         }
         other => return Err(format!("unsupported compression codec {other:?}")),
     }

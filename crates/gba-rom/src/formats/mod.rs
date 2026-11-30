@@ -29,8 +29,11 @@ use serde::{Deserialize, Serialize};
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod brow;
+pub mod chunsoft_siro;
+pub mod griptonite_gfx;
 pub mod is_asc03;
 pub mod jcg_engine;
+pub mod konami_kce_vfs;
 pub mod lv_dir;
 pub mod map0;
 pub mod marker_bundles;
@@ -43,6 +46,7 @@ pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod riff_scr;
 pub mod scrp;
+pub mod sting_lz16;
 pub mod webfoot;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
@@ -99,6 +103,18 @@ pub const FORMAT_ID_LV_DIR: &str = "studio.lv-dir";
 /// Canonical format ID for Webfoot GBA `AreaEntry` tables and `ByteCodeInterpreter` blobs.
 pub const FORMAT_ID_WEBFOOT: &str = "studio.webfoot";
 
+/// Canonical format ID for Chunsoft `pksdir0` archives, `SIRO`/`SIR0` containers, and `AT4P` streams.
+pub const FORMAT_ID_CHUNSOFT_SIRO: &str = "studio.chunsoft-siro-at4p";
+
+/// Canonical format ID for Griptonite 4-mode graphics banks (Mode-3 Elias-gamma LZ77 + RLE).
+pub const FORMAT_ID_GRIPTONITE_GFX: &str = "studio.griptonite-gfx";
+
+/// Canonical format ID for Sting 16-bit split-stream LZ16 compressed asset streams.
+pub const FORMAT_ID_STING_LZ16: &str = "studio.sting-lz16";
+
+/// Canonical format ID for Konami KCE named virtual-filesystem (VFS) archives.
+pub const FORMAT_ID_KONAMI_KCE_CARDBANK: &str = "studio.konami-kce-cardbank";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -138,6 +154,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(nsq0::scan_nsq0(rom));
     found.extend(lv_dir::scan_lv_dir(rom));
     found.extend(webfoot::scan_webfoot(rom));
+    // Wave 4
+    found.extend(chunsoft_siro::scan_chunsoft_siro(rom));
+    found.extend(griptonite_gfx::scan_griptonite_gfx(rom));
+    found.extend(sting_lz16::scan_sting_lz16(rom));
+    found.extend(konami_kce_vfs::scan_konami_kce_cardbank(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -272,6 +293,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let asset = webfoot::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end], &repacked)
+        }
+        FORMAT_ID_CHUNSOFT_SIRO => {
+            let asset = chunsoft_siro::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GRIPTONITE_GFX => {
+            let asset = griptonite_gfx::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_STING_LZ16 => {
+            let asset = sting_lz16::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KONAMI_KCE_CARDBANK => {
+            let asset = konami_kce_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

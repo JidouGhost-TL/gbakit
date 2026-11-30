@@ -14,7 +14,7 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `compress.bios-rle` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x14/0x15 run-length encoding |
 | `compress.bios-huffman` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x13 4-bit and 8-bit Huffman codecs |
 | `compress.bios-diff` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x16/0x18 8-bit and 16-bit differential filters |
-| `compress.studio-codecs` | `compress` | parse, decode, reproduce | 2 | Third-party GBA studio codecs (Hudson LZ, Konami dictionary, Shin'en Mode 7, RLE! byte/halfword RLE, SGGA LZ+Huffman/Elias-gamma) |
+| `compress.studio-codecs` | `compress` | parse, decode, reproduce | 2 | Third-party GBA studio codecs (Hudson LZ, Konami dictionary, Shin'en Mode 7, RLE! byte/halfword RLE, SGGA LZ+Huffman/Elias-gamma, Chunsoft AT4P/AT3P, Griptonite Mode-3 Elias-gamma LZ/RLE, Sting 16-bit split-stream LZ16) |
 | `gfx.gba-tiles-palettes` | `gfx` | parse, decode, reproduce, edit | 3 | BGR555 palettes, 4bpp/8bpp 8x8 tiles, OBJ sprites, and BG screenblock tilemaps (SCR/TMX) |
 | `audio.m4a-sappy` | `audio` | parse, decode, reproduce, edit | 3 | MP2000/M4A voicegroups, song tables, PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export |
 | `audio.arm-sound-engines` | `audio` | parse, decode | 2 | 20 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX, MusyX, Krawall, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction |
@@ -42,6 +42,10 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.nsq0` | `studio` | parse, decode, reproduce | 3 | NSQ0 16-byte music event sequence tables with 0x2F END terminator and symmetric repacking |
 | `studio.lv-dir` | `studio` | parse, decode, reproduce | 3 | LV1..LV6 4-byte-aligned level-name and GBA ROM-pointer directories with symmetric repacking |
 | `studio.webfoot` | `studio` | parse, decode, reproduce | 3 | Webfoot GBA 0x2C-byte AreaEntry map tables and ByteCodeInterpreter script blobs with symmetric repacking |
+| `studio.chunsoft-siro-at4p` | `studio` | parse, decode, reproduce | 3 | Chunsoft pksdir0 named ROM archives, SIRO/SIR0 relocatable containers, and AT4P (AT4PX/AT4PN) LZ77+nibble-pattern streams with symmetric repacking |
+| `studio.griptonite-gfx` | `studio` | parse, decode, reproduce | 3 | Griptonite 4-mode graphics wrapper and Mode-3 Elias-gamma LZ77+dictionary-RLE banks with symmetric repacking |
+| `studio.sting-lz16` | `studio` | parse, decode, reproduce | 3 | Sting 16-bit split-stream LZ16 compressed asset streams indexed by verified ROM pointer tables with symmetric repacking |
+| `studio.konami-kce-cardbank` | `studio` | parse, decode, reproduce | 3 | Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |

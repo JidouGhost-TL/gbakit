@@ -136,7 +136,7 @@ impl CapabilitiesManifest {
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 2,
-                    notes: "Third-party GBA studio codecs (Hudson LZ, Konami dictionary, Shin'en Mode 7, RLE! byte/halfword RLE, SGGA LZ+Huffman/Elias-gamma)",
+                    notes: "Third-party GBA studio codecs (Hudson LZ, Konami dictionary, Shin'en Mode 7, RLE! byte/halfword RLE, SGGA LZ+Huffman/Elias-gamma, Chunsoft AT4P/AT3P, Griptonite Mode-3 Elias-gamma LZ/RLE, Sting 16-bit split-stream LZ16)",
                 },
                 FormatCapability {
                     id: "gfx.gba-tiles-palettes",
@@ -326,6 +326,34 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 3,
                     notes: "Webfoot GBA 0x2C-byte AreaEntry map tables and ByteCodeInterpreter script blobs with symmetric repacking",
+                },
+                FormatCapability {
+                    id: "studio.chunsoft-siro-at4p",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Chunsoft pksdir0 named ROM archives, SIRO/SIR0 relocatable containers, and AT4P (AT4PX/AT4PN) LZ77+nibble-pattern streams with symmetric repacking",
+                },
+                FormatCapability {
+                    id: "studio.griptonite-gfx",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Griptonite 4-mode graphics wrapper and Mode-3 Elias-gamma LZ77+dictionary-RLE banks with symmetric repacking",
+                },
+                FormatCapability {
+                    id: "studio.sting-lz16",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Sting 16-bit split-stream LZ16 compressed asset streams indexed by verified ROM pointer tables with symmetric repacking",
+                },
+                FormatCapability {
+                    id: "studio.konami-kce-cardbank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking",
                 },
                 FormatCapability {
                     id: "text.charmap-scripts",

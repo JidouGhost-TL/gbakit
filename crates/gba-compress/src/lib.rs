@@ -14,6 +14,9 @@
 //! - Shin'en Mode 7 Affine Delta RLE (`0x53`) — decode & encode
 //! - `RLE!` Byte/Halfword Flag-Byte RLE — decode & encode
 //! - SGGA LZ + Canonical-Huffman / Elias-Gamma (`SYSTUNPK`) — decode & raw encode
+//! - Chunsoft `AT4P` (`AT4PX`/`AT4PN`) & `AT3P` LZ77 + 4bpp nibble-pattern — decode & encode
+//! - Griptonite Mode-3 Elias-gamma LZ77 + dictionary RLE — decode & encode
+//! - Sting 16-bit split-stream LZ16 — decode & encode
 //!
 //! The BIOS formats are thin GBA-named wrappers over FormatKit's platform-neutral
 //! tagged-header codecs (`formatkit_codec::{tagged_lz77, tagged_huffman, rle, delta,
@@ -22,9 +25,21 @@
 
 #![deny(unsafe_code)]
 
+pub mod at4p;
+pub mod griptonite_m3;
 pub mod rle_excl;
 pub mod sgga;
+pub mod sting_lz16;
 
+pub use at4p::{
+    decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
+    At4pKind, AT3P_HEADER_LEN, AT4P_HEADER_LEN, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT3P,
+    MAGIC_AT4P,
+};
+pub use griptonite_m3::{
+    decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,
+    GriptoniteM3Header, GRIPTONITE_M3_MAX_DICT, GRIPTONITE_M3_MAX_OUTPUT,
+};
 pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,
     parse_rle_excl_header, RleExclHeader, RleExclUnit, MAGIC_RLE_EXCL, RLE_EXCL_HEADER_LEN,
@@ -32,6 +47,10 @@ pub use rle_excl::{
 };
 pub use sgga::{
     decode_sgga, detect_sgga, encode_sgga_raw, parse_sgga_header, SggaHeader, SGGA_MAX_OUTPUT,
+};
+pub use sting_lz16::{
+    decode_sting_lz16, decode_sting_lz16_with_stats, encode_sting_lz16, StingLz16Stats,
+    STING_LZ16_MAX_OUTPUT,
 };
 
 use std::sync::OnceLock;
