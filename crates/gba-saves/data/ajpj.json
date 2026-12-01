@@ -4,42 +4,155 @@
   "title": "J.League Pocket (Japan)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 32736,
       "bytes": [
-        120,
-        105,
-        90,
-        75
-      ]
+        16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+        240, 225, 210, 195, 180, 165, 150, 135, 120, 105, 90, 75, 60, 45, 30, 15
+      ],
+      "description": "32-byte SRAM initialization signature at 0x7FE0 verified in FUN_0802d1ec"
     }
   ],
   "checksums": [],
   "fields": [
     {
-      "name": "magic_header",
-      "offset": 32736,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 32740,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 32742,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 32744,
+      "name": "slot0_signature",
+      "offset": 0,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "description": "Save slot 0 16-byte validity signature (EWRAM 0x02000550)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes table DAT_0802c440 entry 0 (EWRAM 0x02000550, 0x10 bytes) to SRAM 0x0e000000; FUN_0802c4c8 compares it against ROM signature at DAT_0802c520 (0x08302e80)."
+    },
+    {
+      "name": "slot0_club_name",
+      "offset": 16,
+      "size": 16,
+      "type": "bytes",
+      "description": "Save slot 0 club name bytes (EWRAM 0x020000c0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes table DAT_0802c440 entry 1 (EWRAM 0x020000c0, 0x10 bytes) to SRAM 0x0e000010; FUN_0802c4c8 loads it into save slot preview+0x05 via FUN_0802c374."
+    },
+    {
+      "name": "slot0_calendar_turn",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Elapsed calendar turn counter (55 turns per season/year, EWRAM 0x02000a88)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x02000a88 (4 bytes) to SRAM 0x0e000020; FUN_08006aec increments it by 1 and takes mod 0x37; FUN_08007470 divides by 0x37 to render year/month/week; FUN_0802c4c8 reads it into slot preview+0x00.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 5499
+      }
+    },
+    {
+      "name": "slot0_trophy_flags",
+      "offset": 36,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Tournament trophy completion bitmask (bits 0..2, EWRAM 0x020000b0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x020000b0 (1 byte) to SRAM 0x0e000024; FUN_08008918 sets bit 0, 1, or 2 based on active cup ID and checks (*pbVar4 & 7) == 7; FUN_0802c4c8 reads it into slot preview+0x14.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 7,
+        "flag_labels": {
+          "0": "Cup0Won",
+          "1": "Cup1Won",
+          "2": "Cup2Won"
+        }
+      }
+    },
+    {
+      "name": "slot0_club_funds",
+      "offset": 37,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Club treasury funds balance (EWRAM 0x02001d20)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x02001d20 (4 bytes) to SRAM 0x0e000025; FUN_0802a4e4 initializes it from starting budget table; FUN_08007470 formats its sign and decimal digits for the HUD.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
+    },
+    {
+      "name": "slot0_active_cup_id",
+      "offset": 41,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Current competition/cup identifier (0..2, EWRAM 0x020004a0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x020004a0 (4 bytes) to SRAM 0x0e000029; FUN_08008918 switches on values 0, 1, 2 to award the corresponding trophy bit in EWRAM 0x020000b0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "slot0_league_division",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "description": "Club league division / status index (EWRAM 0x02000b40)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x02000b40 (1 byte) to SRAM 0x0e00002d; FUN_08006aec tests == 0 at mid-season turn 0x1b and FUN_08011bc0 indexes a 0x10-byte league table by its value.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot0_club_event_flags",
+      "offset": 58,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Club and season event bitflags (EWRAM 0x020004f8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x020004f8 (2 bytes) to SRAM 0x0e00003a; FUN_080056cc clears it to 0 and FUN_0800626c tests bits 0..2 (*DAT & 1, *DAT & 7 == 2).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255,
+        "flag_labels": {
+          "0": "EventBit0",
+          "1": "EventBit1",
+          "2": "EventBit2"
+        }
+      }
+    },
+    {
+      "name": "slot0_season_clear_flag",
+      "offset": 7245,
+      "size": 1,
+      "type": "u8",
+      "description": "Season completion flag displayed in save slot preview (EWRAM 0x02001334)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c3f0 writes EWRAM 0x02001334 (1 byte) to SRAM 0x0e001c4d; FUN_0802a540 resets it to 0 on new game, FUN_0801c858 sets it to 1, and FUN_0802c4c8 reads it into slot preview+0x15.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "InProgress",
+          "1": "Cleared"
+        }
+      }
+    },
+    {
+      "name": "sram_format_signature",
+      "offset": 32736,
+      "size": 32,
+      "type": "bytes",
+      "description": "32-byte SRAM initialization signature at end of 32 KiB SRAM",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802d1ec compares SRAM 0x0e007fe0 (from FUN_0802c31c(3)) against ROM table DAT_0802d24c; on mismatch it wipes SRAM 0x0e000000..0x0e007fff and rewrites the 32-byte signature."
     }
-  ]
+  ],
+  "copy_groups": []
 }

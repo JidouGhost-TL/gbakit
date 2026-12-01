@@ -4,42 +4,158 @@
   "title": "Fire Pro Wrestling 2 (USA)",
   "media": "flash512",
   "size_bytes": 65536,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        70,
-        73,
-        78,
-        65
-      ]
+      "bytes": [70, 73, 78, 65, 76, 70, 80, 0],
+      "description": "ASCII 'FINALFP\\0' header verified by FUN_08031584"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_byte_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 61016,
+      "stored_offset": 61016,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "finalfp_signature",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Null-terminated ASCII 'FINALFP' save format header",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031584 compares the first 7 bytes at *0x03005060 (offset 0x0000) against 'FINALFP' via FUN_0804607c."
+    },
+    {
+      "name": "wrestler_0_name_flags",
+      "offset": 44668,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Name display flags byte for roster wrestler 0 (offset 0xae7c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c74 copies byte +0x01 of wrestler 0 struct to *0x03005060 + 0xae7c; FUN_08030508 indexes the 0x48-byte entry table starting at 0xae7c."
+    },
+    {
+      "name": "wrestler_0_last_name",
+      "offset": 44669,
+      "size": 18,
+      "type": "ascii",
+      "description": "Editable last name string for roster wrestler 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c74 copies 0x12 bytes to *0x03005060 + 0xae7d; FUN_08030324 reads *0x03005060 + id * 0x48 + 0xae7d."
+    },
+    {
+      "name": "wrestler_0_first_name",
+      "offset": 44687,
+      "size": 20,
+      "type": "ascii",
+      "description": "Editable first name string for roster wrestler 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c74 copies 0x14 bytes to *0x03005060 + 0xae8f; FUN_08030378 reads *0x03005060 + id * 0x48 + 0xae8f."
+    },
+    {
+      "name": "wrestler_0_nickname",
+      "offset": 44707,
+      "size": 30,
+      "type": "ascii",
+      "description": "Editable nickname string for roster wrestler 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c74 copies 0x1e bytes to *0x03005060 + 0xaea3; FUN_080303cc reads *0x03005060 + id * 0x48 + 0xaea3."
+    },
+    {
+      "name": "wrestler_lock_bitset_0",
+      "offset": 60100,
       "size": 4,
-      "type": "ascii"
+      "type": "bitflags",
+      "description": "First 32 bits of hidden/locked wrestler bitset (1 = locked, 0 = unlocked)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030da4 and FUN_08011d68 query bit membership in *0x03005060 + 0xeac4 via FUN_08031380 across 200 wrestlers."
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
+      "name": "league_slot_0_occupied",
+      "offset": 60214,
+      "size": 1,
+      "type": "u8",
+      "description": "Occupancy flag for management/league save slot 0 (0 = empty, nonzero = occupied)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080228d0 tests *(char*)(*0x03005060 + 0xeb36) == 0 to determine whether slot 0 is empty.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
+      "name": "league_slot_1_occupied",
+      "offset": 60286,
+      "size": 1,
+      "type": "u8",
+      "description": "Occupancy flag for management/league save slot 1 (0 = empty, nonzero = occupied)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080228d0 tests *(char*)(*0x03005060 + 0xeb7e) == 0 to determine whether slot 1 is empty.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "league_slot_2_occupied",
+      "offset": 60358,
+      "size": 1,
+      "type": "u8",
+      "description": "Occupancy flag for management/league save slot 2 (0 = empty, nonzero = occupied)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080228d0 tests *(char*)(*0x03005060 + 0xebc6) == 0 to determine whether slot 2 is empty.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "wrestler_0_promotion_id",
+      "offset": 60528,
+      "size": 1,
+      "type": "u8",
+      "description": "Promotion/organization ID assigned to roster wrestler 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030d60 copies byte +0x4c of each of 200 wrestlers into *0x03005060 + 0xec70; FUN_08030030 reads *0x03005060 + 0xec70 + wrestler_id."
+    },
+    {
+      "name": "save_write_counter",
+      "offset": 61012,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic save write counter incremented on each Flash write",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803183e increments *(int*)(*0x03005060 + 0xee54) by 1 before computing checksums in FUN_080315b8."
+    },
+    {
+      "name": "primary_sum32_checksum",
+      "offset": 61016,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte sum of offsets 0x0000..0xee57",
+      "confidence": "confirmed",
+      "evidence": "FUN_080315b8 sums bytes 0..0xee57 into *0x03005060 + 0xee58; FUN_080315fc verifies it on load."
+    },
+    {
+      "name": "secondary_shift_xor_checksum",
+      "offset": 61020,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Secondary rolling (acc ^ byte) << 1 checksum over offsets 0x0000..0xee57",
+      "confidence": "confirmed",
+      "evidence": "FUN_080315b8 computes uVar4 = (uVar4 ^ byte) << 1 over 0..0xee57 and stores it at *0x03005060 + 0xee5c; FUN_080315fc verifies it on load."
     }
-  ]
+  ],
+  "copy_groups": []
 }

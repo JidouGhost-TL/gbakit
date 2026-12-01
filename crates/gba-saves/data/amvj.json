@@ -4,26 +4,143 @@
   "title": "Magical Vacation (Japan)",
   "media": "flash512",
   "size_bytes": 65536,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [7, 0, 77, 86],
+      "description": "Save format version 7 (u16_le) followed by ASCII 'MV' header written by FUN_080b6e98 and FUN_080b7400"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sector_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 3732,
+      "stored_offset": 3728,
+      "seed": 0,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_format_version",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Save header format version identifier (expected value 7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 and FUN_080b7400 write *param_1 = 7 at offset 0x00; FUN_080b6dd8 validates *param_1 == 7."
     },
     {
-      "name": "game_progress_flags",
+      "name": "mv_signature",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "Two-byte ASCII 'MV' save signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 and FUN_080b7400 write 0x4d ('M') and 0x56 ('V') at offsets 0x02..0x03; FUN_080b6dd8 validates param_1[1] == 0x564d."
     },
     {
-      "name": "player_status_payload",
+      "name": "party_summary_entries",
       "offset": 4,
+      "size": 72,
+      "type": "bytes",
+      "description": "Up to 6 party member summary records (12 bytes each) displayed on the load screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 packs up to 6 party records of 12 bytes (puVar10 += 6 halfwords) from FUN_080bd320(uVar4) starting at param_1 + 2 (offset 0x04)."
+    },
+    {
+      "name": "protagonist_name_summary",
+      "offset": 92,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "description": "Protagonist character name summary bytes copied from lead character struct",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 copies 16 bytes from FUN_080bd320(0) halfwords +0x26..+0x35 into save offsets 0x5c..0x6b."
+    },
+    {
+      "name": "protagonist_appearance_flags",
+      "offset": 108,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Packed protagonist appearance, gender, and attribute bitfields for the file select header",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 packs bitfields from FUN_080bd320(0) and EWRAM 0x0202d9e2 (0x0202d7a0 + 0x242) into param_1[0x36] (offset 0x6c); FUN_080b7414 clears bit 4 of offset 0x6d."
+    },
+    {
+      "name": "play_time_frames",
+      "offset": 112,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Total elapsed play time in 60 Hz frames (capped at 999:59:59)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 writes *(u32*)0x0203bb5c to param_1 + 0x38 (offset 0x70); FUN_080a0630 increments EWRAM 0x0203bb5c each frame up to 215999939 (0x0cdfe5c3)."
+    },
+    {
+      "name": "currency_lira",
+      "offset": 116,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player money/currency displayed as a 6-digit value on the save menu",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 writes *(u32*)(0x02032700 + 0x9210) (EWRAM 0x0203b910) to param_1 + 0x3a (offset 0x74); FUN_080b1e48 renders it as a 6-digit number via FUN_080b2674."
+    },
+    {
+      "name": "current_map_id",
+      "offset": 120,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current overworld/area map identifier for the save file summary",
+      "confidence": "likely",
+      "evidence": "FUN_080b6e98 writes *(u16*)(0x02032700 + 0x943c) (EWRAM 0x0203bb3c) to param_1[0x3c] (offset 0x78) when area state flags at 0x0203bb4e are clear."
+    },
+    {
+      "name": "party_member_count",
+      "offset": 122,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of active party members summarized in the header (0..6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 writes *(u16*)0x0203bb3e to param_1[0x3d] (offset 0x7a) and uses it as the loop upper bound for packing party_summary_entries."
+    },
+    {
+      "name": "chapter_progress_value",
+      "offset": 124,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Story/scenario progress value stored in save header",
+      "confidence": "likely",
+      "evidence": "FUN_080b6e98 copies *(u16*)(0x0202d7a0 + 0x268) (EWRAM 0x0202da08) to param_1[0x3e] (offset 0x7c)."
+    },
+    {
+      "name": "save_header_flags",
+      "offset": 126,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Packed save header status and configuration flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 packs flags from EWRAM 0x0202da0a, 0x02029d3b, FUN_080b9ac0(0xff), and 0x0200010c into param_1[0x3f] (offset 0x7e); FUN_080b7414 masks offset 0x7e with 0xbe."
+    },
+    {
+      "name": "header_sector_checksum_value",
+      "offset": 3728,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise-inverted 16-bit word sum covering bytes 0x0000..0x0e93",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 and FUN_080b7170 compute ~FUN_080beba8(param_1, 0xe94) and store it at param_1[0x748] (offset 0xe90)."
+    },
+    {
+      "name": "slot_occupancy_flags",
+      "offset": 3730,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Bit 0 indicates whether a game save slot is occupied",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b6e98 sets (param_2 & 1) at offset 0xe92 (DAT_080b6ff8); FUN_080b7414 clears bit 0 of offset 0xe92 on format/init."
     }
-  ]
+  ],
+  "copy_groups": []
 }

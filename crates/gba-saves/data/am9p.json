@@ -4,26 +4,119 @@
   "title": "Mike Tyson Boxing (Europe) (En,Fr,De,Es,It)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 498,
+      "bytes": [77, 84],
+      "description": "ASCII 'MT' (0x544D) save tag in EEPROM block 0x3E"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "profile_record_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 496,
+      "covered_end": 512,
+      "stored_offset": 500,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "unlocked_fighters_mask",
+      "offset": 506,
+      "size": 2,
+      "type": "bitflags",
+      "description": "16-bit bitmask of unlocked boxers/progression tiers at 0x02001fc8 (default 0x0001)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc58 loads uStack_12 (block 0x3F offset +2 = 0x1FA) into 0x02001fc8; FUN_0801bc0c saves it back; FUN_080038f8 tests bits of 0x02001fc8 to unlock 18 roster entries.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 511
+      }
+    },
+    {
+      "name": "challenge_lock_mask_a",
+      "offset": 508,
+      "size": 2,
+      "type": "bitflags",
+      "description": "First 16-bit lock/unlock bitmask at 0x02001fd0[0] (default 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc58 loads uStack_10 (block 0x3F offset +4 = 0x1FC) into 0x02001fd0[0]; FUN_0801bc0c saves it back; FUN_080038f8 unpacks its bits into the roster/mode table.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "challenge_lock_mask_b",
+      "offset": 510,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Second 16-bit lock/unlock bitmask at 0x02001fd0[1] (default 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc58 loads uStack_e (block 0x3F offset +6 = 0x1FE) into 0x02001fd0[1]; FUN_0801bc0c saves it back; FUN_080038f8 unpacks its bits.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "challenge_lock_mask_c",
       "offset": 496,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "Third 16-bit lock/unlock bitmask at 0x02001fd0[2] (default 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc58 loads uStack_c (block 0x3E offset +0 = 0x1F0 due to reverse block order in FUN_0801bad6/FUN_0801bb9a) into 0x02001fd0[2]; FUN_0801bc0c saves it back.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
     },
     {
-      "name": "game_progress_flags",
+      "name": "save_tag_magic",
       "offset": 498,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "ASCII 'MT' save validation tag (0x544D)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc0c writes 0x544d (DAT_0801bc4c) to local_a (0x1F2); FUN_0801bc58 checks local_a == 0x544d (DAT_0801bca4) on load."
     },
     {
-      "name": "player_status_payload",
+      "name": "profile_record_checksum",
       "offset": 500,
-      "size": 12,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Two's-complement 16-bit word sum over the 16-byte record at 0x1F0..0x1FF",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bad6 computes -sum(u16_le) across the 16-byte record and stores it at unaff_r10[6] (0x1F4); FUN_0801bb9a verifies the sum of all 8 u16 words == 0."
+    },
+    {
+      "name": "write_sentinel_tail",
+      "offset": 502,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Trailing write-commit sequence counter (must match write_sentinel_head)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bad6 writes seq+1 to both unaff_r10[0] (0x1F8) and unaff_r10[7] (0x1F6); FUN_0801bb9a rejects the record if they differ."
+    },
+    {
+      "name": "write_sentinel_head",
+      "offset": 504,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Leading write-commit sequence counter (must match write_sentinel_tail)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bad6 writes seq+1 to both unaff_r10[0] (0x1F8) and unaff_r10[7] (0x1F6); FUN_0801bb9a rejects the record if they differ."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "write_sentinel_pair",
+      "fields": ["write_sentinel_head", "write_sentinel_tail"]
     }
   ]
 }

@@ -4,6 +4,7 @@
   "title": "Kurukuru Kururin (Europe)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
@@ -11,35 +12,180 @@
         75,
         85,
         82,
-        85
-      ]
+        85,
+        82,
+        73,
+        78,
+        32,
+        49,
+        46,
+        48,
+        49,
+        0,
+        0,
+        0,
+        0
+      ],
+      "description": "ASCII 'KURURIN 1.01' 16-byte save format signature"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "mirror_0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 8812,
+      "stored_offset": 18,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "mirror_1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 8812,
+      "covered_end": 17600,
+      "stored_offset": 20,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "save_format_signature",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Null-padded save format identifier string ('KURURIN 1.01')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005178 reads 0x10 bytes from SRAM 0x0e000000 and compares against DAT_080054ac via FUN_0801cabc; initialized via FUN_0801c658."
+    },
+    {
+      "name": "active_mirror_header_index",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Active save mirror index (0 or 1), toggled on each save",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005178 reads u16 from SRAM 0x0e000010 (rejects > 1) to select mirror 0x0e000018 + idx * 0x2254; FUN_080054e4 toggles it.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Mirror 0",
+          "1": "Mirror 1"
+        }
+      }
+    },
+    {
+      "name": "mirror_0_checksum_stored",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum checksum of save mirror 0 (0x0018..0x226c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005178 and FUN_080054e4 compute u16 byte sum over 0x2254 bytes (DAT_080054b8 + 1) and store at 0x0e000012 + mirror_idx * 2."
+    },
+    {
+      "name": "mirror_1_checksum_stored",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum checksum of save mirror 1 (0x226c..0x44c0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005178 and FUN_080054e4 compute u16 byte sum over 0x2254 bytes (DAT_080054b8 + 1) and store at 0x0e000012 + mirror_idx * 2."
+    },
+    {
+      "name": "guest_profile_name",
+      "offset": 8814,
+      "size": 11,
+      "type": "ascii",
+      "description": "Default slot 0 ('GUEST') player name in active mirror 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080055c0 initializes 500-byte player slots at *0x030043a0 + slot * 500 (mirror 1 base 0x226c) and copies 'GUEST' to slot 0 +0x02."
+    },
+    {
+      "name": "slot1_profile_name",
+      "offset": 9314,
+      "size": 11,
+      "type": "ascii",
+      "description": "Player slot 1 name string in active mirror 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080055c0 places slot 1 at mirror base + 500 (0x2460) with name at +0x02; FUN_0800b604 compares ranking names against slot +0x02."
+    },
+    {
+      "name": "slot1_master_rank",
+      "offset": 9325,
+      "size": 1,
+      "type": "u8",
+      "description": "Player slot 1 time-attack master rank (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080055c0 clears slot +0x0d (0x246d in mirror 1); FUN_0800b000 checks *(byte *)(slot + 0x0d) <= 2 and increments it upon beating target times.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot1_completion_flags",
+      "offset": 9328,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Player slot 1 mode and completion bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_080055c0 clears u32 at slot +0x10 (0x2470 in mirror 1); FUN_0800b604 sets bits 1 (0x02) and 2 (0x04) on full clears; FUN_0800b000 tests bit 4 (0x10).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 31,
+        "flag_labels": {
+          "1": "AdventureAllPerfect",
+          "2": "ChallengeAllPerfect",
+          "4": "EasyMode"
+        }
+      }
+    },
+    {
+      "name": "slot1_stage0_best_time",
+      "offset": 9344,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player slot 1 best clear time in frames for stage 0 (default 216000 = 59'59\"99)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080055c0 initializes 93 u32 stage times at slot +0x20 (0x2480 in mirror 1) to DAT_08005624 (0x00034bc0); FUN_0800b604 reads/updates slot +0x20 + stage * 4.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 216000
+      }
+    },
+    {
+      "name": "slot1_stage0_clear_grade",
+      "offset": 9716,
+      "size": 1,
+      "type": "u8",
+      "description": "Player slot 1 clear grade for stage 0 (0=unplayed, 2=cleared, 3=no-damage, 4=perfect)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080055c0 clears 93 stage grade bytes at slot +0x194 (0x25f4 in mirror 1); FUN_0800b604 writes grade 2..4 to *(byte *)(slot + 0x194 + stage).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4
+      }
+    },
+    {
+      "name": "adventure_stage0_rank1_time",
+      "offset": 11312,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Top-ranked best time in frames for stage 0 in the global rankings table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005644 initializes 279 16-byte ranking entries at *0x030043a0 + DAT_08005794 (0x9c4, mirror 1 offset 0x2c30) with time u32 at +0x00.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 216000
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

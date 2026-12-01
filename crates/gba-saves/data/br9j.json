@@ -4,42 +4,193 @@
   "title": "Relaxuma na Mainichi (Japan)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
-      "offset": 0,
+      "offset": 240,
       "bytes": [
-        77,
-        85,
+        82,
+        73,
+        76,
+        65,
         75,
-        75
-      ]
+        75,
+        85,
+        77,
+        65,
+        68,
+        65,
+        89,
+        33,
+        9
+      ],
+      "description": "ASCII 'RILAKKUMADAY!' footer plus version byte 0x09 verified at offset 0xfc..0xfd by FUN_0800280e"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_word_sum_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 254,
+      "stored_offset": 254,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "save_sequence_number",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Monotonic save slot sequence counter used to pick the newest of the two 256-byte slots",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002898 compares *(u16*)0x02006268 between slot 0 (0x000) and slot 1 (0x100) via (u16)(slot1 - slot0) < 0x40; FUN_08002938 writes to slot (*puVar1 & 1) and increments it."
     },
     {
-      "name": "slot_counter",
+      "name": "profile_progress_state",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary game progression / mode state byte unpacked to 0x03002b60+0x00",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x02 into *(u8*)0x03002b60; FUN_08002d78 reads *0x03002b60 on title/menu initialization.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "selected_menu_slot",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected menu/mode cursor index (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x03 into *(u8*)(0x03002b60 + 0x02); FUN_08003d66 increments/decrements it wrapping within 0..3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "continue_available_flag",
       "offset": 4,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Active session / continue-available flag checked by the main menu dispatcher",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x04 into *(u8*)(0x03002b60 + 0x03); FUN_08002b22 branches on *(char*)(0x03002b60 + 3) != 0 and FUN_08003d66 resets it to 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
     },
     {
-      "name": "game_progress_flags",
+      "name": "event_step_index",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Current daily event step index",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x05 into *(u8*)(0x03002b60 + 0x04); FUN_08003d66 resets it to 0 on new-session setup.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "day_state_index",
       "offset": 6,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Saved day/activity state byte at 0x03002b60+0x05",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x06 into *(u8*)(0x03002b60 + 0x05) and FUN_08002aa4 clears it to 0 on reset.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "collection_flags",
+      "offset": 7,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte array of unlocked items/collection flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 copies 10 bytes from save offset 0x07..0x10 into 0x03002b60 + 0x08..0x11 via FUN_0800ee14; FUN_08002aa4 zeroes it via FUN_0800ee74."
+    },
+    {
+      "name": "sound_option_flag",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved configuration/status byte unpacked to 0x03002b60+0x01",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x11 into *(u8*)(0x03002b60 + 0x01) and FUN_08002aa4 clears it to 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "accumulated_points",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit counter/score unpacked to 0x03002b60+0x06",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x12..0x13 into *(u16*)(0x03002b60 + 0x06) and FUN_08002aa4 clears it to 0."
+    },
+    {
+      "name": "extra_unlock_flag",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Additional unlock/option byte unpacked to 0x03002b60+0x12",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002a58 unpacks save offset 0x14 into *(u8*)(0x03002b60 + 0x12) and FUN_08002aa4 clears it to 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "footer_signature",
+      "offset": 240,
+      "size": 12,
+      "type": "ascii",
+      "description": "ASCII 'RILAKKUMADAY' footer signature at offset 0xf0..0xfb",
+      "confidence": "confirmed",
+      "evidence": "Present at logical EEPROM offset 0xf0..0xfb in the 256-byte slot buffer read by FUN_080027b8 into 0x02006268."
+    },
+    {
+      "name": "format_version_sentinel",
+      "offset": 252,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Fixed 0x0921 sentinel halfword ('!' + 0x09) verified before checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800280e compares *(u16*)(0x02006268 + 0xfc) against DAT_08002828 (0x0921) and rejects the slot on mismatch."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 254,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Two's-complement 16-bit LE word sum over bytes 0x00..0xfd",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800280e sums all 128 LE u16 halfwords in 0x02006268 (0x00..0x100) and requires the 16-bit sum to equal 0."
     }
-  ]
+  ],
+  "copy_groups": []
 }

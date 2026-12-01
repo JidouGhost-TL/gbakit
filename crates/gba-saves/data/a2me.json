@@ -4,26 +4,106 @@
   "title": "Madden NFL 2002 (USA)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [74, 83],
+      "description": "LE u16 0x534A ('JS') save identifier checked in FUN_08005e82"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "eeprom_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 512,
+      "stored_offset": 2,
+      "seed": 0,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_identifier",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "2-byte save signature 'JS' (LE u16 0x534A)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc writes DAT_0800280c (0x534A) to EWRAM 0x02020068 (offset 0) and FUN_08005e82 verifies *0x02020068 == DAT_08005ef4 (0x534A)."
     },
     {
-      "name": "game_progress_flags",
+      "name": "eeprom_checksum",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Bitwise-inverted 16-bit word sum of all 256 u16 words (with word 1 zeroed during sum)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc zeroes word 1 (0x0202006a), sums all 256 u16 words at 0x02020068..0x02020267, and stores ~sum at word 1; FUN_08005e82 checks sum(256 words) == 0xFFFF."
     },
     {
-      "name": "player_status_payload",
+      "name": "game_options_bitflags",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "bitflags",
+      "description": "Bit-packed game options (12 boolean toggles + 2-bit option at bits 0..13) and low 2 bits of slider 0 (bits 14..15)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc packs 13 option values from EWRAM 0x0202051c..0x02020535 into bits 0..13 of word 2 (offset 4) and the low 2 bits of the first 3-bit slider from 0x02020536 into bits 14..15.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "gameplay_sliders_packed",
+      "offset": 6,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Bit-packed 3-bit gameplay sliders (high bit of slider 0 in bit 0, sliders 1..5 in bits 1..15)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc loops 8 times packing 3-bit values from EWRAM 0x02020536 (0x02020636 - 0x100) into the bitstream spanning words 2..4 (offsets 4..9).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "sliders_tail_and_season_state",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "3-bit sliders 6..7 (bits 0..5) and low 10 bits of season state word (bits 6..15)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc packs the last two 3-bit sliders from 0x02020542..0x02020545 and the low 10 bits of u16 season state at EWRAM 0x02020636 into word 4 (offset 8)."
+    },
+    {
+      "name": "season_teams_packed",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High 6 bits of season state (bits 0..5) and two 5-bit team indices (bits 6..10 and 11..15)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc packs the upper 6 bits of EWRAM 0x02020636 and two 5-bit team fields from 0x02020638 and 0x0202063a into word 5 (offset 10)."
+    },
+    {
+      "name": "season_flags_and_scores_head",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "2-bit and 1-bit season flags (bits 0..2) followed by start of 7-bit regular-season score bitstream",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc packs a 2-bit field from 0x0202063c, a 1-bit flag from 0x0202063e, and begins packing 272x7-bit game scores from 0x02020640 into word 6 (offset 12)."
+    },
+    {
+      "name": "season_and_playoff_scores_bitstream",
+      "offset": 14,
+      "size": 498,
+      "type": "bytes",
+      "description": "7-bit packed regular season (272 games x 2 teams) and playoff (wildcard/divisional/conference) score tables",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025bc packs 7-bit clamped scores (0..126, 0x7F=unplayed) from EWRAM 0x02020640 (272 entries), 0x02020750 (4), 0x02020754 (4), 0x02020758 (2), 0x02020780 (272), and playoff arrays into offsets 14..511."
     }
-  ]
+  ],
+  "copy_groups": []
 }

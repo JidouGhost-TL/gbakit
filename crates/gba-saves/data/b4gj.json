@@ -4,42 +4,127 @@
   "title": "Tennis no Ouji-sama 2004 - Glorious Gold (Japan)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
-      "offset": 0,
-      "bytes": [
-        84,
-        80,
-        71,
-        68
-      ]
+      "offset": 1016,
+      "bytes": [84, 80, 71, 68],
+      "description": "ASCII 'TPGD' footer magic for slot 0 at offset 0x3F8 written by FUN_08003e14 and verified by FUN_08003dd8"
+    },
+    {
+      "offset": 2040,
+      "bytes": [84, 80, 71, 68],
+      "description": "ASCII 'TPGD' footer magic for slot 1 at offset 0x7F8 written by FUN_08003e14 and verified by FUN_08003dd8"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "system_slot_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 0,
+      "covered_end": 1022,
+      "stored_offset": 1022,
+      "seed": 1022,
+      "xor_out": 0
+    },
+    {
+      "name": "slot_1_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 1024,
+      "covered_end": 2046,
+      "stored_offset": 2046,
+      "seed": 1022,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "system_options_flags",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
+      "size": 1,
+      "type": "bitflags",
+      "description": "System option flags byte (default 0x03; read in FUN_08008060)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080026ec initializes 0x03005d70+0x120 (=0x03005e90, SRAM offset 0x00 saved by FUN_08004074 -> FUN_08003e14) to 3; FUN_08008060 reads *(byte*)(0x03005d70+0x120).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "slot_counter",
+      "name": "difficulty_mode",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Difficulty/mode setting byte (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080026ec initializes 0x03005d70+0x121 (via DAT_08002774=0x121, SRAM offset 0x01 saved by FUN_08004074 -> FUN_08003e14) to 1.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "sound_mode",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Audio/display option setting byte (default 0; read in FUN_08001a1a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080026ec initializes 0x03005d70+0x122 (SRAM offset 0x02 saved by FUN_08004074 -> FUN_08003e14) to 0; FUN_08001a1a copies *(byte*)(0x03005d70+0x122) to menu state.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "display_setting",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Secondary system configuration byte (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080026ec initializes 0x03005d70+0x123 (via _DAT_08002778=0x123, SRAM offset 0x03 saved by FUN_08004074 -> FUN_08003e14) to 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "team_preset_0_slot_0",
       "offset": 4,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "First byte of the 3x4 preset index table at save offset 0x04..0x0F (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080026ec and FUN_0800277a loop local_20=0..2 initializing 4 bytes at 0x03005d70+0x124+local_20*4 (SRAM offsets 0x04..0x0F) to local_20; FUN_08008060 reads 0x03005d70+0x124+idx*4.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 15
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
+      "name": "unlocked_roster_slot_0",
+      "offset": 16,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "First entry of the 32x u16 roster/unlock table (baseline 0x3233, compared in FUN_08002924 and FUN_08003014)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002670 initializes 0x20 u16 entries at 0x03005d70+0x130 (SRAM offset 0x10..0x4F), setting entry 0 from *_DAT_080026e0 (0x3233) and entries 1..31 to 0; FUN_08002924 and FUN_08003014 read this u16 array."
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "clear_progress_flags",
+      "offset": 80,
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit game completion/unlock bitflags (default 0; bit 31 set in FUN_0806bb70)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080026ec initializes 0x03005d70+0x170 (SRAM offset 0x50 saved by FUN_08004074) to 0; FUN_0806bb70 sets bit 31 (| 0x80000000) and immediately calls FUN_08004074 to save."
     }
-  ]
+  ],
+  "copy_groups": []
 }

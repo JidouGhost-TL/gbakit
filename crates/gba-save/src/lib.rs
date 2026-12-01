@@ -262,6 +262,9 @@ pub enum ChecksumAlgorithm {
     /// `init=0x0000`) over little-endian `u32` words with one trailing zero word,
     /// stored little-endian.
     Crc16NesGba,
+    /// Early GBA NES-wrapper v1 reflected CRC-16 (`poly=0xC399`, `init=0x0000`) over
+    /// little-endian `u32` words (no trailing zero word), stored little-endian.
+    Crc16NesGbaV1,
 }
 
 impl ChecksumAlgorithm {
@@ -284,7 +287,8 @@ impl ChecksumAlgorithm {
             | Self::Crc16X25
             | Self::Crc16Buypass
             | Self::Crc16Xmodem
-            | Self::Crc16NesGba => 2,
+            | Self::Crc16NesGba
+            | Self::Crc16NesGbaV1 => 2,
             Self::Sum32Le
             | Self::Sum32Be
             | Self::Sum32LeWords
@@ -452,6 +456,33 @@ impl ChecksumAlgorithm {
                 }
                 u32::from((crc as u16) ^ (xor_out.unwrap_or(0) as u16))
             }
+            Self::Crc16NesGbaV1 => {
+                let mut crc: u32 = seed.unwrap_or(0);
+                let (chunks, rem) = bytes.as_chunks::<4>();
+                for chunk in chunks {
+                    crc ^= u32::from_le_bytes(*chunk);
+                    for _ in 0..32 {
+                        let lsb = crc & 1;
+                        crc >>= 1;
+                        if lsb != 0 {
+                            crc ^= 0xC399;
+                        }
+                    }
+                }
+                if !rem.is_empty() {
+                    let mut tail = [0u8; 4];
+                    tail[..rem.len()].copy_from_slice(rem);
+                    crc ^= u32::from_le_bytes(tail);
+                    for _ in 0..32 {
+                        let lsb = crc & 1;
+                        crc >>= 1;
+                        if lsb != 0 {
+                            crc ^= 0xC399;
+                        }
+                    }
+                }
+                u32::from((crc as u16) ^ (xor_out.unwrap_or(0) as u16))
+            }
         }
     }
 
@@ -486,7 +517,8 @@ impl ChecksumAlgorithm {
             | Self::Crc16X25
             | Self::Crc16Buypass
             | Self::Crc16Xmodem
-            | Self::Crc16NesGba => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
+            | Self::Crc16NesGba
+            | Self::Crc16NesGbaV1 => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
             Self::Sum32Be => u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]),
             Self::Sum32Le
             | Self::Sum32LeWords
@@ -529,7 +561,8 @@ impl ChecksumAlgorithm {
             | Self::Crc16X25
             | Self::Crc16Buypass
             | Self::Crc16Xmodem
-            | Self::Crc16NesGba => {
+            | Self::Crc16NesGba
+            | Self::Crc16NesGbaV1 => {
                 slice.copy_from_slice(&(value as u16).to_le_bytes());
             }
             Self::Sum32Be => {
@@ -3034,6 +3067,23 @@ mod tests {
             xor_out: None,
         };
         assert_eq!(fnmj_spec.compute_over(&fnmj_slot).unwrap(), 0x7154);
+
+        // Early NES-wrapper v1 reflected CRC-16 (poly=0xC399, init=0, no trailing zero u32)
+        let v1_slot: [u8; 24] = [
+            0x07, 0x16, 0x20, 0x40, 0x4F, 0x4C, 0x44, 0x49,
+            0x45, 0x52, 0x5F, 0x33, 0x01, 0x01, 0xD6, 0x47,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ];
+        let v1_spec = ChecksumSpec {
+            name: "v1_slot_crc16".into(),
+            algorithm: ChecksumAlgorithm::Crc16NesGbaV1,
+            covered_start: 0,
+            covered_end: 24,
+            stored_offset: 14,
+            seed: None,
+            xor_out: None,
+        };
+        assert_eq!(v1_spec.compute_over(&v1_slot).unwrap(), 0x47D6);
 
         // Optional seed & xor_out overrides
         assert_eq!(

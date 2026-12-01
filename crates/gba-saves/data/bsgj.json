@@ -4,26 +4,157 @@
   "title": "Minna no Soft Series - Minna no Shougi (Japan) (Rev 1)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "config_block_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 4,
+      "covered_end": 40,
+      "stored_offset": 0,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "config_checksum",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit unsigned byte-sum checksum over config block bytes 0x04..0x27",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006770 sums bytes [4, param_2) into a 32-bit integer and compares against *(u32*)param_1; FUN_08007060 invokes FUN_08006770(buf, 0x28, 0, buf)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "rng_seed_counter",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Persistent RNG seed / play counter accumulated on each save",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006898 packs *(u32*)(*0x030008b4 + 0x1cc) at save offset 0x04; FUN_08007024 adds FUN_080002dc() before writing; FUN_08006ddc passes it to FUN_0803606c -> FUN_0802ec9c."
+    },
+    {
+      "name": "cleared_problem_flags",
+      "offset": 8,
+      "size": 20,
+      "type": "bytes",
+      "description": "160-bit completion flag array for shogi problems",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006898 and FUN_08006ddc copy 20 bytes (10 halfwords via FUN_0804864c) between *0x030008b4 + 0x1b0 and save offset 0x08..0x1b; FUN_08006a8c sets individual bits."
+    },
+    {
+      "name": "board_option_flag",
+      "offset": 28,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved game option flag at struct offset 0x1c5",
+      "confidence": "likely",
+      "evidence": "FUN_08006898 packs *(u8*)(*0x030008b4 + 0x1c5) to save offset 0x1c; FUN_08006ddc restores it and initializes it to 0 on blank EEPROM.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "sfx_enabled",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound effects enable setting",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006898 and FUN_08006ddc map *0x030008b4 + 0x1c6 to save offset 0x1d; FUN_08006b04 sets it (default 1) and FUN_08006b2c gates SFX playback in FUN_08006bf0 and FUN_08006c5c.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "bgm_enabled",
+      "offset": 30,
+      "size": 1,
+      "type": "u8",
+      "description": "Background music enable setting",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006898 and FUN_08006ddc map *0x030008b4 + 0x1c7 (DAT_08006924) to save offset 0x1e; FUN_08006af0 sets it (default 1) and FUN_08006b18 gates BGM playback in FUN_08006b6c and FUN_08006b94.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "display_option_flag",
+      "offset": 31,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved display/UI option byte at struct offset 0x1c4",
+      "confidence": "likely",
+      "evidence": "FUN_08006898 packs *(u8*)(*0x030008b4 + 0x1c4) to save offset 0x1f; FUN_08006ddc restores it and initializes it to 0 on blank EEPROM.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "match_time_limit_index",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Match time-rule lookup index applied to both players",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006898 and FUN_08006ddc map *0x030008b4 + 0x1c8 to save offset 0x20; FUN_08008628 uses it to index lookup table DAT_080086f0 for both players.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "byoyomi_setting_index",
+      "offset": 34,
+      "size": 1,
+      "type": "u8",
+      "description": "Secondary match rule/byoyomi lookup index applied to both players",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006898 and FUN_08006ddc map *0x030008b4 + 0x1ca to save offset 0x22; FUN_08008628 uses it to index lookup table DAT_080086f4 for both players.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "handicap_setting",
+      "offset": 35,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved match rule/handicap option byte at struct offset 0x1cb",
+      "confidence": "likely",
+      "evidence": "FUN_08006898 and FUN_08006ddc map *0x030008b4 + 0x1cb (DAT_08006928) to save offset 0x23; initialized to 0 on blank EEPROM.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }
