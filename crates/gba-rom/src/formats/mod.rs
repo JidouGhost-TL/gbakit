@@ -345,7 +345,43 @@ mod tests {
 
     #[test]
     fn scans_and_roundtrips_all_studio_families_in_synthetic_rom() {
-        let mut rom = vec![0xEEu8; 0x3800];
+        let mut rom = vec![0xEEu8; 0x5000];
+
+        // Build Wave-4 fixtures inline
+        let at4p_payload = gba_compress::encode_at4p(&[0x11, 0x22, 0x33, 0x44].repeat(16)).unwrap();
+        let mut siro_at4p = Vec::new();
+        siro_at4p.extend_from_slice(chunsoft_siro::MAGIC_SIRO);
+        siro_at4p.extend_from_slice(&0x0800_2510u32.to_le_bytes());
+        siro_at4p.extend_from_slice(&0u32.to_le_bytes());
+        siro_at4p.extend_from_slice(&0u32.to_le_bytes());
+        siro_at4p.extend_from_slice(&at4p_payload);
+
+        let raw_m3 = [0x11u8, 0x22, 0x33, 0x44].repeat(32);
+        let enc_m3 = gba_compress::encode_griptonite_m3(&raw_m3).unwrap();
+        let mut griptonite_bank = Vec::new();
+        griptonite_bank
+            .extend_from_slice(&(0xE0u32 | ((raw_m3.len() as u32) << 8)).to_le_bytes());
+        griptonite_bank.extend_from_slice(&enc_m3);
+
+        let konami_vfs = konami_kce_vfs::KonamiVfsArchive {
+            name_stride: 32,
+            entries: vec![
+                konami_kce_vfs::KonamiVfsEntry {
+                    name: "deck/sample_a.dat".to_string(),
+                    offset: 0,
+                    size: 16,
+                },
+                konami_kce_vfs::KonamiVfsEntry {
+                    name: "deck/sample_b.dat".to_string(),
+                    offset: 16,
+                    size: 24,
+                },
+            ],
+            data_region: (0..40u8).collect(),
+            consumed_end: 0x14 + 2 * 32 + 2 * 4 + 2 * 4 + 40,
+        }
+        .to_bytes()
+        .unwrap();
 
         let placements: &[(usize, &str, Vec<u8>)] = &[
             (0x200, FORMAT_ID_PLT_ENGINE, plt_engine::tests::make_valid_plt0()),
@@ -366,14 +402,35 @@ mod tests {
             (0x1F00, FORMAT_ID_NSQ0, nsq0::tests::make_valid_nsq0()),
             (0x2100, FORMAT_ID_LV_DIR, lv_dir::tests::make_valid_lv_dir()),
             (0x2300, FORMAT_ID_WEBFOOT, webfoot::tests::make_valid_webfoot_table()),
+            (0x2500, FORMAT_ID_CHUNSOFT_SIRO, siro_at4p),
+            (0x2700, FORMAT_ID_GRIPTONITE_GFX, griptonite_bank),
+            (0x2900, FORMAT_ID_KONAMI_KCE_CARDBANK, konami_vfs),
         ];
 
         for (off, _, bytes) in placements {
             rom[*off..*off + bytes.len()].copy_from_slice(bytes);
         }
 
+        // Also place a 4-entry Sting LZ16 pointer table at 0x3000 pointing to 4 streams at 0x3400+
+        let mut sting_cur = 0x3400usize;
+        let mut sting_offsets = Vec::new();
+        for i in 0..4u8 {
+            let mut raw = vec![i; 128];
+            for (j, b) in raw.iter_mut().enumerate().take(16) {
+                *b = i.wrapping_add(j as u8);
+            }
+            let enc = gba_compress::encode_sting_lz16(&raw).unwrap();
+            rom[sting_cur..sting_cur + enc.len()].copy_from_slice(&enc);
+            let ptr = 0x0800_0000u32 + sting_cur as u32;
+            rom[0x3000 + (i as usize) * 4..0x3000 + (i as usize + 1) * 4]
+                .copy_from_slice(&ptr.to_le_bytes());
+            sting_offsets.push(sting_cur);
+            sting_cur += enc.len();
+        }
+
         let found = scan_all_studio_formats(&rom);
-        assert_eq!(found.len(), 18);
+        // 21 direct placements + 4 Sting LZ16 streams = 25 verified extents covering all 22 format IDs
+        assert_eq!(found.len(), 25);
         for (idx, (off, expected_id, _)) in placements.iter().enumerate() {
             assert_eq!(found[idx].format_id, *expected_id);
             assert_eq!(found[idx].offset, *off);
@@ -383,6 +440,13 @@ mod tests {
                 "round-trip validation failed for {}",
                 found[idx].format_id
             );
+        }
+        for (i, &expected_off) in sting_offsets.iter().enumerate() {
+            let hit = &found[placements.len() + i];
+            assert_eq!(hit.format_id, FORMAT_ID_STING_LZ16);
+            assert_eq!(hit.offset, expected_off);
+            let slice = &rom[hit.offset..hit.offset + hit.size];
+            assert!(validate_studio_format_slice(hit.format_id, slice).is_ok());
         }
     }
 
