@@ -4,42 +4,186 @@
   "title": "Jonny Moseley Mad Trix (USA, Europe) (En,Fr,De,Es,It)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
-      "offset": 3,
-      "bytes": [
-        76,
-        85,
-        65,
-        82
-      ]
+      "offset": 0,
+      "bytes": [85, 170, 0, 0, 103, 0, 0, 0],
+      "description": "Save magic 0x0000AA55 followed by format version 0x00000067"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_body_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 12,
+      "covered_end": 512,
+      "stored_offset": 8,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
-      "offset": 3,
+      "name": "save_format_magic",
+      "offset": 0,
       "size": 4,
-      "type": "ascii"
+      "type": "u32_le",
+      "description": "Header magic constant (0x0000AA55)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 writes 0x0000aa55 (DAT_080003c8) to save buffer 0x03006990+0x00; FUN_080003d4 validates *piVar4 == 0x0000aa55 on load."
     },
     {
-      "name": "slot_counter",
-      "offset": 7,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_format_version",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save layout version constant (0x67)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 writes 0x67 to 0x03006990+0x04; FUN_080003d4 validates piVar4[1] == 0x67 on load."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 9,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_body_checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte sum over save bytes 0x0C..0x1FF",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a99c sums bytes from offset 0x0c through 0x1ff (DAT_0800a9bc) of 0x03006990 and stores/verifies the result at +0x08 in FUN_08000354 and FUN_080003d4."
     },
     {
-      "name": "player_status_payload",
-      "offset": 11,
-      "size": 16,
-      "type": "bytes"
+      "name": "language_setting",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Selected UI language (0=English, 1=French, 2=German, 3=Spanish, 4=Italian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001a26 adjusts *(int *)(*0x03001378 + 0x0c) in range 0..4 and uses it to index the language string table at DAT_08001d74+0x8c."
+      ,
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1, 2, 3, 4],
+        "labels": {
+          "0": "English",
+          "1": "French",
+          "2": "German",
+          "3": "Spanish",
+          "4": "Italian"
+        }
+      }
+    },
+    {
+      "name": "locked_courses_mask",
+      "offset": 16,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Bitmask of locked courses (0=unlocked, 1=locked; default 0xFE leaves course 0 unlocked)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 initializes 0x03006990+0x10 to 0xfe; FUN_08000d06 tests bit (course_index) == 0 to permit course selection and FUN_08006f4c counts cleared bits 1..3.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255,
+        "flag_labels": {
+          "0": "Course0Locked",
+          "1": "Course1Locked",
+          "2": "Course2Locked",
+          "3": "Course3Locked",
+          "4": "Course4Locked",
+          "5": "Course5Locked"
+        }
+      }
+    },
+    {
+      "name": "music_enabled",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Background music toggle (0=Off, 1=On)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 initializes 0x03006990+0x14 to 1; FUN_08001a26 toggles 0..1 on the MUSIC menu item; FUN_0800a1a4 checks *(int *)(*0x03001378 + 0x14) != 0 before playing music.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "all_courses_unlocked_flag",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Unlock-all override flag (0=Normal progression, 1=All 6 courses unlocked)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 initializes 0x03006990+0x18 to 0; FUN_08006f4c checks *(int *)(*0x03001378 + 0x18) == 0 and otherwise returns 6 unlocked slots.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Normal",
+          "1": "AllUnlocked"
+        }
+      }
+    },
+    {
+      "name": "invert_steering_flag",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Inverted horizontal steering flag (0=Normal, 1=Inverted)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 initializes 0x03006990+0x1c to 0; FUN_080044ea checks *(int *)(*0x03001378 + 0x1c) to swap left/right (0x20/0x10) steering inputs.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Normal",
+          "1": "Inverted"
+        }
+      }
+    },
+    {
+      "name": "course_0_trick_completion_mask",
+      "offset": 36,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Bitmask of completed trick-book objectives for course 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 zeroes 0x18 bytes at 0x03006990+0x24; FUN_080070b0 and FUN_08006f4c test *(uint *)(*0x03001378 + 0x24 + course * 4) against course trick bitmasks."
+    },
+    {
+      "name": "course_1_to_5_trick_masks",
+      "offset": 40,
+      "size": 20,
+      "type": "bytes",
+      "description": "Five 32-bit trick-book completion bitmasks for courses 1 through 5",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 zeroes 0x18 bytes at 0x03006990+0x24 (6 x u32); FUN_080070b0 indexes +0x24 + param_1 * 4."
+    },
+    {
+      "name": "course_0_rank_1_score",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Top high-score entry points value for course 0 (default 6000)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 copies 0x120 bytes (18 x 16-byte high-score records) from 0x08014cc0 into 0x03006990+0x3c; record 0 has initials at +0x3c and u32 score 6000 (0x1770) at +0x44.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "high_score_records_tail",
+      "offset": 72,
+      "size": 276,
+      "type": "bytes",
+      "description": "Remaining high-score table data across 6 courses (3 records per course, 16 bytes each)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000354 copies 0x120 bytes from ROM 0x08014cc0 to 0x03006990+0x3c..0x15b."
     }
   ]
 }

@@ -4,42 +4,90 @@
   "title": "Power Pro Kun Pocket 3 (Japan)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        75,
-        67,
-        69,
-        79
-      ]
+      "bytes": [75, 67, 69, 79],
+      "description": "ASCII 'KCEO' primary header magic at SRAM 0x00 written by FUN_08001b50 and verified by FUN_08001b76"
+    },
+    {
+      "offset": 16,
+      "bytes": [75, 67, 69, 79],
+      "description": "ASCII 'KCEO' backup header magic mirror at SRAM 0x10 written by FUN_08001b50 and checked as fallback by FUN_08001b76"
     }
   ],
   "checksums": [],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "game_title_id",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Primary 16-byte save title signature ('KCEO PAWAPOKE3' plus two NUL bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001b50 calls FUN_0808bb80(DAT_08001b70, 0x0e000000, 0x10) to write the 16-byte title signature; FUN_08001b76 reads 0x10 bytes from 0x0e000000 via FUN_0808baa8 and compares byte-by-byte.",
+      "constraint": {
+        "kind": "ascii-charset",
+        "allowed": "KCEOPAW 3",
+        "max_len": 16
+      }
+    },
+    {
+      "name": "game_title_id_backup",
+      "offset": 16,
+      "size": 16,
+      "type": "ascii",
+      "description": "Backup mirror of the 16-byte save title signature ('KCEO PAWAPOKE3' plus two NUL bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001b50 issues a second FUN_0808bb80(..., 0x0e000010, 0x10) writing the mirror header; FUN_08001b76 reads 0x0e000010 as fallback when the primary header mismatches.",
+      "constraint": {
+        "kind": "ascii-charset",
+        "allowed": "KCEOPAW 3",
+        "max_len": 16
+      }
+    },
+    {
+      "name": "record_word_0",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit persistent gameplay record/counter word at SRAM offset 0x20",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001c44 writes a 4-byte word to SRAM 0x0e000020 via FUN_0808bb80; FUN_08001c5e reads the 4-byte word back from SRAM 0x0e000020 via FUN_0808baa8."
+    },
+    {
+      "name": "record_word_1",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit persistent gameplay record/counter word at SRAM offset 0x24",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001c7c writes a 4-byte word to SRAM 0x0e000024 via FUN_0808bb80; FUN_08001c96 reads the 4-byte word back from SRAM 0x0e000024 via FUN_0808baa8."
+    },
+    {
+      "name": "unlock_flags_primary",
+      "offset": 40,
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit cumulative unlock/event bitflags at SRAM offset 0x28 (bits OR-accumulated in FUN_08001cb4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001cb4 reads 4 bytes from SRAM 0x0e000028 into EWRAM 0x02000118 via FUN_0808baa8, ORs param_1 into *puVar2, and writes 4 bytes back to 0x0e000028 via FUN_0808bb80; FUN_08001ce2 reads 0x0e000028."
+    },
+    {
+      "name": "unlock_flags_secondary",
+      "offset": 44,
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit cumulative unlock/event bitflags at SRAM offset 0x2C (bits OR-accumulated in FUN_08001d04)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001d04 reads 4 bytes from SRAM 0x0e00002c via FUN_0808baa8, ORs param_1 into uStack_10, and writes 4 bytes back to 0x0e00002c via FUN_0808bb80; FUN_08001d34 reads 0x0e00002c."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "title_id_mirrors",
+      "fields": ["game_title_id", "game_title_id_backup"]
     }
   ]
 }

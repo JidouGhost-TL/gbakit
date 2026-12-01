@@ -4,42 +4,176 @@
   "title": "FILA Decathlon (Europe) (En,Fr,De,Es,It,Sv)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [
-    {
-      "offset": 0,
-      "bytes": [
-        73,
-        82,
-        65,
-        89
-      ]
-    }
-  ],
+  "eeprom_rev8": true,
+  "magic_signatures": [],
   "checksums": [],
   "fields": [
     {
-      "name": "magic_header",
-      "offset": 0,
+      "name": "tournament_progress_word",
+      "offset": 442,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved tournament state counter copied to/from *0x03000ae4+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c writes *(undefined2 *)(*0x03000ae4 + 0x18) to 0x03000ef0+0x1ba; FUN_080020bc restores it when an active tournament is present."
+    },
+    {
+      "name": "athlete_name",
+      "offset": 444,
+      "size": 10,
+      "type": "ascii",
+      "description": "Player athlete name (up to 10 ASCII characters, null-padded)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c copies 10 bytes from *0x03000ae0+0x14 to 0x03000ef0+0x1bc; FUN_080020bc copies 10 bytes back and null-terminates at +0x1e."
+    },
+    {
+      "name": "selected_athlete_id",
+      "offset": 454,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected athlete index stored at *0x03000ae0+0x24",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c writes (char)*(undefined2 *)(*0x03000ae0 + 0x24) to 0x03000ef0+0x1c6; FUN_080020bc restores it on load.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 31
+      }
+    },
+    {
+      "name": "active_competition_mode",
+      "offset": 456,
+      "size": 1,
+      "type": "u8",
+      "description": "Active saved competition mode (0=None, 1=5-event, 3=10-event)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c writes (char)*(undefined2 *)(*0x03000ae0 + 0x26) to 0x03000ef0+0x1c8; FUN_080020bc checks (bVar1 & 1) != 0 and loads 5 or 10 event records."
+    },
+    {
+      "name": "language_setting",
+      "offset": 458,
+      "size": 1,
+      "type": "u8",
+      "description": "UI language index (0..5 for En, Fr, De, Es, It, Sv)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080020bc loads 0x03000ef0+0x1ca into 0x030058c0 and passes it to language table dispatcher FUN_0800bbc4 (bounds-checked < 6); FUN_0800241c saves 0x030058c0 to +0x1ca.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1, 2, 3, 4, 5],
+        "labels": {
+          "0": "Lang0",
+          "1": "Lang1",
+          "2": "Lang2",
+          "3": "Lang3",
+          "4": "Lang4",
+          "5": "Lang5"
+        }
+      }
+    },
+    {
+      "name": "option_flag_a",
+      "offset": 474,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean configuration toggle at *0x03000ae0+0x0a",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c saves *(byte *)(*0x03000ae0 + 0x0a) to 0x03000ef0+0x1da; FUN_080020bc loads *(byte *)(0x03000ef0 + 0x1da) & 1.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "option_flag_b",
+      "offset": 475,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean configuration toggle at *0x03000ae0+0x0b",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c saves *(byte *)(*0x03000ae0 + 0x0b) to 0x03000ef0+0x1db; FUN_080020bc loads *(byte *)(0x03000ef0 + 0x1db) & 1.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "option_flag_c",
+      "offset": 476,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean configuration toggle at *0x03000ae0+0x0c",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c saves *(byte *)(*0x03000ae0 + 0x0c) to 0x03000ef0+0x1dc; FUN_080020bc loads *(byte *)(0x03000ef0 + 0x1dc) & 1.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "option_flag_d",
+      "offset": 477,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean configuration toggle at *0x03000ae0+0x0d",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c saves *(byte *)(*0x03000ae0 + 0x0d) to 0x03000ef0+0x1dd; FUN_080020bc loads *(byte *)(0x03000ef0 + 0x1dd) & 1.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      }
+    },
+    {
+      "name": "music_volume",
+      "offset": 478,
+      "size": 1,
+      "type": "u8",
+      "description": "Audio channel volume setting at *0x03000ae0+0x0e (default 128)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c writes (char)*(undefined2 *)(*0x03000ae0 + 0x0e) to 0x03000ef0+0x1de; FUN_080020bc restores it as u16.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 479,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound effects volume setting at *0x03000ae0+0x10 (default 128)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800241c writes (char)*(undefined2 *)(*0x03000ae0 + 0x10) to 0x03000ef0+0x1df; FUN_080020bc restores it to *0x03000ae0+0x10, which FUN_08000f2c passes to audio scaler FUN_08031fac.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "save_integrity_checksum",
+      "offset": 508,
       "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "type": "u32_le",
+      "description": "32-bit integrity word computed by FUN_08001f30 (seed 0x1263 + 128*(word0 ^ (i*0xb3)))",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f30 computes the checksum over 0x03000ef0[0] and stores/checks it at 0x03000ef0+0x1fc in FUN_08001fac and FUN_08001f70."
     }
   ]
 }

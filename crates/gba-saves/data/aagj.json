@@ -4,42 +4,189 @@
   "title": "Angelique (Japan)",
   "media": "eeprom8k",
   "size_bytes": 8192,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        85,
-        81,
-        73,
-        76
-      ]
+      "bytes": [65, 78, 71, 69, 76, 73, 81, 85, 69, 102, 111, 114, 71, 66, 65, 0],
+      "description": "Slot 0 ASCII 'ANGELIQUEforGBA\\0' signature verified by FUN_08008f08 via FUN_08008ec4"
+    },
+    {
+      "offset": 1024,
+      "bytes": [65, 78, 71, 69, 76, 73, 81, 85, 69, 102, 111, 114, 71, 66, 65, 0],
+      "description": "Slot 1 ASCII 'ANGELIQUEforGBA\\0' signature"
+    },
+    {
+      "offset": 2048,
+      "bytes": [65, 78, 71, 69, 76, 73, 81, 85, 69, 102, 111, 114, 71, 66, 65, 0],
+      "description": "Slot 2 ASCII 'ANGELIQUEforGBA\\0' signature"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 52,
+      "covered_end": 1024,
+      "stored_offset": 18,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot_1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 1076,
+      "covered_end": 2048,
+      "stored_offset": 1042,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot_2_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 2100,
+      "covered_end": 3072,
+      "stored_offset": 2066,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot_3_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 3124,
+      "covered_end": 4096,
+      "stored_offset": 3090,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot_4_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 4148,
+      "covered_end": 5120,
+      "stored_offset": 4114,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot_5_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 5172,
+      "covered_end": 6144,
+      "stored_offset": 5138,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "slot0_signature",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Slot 0 'ANGELIQUEforGBA\\0' EEPROM signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 copies 16 bytes from ROM 0x0803cad8 to EWRAM 0x02000000 before writing 0x400 bytes via FUN_08032148; FUN_08008f08 verifies it with FUN_08008ec4."
+    },
+    {
+      "name": "slot0_play_state_word",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 serialized state word (table entry 0, IWRAM 0x03004728)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 and FUN_08009440 iterate 0x6e entries of ROM table 0x0819fe0c starting at EWRAM 0x02000034 (EEPROM 0x34); entry 0 copies 4 bytes from/to IWRAM 0x03004728."
+    },
+    {
+      "name": "slot0_day_counter",
+      "offset": 113,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 elapsed day/turn counter (table entry 5, IWRAM 0x03004414)",
+      "confidence": "confirmed",
+      "evidence": "ROM serialization table 0x0819fe0c entry 5 copies 4 bytes of IWRAM 0x03004414 at slot offset 0x71 in FUN_080092e0/FUN_08009440; FUN_080092e0 also mirrors its low 16 bits to slot header +0x10."
+    },
+    {
+      "name": "slot0_profile_param_a",
+      "offset": 71,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 player profile parameter A (table entry 2, IWRAM 0x030043a8)",
+      "confidence": "confirmed",
+      "evidence": "ROM serialization table 0x0819fe0c entry 2 copies 1 byte of IWRAM 0x030043a8 at slot offset 0x47 in FUN_080092e0/FUN_08009440."
+    },
+    {
+      "name": "slot0_profile_param_b",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 player profile parameter B (table entry 3, IWRAM 0x0300430c)",
+      "confidence": "confirmed",
+      "evidence": "ROM serialization table 0x0819fe0c entry 3 copies 1 byte of IWRAM 0x0300430c at slot offset 0x48 in FUN_080092e0/FUN_08009440."
+    },
+    {
+      "name": "slot0_event_phase_flag",
+      "offset": 120,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 event phase byte (table entry 7, IWRAM 0x03004404)",
+      "confidence": "confirmed",
+      "evidence": "ROM serialization table 0x0819fe0c entry 7 copies 1 byte of IWRAM 0x03004404 at slot offset 0x78 in FUN_080092e0/FUN_08009440."
+    },
+    {
+      "name": "slot0_summary_day_count",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary header day counter mirror",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 writes *(u16*)0x03004414 (DAT_080093e4) to slot summary offset 0x00 (EEPROM 0x10)."
+    },
+    {
+      "name": "slot0_checksum_word",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit byte sum checksum over payload bytes 0x34..0x3ff",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 computes FUN_08008eec(0x02000034, 0x400) (sum16_le) and stores at EEPROM 0x12; FUN_08008f08 and FUN_08009440 verify it."
+    },
+    {
+      "name": "slot0_summary_player_name",
+      "offset": 20,
+      "size": 15,
+      "type": "bytes",
+      "description": "Slot 0 summary header player name (15 bytes from IWRAM 0x03004730)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 copies 0x0f bytes from IWRAM 0x03004730 (DAT_080093dc) to slot summary offset 0x04 (EEPROM 0x14)."
+    },
+    {
+      "name": "slot0_summary_rival_name",
+      "offset": 35,
+      "size": 15,
+      "type": "bytes",
+      "description": "Slot 0 summary header rival name (15 bytes from IWRAM 0x030046a0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 copies 0x0f bytes from IWRAM 0x030046a0 (DAT_080093e0) to slot summary offset 0x13 (EEPROM 0x23)."
+    },
+    {
+      "name": "slot0_occupied_flag",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 occupancy/validity byte (1=saved, 0=blank, 0xfe=bad checksum)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092e0 sets *(u8*)(summary+0x22) = 1 (EEPROM 0x32); FUN_08008f08 writes 0xff/0xfe on empty/invalid slots."
+    },
+    {
+      "name": "slot0_player_name_data",
+      "offset": 56,
+      "size": 15,
+      "type": "bytes",
+      "description": "Slot 0 full serialized player name buffer (table entry 1, IWRAM 0x03004730)",
+      "confidence": "confirmed",
+      "evidence": "ROM serialization table 0x0819fe0c entry 1 copies 15 bytes of IWRAM 0x03004730 at slot offset 0x38 in FUN_080092e0/FUN_08009440."
     }
-  ]
+  ],
+  "copy_groups": []
 }

@@ -4,6 +4,7 @@
   "title": "Densetsu no Stafy 2 (Japan) (Virtual Console)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
@@ -11,35 +12,229 @@
         83,
         116,
         97,
-        102
-      ]
+        102,
+        121,
+        50,
+        32,
+        86,
+        69,
+        82,
+        32,
+        48,
+        48,
+        55,
+        32,
+        0
+      ],
+      "description": "ASCII 'Stafy2 VER 007 ' 16-byte header magic"
+    },
+    {
+      "offset": 31380,
+      "bytes": [
+        83,
+        116,
+        97,
+        102,
+        121,
+        50,
+        32,
+        86,
+        69,
+        82,
+        32,
+        48,
+        48,
+        55,
+        32,
+        0
+      ],
+      "description": "ASCII 'Stafy2 VER 007 ' 16-byte footer magic at 0x7a94"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 28,
+      "covered_end": 4144,
+      "stored_offset": 16,
+      "seed": 0,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot_1_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 4144,
+      "covered_end": 8260,
+      "stored_offset": 20,
+      "seed": 0,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot_2_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 8260,
+      "covered_end": 12376,
+      "stored_offset": 24,
+      "seed": 0,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "save_version_header",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "16-byte save format version string at SRAM 0x0000",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001c70 writes DAT_08001cb4 ('Stafy2 VER 007 ') to SRAM 0x0000 via FUN_081433c0; FUN_08001cd8 and FUN_08001cc6 verify all 16 bytes."
+    },
+    {
+      "name": "slot0_checksum_stored",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bitwise-inverted 32-bit byte sum (~sum32) of save slot 0 (0x001c..0x1030)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011cc computes ~sum32 over 0x1014 bytes; FUN_08001afe and FUN_08001b26 write/read slot checksums at SRAM slot * 4 + 0x10."
+    },
+    {
+      "name": "slot1_checksum_stored",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bitwise-inverted 32-bit byte sum (~sum32) of save slot 1 (0x1030..0x2044)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011cc computes ~sum32 over 0x1014 bytes; FUN_08001afe and FUN_08001b26 write/read slot checksums at SRAM slot * 4 + 0x10."
+    },
+    {
+      "name": "slot2_checksum_stored",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bitwise-inverted 32-bit byte sum (~sum32) of save slot 2 (0x2044..0x3058)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011cc computes ~sum32 over 0x1014 bytes; FUN_08001afe and FUN_08001b26 write/read slot checksums at SRAM slot * 4 + 0x10."
+    },
+    {
+      "name": "slot0_current_world",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current world index (1..11)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001b52 loads slot 0 from SRAM 0x001c (size 0x1014); FUN_0800453e tests *(byte *)(slot + 1) < 0xc to determine world progress display.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 11
+      }
+    },
+    {
+      "name": "slot0_current_stage",
+      "offset": 30,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current stage index within the world (0x80 indicates postgame)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001b52 loads slot 0 from SRAM 0x001c; FUN_0800453e reads *(char *)(slot + 2) and checks == 0x80 for postgame status.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "slot0_story_start_flags",
+      "offset": 1917,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 story progression flag byte (bit 3 indicates active started file)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800453e tests bit 3 of *(byte *)(slot + DAT_0800455c) where DAT_0800455c = 0x761 (SRAM 0x001c + 0x761 = 0x077d).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255,
+        "flag_labels": {
+          "3": "StoryStarted"
+        }
+      }
+    },
+    {
+      "name": "slot0_story_clear_flags",
+      "offset": 1922,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 completion flag byte (bit 3 indicates main story cleared)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800453e and FUN_0800460c test bit 3 of *(byte *)(slot + DAT_0800466c) where DAT_0800466c = 0x766 (SRAM 0x001c + 0x766 = 0x0782).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255,
+        "flag_labels": {
+          "3": "MainStoryCleared"
+        }
+      }
+    },
+    {
+      "name": "suspend_save_checksum_stored",
+      "offset": 12376,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Stored 32-bit checksum for the quick-suspend save block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001962 and FUN_08001988 write/read a 4-byte u32 at SRAM DAT_08001980 (0x3058)."
+    },
+    {
+      "name": "build_timestamp_string",
+      "offset": 12380,
+      "size": 20,
+      "type": "ascii",
+      "description": "ROM build timestamp string ('2003/08/04 20:24:28') verified on boot",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015c6 writes 0x14 bytes from DAT_0800162c to SRAM DAT_08001628 (0x305c); FUN_08001c22 reads and checks it via FUN_08001632."
+    },
+    {
+      "name": "suspend_save_valid_flag",
+      "offset": 12412,
+      "size": 1,
+      "type": "u8",
+      "description": "Quick-suspend save present flag (0 = none, 1 = active)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800190e reads 1 byte from SRAM DAT_08001934 (0x307c); FUN_0800193a clears SRAM DAT_0800195c (0x307c) to 0.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "NoSuspendSave",
+          "1": "SuspendSavePresent"
+        }
+      }
+    },
+    {
+      "name": "save_version_footer",
+      "offset": 31380,
+      "size": 16,
+      "type": "ascii",
+      "description": "16-byte save format version footer string at SRAM 0x7a94",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001c70 writes DAT_08001cb4 ('Stafy2 VER 007 ') to SRAM DAT_08001cbc (0x7a94) via FUN_081433c0."
+    },
+    {
+      "name": "last_selected_slot",
+      "offset": 31396,
+      "size": 1,
+      "type": "u8",
+      "description": "Index of the most recently selected save slot (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080018a6 reads 1 byte from SRAM DAT_080018d4 (0x7aa4); FUN_080018de writes param_2 (< 3) to SRAM DAT_08001908 (0x7aa4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

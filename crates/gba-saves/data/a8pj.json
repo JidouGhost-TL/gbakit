@@ -4,26 +4,107 @@
   "title": "Derby Stallion Advance (Japan)",
   "media": "flash512",
   "size_bytes": 65536,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 57344,
+      "bytes": [1, 0],
+      "description": "System/BC record block header version 1 (u16_le) at sector 14 offset 0x00 written by FUN_08020628"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "bc_system_block_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 57352,
+      "covered_end": 65352,
+      "stored_offset": 57348,
+      "seed": 1,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 40960,
+      "name": "bc_block_version",
+      "offset": 57344,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Sector 14..15 Breeders Cup / registered horse block header marker (value 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020628 writes *(u16*)(0x0200ea88 - 8) = 1 at sector 14 offset 0x0000 (file offset 0xe000)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 40962,
-      "size": 2,
-      "type": "u16_le"
+      "name": "bc_block_checksum",
+      "offset": 57348,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit word sum + 1 covering the 8000-byte payload at 0xe008..0xff47",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020628 computes FUN_0802059c(0x0200ea88, 8000) + 1 and stores it at 0x0200ea84 (offset 0xe004); FUN_080205c4 verifies it on load."
     },
     {
-      "name": "player_status_payload",
-      "offset": 40964,
-      "size": 16,
-      "type": "bytes"
+      "name": "registered_horse_0_active",
+      "offset": 57352,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero occupancy/header byte for entry 0 of the 150-entry (40-byte stride) registered horse table",
+      "confidence": "confirmed",
+      "evidence": "FUN_080205c4/FUN_08020628 map offset 0xe008 (0x1770 bytes) to EWRAM 0x02025200; FUN_08022370 counts 150 entries (0x28 stride) where *entry != 0."
+    },
+    {
+      "name": "registered_horse_0_data",
+      "offset": 57353,
+      "size": 39,
+      "type": "bytes",
+      "description": "Remaining 39 bytes of entry 0 in the 150-entry registered horse table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08018f78 indexes EWRAM 0x02025200 with stride 0x28 (40 bytes); FUN_080205c4 loads 0x1770 bytes from sector 14 offset 0x0008."
+    },
+    {
+      "name": "registered_horse_1_active",
+      "offset": 57392,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero occupancy/header byte for entry 1 of the 150-entry registered horse table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022370 iterates 150 entries at stride 0x28 starting at EWRAM 0x02025200 (save offset 0xe008 + 0x28 = 0xe030)."
+    },
+    {
+      "name": "horse_record_0_active",
+      "offset": 63352,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero occupancy/header byte for entry 0 of the 150-entry (8-byte stride) horse record table",
+      "confidence": "confirmed",
+      "evidence": "FUN_080205c4/FUN_08020628 map offset 0xf778 (0xe008 + 0x1770, size 0x4b0) to EWRAM 0x02026970; FUN_08022370 counts 150 entries (stride 8) where *entry != 0."
+    },
+    {
+      "name": "horse_record_0_data",
+      "offset": 63353,
+      "size": 7,
+      "type": "bytes",
+      "description": "Remaining 7 bytes of entry 0 in the 150-entry horse record table",
+      "confidence": "confirmed",
+      "evidence": "FUN_080205c4 loads 0x4b0 bytes from 0xf778 into EWRAM 0x02026970; FUN_08022370 steps by 8 bytes per entry."
+    },
+    {
+      "name": "favorite_horse_0_active",
+      "offset": 64552,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero occupancy/header byte for entry 0 of the 20-entry (40-byte stride) favorite/saved horse table",
+      "confidence": "confirmed",
+      "evidence": "FUN_080205c4/FUN_08020628 map offset 0xfc28 (0xe008 + 0x1c20, size 800) to EWRAM 0x02024ec0; FUN_08022370 counts 20 entries (0x28 stride) where *entry != 0."
+    },
+    {
+      "name": "favorite_horse_0_data",
+      "offset": 64553,
+      "size": 39,
+      "type": "bytes",
+      "description": "Remaining 39 bytes of entry 0 in the 20-entry favorite horse table",
+      "confidence": "confirmed",
+      "evidence": "FUN_080205c4 loads 800 bytes from 0xfc28 into EWRAM 0x02024ec0; FUN_08022370 steps by 0x28 bytes per entry."
     }
-  ]
+  ],
+  "copy_groups": []
 }

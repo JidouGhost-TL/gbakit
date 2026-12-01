@@ -4,26 +4,146 @@
   "title": "Shin Megami Tensei II (Japan)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        121,
+        17,
+        36,
+        16,
+        17,
+        0,
+        0,
+        0
+      ],
+      "description": "SRAM magic 0x10241179 and format version 0x00000011 verified at 0x0e000000 by FUN_080d1180"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "sram_magic_id",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit SRAM header magic (0x10241179)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 reads 0x20 bytes from 0x0e000000 and compares *(u32*)0x00 against _DAT_080d11e4 (0x10241179), reformatting all 0x8000 bytes on mismatch."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "sram_format_version",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit SRAM format version identifier (0x11)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 verifies *(u32*)0x04 == 0x11 alongside the magic word at 0x0e000000."
+    },
+    {
+      "name": "slot0_status_word",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 status/header halfword",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2a84 reads 8 bytes (four u16 entries) from 0x0e000008 (_DAT_080c2aa4) via FUN_080d12f4 and indexes entry 0."
+    },
+    {
+      "name": "slot1_status_word",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 status/header halfword",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2a84 reads 8 bytes (four u16 entries) from 0x0e000008 (_DAT_080c2aa4) via FUN_080d12f4 and indexes entry 1."
+    },
+    {
+      "name": "system_option_flags",
+      "offset": 16,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Global system configuration bitfield (initialized to 0x00002a95)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 initializes offset 0x10 to _DAT_080d11f0 (0x2a95); FUN_080c2aa8 loads 0x0e000010 into 0x03004688; FUN_080c2afc tests bit 0 and FUN_080c2b34 tests bit 2.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "compendium_bitflags_a",
+      "offset": 20,
+      "size": 48,
+      "type": "bytes",
+      "description": "48-byte global progression/demon compendium bitfield table A",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c271c loads 0x30 bytes from 0x0e000014 (_DAT_080c272c) into 0x03004690 (_DAT_080c2730) via FUN_080d12f4."
+    },
+    {
+      "name": "special_unlock_bitflags",
+      "offset": 68,
+      "size": 8,
+      "type": "bitflags",
+      "description": "64-bit special unlock/compendium flag mask (IDs 300..363)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c27f0 loads 8 bytes from 0x0e000044 into 0x03006090 (_DAT_080c2870) and checks 64 entries via FUN_080c2734(i + 300)."
+    },
+    {
+      "name": "compendium_bitflags_b",
+      "offset": 76,
+      "size": 48,
+      "type": "bytes",
+      "description": "48-byte global progression/demon compendium bitfield table B",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2968 loads 0x30 bytes from 0x0e00004c (_DAT_080c2978) into 0x03004650 (_DAT_080c297c) via FUN_080d12f4."
+    },
+    {
+      "name": "extra_record_id_a",
+      "offset": 27804,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global record halfword A at 0x6c9c (initialized to 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 initializes offset 0x6c9c (_DAT_080d11f4) to 0xffff; FUN_080c2998 loads 0x10 bytes from 0x0e006c9c into 0x03006080."
+    },
+    {
+      "name": "extra_record_id_b",
+      "offset": 27806,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global record halfword B at 0x6c9e (initialized to 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 initializes offset 0x6c9e (_DAT_080d11fc) to 0xffff; FUN_080c2998 loads 0x10 bytes from 0x0e006c9c into 0x03006080."
+    },
+    {
+      "name": "extra_record_counter",
+      "offset": 27808,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global record counter halfword at 0x6ca0 (initialized to 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 initializes offset 0x6ca0 (_DAT_080d1200) to 0; FUN_080c2998 loads 0x10 bytes from 0x0e006c9c into 0x03006080."
+    },
+    {
+      "name": "extra_record_mode",
+      "offset": 27810,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global record mode/parameter halfword at 0x6ca2 (initialized to 0x17)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d1180 initializes offset 0x6ca2 (_DAT_080d1204) to 0x17; FUN_080c2998 loads 0x10 bytes from 0x0e006c9c into 0x03006080."
+    },
+    {
+      "name": "extended_unlock_bitflags",
+      "offset": 27820,
+      "size": 8,
+      "type": "bitflags",
+      "description": "64-bit extended unlock bitfield at 0x6cac (IDs 0x120..0x15f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c27f0 loads 8 bytes from 0x0e006cac (_DAT_080c2874 + 0xe000000) into 0x03004680 (_DAT_080c2878) and invokes FUN_080c2364(i + 0x120) for set bits."
     }
-  ]
+  ],
+  "copy_groups": []
 }

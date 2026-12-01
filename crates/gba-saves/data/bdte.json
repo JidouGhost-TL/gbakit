@@ -4,42 +4,257 @@
   "title": "River City Ransom EX (USA)",
   "media": "eeprom8k",
   "size_bytes": 8192,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        119,
-        111,
-        84,
-        110
-      ]
+      "bytes": [45, 68, 111, 119, 110, 84, 111, 119, 110, 78, 101, 107, 107, 101, 116, 117, 77, 111, 110, 111, 103, 97, 116, 97, 114, 105, 45, 101, 110, 45, 32, 0],
+      "description": "ASCII '-DownTownNekketuMonogatari-en- \\0' EEPROM signature written by FUN_08030c40"
+    },
+    {
+      "offset": 64,
+      "bytes": [83, 67],
+      "description": "ASCII 'SC' system config block tag verified by FUN_08030d10"
+    },
+    {
+      "offset": 512,
+      "bytes": [80, 67],
+      "description": "ASCII 'PC' character slot 0 tag verified by FUN_08030dcc"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "sc_block_checksum",
+      "algorithm": "sum8",
+      "covered_start": 68,
+      "covered_end": 112,
+      "stored_offset": 67,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_0_checksum",
+      "algorithm": "sum8",
+      "covered_start": 516,
+      "covered_end": 672,
+      "stored_offset": 515,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_1_checksum",
+      "algorithm": "sum8",
+      "covered_start": 772,
+      "covered_end": 928,
+      "stored_offset": 771,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_2_checksum",
+      "algorithm": "sum8",
+      "covered_start": 1028,
+      "covered_end": 1184,
+      "stored_offset": 1027,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_3_checksum",
+      "algorithm": "sum8",
+      "covered_start": 1284,
+      "covered_end": 1440,
+      "stored_offset": 1283,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_4_checksum",
+      "algorithm": "sum8",
+      "covered_start": 1540,
+      "covered_end": 1696,
+      "stored_offset": 1539,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_5_checksum",
+      "algorithm": "sum8",
+      "covered_start": 1796,
+      "covered_end": 1952,
+      "stored_offset": 1795,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_6_checksum",
+      "algorithm": "sum8",
+      "covered_start": 2052,
+      "covered_end": 2208,
+      "stored_offset": 2051,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_7_checksum",
+      "algorithm": "sum8",
+      "covered_start": 2308,
+      "covered_end": 2464,
+      "stored_offset": 2307,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_8_checksum",
+      "algorithm": "sum8",
+      "covered_start": 2564,
+      "covered_end": 2720,
+      "stored_offset": 2563,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_9_checksum",
+      "algorithm": "sum8",
+      "covered_start": 2820,
+      "covered_end": 2976,
+      "stored_offset": 2819,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_10_checksum",
+      "algorithm": "sum8",
+      "covered_start": 3076,
+      "covered_end": 3232,
+      "stored_offset": 3075,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "pc_slot_11_checksum",
+      "algorithm": "sum8",
+      "covered_start": 3332,
+      "covered_end": 3488,
+      "stored_offset": 3331,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "eeprom_title_id",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
+      "size": 32,
+      "type": "ascii",
+      "description": "ASCII '-DownTownNekketuMonogatari-en- ' EEPROM identifier",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c40 writes 0x20 bytes to EEPROM block 0 via FUN_08030b28; FUN_08030bf4 reads and verifies it via FUN_08030b10."
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
+      "name": "sc_block_tag",
+      "offset": 64,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "System config block 'SC' tag at EEPROM block 8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030d10 loads 0x34 bytes from EEPROM block 8 (offset 0x40) via FUN_08030b40 and verifies the 2-byte 'SC' tag."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
+      "name": "sc_system_flags",
+      "offset": 68,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "System configuration word at start of SC payload",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c58 initializes *(u16*)(0x020188d4+0x00) = 0; FUN_08030d10/FUN_08030d7c transfer 0x2c bytes between EWRAM 0x020188d4 and EEPROM 0x44..0x6f."
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "roster_slot0_char_id",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved character roster slot 0 ID (default 0x014f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c58 writes (i + DAT_08030c84) to *(u16*)(0x020188d4 + 2 + i*2) (EEPROM 0x46 for i=0); FUN_080069fc(i) reads it."
+    },
+    {
+      "name": "roster_slot1_char_id",
+      "offset": 72,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved character roster slot 1 ID (default 0x0150)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c58 writes (1 + DAT_08030c84) to *(u16*)(0x020188d4 + 4) (EEPROM 0x48); FUN_080069fc(1) reads it."
+    },
+    {
+      "name": "roster_slot2_char_id",
+      "offset": 74,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved character roster slot 2 ID (default 0x0151)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c58 writes (2 + DAT_08030c84) to *(u16*)(0x020188d4 + 6) (EEPROM 0x4a); FUN_080069fc(2) reads it."
+    },
+    {
+      "name": "pc0_char_status",
+      "offset": 652,
+      "size": 1,
+      "type": "u8",
+      "description": "Character slot 0 status byte (initialized to 6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030c58 sets *(u8*)(char_struct + 0x88) = 6 before saving 0x9c bytes to PC slot 0 at EEPROM 0x204 via FUN_08030e50 (0x204+0x88 = 0x28c)."
+    },
+    {
+      "name": "pc0_block_tag",
+      "offset": 512,
+      "size": 2,
+      "type": "ascii",
+      "description": "Player character slot 0 'PC' tag at EEPROM block 0x40",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030dcc loads 0xa4 bytes from EEPROM block (slot*0x20+0x40) (0x200 for slot 0) via FUN_08030b68 and verifies the 'PC' tag."
+    },
+    {
+      "name": "sc_write_seq_head",
+      "offset": 66,
+      "size": 1,
+      "type": "u8",
+      "description": "SC block write sequence counter (head copy)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030d10 verifies pbVar1[2] == pbVar1[0x30] (EEPROM 0x42 == 0x70); FUN_08030d7c increments both on write."
+    },
+    {
+      "name": "sc_write_seq_tail",
+      "offset": 112,
+      "size": 1,
+      "type": "u8",
+      "description": "SC block write sequence counter (tail copy)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030d10 verifies pbVar1[2] == pbVar1[0x30] (EEPROM 0x42 == 0x70); FUN_08030d7c increments both on write."
+    },
+    {
+      "name": "sc_checksum_byte",
+      "offset": 67,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit wrapping sum checksum over SC payload (0x44..0x6f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030d10/FUN_08030d7c compute FUN_08030ba0(buf+4, 0x2c) (sum8) and compare/store at buf[3] (EEPROM 0x43)."
+    },
+    {
+      "name": "pc0_checksum_byte",
+      "offset": 515,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit wrapping sum checksum over PC slot 0 payload (0x204..0x29f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030dcc/FUN_08030e50 compute FUN_08030ba0(buf+4, 0x9c) (sum8) and compare/store at buf[3] (EEPROM 0x203)."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "sc_write_seq_mirrors",
+      "fields": ["sc_write_seq_head", "sc_write_seq_tail"]
     }
   ]
 }

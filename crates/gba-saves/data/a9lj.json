@@ -4,42 +4,122 @@
   "title": "Tennis no Ouji-sama 2003 - Cool Blue (Japan)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
-      "offset": 0,
-      "bytes": [
-        84,
-        80,
-        66,
-        76
-      ]
+      "offset": 1564,
+      "bytes": [84, 80, 66, 76],
+      "description": "ASCII 'TPBL' footer magic at offset 0x61C written by FUN_080973a0 and verified by FUN_08097430"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_block_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 0,
+      "covered_end": 1570,
+      "stored_offset": 1570,
+      "seed": 1570,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "system_options_flags",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
+      "size": 1,
+      "type": "bitflags",
+      "description": "System option flags byte (default 0x03; bit 2 tested in FUN_0800602e)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 initializes 0x03005af0+0x8c to 3; FUN_080973a0 copies 0x61c bytes from 0x03005af0+0x8c to SRAM offset 0x00; FUN_0800602e tests bit 2 (& 4) and FUN_0800d368 reads 0x03005af0+0x8c.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "slot_counter",
+      "name": "difficulty_mode",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Game difficulty/mode setting (default 1, indexes 8-byte record tables in FUN_08002248)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 initializes 0x03005af0+0x8d to 1 (SRAM offset 0x01 via FUN_080973a0); FUN_0800189e copies it to menu state and FUN_08002248 uses *(byte*)(0x03005af0+0x8d)*8 to index per-difficulty stat records.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "sound_mode",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Audio/display option setting (default 0, copied to live state +0x56 in FUN_0800d368)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 initializes 0x03005af0+0x8e to 0 (SRAM offset 0x02 via FUN_080973a0); FUN_0800189e copies it to menu state and FUN_0800d368 copies 0x03005af0+0x8e to 0x03005af0+0x56.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "display_setting",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Secondary config byte (default 0, read in FUN_0800d368)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 initializes 0x03005af0+0x8f to 0 (SRAM offset 0x03 via FUN_080973a0); FUN_0800d368 reads 0x03005af0+0x8f into the options menu buffer.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "unlocked_roster_seed",
       "offset": 4,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progress/unlock word mirrored with live state 0x03005af0+0x04 (baseline 0x0000019C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 initializes 0x03005af0+0x04 and 0x03005af0+0x90 (SRAM offset 0x04) from *_DAT_08001fbc; FUN_080973a0 explicitly syncs 0x03005af0+0x04 <-> 0x03005af0+0x90 on every save and load."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "unlock_progress_flags",
       "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit unlock/progress bitflags word (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 clears 0x03005af0+0x94 (SRAM offset 0x08 via FUN_080973a0) to 0 when initializing a new save."
+    },
+    {
+      "name": "player_name",
+      "offset": 18,
+      "size": 12,
+      "type": "ascii",
+      "description": "12-byte space-padded player name string (default 12 spaces 0x20)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 fills 6 pairs of bytes (12 bytes) at 0x03005af0+0x9e..0xa9 (SRAM offset 0x12..0x1d via FUN_080973a0) with 0x20 spaces.",
+      "constraint": {
+        "kind": "ascii-charset",
+        "allowed": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ",
+        "max_len": 12
+      }
+    },
+    {
+      "name": "unlock_slot_0_flags",
+      "offset": 32,
+      "size": 2,
+      "type": "bitflags",
+      "description": "First entry of the 6x u16 unlock/status flag table (bit 0 tested in FUN_08003798)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed4 clears 6 u16 entries at 0x03005af0+0xac (SRAM offset 0x20 via FUN_080973a0); FUN_08003798 tests bit 0 (& 1) of *(ushort*)(0x03005af0+0xac + index*2)."
     }
-  ]
+  ],
+  "copy_groups": []
 }

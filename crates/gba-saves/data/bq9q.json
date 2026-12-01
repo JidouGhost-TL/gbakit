@@ -4,26 +4,193 @@
   "title": "Pixeline i Pixieland (Denmark)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        66,
+        98,
+        189,
+        0
+      ],
+      "description": "4-byte little-endian save magic 0x00bd6242 written by FUN_080014f0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_ccitt_false",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 2,
+      "covered_end": 412,
+      "stored_offset": 0,
+      "seed": 65535,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 1,
+      "name": "save_crc16",
+      "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over bytes 0x02..0x19b",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001324 and FUN_0800140c call FUN_0800152c(0x03002522, 0x19a) using init DAT_08001568 (0xFFFF) and CRC-16 table DAT_0800156c (0x080187a8), storing/comparing at offset 0x00."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 3,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_magic_id",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Fixed 32-bit save initialization magic (0x00bd6242)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080014f0 writes _DAT_08001528 (0x00bd6242) to *(u32*)(0x03002520 + 4) during save formatting."
     },
     {
-      "name": "player_status_payload",
-      "offset": 5,
-      "size": 16,
-      "type": "bytes"
+      "name": "active_profile_slot",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Currently selected save profile slot index (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080035f4 computes active slot pointer as *(u8*)(0x03002520 + 8) * 0x84 + 0x03002520; FUN_08003d28 preserves offset +8 across reset.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "language_voice_index",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected language/voice track index (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001bd0 and FUN_080035f4 branch on *(u8*)(0x03002520 + 9) in {0, 1, 2} to select voice audio pointers; FUN_08003d28 preserves values < 3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "master_audio_setting",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio configuration byte A (initialized to 0xFF)",
+      "confidence": "likely",
+      "evidence": "FUN_08003d28 initializes *(u8*)(0x03002520 + 10) to 0xff when formatting the 0x19c-byte save structure.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "music_volume_setting",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio configuration byte B (initialized to 0xF0)",
+      "confidence": "likely",
+      "evidence": "FUN_08003d28 initializes *(u8*)(0x03002520 + 0xb) to 0xf0 when formatting the save structure.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "sfx_volume_setting",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio configuration byte C (initialized to 0x78)",
+      "confidence": "likely",
+      "evidence": "FUN_08003d28 initializes *(u8*)(0x03002520 + 0xc) to 0x78 when formatting the save structure.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "slot0_minigame_cleared",
+      "offset": 77,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 0 per-minigame completion flags (10 entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003d68(0) zeroes 10 bytes starting at slot_base + 0x3d (save offset 0x4d..0x56) in the 0x84-byte profile slot."
+    },
+    {
+      "name": "slot0_minigame_levels",
+      "offset": 97,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 0 per-minigame unlocked level/state bytes (10 entries, initialized to 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003d68(0) initializes 10 bytes starting at slot_base + 0x51 (save offset 0x61..0x6a) to 1."
+    },
+    {
+      "name": "slot0_collected_primary",
+      "offset": 124,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 primary collectible/progress counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003d68(0) initializes slot_base + 0x6c (save offset 0x7c) to 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "slot0_collected_secondary",
+      "offset": 125,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 secondary collectible/progress counter compared against target count",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003d68(0) initializes slot_base + 0x6d (save offset 0x7d) to 0; FUN_080035f4 compares *(char*)(slot + 0x7d) == *(char*)(slot + 0x87).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "slot0_target_primary",
+      "offset": 134,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 primary target count (initialized to 10)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003d68(0) initializes slot_base + 0x76 (save offset 0x86) to 10.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "slot0_target_secondary",
+      "offset": 135,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 secondary target count (initialized to 10)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003d68(0) initializes slot_base + 0x77 (save offset 0x87) to 10; FUN_080035f4 checks *(char*)(slot + 0x7d) == *(char*)(slot + 0x87).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

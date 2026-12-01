@@ -4,42 +4,164 @@
   "title": "Muppet Pinball Mayhem (USA)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
-      "offset": 0,
-      "bytes": [
-        109,
-        117,
-        112,
-        105
-      ]
+      "offset": 504,
+      "bytes": [105, 112, 117, 109],
+      "description": "Save header magic u32 0x6D757069 ('mupi') in EEPROM block 0x3F"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "progress_block_sum8",
+      "algorithm": "sum8",
+      "covered_start": 256,
+      "covered_end": 264,
+      "stored_offset": 510,
+      "seed": 170,
+      "xor_out": 0
+    },
+    {
+      "name": "options_block_sum8",
+      "algorithm": "sum8",
+      "covered_start": 288,
+      "covered_end": 304,
+      "stored_offset": 511,
+      "seed": 170,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "high_score_records",
       "offset": 0,
+      "size": 192,
+      "type": "bytes",
+      "description": "Packed high-score table across 8 table slots (24 bytes per slot, 3 entries each)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800130c reads 3 EEPROM blocks (24 bytes) per slot 0..7 and passes them to FUN_08011168, which unpacks 3 score+5-bit-initial records into 0x030066b8."
+    },
+    {
+      "name": "table_unlock_flags",
+      "offset": 256,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Pinball table/mode state byte at 0x030067e8 (default 0xFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080012dc reads EEPROM block 0x20 (0x100..0x107) and FUN_080114b8 loads byte 0 into 0x030067e8 after verifying sum8(seed 0xAA) against 0x1FE; FUN_080114f4 serializes it back."
+    },
+    {
+      "name": "bonus_mode_unlock_flag",
+      "offset": 260,
+      "size": 1,
+      "type": "u8",
+      "description": "Bonus mode / unlock progression flag at 0x030067e9",
+      "confidence": "confirmed",
+      "evidence": "FUN_080114b8 loads byte 4 (param_1[1]) of EEPROM block 0x20 (0x104) into 0x030067e9; FUN_080114f4 writes it back; FUN_08007236 and FUN_0800022c test 0x030067e9 != 0.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Locked",
+          "1": "Unlocked"
+        }
+      }
+    },
+    {
+      "name": "music_loop_mode",
+      "offset": 292,
+      "size": 1,
+      "type": "u8",
+      "description": "Audio/music playback flag at 0x0300685c+7 (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d5a initializes 0x0300685c+7 to 1; FUN_08010de4 packs it to byte 4 of block 0x24 (0x124); FUN_08000c90 tests *(char *)(0x0300685c + 7) == 0 during music playback.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Mode0",
+          "1": "Mode1"
+        }
+      }
+    },
+    {
+      "name": "audio_setting_a",
+      "offset": 293,
+      "size": 1,
+      "type": "u8",
+      "description": "Audio volume/mixer setting at 0x0300685c+6 (default 7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d5a initializes 0x0300685c+6 to 7; FUN_08010de4 packs it to 0x125 and FUN_08010d90 unpacks it after verifying sum8(seed 0xAA) at 0x1FF.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "audio_setting_b",
+      "offset": 294,
+      "size": 1,
+      "type": "u8",
+      "description": "Audio volume/mixer setting at 0x0300685c+5 (default 7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d5a initializes 0x0300685c+5 to 7; FUN_08010de4 packs it to 0x126 and FUN_08010d90 unpacks it on load.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "gameplay_setting_c",
+      "offset": 295,
+      "size": 1,
+      "type": "u8",
+      "description": "Configuration parameter at 0x0300685c+4 (default 6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d5a initializes 0x0300685c+4 to 6; FUN_08010de4 packs it to 0x127 and FUN_08010d90 unpacks it on load.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "save_header_magic",
+      "offset": 504,
       "size": 4,
-      "type": "ascii"
+      "type": "u32_le",
+      "description": "Save signature constant 0x6D757069 ('mupi')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000fe4 reads EEPROM block 0x3F (0x1F8..0x1FF) into 0x030010c8 and compares *piVar2 == 0x6d757069 (DAT_08001038)."
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
+      "name": "high_scores_checksum",
+      "offset": 508,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit word sum over unpacked high-score buffer 0x030066b8 (seed 0xAAAA)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080112ac sums 0x60 u16 words from 0x030066b8 starting at 0xaaaa; FUN_08000fe4 verifies it against *(short *)(0x030010c8 + 4) at 0x1FC."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
+      "name": "progress_block_checksum",
+      "offset": 510,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit byte sum (seed 0xAA) over EEPROM block 0x20 (0x100..0x107)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080114f4 computes sum8(seed 0xAA) of block 0x20 and FUN_080011a4 stores it at 0x030010c8+6 (0x1FE); FUN_080114b8 validates it on load."
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "options_block_checksum",
+      "offset": 511,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit byte sum (seed 0xAA) over EEPROM blocks 0x24..0x25 (0x120..0x12F)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010de4 computes sum8(seed 0xAA) of blocks 0x24..0x25 and FUN_08001214 stores it at 0x030010c8+7 (0x1FF); FUN_08010d90 validates it on load."
     }
   ]
 }

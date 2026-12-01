@@ -4,42 +4,203 @@
   "title": "Mr. Driller 2 (USA) (Virtual Console)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
-      "offset": 0,
-      "bytes": [
-        77,
-        82,
-        46,
-        32
-      ]
+      "offset": 900,
+      "bytes": [77, 82, 46, 32, 68, 82, 73, 76, 76, 69, 82, 50, 66, 82, 50, 69],
+      "description": "Copy 0 ASCII 'MR. DRILLER2BR2E' signature verified at +0x384 in FUN_08001160"
+    },
+    {
+      "offset": 4996,
+      "bytes": [77, 82, 46, 32, 68, 82, 73, 76, 76, 69, 82, 50, 66, 82, 50, 69],
+      "description": "Copy 1 ASCII 'MR. DRILLER2BR2E' backup signature at 0x1000+0x384"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "copy_0_checksum",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 916,
+      "stored_offset": 916,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "copy_1_checksum",
+      "algorithm": "sum32_le_words",
+      "covered_start": 4096,
+      "covered_end": 5012,
+      "stored_offset": 5012,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
-      "offset": 0,
+      "name": "mission_stage0_plays",
+      "offset": 40,
       "size": 4,
-      "type": "ascii"
+      "type": "u32_le",
+      "description": "Mission Driller stage 0 play count (EWRAM 0x02000858)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000f50 loads 0x398 bytes from SRAM 0x0e000000 to EWRAM 0x02000830; FUN_08004474 indexes stage*0x20 + DAT_08004660 (0x02000858, save 0x28) and increments *piVar9 on each mission run.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
+      "name": "mission_stage0_clears",
+      "offset": 44,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Mission Driller stage 0 clear count (EWRAM 0x0200085c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004474 increments *(short*)(piVar9+1) at EWRAM 0x0200085c (save 0x2c) when mission stage 0 is cleared.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 65535
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
+      "name": "mission_stage0_bonus_clears",
+      "offset": 46,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Mission Driller stage 0 target-score/no-miss clear count (EWRAM 0x0200085e)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004474 increments *(short*)((int)piVar9+6) at EWRAM 0x0200085e (save 0x2e) on qualifying clears.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 65535
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
+      "name": "mission_stage0_best_time",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mission Driller stage 0 best time record (initialized to 599999, EWRAM 0x02000868)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011cc initializes the 4 mission stage records at 0x02000830 + 0x38 + i*0x20 (save 0x38 for stage 0) to DAT_080012b0 (0x000927bf = 599999).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 599999
+      }
+    },
+    {
+      "name": "endless_mode_plays",
+      "offset": 168,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Endless Driller mode play count (EWRAM 0x020008d8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080053a8 indexes param_1*0x0c + DAT_08005440 (0x020008d8, save 0xa8) and increments *piVar4 on each Endless run.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    {
+      "name": "endless_best_depth",
+      "offset": 172,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Endless Driller best depth record (EWRAM 0x020008dc)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080053a8 updates piVar4[1] at EWRAM 0x020008dc (save 0xac) whenever param_2 exceeds the stored record.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    {
+      "name": "endless_total_depth",
+      "offset": 176,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Endless Driller cumulative depth drilled (EWRAM 0x020008e0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080053a8 saturating-adds param_2 into piVar4[2] at EWRAM 0x020008e0 (save 0xb0).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
+    },
+    {
+      "name": "time_attack_stage0_plays",
+      "offset": 224,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Time Attack stage 0 play count (EWRAM 0x02000910)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005e64 indexes stage*0x10 + DAT_08005ef0 (0x02000910, save 0xe0) and increments *piVar9 on each Time Attack attempt.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    {
+      "name": "time_attack_stage0_clears",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Time Attack stage 0 clear count (EWRAM 0x02000914)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005e64 increments piVar9[1] at EWRAM 0x02000914 (save 0xe4) when param_2 != 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    {
+      "name": "cumulative_blocks_counter",
+      "offset": 876,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cumulative gameplay counter 0 capped at 999,999,999 (EWRAM 0x02000b9c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010a8 adds param_1 to *DAT_08001108 (EWRAM 0x02000b9c, save 0x36c) and clamps to DAT_0800110c (0x3b9ac9ff = 999999999).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999999
+      }
+    },
+    {
+      "name": "cumulative_play_time_frames",
+      "offset": 880,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cumulative play time counter capped at 599,999,940 (EWRAM 0x02000ba0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010a8 adds param_2 to puVar1[1] at EWRAM 0x02000ba0 (save 0x370) and clamps to _DAT_08001110 (0x23c345c4 = 599999940).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 599999940
+      }
+    },
+    {
+      "name": "copy0_format_signature",
+      "offset": 900,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Copy 0 ASCII signature 'MR. DRILLER2BR2E' (EWRAM 0x02000bb4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001160 compares 16 bytes at EWRAM 0x02000830+900 (save 0x384) against ROM signature _DAT_080011a0 before verifying the checksum in FUN_080011ac."
     }
-  ]
+  ],
+  "copy_groups": []
 }

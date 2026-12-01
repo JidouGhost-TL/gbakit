@@ -4,42 +4,168 @@
   "title": "Car Battler Joe (USA)",
   "media": "eeprom8k",
   "size_bytes": 8192,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        100,
-        100,
-        50,
-        45
-      ]
+      "bytes": [140, 140, 60, 68, 137, 40, 128, 5],
+      "description": "Slot 0 retired 8-byte header written by FUN_08004090 (*DAT_08004104) and checked by FUN_08003fc0"
+    },
+    {
+      "offset": 1176,
+      "bytes": [140, 140, 60, 68, 133, 51, 130, 5],
+      "description": "Slot 1 active 8-byte header written by FUN_0800412c (*DAT_0800418c) and checked by FUN_08003f90"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot1_sum16_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 1184,
+      "covered_end": 2348,
+      "stored_offset": 2348,
+      "seed": 21029,
+      "xor_out": 0
+    },
+    {
+      "name": "slot1_xor16_checksum",
+      "algorithm": "xor16_le",
+      "covered_start": 1184,
+      "covered_end": 2348,
+      "stored_offset": 2350,
+      "seed": 42405,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "slot0_retired_tag",
       "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "description": "Retired 8-byte wear-leveling tag for rotating slot 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ff0 scans 6 slots at block stride 0x93 (0x498 bytes) using FUN_08003fc0 against *DAT_08003fdc; FUN_08004090 retires the previous slot header."
+    },
+    {
+      "name": "slot1_active_tag",
+      "offset": 1176,
+      "size": 8,
+      "type": "bytes",
+      "description": "Active 8-byte wear-leveling tag for rotating slot 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ff0 identifies the active slot via FUN_08003f90; FUN_08004108 loads 0x498 bytes into EWRAM 0x0201f860."
+    },
+    {
+      "name": "slot1_sound_option_a",
+      "offset": 1184,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio/config option byte 0 (initialized to 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800412c passes EWRAM 0x0201f868 (slot+0x08, EEPROM 0x04a0) to FUN_080045a4, which initializes *param_1 = 1."
+    },
+    {
+      "name": "slot1_sound_option_b",
+      "offset": 1185,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio/config option byte 1 (initialized to 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800412c passes EWRAM 0x0201f868 (slot+0x08) to FUN_080045a4, which initializes param_1[1] = 1 (EEPROM 0x04a1)."
+    },
+    {
+      "name": "slot1_player_money",
+      "offset": 1332,
       "size": 4,
-      "type": "ascii"
+      "type": "u32_le",
+      "description": "Player currency/credits (initialized to 230 / 0xe6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080045ac initializes *(u32*)(0x0201f86c + 0x90) = 0xe6 (slot+0x9c, EEPROM 0x0534); FUN_08004a58 reads *(u32*)(base + 0x90)."
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
+      "name": "slot1_garage_stat_a",
+      "offset": 2340,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Garage/inventory capacity parameter A (clamped 16..38)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800469c initializes *(u16*)(sec3+0x50) = 0x10 (slot+0x48c, EEPROM 0x0924); FUN_08004734 clamps it to [0x10, 0x26].",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 16,
+        "maximum": 38
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
+      "name": "slot1_garage_stat_b",
+      "offset": 2342,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Garage/inventory capacity parameter B (clamped 16..48)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800469c initializes *(u16*)(sec3+0x52) = 0x10 (slot+0x48e, EEPROM 0x0926); FUN_08004734 clamps it to [0x10, 0x30].",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 16,
+        "maximum": 48
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot1_garage_stat_c",
+      "offset": 2344,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Garage/inventory capacity parameter C (clamped 8..64)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800469c initializes *(u16*)(sec3+0x54) = 8 (slot+0x490, EEPROM 0x0928); FUN_08004734 clamps it to [8, 0x40].",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 8,
+        "maximum": 64
+      }
+    },
+    {
+      "name": "slot1_garage_stat_d",
+      "offset": 2346,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Garage/inventory capacity parameter D (clamped 3..16)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800469c initializes *(u16*)(sec3+0x56) = 3 (slot+0x492, EEPROM 0x092a); FUN_08004734 clamps it to [3, 0x10].",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 3,
+        "maximum": 16
+      }
+    },
+    {
+      "name": "slot1_unlocked_parts_mask",
+      "offset": 2304,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Bitmask of unlocked starter/shop vehicle parts",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800469c clears *(u32*)(sec3+0x2c) (slot+0x468, EEPROM 0x0900) and ORs 3 starter bits via FUN_080055b8."
+    },
+    {
+      "name": "slot1_sum16_value",
+      "offset": 2348,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Seeded 16-bit LE word sum checksum (seed 0x5225)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004338 accumulates 0x246 halfwords from EWRAM 0x0201f868 with seed DAT_08004370=0x5225 and stores at +0x48c (EEPROM 0x092c); FUN_08004380 verifies it."
+    },
+    {
+      "name": "slot1_xor16_value",
+      "offset": 2350,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Seeded 16-bit LE word XOR checksum (seed 0xa5a5)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004338 XORs 0x246 halfwords from EWRAM 0x0201f868 with seed DAT_08004374=0xa5a5 and stores at +0x48e (EEPROM 0x092e); FUN_08004380 verifies it."
     }
-  ]
+  ],
+  "copy_groups": []
 }

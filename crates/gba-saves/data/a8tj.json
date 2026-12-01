@@ -4,42 +4,107 @@
   "title": "RPG Tsukuru Advance (Japan)",
   "media": "flash512",
   "size_bytes": 65536,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        82,
-        80,
-        71,
-        84
-      ]
+      "bytes": [82, 80, 71, 84, 67, 79, 79, 76, 32, 71, 66, 65],
+      "description": "12-byte ASCII 'RPGTCOOL GBA' project save header verified by FUN_08001b02/FUN_080eb27c"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "project_data_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 24608,
+      "stored_offset": 24608,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "rpgtcool_signature",
       "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "description": "12-byte ASCII 'RPGTCOOL GBA' project header signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001afc/FUN_08001b02 compares 0x0c bytes at *(base + 0x20) offset 0x00 against 'RPGTCOOL GBA' via FUN_080eb27c."
+    },
+    {
+      "name": "project_editor_flags",
+      "offset": 12,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Project editor/compatibility flags byte (upper 6 bits checked > 9)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080020c8 reads *(byte*)(*(u32*)(_DAT_080020dc + 0x20) + 0x0c) >> 2 and compares > 9."
+    },
+    {
+      "name": "project_config_byte",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Project configuration setting byte in RPG Maker header",
+      "confidence": "confirmed",
+      "evidence": "FUN_080020b0 returns *(byte*)(*(u32*)(DAT_080020b8 + 0x20) + 0x0d)."
+    },
+    {
+      "name": "system_display_flags",
+      "offset": 14,
+      "size": 1,
+      "type": "bitflags",
+      "description": "System display/theme option flags (bits 0..1 index a 4-entry setting table)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002128 extracts (*(byte*)(*(u32*)(DAT_08002144 + 0x20) + 0x0e) & 3) and passes the table entry to FUN_0800f3ec(0x0c, ...)."
+    },
+    {
+      "name": "free_flash_bytes",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Remaining free project bytes (0xef6c minus sum of all 16 section sizes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002024 subtracts all 16 section sizes at offset 0x4a + i*4 from 0xef6c and compares against *(u16*)(base + 0x12)."
+    },
+    {
+      "name": "section_directory_table",
+      "offset": 72,
+      "size": 60,
+      "type": "bytes",
+      "description": "Directory entries for project sections 0..14 (each a u16_le offset + u16_le size pair)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001cf8 and FUN_08001e04 index 16 4-byte (offset, size) descriptors at *(base + 0x20) + 0x48 + section_id * 4."
+    },
+    {
+      "name": "last_section_offset",
+      "offset": 132,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Start byte offset of section 15 (used with last_section_size to locate the trailing checksum)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001bfc and FUN_08001c80 read *(u16*)(base + 0x84) + *(u16*)(base + 0x86) to determine total checksummed byte length."
+    },
+    {
+      "name": "last_section_size",
+      "offset": 134,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Byte length of section 15 (added to last_section_offset for checksum end)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001bfc and FUN_08001c80 add *(u16*)(base + 0x86) to *(u16*)(base + 0x84) to compute the sum32_le length and checksum offset."
+    },
+    {
+      "name": "project_data_checksum",
+      "offset": 24608,
       "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "type": "u32_le",
+      "description": "32-bit byte sum covering offsets 0x0000..0x601f (last_section_offset + last_section_size)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001bfc sums all bytes from offset 0 through (offset_0x84 + offset_0x86 - 1) and writes the 4-byte u32_le sum immediately after via FUN_08001b6c."
     }
-  ]
+  ],
+  "copy_groups": []
 }

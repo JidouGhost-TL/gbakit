@@ -4,6 +4,7 @@
   "title": "Kururin Paradise (Japan)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
@@ -11,35 +12,170 @@
         75,
         85,
         82,
-        85
-      ]
+        85,
+        80,
+        65,
+        82,
+        65,
+        32,
+        48,
+        46,
+        48,
+        54,
+        0,
+        0,
+        0
+      ],
+      "description": "ASCII 'KURUPARA 0.06' 16-byte save format signature"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "mirror_0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 16316,
+      "stored_offset": 18,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "mirror_1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 16316,
+      "covered_end": 32608,
+      "stored_offset": 20,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "save_format_signature",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Null-padded save format identifier string ('KURUPARA 0.06')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001320 reads 0x10 bytes from SRAM 0x0e000000 and compares against _DAT_080015bc via FUN_0803e7f4; FUN_080015dc writes it via FUN_0803e4e0."
+    },
+    {
+      "name": "active_mirror_header_index",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Active save mirror index (0 or 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001320 reads u16 from SRAM 0x0e000010 (rejects > 1) to select mirror 0x0e000018 + idx * 0x3fa4; FUN_080015dc alternates both mirrors.",
+      "constraint": {
+        "kind": "enum",
+        "values": [0, 1],
+        "labels": {
+          "0": "Mirror 0",
+          "1": "Mirror 1"
+        }
+      }
+    },
+    {
+      "name": "mirror_0_checksum_stored",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum checksum of save mirror 0 (0x0018..0x3fbc)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001320 and FUN_080015dc sum 0x3fa4 bytes (_DAT_080015c8 + 1) from *0x030027b8 and store at 0x0e000012 + mirror_idx * 2."
+    },
+    {
+      "name": "mirror_1_checksum_stored",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum checksum of save mirror 1 (0x3fbc..0x7f60)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001320 and FUN_080015dc sum 0x3fa4 bytes (_DAT_080015c8 + 1) from *0x030027b8 and store at 0x0e000012 + mirror_idx * 2."
+    },
+    {
+      "name": "global_helibird_default_config",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global default Helibird appearance/config halfword (initialized to 0x0611)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001320 writes _DAT_080015d8 (0x0611) to *(short *)(*0x030027b8 + 4), corresponding to mirror 0 offset 0x001c."
+    },
+    {
+      "name": "slot1_player_name_raw",
+      "offset": 2012,
+      "size": 9,
+      "type": "bytes",
+      "description": "Player slot 1 encoded Japanese name bytes in mirror 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001888 initializes 5 player slots of 0x7bc bytes at *0x030027b4 (mirror base + 0x08); slot 1 starts at 0x0020 + 0x7bc = 0x07dc."
+    },
+    {
+      "name": "slot1_master_rank",
+      "offset": 2021,
+      "size": 1,
+      "type": "u8",
+      "description": "Player slot 1 rank/status byte (slot +0x09)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001888 initializes puVar9[9] = 0 for each 0x7bc-byte player slot at *0x030027b4 + slot * 0x7bc (slot 1 offset 0x07e5).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot1_helibird_config",
+      "offset": 2030,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player slot 1 Helibird appearance/config halfword (initialized to 0x0611)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001888 writes _DAT_08001964 (0x0611) to *(short *)(puVar9 + 0x12) for each 0x7bc-byte player slot (slot 1 offset 0x07ee)."
+    },
+    {
+      "name": "slot1_unlock_flags",
+      "offset": 2032,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Player slot 1 progress and unlock bitflags (slot +0x14)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001888 initializes *(undefined4 *)(puVar9 + 0x14) = 0 for each 0x7bc-byte player slot (slot 1 offset 0x07f0).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "slot1_stage0_best_time",
+      "offset": 2036,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player slot 1 best clear time in frames for stage 0 (default 216000 = 59'59\"99)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001888 fills 75 u32 stage best times at slot +0x18..+0x143 (slot 1 offset 0x07f4) with _DAT_08001968 (0x00034bc0).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 216000
+      }
+    },
+    {
+      "name": "global_stage0_rank1_time",
+      "offset": 9932,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Top-ranked best time in frames for stage 0 in the global rankings table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001696 initializes 225 16-byte ranking entries at *0x030027b8 + _DAT_08001858 (0x26b4, mirror 0 offset 0x26cc) with time u32 at +0x00.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 216000
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

@@ -4,42 +4,128 @@
   "title": "Kid Paddle (Europe) (Fr,Nl) (Beta 1) (2005-06-28)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
-      "offset": 0,
-      "bytes": [
-        66,
-        68,
-        85,
-        80
-      ]
+      "offset": 1,
+      "bytes": [80, 85, 68, 66],
+      "description": "LE u32 0x42445550 ('PUDB') save signature checked in FUN_081f8110"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "eeprom_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 1,
+      "covered_end": 512,
+      "stored_offset": 0,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "eeprom_checksum",
       "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Bitwise-inverted 8-bit sum of bytes 1..511",
+      "confidence": "confirmed",
+      "evidence": "FUN_0820c708 writes and FUN_0820c7f4 verifies ~sum(buf[1..0x200]) at offset 0 (size 0x200 and checksum length 1 configured by FUN_081f83f8 -> FUN_0820caf8(0x200, 1))."
+    },
+    {
+      "name": "save_format_signature",
+      "offset": 1,
       "size": 4,
-      "type": "ascii"
+      "type": "ascii",
+      "description": "4-byte format identifier 'PUDB' (LE u32 0x42445550)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 reads 32 bits via FUN_0820c8e4(0x20) at bitstream offset 0 (save byte 1) and compares against DAT_081f8150 (0x42445550)."
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_format_version",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Save format version byte (0x10 for Beta 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 reads 8 bits via FUN_0820c8e4(8) at save byte 5 and requires value == 0x10; FUN_081f81dc writes 0x10 via FUN_0820c644(0x10, 8).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 16,
+        "maximum": 16
+      }
     },
     {
-      "name": "game_progress_flags",
+      "name": "config_and_option_bits",
       "offset": 6,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "bitflags",
+      "description": "Bit-packed config value (bits 7..5), 4 boolean option flags (bits 4..1), and unlock flag 0 (bit 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 reads 3 bits to IWRAM 0x03003eb0, 4x1-bit flags to 0x03003eb1..0x03003eb4, and 1st unlock flag to 0x03003eb5 via FUN_0820c8e4; FUN_081f81dc writes them in the same order.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "player_status_payload",
+      "name": "unlock_flags_group_a",
+      "offset": 7,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Bit-packed unlock/completion flags 1..8 (MSB-first)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 unpacks 26x1-bit flags into IWRAM 0x03003eb5..0x03003ece via FUN_0820c8e4(1); bits for indices 1..8 occupy save byte 7.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "unlock_flags_group_b",
       "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "bitflags",
+      "description": "Bit-packed unlock/completion flags 9..16 (MSB-first)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 unpacks 26x1-bit flags into IWRAM 0x03003eb5..0x03003ece via FUN_0820c8e4(1); bits for indices 9..16 occupy save byte 8.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "unlock_flags_group_c",
+      "offset": 9,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Bit-packed unlock/completion flags 17..24 (MSB-first)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 unpacks 26x1-bit flags into IWRAM 0x03003eb5..0x03003ece via FUN_0820c8e4(1); bits for indices 17..24 occupy save byte 9.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "high_score_table_bitstream",
+      "offset": 10,
+      "size": 168,
+      "type": "bytes",
+      "description": "Unlock flag 25 (MSB of byte 10) followed by 21 bit-packed high-score entries (4-byte initials + u32 score each, 1-bit shifted)",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 reads unlock flag 25 to 0x03003ece and then loops 21 (0x15) times reading 4x8-bit initials to 0x03003ed0+i*8 and a 32-bit score to 0x03003ed4+i*8."
+    },
+    {
+      "name": "story_progress_bitstream",
+      "offset": 178,
+      "size": 8,
+      "type": "bytes",
+      "description": "Bit-packed story and minigame progression counters and flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_081f8110 invokes FUN_081f7e80 after the 21 high-score entries to unpack a 10-bit counter, 1-bit/3-bit progression fields into DAT_081f7fd8+0xc8..0xeb and DAT_081f7fdc..081f7fe4."
     }
-  ]
+  ],
+  "copy_groups": []
 }
