@@ -181,24 +181,26 @@ pub fn decode_at4p(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
     }
 
     let comp_end = usize::from(hdr.comp_len);
-    let expected_out = hdr.unpacked_len.map(usize::from).unwrap_or(0);
-    if expected_out > limit {
-        return Err(Error::InvalidField {
-            what: "AT4P unpacked_len",
-            value: expected_out as u64,
-        });
+    let expected_out = hdr.unpacked_len.map(usize::from);
+    if let Some(exp) = expected_out {
+        if exp > limit {
+            return Err(Error::InvalidField {
+                what: "AT4P unpacked_len",
+                value: exp as u64,
+            });
+        }
     }
 
     let mut pos = match hdr.kind {
         At4pKind::At4p => AT4P_HEADER_LEN,
         At4pKind::At3p => AT3P_HEADER_LEN,
     };
-    let mut out = Vec::with_capacity(expected_out.min(65_535));
+    let mut out = Vec::with_capacity(expected_out.unwrap_or(0).min(65_535));
     let mut flags: u8 = 0;
     let mut bit_idx: u8 = 8;
 
     while pos < comp_end {
-        if expected_out != 0 && out.len() >= expected_out {
+        if expected_out.is_some_and(|exp| out.len() >= exp) {
             return Err(Error::InvalidField {
                 what: "AT4P output overflow",
                 value: out.len() as u64,
@@ -228,6 +230,7 @@ pub fn decode_at4p(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
             for (idx, &c) in hdr.ctrl.iter().enumerate() {
                 if code == c.wrapping_add(3) {
                     code = 0x1F - (idx as u8);
+                    break;
                 }
             }
             if (0x17..=0x1F).contains(&code) {
@@ -276,7 +279,7 @@ pub fn decode_at4p(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
         flags <<= 1;
     }
 
-    if expected_out != 0 && out.len() != expected_out {
+    if expected_out.is_some_and(|exp| out.len() != exp) {
         return Err(Error::InvalidField {
             what: "AT4P decoded length mismatch",
             value: out.len() as u64,
@@ -290,7 +293,7 @@ pub fn decode_at4p(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
 }
 
 /// Encode bytes into a valid `AT4PX` compressed stream (using greedy LZ77 back-references
-/// and standard control table `[9, 10, 11, 12, 13, 14, 15, 8, 7]`).
+/// and standard control table `[15, 14, 13, 12, 11, 10, 9, 8, 7]`).
 ///
 /// Falls back to `AT4PN` raw framing if compressed output would exceed `u16::MAX`.
 pub fn encode_at4p(data: &[u8]) -> Result<Vec<u8>> {
@@ -452,5 +455,50 @@ mod tests {
         assert!(decode_at4p(b"AT4PX", AT4P_MAX_OUTPUT).is_err());
         let bad_mode = b"AT4PZ\x12\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
         assert!(decode_at4p(bad_mode, AT4P_MAX_OUTPUT).is_err());
+    }
+
+    #[test]
+    fn no_double_remap_on_untrusted_ctrl_values() {
+        // ctrl[0] = 0 remaps code 3 -> 0x1F; ctrl[1] = 0x1C has 0x1C + 3 = 0x1F.
+        // Without `break`, code 0x1F would be double-remapped to 0x1E.
+        let ctrl: [u8; 9] = [0, 0x1C, 0x1B, 0x1A, 0x19, 0x18, 0x17, 0x16, 0x15];
+        let mut stream = Vec::new();
+        stream.extend_from_slice(MAGIC_AT4P);
+        stream.push(b'X');
+        let comp_len = (AT4P_HEADER_LEN + 2) as u16;
+        stream.extend_from_slice(&comp_len.to_le_bytes());
+        stream.extend_from_slice(&ctrl);
+        stream.extend_from_slice(&2u16.to_le_bytes());
+        stream.push(0x00); // flag: control token
+        stream.push(0x05); // hi=0 -> code=3 -> remaps once to 0x1F (low nibble 5 => 0x55, 0x55)
+
+        let dec = decode_at4p(&stream, AT4P_MAX_OUTPUT).unwrap();
+        assert_eq!(dec.bytes, vec![0x55, 0x55]);
+    }
+
+    #[test]
+    fn enforces_zero_unpacked_len_on_at4px() {
+        // Valid empty AT4PX stream: comp_len == 18, unpacked_len == 0.
+        let ctrl: [u8; 9] = [15, 14, 13, 12, 11, 10, 9, 8, 7];
+        let mut empty = Vec::new();
+        empty.extend_from_slice(MAGIC_AT4P);
+        empty.push(b'X');
+        empty.extend_from_slice(&(AT4P_HEADER_LEN as u16).to_le_bytes());
+        empty.extend_from_slice(&ctrl);
+        empty.extend_from_slice(&0u16.to_le_bytes());
+        let dec = decode_at4p(&empty, AT4P_MAX_OUTPUT).unwrap();
+        assert!(dec.bytes.is_empty());
+        assert_eq!(dec.consumed, AT4P_HEADER_LEN);
+
+        // Invalid AT4PX stream claiming unpacked_len == 0 but emitting a literal byte.
+        let mut bad = Vec::new();
+        bad.extend_from_slice(MAGIC_AT4P);
+        bad.push(b'X');
+        bad.extend_from_slice(&((AT4P_HEADER_LEN + 2) as u16).to_le_bytes());
+        bad.extend_from_slice(&ctrl);
+        bad.extend_from_slice(&0u16.to_le_bytes());
+        bad.push(0x80); // literal flag
+        bad.push(0x42);
+        assert!(decode_at4p(&bad, AT4P_MAX_OUTPUT).is_err());
     }
 }

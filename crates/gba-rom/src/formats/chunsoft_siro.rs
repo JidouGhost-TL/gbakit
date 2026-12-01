@@ -11,7 +11,9 @@
 //! - **Standalone `AT4P` stream**: standalone `AT4PX`/`AT4PN` payload validated by full decompression.
 
 use formatkit_core::{u32_at, Error, Result};
-use gba_compress::{decode_at4p, parse_at4p_header, AT4P_MAX_OUTPUT, MAGIC_AT4P};
+use gba_compress::{
+    decode_at4p, parse_at4p_header, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT4P,
+};
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_CHUNSOFT_SIRO};
 
@@ -25,6 +27,7 @@ pub const MAGIC_SIRO: &[u8; 4] = b"SIRO";
 pub const MAGIC_SIR0: &[u8; 4] = b"SIR0";
 
 const GBA_ROM_BASE: u32 = 0x0800_0000;
+const GBA_ROM_END: u32 = 0x0A00_0000;
 const PKSDIR0_HDR_LEN: usize = 0x18;
 const SIRO_HDR_LEN: usize = 0x10;
 const MAX_PKSDIR0_ENTRIES: usize = 20_000;
@@ -183,7 +186,7 @@ fn infer_last_entry_len(slice: &[u8], base_addr: u32, last_off: usize) -> usize 
             }
         }
     }
-    if tail.len() >= 18 && &tail[..4] == MAGIC_AT4P {
+    if tail.len() >= AT4P_RAW_HEADER_LEN && &tail[..4] == MAGIC_AT4P {
         if let Ok(dec) = decode_at4p(tail, AT4P_MAX_OUTPUT) {
             let len = align_up_4(dec.consumed);
             if last_off + len <= slice.len() {
@@ -218,20 +221,37 @@ pub fn parse_pksdir0(slice: &[u8]) -> Result<PksDirArchive> {
             value: count as u64,
         });
     }
-    if table_ptr < GBA_ROM_BASE + PKSDIR0_HDR_LEN as u32 || (table_ptr & 3) != 0 {
+    if table_ptr < GBA_ROM_BASE + PKSDIR0_HDR_LEN as u32
+        || table_ptr >= GBA_ROM_END
+        || (table_ptr & 3) != 0
+    {
         return Err(Error::InvalidField {
             what: "pksdir0 table_ptr",
             value: u64::from(table_ptr),
         });
     }
     let base_addr = table_ptr - PKSDIR0_HDR_LEN as u32;
+    let table_bytes = count.checked_mul(8).ok_or(Error::InvalidField {
+        what: "pksdir0 entry_count",
+        value: count as u64,
+    })?;
     let table_end = PKSDIR0_HDR_LEN
-        .checked_add(count * 8)
+        .checked_add(table_bytes)
         .filter(|&e| e <= slice.len())
         .ok_or(Error::Truncated {
             offset: PKSDIR0_HDR_LEN,
-            needed: count * 8,
+            needed: table_bytes,
             available: slice.len().saturating_sub(PKSDIR0_HDR_LEN),
+        })?;
+    let table_end_u32 = u32::try_from(table_end).map_err(|_| Error::InvalidField {
+        what: "pksdir0 table_end",
+        value: table_end as u64,
+    })?;
+    let min_entry_ptr = base_addr
+        .checked_add(table_end_u32)
+        .ok_or(Error::InvalidField {
+            what: "pksdir0 table_ptr",
+            value: u64::from(table_ptr),
         })?;
 
     let mut entries = Vec::with_capacity(count);
@@ -241,14 +261,20 @@ pub fn parse_pksdir0(slice: &[u8]) -> Result<PksDirArchive> {
     for i in 0..count {
         let name_ptr = u32_at(slice, PKSDIR0_HDR_LEN + i * 8)?;
         let data_ptr = u32_at(slice, PKSDIR0_HDR_LEN + i * 8 + 4)?;
-        if name_ptr < base_addr + table_end as u32 || data_ptr < base_addr + table_end as u32 {
+        if name_ptr < min_entry_ptr || data_ptr < min_entry_ptr {
             return Err(Error::InvalidField {
                 what: "pksdir0 entry pointer",
                 value: u64::from(data_ptr),
             });
         }
-        let name_off = (name_ptr - base_addr) as usize;
-        let data_off = (data_ptr - base_addr) as usize;
+        let name_off = name_ptr.checked_sub(base_addr).ok_or(Error::InvalidField {
+            what: "pksdir0 entry pointer",
+            value: u64::from(name_ptr),
+        })? as usize;
+        let data_off = data_ptr.checked_sub(base_addr).ok_or(Error::InvalidField {
+            what: "pksdir0 entry pointer",
+            value: u64::from(data_ptr),
+        })? as usize;
         if name_off >= slice.len() || data_off > slice.len() || data_off < prev_data_off {
             return Err(Error::InvalidField {
                 what: "pksdir0 entry offset",
@@ -390,16 +416,21 @@ pub fn scan_chunsoft_siro(rom: &[u8]) -> Vec<DetectedFormatExtent> {
 
     // Pass 2: SIRO/SIR0 + AT4P wrappers and standalone AT4P streams outside pksdir0 archives.
     let mut pos = 0x100usize;
+    let mut claimed_idx = 0usize;
     while pos + SIRO_HDR_LEN <= rom.len() {
-        if claimed.iter().any(|&(s, e)| pos >= s && pos < e) {
-            pos += 4;
-            continue;
+        while claimed_idx < claimed.len() && claimed[claimed_idx].1 <= pos {
+            claimed_idx += 1;
+        }
+        if let Some(&(s, e)) = claimed.get(claimed_idx) {
+            if pos >= s && pos < e {
+                pos = align_up_4(e);
+                continue;
+            }
         }
         let tag = &rom[pos..pos + 4];
         if tag == MAGIC_SIRO || tag == MAGIC_SIR0 {
             if let Ok(asset) = parse_siro_at4p(&rom[pos..]) {
                 let end = pos + asset.consumed_end;
-                claimed.push((pos, end));
                 found.push(DetectedFormatExtent {
                     format_id: FORMAT_ID_CHUNSOFT_SIRO,
                     subkind: "siro_at4p",
@@ -480,5 +511,41 @@ mod tests {
         let parsed_siro = parse(&siro).unwrap();
         assert_eq!(parsed_siro.consumed_end(), siro.len());
         assert_eq!(parsed_siro.to_bytes().unwrap(), siro);
+    }
+
+    #[test]
+    fn rejects_overflowing_table_ptr_without_panic() {
+        let mut buf = vec![0u8; 0x40];
+        buf[0..8].copy_from_slice(MAGIC_PKSDIR0);
+        buf[8..12].copy_from_slice(&1u32.to_le_bytes());
+        buf[12..16].copy_from_slice(&0xFFFF_FFF0u32.to_le_bytes());
+        buf[16..24].copy_from_slice(MAGIC_PKSDIR0);
+        assert!(parse_pksdir0(&buf).is_err());
+    }
+
+    #[test]
+    fn infers_short_trailing_at4pn_entry() {
+        let base_addr = 0x0800_2000u32;
+        // 4-byte raw AT4PN stream: 7-byte header + 4-byte payload = 11 bytes (< 18).
+        let payload = gba_compress::encode_at4p_raw(&[0xDE, 0xAD, 0xBE, 0xEF]).unwrap();
+        assert_eq!(payload.len(), 11);
+
+        let name_off = 0x20usize; // 0x18 header + 1*8 table
+        let data_off = 0x28usize; // "tiny\0\0\0\0"
+        let end_off = align_up_4(data_off + payload.len());
+        let mut buf = vec![0u8; end_off];
+        buf[0..8].copy_from_slice(MAGIC_PKSDIR0);
+        buf[8..12].copy_from_slice(&1u32.to_le_bytes());
+        buf[12..16].copy_from_slice(&(base_addr + 0x18).to_le_bytes());
+        buf[16..24].copy_from_slice(MAGIC_PKSDIR0);
+        buf[24..28].copy_from_slice(&(base_addr + name_off as u32).to_le_bytes());
+        buf[28..32].copy_from_slice(&(base_addr + data_off as u32).to_le_bytes());
+        buf[name_off..name_off + 4].copy_from_slice(b"tiny");
+        buf[data_off..data_off + payload.len()].copy_from_slice(&payload);
+
+        let arch = parse_pksdir0(&buf).unwrap();
+        assert_eq!(arch.entries.len(), 1);
+        assert_eq!(arch.entries[0].data_len, 12);
+        assert_eq!(arch.consumed_end, end_off);
     }
 }

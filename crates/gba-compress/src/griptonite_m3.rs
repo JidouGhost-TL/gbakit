@@ -54,6 +54,7 @@ pub fn parse_griptonite_m3_header(input: &[u8]) -> Result<GriptoniteM3Header> {
         || usize::from(dict_len) > GRIPTONITE_M3_MAX_DICT
         || prefix_bits > 8
         || dist_extra_bits > 16
+        || u32::from(initial_escape) >= (1u32 << prefix_bits)
     {
         return Err(Error::InvalidField {
             what: "Griptonite Mode-3 header",
@@ -451,5 +452,12 @@ mod tests {
         assert!(!detect_griptonite_m3(&[0, 0, 0, 0, 0, 0, 0, 0]));
         assert!(decode_griptonite_m3(&[3, 0, 0, 2, 0, 0, 0, 0], 1024).is_err());
         assert!(decode_griptonite_m3(&[4, 0, 0, 9, 0, 0, 0, 0], 1024).is_err());
+        // initial_escape >= (1 << prefix_bits) must be rejected:
+        // prefix_bits = 2 => valid escape is 0..=3; initial_escape = 4 is out of range.
+        assert!(parse_griptonite_m3_header(&[4, 4, 0, 2, 0, 0, 0, 0]).is_err());
+        // prefix_bits = 0 => valid escape is 0; initial_escape = 1 is out of range.
+        assert!(parse_griptonite_m3_header(&[4, 1, 0, 0, 0, 0, 0, 0]).is_err());
+        // Boundary valid case: prefix_bits = 2, initial_escape = 3.
+        assert!(parse_griptonite_m3_header(&[4, 3, 0, 2, 0, 0, 0, 0]).is_ok());
     }
 }

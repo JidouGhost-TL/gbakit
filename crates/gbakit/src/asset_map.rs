@@ -1907,7 +1907,8 @@ fn subrom_namespace(id: &str) -> &str {
 /// - `mapping.params["width"]` (and `tiles_per_row` when unset) in tiles (`1..=32`) inferred from
 ///   GBA screen-grid geometry and vertical seam-continuity scoring;
 /// - `mapping.inner_format` (`gfx.gba-tiles-4bpp`, `gfx.gba-tiles-8bpp`, or `gfx.gba-palette`)
-///   for compressed entries whose decompressed payloads validate as tiles or palettes.
+///   when unset (`None`) on `RawImage` tile entries and compressed entries whose decompressed
+///   payloads validate as tiles or palettes.
 ///
 /// Never modifies existing entry offsets, sizes, statuses, `format_id`, curated `relations.palette`,
 /// `paired_with`, or curated `width`/`tiles_per_row`/`palette_index`/`bpp`/`inner_format` fields.

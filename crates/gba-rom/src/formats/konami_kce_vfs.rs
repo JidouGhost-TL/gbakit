@@ -131,10 +131,13 @@ pub fn parse(slice: &[u8]) -> Result<KonamiVfsArchive> {
             value: count as u64,
         });
     }
+    let table_bytes = count.checked_mul(4);
+    let expected_sizes_off = table_bytes.and_then(|tb| offsets_off.checked_add(tb));
+    let expected_data_off = table_bytes.and_then(|tb| sizes_off.checked_add(tb));
     if offsets_off <= HEADER_LEN
         || !(offsets_off - HEADER_LEN).is_multiple_of(count)
-        || sizes_off != offsets_off + count * 4
-        || data_off != sizes_off + count * 4
+        || expected_sizes_off != Some(sizes_off)
+        || expected_data_off != Some(data_off)
     {
         return Err(Error::InvalidField {
             what: "Konami VFS section offsets",

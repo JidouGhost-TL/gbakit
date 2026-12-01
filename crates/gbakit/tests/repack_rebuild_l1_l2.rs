@@ -1085,6 +1085,7 @@ fn level2_whole_rom_slack_relocation_pointer_update_and_verify() {
         relocate_alignment: 4,
         free_space_start: 0x0C000,
         clear_old_slot_on_relocate: true,
+        ..Default::default()
     };
 
     // Grow & relocate representative formats across Wave-1, Wave-2, Wave-3, Wave-4:
@@ -1133,8 +1134,14 @@ fn level2_whole_rom_slack_relocation_pointer_update_and_verify() {
         assert_eq!(fmt_id, expected_fmt);
         assert!(new_bytes.len() > orig_size);
 
-        let rep = replace_extent_in_rom(&mut rom, orig_off, orig_size, &new_bytes, reloc_opts)
-            .expect("relocate studio format");
+        let rep = replace_extent_in_rom(
+            &mut rom,
+            orig_off,
+            orig_size,
+            &new_bytes,
+            reloc_opts.clone(),
+        )
+        .expect("relocate studio format");
         assert!(rep.relocated, "expected relocation for {fmt_id}");
         assert!(rep.written_offset >= 0x0C000, "should land in 0xFF free space");
         assert_eq!(rep.written_offset & 3, 0, "must be 4-byte aligned");
@@ -1166,7 +1173,7 @@ fn level2_whole_rom_slack_relocation_pointer_update_and_verify() {
     let big_sting_enc = encode_sting_lz16(&big_sting_raw).unwrap();
     assert!(big_sting_enc.len() > sting0_size);
     let sting_rep =
-        replace_extent_in_rom(&mut rom, sting0_off, sting0_size, &big_sting_enc, reloc_opts)
+        replace_extent_in_rom(&mut rom, sting0_off, sting0_size, &big_sting_enc, reloc_opts.clone())
             .expect("relocate sting lz16");
     assert!(sting_rep.relocated);
     assert!(sting_rep
