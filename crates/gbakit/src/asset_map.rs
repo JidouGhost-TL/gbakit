@@ -76,6 +76,18 @@ const PTR_TABLE_MAX_TARGETS_PER_TABLE: usize = 4096;
 const PTR_TABLE_MAX_TOTAL_PROBES: usize = 24_000;
 const PTR_TABLE_MAX_EMITTED: usize = 32_768;
 
+/// Maximum byte gap between a tile asset and its nearest compatible palette for proximity linking.
+const PALETTE_PROXIMITY_WINDOW: u64 = 64 * 1024;
+
+/// Maximum byte distance between ROM pointer sites for co-referenced `(tiles, palette)` pairing.
+const PALETTE_PTR_CO_REF_WINDOW: usize = 32;
+
+/// Maximum number of tiles sampled during vertical seam-continuity width scoring.
+const MAX_ENRICH_SEAM_TILES: usize = 512;
+
+/// Minimum padding entry size treated as a structural barrier during palette proximity search.
+const PADDING_BARRIER_MIN_SIZE: u64 = 4096;
+
 /// Root document conforming to `formatkit.asset-map.v1`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -276,6 +288,15 @@ pub struct AssetMapping {
 pub struct GenerateOptions {
     /// Scan 4-byte-aligned ROM words for `0x08xxxxxx` references and attach up to 8 per entry.
     pub with_code_refs: bool,
+}
+
+/// Summary returned by [`enrich_asset_map`].
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct EnrichReport {
+    pub tile_entries_total: usize,
+    pub compressed_palettes_classified: usize,
+    pub palette_relations_added: usize,
+    pub widths_added: usize,
 }
 
 /// Verification summary returned by [`verify_asset_map`].
@@ -863,7 +884,7 @@ fn generate_asset_map_inner(
         });
     }
 
-    // Preserve curated reserved_capacity and references on re-detected entries across --merge
+    // Preserve curated reserved_capacity, references, and mapping on re-detected entries across --merge
     if let Some(prev) = merge_from {
         let prev_by_span: HashMap<(u64, u64), &AssetEntry> = prev
             .entries
@@ -878,6 +899,9 @@ fn generate_asset_map_inner(
                     }
                     if entry.references.is_empty() && !prev_entry.references.is_empty() {
                         entry.references = prev_entry.references.clone();
+                    }
+                    if entry.mapping.is_none() && prev_entry.mapping.is_some() {
+                        entry.mapping = prev_entry.mapping.clone();
                     }
                 }
             }
@@ -914,7 +938,7 @@ fn generate_asset_map_inner(
         }
     }
 
-    AssetMap {
+    let mut map = AssetMap {
         schema: ASSET_MAP_SCHEMA.to_string(),
         schema_version: ASSET_MAP_SCHEMA_VERSION,
         kit: ASSET_MAP_KIT.to_string(),
@@ -931,7 +955,13 @@ fn generate_asset_map_inner(
         free_space,
         shared,
         entries,
+    };
+
+    if depth == 0 {
+        let _ = enrich_asset_map(rom, &mut map);
     }
+
+    map
 }
 
 fn overlaps_existing(
@@ -1823,6 +1853,876 @@ fn is_plausible_bgr555_palette(slice: &[u8], min_distinct: usize) -> bool {
 }
 
 // -----------------------------------------------------------------------------
+// Non-Destructive Palette Relation & Tile-Grid Width Enrichment
+// -----------------------------------------------------------------------------
+
+#[derive(Debug, Clone)]
+struct PaletteCandidate {
+    entry_idx: usize,
+    id: String,
+    offset: u64,
+    size: u64,
+    decoded_bytes: usize,
+    is_raw: bool,
+    subrom_ns: String,
+}
+
+#[derive(Debug, Clone)]
+struct TileCandidate {
+    entry_idx: usize,
+    offset: u64,
+    size: u64,
+    bpp: u64,
+    uses_high_indices: bool,
+    inferred_width: u64,
+    is_compressed: bool,
+    codec: Option<String>,
+    needs_palette: bool,
+    subrom_ns: String,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct TilePayloadInfo {
+    bpp: u64,
+    uses_high_indices: bool,
+    inferred_width: u64,
+}
+
+/// Extract the multi-cart sub-ROM namespace prefix (e.g. `"subrom0_"`), or `""` for outer ROM.
+fn subrom_namespace(id: &str) -> &str {
+    if let Some(rest) = id.strip_prefix("subrom") {
+        if let Some(us) = rest.find('_') {
+            if us > 0 && rest[..us].bytes().all(|b| b.is_ascii_digit()) {
+                return &id[..6 + us + 1];
+            }
+        }
+    }
+    ""
+}
+
+/// Non-destructively enrich an [`AssetMap`] with:
+/// - `mapping.relations["palette"]` (and `mapping.params["palette_index"]` for 4bpp tiles)
+///   linking tile/sprite entries to their co-referenced or nearest compatible validated BGR555
+///   palette within the same sub-ROM namespace and proximity window;
+/// - `mapping.params["width"]` (and `tiles_per_row` when unset) in tiles (`1..=32`) inferred from
+///   GBA screen-grid geometry and vertical seam-continuity scoring;
+/// - `mapping.inner_format` (`gfx.gba-tiles-4bpp`, `gfx.gba-tiles-8bpp`, or `gfx.gba-palette`)
+///   for compressed entries whose decompressed payloads validate as tiles or palettes.
+///
+/// Never modifies existing entry offsets, sizes, statuses, `format_id`, curated `relations.palette`,
+/// `paired_with`, or curated `width`/`tiles_per_row`/`palette_index`/`bpp`/`inner_format` fields.
+/// Idempotent when invoked repeatedly.
+pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
+    let mut report = EnrichReport::default();
+
+    let mut palettes: Vec<PaletteCandidate> = Vec::new();
+    let mut tiles: Vec<TileCandidate> = Vec::new();
+    let mut compressed_pal_updates: Vec<(usize, String)> = Vec::new();
+    let mut padding_barriers: Vec<(u64, u64)> = Vec::new();
+
+    // Pass 1: Collect validated palettes, tile candidates, and structural padding barriers.
+    for (idx, entry) in map.entries.iter().enumerate() {
+        let Some(off_u64) = entry.offset else {
+            continue;
+        };
+        let off = off_u64 as usize;
+        let sz = entry.size as usize;
+        if sz == 0 || off.checked_add(sz).is_none_or(|e| e > rom.len()) {
+            continue;
+        }
+        let slice = &rom[off..off + sz];
+
+        // Record large padding barriers that separate distinct ROM banks/sections.
+        if entry.status == AssetStatus::Opaque
+            && entry.size >= PADDING_BARRIER_MIN_SIZE
+            && entry
+                .mapping
+                .as_ref()
+                .and_then(|m| m.opaque_class)
+                == Some(OpaqueClass::Padding)
+        {
+            padding_barriers.push((off_u64, off_u64.saturating_add(entry.size)));
+            continue;
+        }
+
+        if !matches!(entry.status, AssetStatus::Identified | AssetStatus::Mapped) {
+            continue;
+        }
+
+        let ns = subrom_namespace(&entry.id).to_string();
+
+        // 1a. Raw BGR555 palette entry.
+        if entry.format_id.as_deref() == Some("gfx.gba-palette")
+            && (sz == 32 || sz == 512)
+            && decode_palette(slice).is_ok()
+        {
+            palettes.push(PaletteCandidate {
+                entry_idx: idx,
+                id: entry.id.clone(),
+                offset: off_u64,
+                size: entry.size,
+                decoded_bytes: sz,
+                is_raw: true,
+                subrom_ns: ns,
+            });
+            continue;
+        }
+
+        // 1b. Raw-image mapped tile entry.
+        if let Some(mapping) = entry
+            .mapping
+            .as_ref()
+            .filter(|m| m.kind == MappingKind::RawImage)
+        {
+            let bpp = param_u64(mapping, "bpp").unwrap_or(4);
+            let tile_bytes = if bpp == 8 { 64usize } else { 32usize };
+            if matches!(bpp, 4 | 8) && slice.len() >= tile_bytes {
+                let existing_width = param_u64(mapping, "width")
+                    .or_else(|| param_u64(mapping, "tiles_per_row"));
+                let inferred_width =
+                    existing_width.unwrap_or_else(|| infer_tile_grid_width(slice, bpp));
+                let uses_high_indices = bpp == 8 && slice.iter().any(|&b| b >= 16);
+                let needs_palette = !mapping.relations.contains_key("palette")
+                    && mapping.paired_with.is_none();
+                tiles.push(TileCandidate {
+                    entry_idx: idx,
+                    offset: off_u64,
+                    size: entry.size,
+                    bpp,
+                    uses_high_indices,
+                    inferred_width,
+                    is_compressed: false,
+                    codec: None,
+                    needs_palette,
+                    subrom_ns: ns,
+                });
+            }
+            continue;
+        }
+
+        // 1c. Compressed entries (auto-identified `compress.*` or mapped `MappingKind::Compressed`).
+        let is_compressed = entry
+            .mapping
+            .as_ref()
+            .is_some_and(|m| m.kind == MappingKind::Compressed)
+            || (entry.mapping.is_none()
+                && entry
+                    .format_id
+                    .as_deref()
+                    .is_some_and(|f| f.starts_with("compress.")));
+        if !is_compressed {
+            continue;
+        }
+
+        let codec = entry
+            .mapping
+            .as_ref()
+            .and_then(|m| param_str(m, "codec"))
+            .or(entry.format_id.as_deref())
+            .unwrap_or("lz77")
+            .to_string();
+
+        let existing_inner = entry
+            .mapping
+            .as_ref()
+            .and_then(|m| m.inner_format.as_deref());
+
+        match existing_inner {
+            Some("gfx.gba-palette") => {
+                if let Ok(dec) = decode_compressed_slice(&codec, slice) {
+                    if (dec.len() == 32 || dec.len() == 512) && decode_palette(&dec).is_ok() {
+                        palettes.push(PaletteCandidate {
+                            entry_idx: idx,
+                            id: entry.id.clone(),
+                            offset: off_u64,
+                            size: entry.size,
+                            decoded_bytes: dec.len(),
+                            is_raw: false,
+                            subrom_ns: ns,
+                        });
+                    }
+                }
+            }
+            Some("gfx.gba-tiles-4bpp" | "gfx.gba-tiles-8bpp") => {
+                let explicit_bpp = if existing_inner == Some("gfx.gba-tiles-8bpp") {
+                    8u64
+                } else {
+                    4u64
+                };
+                let bpp = entry
+                    .mapping
+                    .as_ref()
+                    .and_then(|m| param_u64(m, "bpp"))
+                    .unwrap_or(explicit_bpp);
+                let existing_width = entry.mapping.as_ref().and_then(|m| {
+                    param_u64(m, "width").or_else(|| param_u64(m, "tiles_per_row"))
+                });
+                let needs_palette = entry.mapping.as_ref().is_none_or(|m| {
+                    !m.relations.contains_key("palette") && m.paired_with.is_none()
+                });
+                let (inferred_width, uses_high_indices) =
+                    if existing_width.is_none() || (bpp == 8 && needs_palette) {
+                        if let Ok(dec) = decode_compressed_slice(&codec, slice) {
+                            let w = existing_width
+                                .unwrap_or_else(|| infer_tile_grid_width(&dec, bpp));
+                            let hi = bpp == 8 && dec.iter().any(|&b| b >= 16);
+                            (w, hi)
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        (existing_width.unwrap_or(16), false)
+                    };
+                tiles.push(TileCandidate {
+                    entry_idx: idx,
+                    offset: off_u64,
+                    size: entry.size,
+                    bpp,
+                    uses_high_indices,
+                    inferred_width,
+                    is_compressed: true,
+                    codec: Some(codec),
+                    needs_palette,
+                    subrom_ns: ns,
+                });
+            }
+            Some(_) => {
+                // Curated non-tile, non-palette inner_format — leave untouched.
+            }
+            None => {
+                let Ok(dec) = decode_compressed_slice(&codec, slice) else {
+                    continue;
+                };
+                if is_valid_compressed_palette(&dec) {
+                    compressed_pal_updates.push((idx, codec));
+                    palettes.push(PaletteCandidate {
+                        entry_idx: idx,
+                        id: entry.id.clone(),
+                        offset: off_u64,
+                        size: entry.size,
+                        decoded_bytes: dec.len(),
+                        is_raw: false,
+                        subrom_ns: ns,
+                    });
+                } else if let Some(info) = classify_tile_payload(&dec) {
+                    let needs_palette = entry.mapping.as_ref().is_none_or(|m| {
+                        !m.relations.contains_key("palette") && m.paired_with.is_none()
+                    });
+                    tiles.push(TileCandidate {
+                        entry_idx: idx,
+                        offset: off_u64,
+                        size: entry.size,
+                        bpp: info.bpp,
+                        uses_high_indices: info.uses_high_indices,
+                        inferred_width: info.inferred_width,
+                        is_compressed: true,
+                        codec: Some(codec),
+                        needs_palette,
+                        subrom_ns: ns,
+                    });
+                }
+            }
+        }
+    }
+
+    report.tile_entries_total = tiles.len();
+
+    // Pass 2: Build palette pairing (pointer-table co-reference first, conservative proximity fallback).
+    padding_barriers.sort_unstable();
+    palettes.sort_by_key(|p| p.offset);
+
+    let any_needs_palette = tiles.iter().any(|t| t.needs_palette);
+    let mut chosen_palettes: Vec<Option<usize>> = vec![None; tiles.len()];
+
+    if any_needs_palette && !palettes.is_empty() {
+        // Map tracked entry offsets to their indices in `tiles` / `palettes` for fast pointer-site pairing.
+        let mut tile_by_off: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (ti, t) in tiles.iter().enumerate() {
+            if t.needs_palette {
+                tile_by_off.entry(t.offset as usize).or_default().push(ti);
+            }
+        }
+        let mut pal_by_off: HashMap<usize, Vec<usize>> = HashMap::new();
+        for (pi, p) in palettes.iter().enumerate() {
+            pal_by_off.entry(p.offset as usize).or_default().push(pi);
+        }
+
+        // Single-pass 4-byte-aligned ROM pointer scan collecting up to 4 pointer sites per tracked asset.
+        let mut tile_ptr_sites: Vec<Vec<usize>> = vec![Vec::new(); tiles.len()];
+        let mut pal_ptr_sites: Vec<(usize, usize)> = Vec::new(); // (rom_site, pal_idx)
+
+        let rom_len_u32 = u32::try_from(rom.len().min(gba_rom::MAX_ROM_SIZE)).unwrap_or(0);
+        let bus_end = ROM_BUS_BASE.saturating_add(rom_len_u32);
+        let mut pal_site_counts: Vec<u8> = vec![0; palettes.len()];
+
+        for (word_idx, chunk) in rom.as_chunks::<4>().0.iter().enumerate() {
+            let word = u32::from_le_bytes(*chunk);
+            if word >= ROM_BUS_BASE && word < bus_end {
+                let target = (word - ROM_BUS_BASE) as usize;
+                let site = word_idx * 4;
+                if let Some(t_list) = tile_by_off.get(&target) {
+                    for &ti in t_list {
+                        if tile_ptr_sites[ti].len() < 4 {
+                            tile_ptr_sites[ti].push(site);
+                        }
+                    }
+                }
+                if let Some(p_list) = pal_by_off.get(&target) {
+                    for &pi in p_list {
+                        if pal_site_counts[pi] < 4 {
+                            pal_site_counts[pi] += 1;
+                            pal_ptr_sites.push((site, pi));
+                        }
+                    }
+                }
+            }
+        }
+        pal_ptr_sites.sort_unstable_by_key(|&(site, _)| site);
+
+        for (ti, tile) in tiles.iter().enumerate() {
+            if !tile.needs_palette {
+                continue;
+            }
+
+            // 2a. Highest-confidence rule: co-referenced ROM pointer pair within <= 32 bytes.
+            let mut best_coref: Option<(usize, u8, usize)> = None; // (site_dist, tie_rank, pal_idx)
+            for &t_site in &tile_ptr_sites[ti] {
+                let lo_site = t_site.saturating_sub(PALETTE_PTR_CO_REF_WINDOW);
+                let hi_site = t_site.saturating_add(PALETTE_PTR_CO_REF_WINDOW);
+                let start_idx = pal_ptr_sites.partition_point(|&(s, _)| s < lo_site);
+                for &(p_site, pi) in &pal_ptr_sites[start_idx..] {
+                    if p_site > hi_site {
+                        break;
+                    }
+                    let pal = &palettes[pi];
+                    if pal.entry_idx == tile.entry_idx || !palette_compatible_with_tile(pal, tile) {
+                        continue;
+                    }
+                    let dist = t_site.abs_diff(p_site);
+                    let tie_rank = palette_preference_rank(pal, tile);
+                    let cand = (dist, tie_rank, pi);
+                    if best_coref.is_none_or(|b| cand < b) {
+                        best_coref = Some(cand);
+                    }
+                }
+            }
+            if let Some((_, _, pi)) = best_coref {
+                chosen_palettes[ti] = Some(pi);
+                continue;
+            }
+
+            // 2b. Conservative proximity window (<= 64 KiB, same sub-ROM, no large padding barrier).
+            let t_start = tile.offset;
+            let t_end = tile.offset.saturating_add(tile.size);
+            let win_lo = t_start.saturating_sub(PALETTE_PROXIMITY_WINDOW);
+            let win_hi = t_end.saturating_add(PALETTE_PROXIMITY_WINDOW);
+
+            let start_pi = palettes.partition_point(|p| p.offset.saturating_add(p.size) < win_lo);
+            let mut best_prox: Option<(u64, u8, u8, usize)> = None; // (effective_gap, pref_rank, after_flag, pal_idx)
+
+            for (pi, pal) in palettes.iter().enumerate().skip(start_pi) {
+                if pal.offset > win_hi {
+                    break;
+                }
+                if pal.entry_idx == tile.entry_idx || !palette_compatible_with_tile(pal, tile) {
+                    continue;
+                }
+                let p_start = pal.offset;
+                let p_end = pal.offset.saturating_add(pal.size);
+                let (gap, span_lo, span_hi, after_flag) = if p_end <= t_start {
+                    (t_start - p_end, p_end, t_start, 0u8)
+                } else if t_end <= p_start {
+                    (p_start - t_end, t_end, p_start, 1u8)
+                } else {
+                    continue;
+                };
+                if gap > PALETTE_PROXIMITY_WINDOW {
+                    continue;
+                }
+                if crosses_padding_barrier(&padding_barriers, span_lo, span_hi) {
+                    continue;
+                }
+                let pref_rank = palette_preference_rank(pal, tile);
+                // Give a small 256-byte preference to exact BPP-size match so adjacent 32B/512B ties resolve cleanly.
+                let effective_gap = gap.saturating_add(u64::from(pref_rank) * 128);
+                let cand = (effective_gap, pref_rank, after_flag, pi);
+                if best_prox.is_none_or(|b| cand < b) {
+                    best_prox = Some(cand);
+                }
+            }
+
+            if let Some((_, _, _, pi)) = best_prox {
+                chosen_palettes[ti] = Some(pi);
+            }
+        }
+    }
+
+    // Pass 3: Apply non-destructive enrichments to entries.
+    for (entry_idx, codec) in compressed_pal_updates {
+        let entry = &mut map.entries[entry_idx];
+        let mapping = entry.mapping.get_or_insert_with(|| {
+            let mut params = serde_json::Map::new();
+            params.insert("codec".to_string(), serde_json::json!(codec));
+            AssetMapping {
+                kind: MappingKind::Compressed,
+                params: Some(params),
+                paired_with: None,
+                relations: BTreeMap::new(),
+                inner_format: None,
+                opaque_class: None,
+                evidence: Some("auto-classified compressed BGR555 palette".to_string()),
+            }
+        });
+        if mapping.inner_format.is_none() {
+            mapping.inner_format = Some("gfx.gba-palette".to_string());
+            report.compressed_palettes_classified += 1;
+        }
+    }
+
+    for (ti, tile) in tiles.iter().enumerate() {
+        let pal_id = chosen_palettes[ti].map(|pi| palettes[pi].id.clone());
+        let entry = &mut map.entries[tile.entry_idx];
+
+        let mapping = entry.mapping.get_or_insert_with(|| {
+            let mut params = serde_json::Map::new();
+            if let Some(ref c) = tile.codec {
+                params.insert("codec".to_string(), serde_json::json!(c));
+            }
+            AssetMapping {
+                kind: if tile.is_compressed {
+                    MappingKind::Compressed
+                } else {
+                    MappingKind::RawImage
+                },
+                params: Some(params),
+                paired_with: None,
+                relations: BTreeMap::new(),
+                inner_format: None,
+                opaque_class: None,
+                evidence: Some("auto-enriched tile geometry and palette relation".to_string()),
+            }
+        });
+
+        if mapping.inner_format.is_none() {
+            let fmt = if tile.bpp == 8 {
+                "gfx.gba-tiles-8bpp"
+            } else {
+                "gfx.gba-tiles-4bpp"
+            };
+            mapping.inner_format = Some(fmt.to_string());
+        }
+
+        let params = mapping.params.get_or_insert_with(serde_json::Map::new);
+        if tile.is_compressed && !params.contains_key("codec") {
+            if let Some(ref c) = tile.codec {
+                params.insert("codec".to_string(), serde_json::json!(c));
+            }
+        }
+        if !params.contains_key("bpp") {
+            params.insert("bpp".to_string(), serde_json::json!(tile.bpp));
+        }
+
+        if !params.contains_key("width") {
+            let w = params
+                .get("tiles_per_row")
+                .and_then(serde_json::Value::as_u64)
+                .filter(|&v| v >= 1)
+                .unwrap_or(tile.inferred_width);
+            params.insert("width".to_string(), serde_json::json!(w));
+            if !params.contains_key("tiles_per_row") {
+                params.insert("tiles_per_row".to_string(), serde_json::json!(w));
+            }
+            report.widths_added += 1;
+        }
+
+        if !mapping.relations.contains_key("palette") && mapping.paired_with.is_none() {
+            if let Some(pid) = pal_id {
+                mapping
+                    .relations
+                    .insert("palette".to_string(), StringOrVec::One(pid));
+                if tile.bpp == 4 && !params.contains_key("palette_index") {
+                    params.insert("palette_index".to_string(), serde_json::json!(0));
+                }
+                report.palette_relations_added += 1;
+            }
+        }
+    }
+
+    report
+}
+
+fn palette_compatible_with_tile(pal: &PaletteCandidate, tile: &TileCandidate) -> bool {
+    if pal.subrom_ns != tile.subrom_ns {
+        return false;
+    }
+    if tile.bpp == 8 && tile.uses_high_indices && pal.decoded_bytes < 512 {
+        return false;
+    }
+    true
+}
+
+fn palette_preference_rank(pal: &PaletteCandidate, tile: &TileCandidate) -> u8 {
+    let size_mismatch = if tile.bpp == 8 {
+        u8::from(pal.decoded_bytes < 512)
+    } else {
+        u8::from(pal.decoded_bytes != 32)
+    };
+    let compressed_penalty = u8::from(!pal.is_raw);
+    size_mismatch * 2 + compressed_penalty
+}
+
+fn crosses_padding_barrier(barriers: &[(u64, u64)], lo: u64, hi: u64) -> bool {
+    if lo >= hi || barriers.is_empty() {
+        return false;
+    }
+    let idx = barriers.partition_point(|&(_, end)| end <= lo);
+    barriers.get(idx).is_some_and(|&(start, _)| start < hi)
+}
+
+fn is_valid_compressed_palette(dec: &[u8]) -> bool {
+    (dec.len() == 32 && is_plausible_bgr555_palette(dec, 6))
+        || (dec.len() == 512 && is_plausible_bgr555_palette(dec, 32))
+}
+
+/// Classify a decompressed payload as a 4bpp or 8bpp GBA tile sheet, rejecting text,
+/// tilemaps, pointer tables, uniform buffers, and high-entropy non-tile noise.
+fn classify_tile_payload(dec: &[u8]) -> Option<TilePayloadInfo> {
+    if dec.len() < 32 || !dec.len().is_multiple_of(32) {
+        return None;
+    }
+
+    // Reject uniform/constant buffers (e.g. all 0x00 or all 0xFF).
+    let first = dec[0];
+    if dec.iter().all(|&b| b == first) {
+        return None;
+    }
+
+    let sample_len = dec.len().min(4096);
+    let sample = &dec[..sample_len];
+
+    // Reject printable ASCII text blobs: require >= 80% printable ASCII, >= 50% letters/spaces,
+    // low 4bpp same-nibble-pair ratio (< 40%), and low adjacent-byte repetition (< 25%) so
+    // neither 4bpp nor 8bpp tiles using byte values in 0x20..=0x7E are misrejected.
+    let mut non_zero = 0usize;
+    let mut ascii_printable = 0usize;
+    let mut ascii_alpha_space = 0usize;
+    let mut same_nibble_nz = 0usize;
+    let mut same_adj_nz = 0usize;
+    let mut prev_b = 0u8;
+    for &b in sample {
+        if b != 0 {
+            non_zero += 1;
+            if matches!(b, 0x20..=0x7E | b'\n' | b'\r' | b'\t') {
+                ascii_printable += 1;
+            }
+            if b.is_ascii_alphabetic() || b == b' ' {
+                ascii_alpha_space += 1;
+            }
+            if (b & 0x0F) == (b >> 4) {
+                same_nibble_nz += 1;
+            }
+            if b == prev_b {
+                same_adj_nz += 1;
+            }
+        }
+        prev_b = b;
+    }
+    if non_zero >= 16
+        && ascii_printable.saturating_mul(5) >= non_zero.saturating_mul(4)
+        && ascii_alpha_space.saturating_mul(2) >= non_zero
+        && same_nibble_nz.saturating_mul(5) < non_zero.saturating_mul(2)
+        && same_adj_nz.saturating_mul(4) < non_zero
+    {
+        return None;
+    }
+
+    // Reject pointer tables / ROM address arrays (>= 25% of 32-bit words in 0x08/0x02/0x03 space).
+    if sample_len >= 32 {
+        let words = sample.as_chunks::<4>().0;
+        let ptr_hits = words
+            .iter()
+            .filter(|w| {
+                let v = u32::from_le_bytes(**w);
+                (0x0800_0000..0x0A00_0000).contains(&v)
+                    || (0x0200_0000..0x0204_0000).contains(&v)
+                    || (0x0300_0000..0x0300_8000).contains(&v)
+            })
+            .count();
+        if ptr_hits.saturating_mul(4) >= words.len() {
+            return None;
+        }
+    }
+
+    // Reject standard GBA BG tilemaps (sequential u16 tile indices on screenblock sizes).
+    if matches!(dec.len(), 1200 | 1280 | 2048 | 4096 | 8192) {
+        let u16s = sample.as_chunks::<2>().0;
+        if u16s.len() >= 16 {
+            let mut seq_hits = 0usize;
+            for pair in u16s.windows(2) {
+                let a = u16::from_le_bytes(pair[0]) & 0x03FF;
+                let b = u16::from_le_bytes(pair[1]) & 0x03FF;
+                if b == a.wrapping_add(1) {
+                    seq_hits += 1;
+                }
+            }
+            if seq_hits.saturating_mul(5) >= u16s.len().saturating_mul(2) {
+                return None;
+            }
+        }
+    }
+
+    // Measure 4bpp vs 8bpp spatial pixel coherence across sampled tiles.
+    let score_4bpp = measure_tile_coherence_4bpp(dec);
+    let score_8bpp = if dec.len().is_multiple_of(64) {
+        measure_tile_coherence_8bpp(dec)
+    } else {
+        0.0
+    };
+
+    // Require at least modest spatial coherence to avoid classifying arbitrary binary tables as tiles.
+    if score_4bpp < 0.14 && score_8bpp < 0.14 {
+        return None;
+    }
+
+    let mut distinct_bytes = [false; 256];
+    let mut distinct_count = 0usize;
+    for &b in sample {
+        if !distinct_bytes[b as usize] {
+            distinct_bytes[b as usize] = true;
+            distinct_count += 1;
+        }
+    }
+
+    let bpp = if dec.len().is_multiple_of(64)
+        && distinct_count >= 17
+        && score_8bpp > score_4bpp + 0.12
+    {
+        8u64
+    } else {
+        4u64
+    };
+
+    let uses_high_indices = bpp == 8 && dec.iter().any(|&b| b >= 16);
+    let inferred_width = infer_tile_grid_width(dec, bpp);
+
+    Some(TilePayloadInfo {
+        bpp,
+        uses_high_indices,
+        inferred_width,
+    })
+}
+
+fn measure_tile_coherence_4bpp(data: &[u8]) -> f64 {
+    let tiles = (data.len() / 32).min(128);
+    let mut nz_pairs = 0u64;
+    let mut nz_matches = 0u64;
+    for t in 0..tiles {
+        let base = t * 32;
+        let mut px = [0u8; 64];
+        for i in 0..32 {
+            let b = data[base + i];
+            px[i * 2] = b & 0x0F;
+            px[i * 2 + 1] = b >> 4;
+        }
+        for y in 0..8 {
+            for x in 0..7 {
+                let a = px[y * 8 + x];
+                let b = px[y * 8 + x + 1];
+                if a != 0 || b != 0 {
+                    nz_pairs += 1;
+                    if a == b {
+                        nz_matches += 1;
+                    }
+                }
+            }
+        }
+        for y in 0..7 {
+            for x in 0..8 {
+                let a = px[y * 8 + x];
+                let b = px[(y + 1) * 8 + x];
+                if a != 0 || b != 0 {
+                    nz_pairs += 1;
+                    if a == b {
+                        nz_matches += 1;
+                    }
+                }
+            }
+        }
+    }
+    if nz_pairs == 0 {
+        0.0
+    } else {
+        nz_matches as f64 / nz_pairs as f64
+    }
+}
+
+fn measure_tile_coherence_8bpp(data: &[u8]) -> f64 {
+    let tiles = (data.len() / 64).min(128);
+    let mut nz_pairs = 0u64;
+    let mut nz_matches = 0u64;
+    for t in 0..tiles {
+        let tile = &data[t * 64..(t + 1) * 64];
+        for y in 0..8 {
+            for x in 0..7 {
+                let a = tile[y * 8 + x];
+                let b = tile[y * 8 + x + 1];
+                if a != 0 || b != 0 {
+                    nz_pairs += 1;
+                    if a == b {
+                        nz_matches += 1;
+                    }
+                }
+            }
+        }
+        for y in 0..7 {
+            for x in 0..8 {
+                let a = tile[y * 8 + x];
+                let b = tile[(y + 1) * 8 + x];
+                if a != 0 || b != 0 {
+                    nz_pairs += 1;
+                    if a == b {
+                        nz_matches += 1;
+                    }
+                }
+            }
+        }
+    }
+    if nz_pairs == 0 {
+        0.0
+    } else {
+        nz_matches as f64 / nz_pairs as f64
+    }
+}
+
+/// Infer canonical tile-grid width (in 8x8 tiles, `1..=32`) using GBA screen-grid priors
+/// combined with vertical seam-continuity scoring between tile `t` (bottom row) and tile
+/// `t + width` (top row).
+pub(crate) fn infer_tile_grid_width(data: &[u8], bpp: u64) -> u64 {
+    let tile_bytes = if bpp == 8 { 64usize } else { 32usize };
+    let total_tiles = data.len() / tile_bytes;
+    if total_tiles <= 1 {
+        return 1;
+    }
+
+    let sample_n = total_tiles.min(MAX_ENRICH_SEAM_TILES);
+    let mut top_rows: Vec<[u8; 8]> = Vec::with_capacity(sample_n);
+    let mut bot_rows: Vec<[u8; 8]> = Vec::with_capacity(sample_n);
+
+    if bpp == 8 {
+        for t in 0..sample_n {
+            let base = t * 64;
+            let mut top = [0u8; 8];
+            let mut bot = [0u8; 8];
+            top.copy_from_slice(&data[base..base + 8]);
+            bot.copy_from_slice(&data[base + 56..base + 64]);
+            top_rows.push(top);
+            bot_rows.push(bot);
+        }
+    } else {
+        for t in 0..sample_n {
+            let base = t * 32;
+            let mut top = [0u8; 8];
+            let mut bot = [0u8; 8];
+            for i in 0..4 {
+                let bt = data[base + i];
+                top[i * 2] = bt & 0x0F;
+                top[i * 2 + 1] = bt >> 4;
+                let bb = data[base + 28 + i];
+                bot[i * 2] = bb & 0x0F;
+                bot[i * 2 + 1] = bb >> 4;
+            }
+            top_rows.push(top);
+            bot_rows.push(bot);
+        }
+    }
+
+    // Build candidate width list in 1..=32 (all divisors of total_tiles + standard GBA widths).
+    let max_w = total_tiles.min(32);
+    let mut candidates: Vec<usize> = Vec::with_capacity(16);
+    for w in 1..=max_w {
+        if total_tiles.is_multiple_of(w)
+            || matches!(w, 1 | 2 | 4 | 8 | 12 | 16 | 20 | 24 | 30 | 32)
+        {
+            candidates.push(w);
+        }
+    }
+
+    let mut best_w = max_w.min(16);
+    let mut best_score = f64::NEG_INFINITY;
+
+    for &w in &candidates {
+        let seam_score = if w < sample_n {
+            let pairs = sample_n - w;
+            let mut nz_pairs = 0u64;
+            let mut nz_matches = 0u64;
+            let mut all_matches = 0u64;
+            let total_px = (pairs * 8) as u64;
+            for t in 0..pairs {
+                let bot = bot_rows[t];
+                let top = top_rows[t + w];
+                for x in 0..8 {
+                    let a = bot[x];
+                    let b = top[x];
+                    if a == b {
+                        all_matches += 1;
+                        if a != 0 {
+                            nz_matches += 1;
+                            nz_pairs += 1;
+                        }
+                    } else if a != 0 || b != 0 {
+                        nz_pairs += 1;
+                    }
+                }
+            }
+            if nz_pairs > 0 {
+                (nz_matches as f64 / nz_pairs as f64) * 0.75
+                    + (all_matches as f64 / total_px as f64) * 0.25
+            } else {
+                0.0
+            }
+        } else {
+            // Single-row horizontal strip (w == total_tiles <= 32): modest baseline so
+            // multi-row widths with real vertical seams win, while pure strips still pick w == N.
+            0.15
+        };
+
+        // Geometry & GBA screen-grid priors.
+        let mut prior = 0.0f64;
+        if total_tiles.is_multiple_of(w) {
+            prior += 0.08;
+            if matches!(w, 1 | 2 | 4 | 8 | 16 | 32) {
+                prior += 0.04;
+            }
+            if w * w == total_tiles {
+                prior += 0.04;
+            }
+        }
+        // Full GBA 240x160 screen = 30x20 tiles (600 tiles) or 30-tile-wide BG strips.
+        if w == 30 && (total_tiles == 600 || (total_tiles >= 300 && total_tiles.is_multiple_of(30)))
+        {
+            prior += 0.12;
+        }
+        // Standard 32x32 GBA BG screenblock (1024 tiles) or 32-wide BG banks.
+        if w == 32 && (total_tiles == 1024 || (total_tiles >= 512 && total_tiles.is_multiple_of(32)))
+        {
+            prior += 0.06;
+        }
+        // Avoid degenerately picking width=1 when multi-column tile layouts exist.
+        if w == 1 && total_tiles >= 4 {
+            prior -= 0.06;
+        }
+
+        let total = seam_score + prior;
+        if total > best_score {
+            best_score = total;
+            best_w = w;
+        }
+    }
+
+    best_w as u64
+}
+
+// -----------------------------------------------------------------------------
 // Verification
 // -----------------------------------------------------------------------------
 
@@ -2047,14 +2947,22 @@ fn test_decode_entry(
                     let pal_entry = entry_by_id
                         .get(pal_id)
                         .ok_or_else(|| format!("paired palette {pal_id:?} not found in map"))?;
-                    let pal_slice = entry_slice(rom, pal_entry)?;
-                    decode_palette(pal_slice).map_err(|e| format!("paired palette {pal_id:?}: {e}"))?;
+                    decode_entry_palette(rom, pal_entry)
+                        .map_err(|e| format!("paired palette {pal_id:?}: {e}"))?;
                 }
                 Ok(())
             }
             MappingKind::Compressed => {
                 let codec = param_str(mapping, "codec").unwrap_or("lz77");
-                decode_compressed_slice(codec, slice).map(|_| ())
+                decode_compressed_slice(codec, slice)?;
+                if let Some(pal_id) = resolve_palette_id(mapping) {
+                    let pal_entry = entry_by_id
+                        .get(pal_id)
+                        .ok_or_else(|| format!("paired palette {pal_id:?} not found in map"))?;
+                    decode_entry_palette(rom, pal_entry)
+                        .map_err(|e| format!("paired palette {pal_id:?}: {e}"))?;
+                }
+                Ok(())
             }
             MappingKind::RawAudio => {
                 let encoding = param_str(mapping, "encoding").unwrap_or("pcm8");
@@ -2163,6 +3071,30 @@ fn resolve_palette_id(mapping: &AssetMapping) -> Option<&str> {
         .get("palette")
         .and_then(StringOrVec::first)
         .or_else(|| mapping.paired_with.as_ref().and_then(StringOrVec::first))
+}
+
+fn decode_entry_palette(rom: &[u8], pal_entry: &AssetEntry) -> Result<Vec<[u8; 4]>, String> {
+    let pal_slice = entry_slice(rom, pal_entry)?;
+    let is_compressed = pal_entry
+        .mapping
+        .as_ref()
+        .is_some_and(|m| m.kind == MappingKind::Compressed)
+        || pal_entry
+            .format_id
+            .as_deref()
+            .is_some_and(|f| f.starts_with("compress."));
+    if is_compressed {
+        let codec = pal_entry
+            .mapping
+            .as_ref()
+            .and_then(|m| param_str(m, "codec"))
+            .or(pal_entry.format_id.as_deref())
+            .unwrap_or("lz77");
+        let decoded = decode_compressed_slice(codec, pal_slice)?;
+        decode_palette(&decoded).map_err(|e| e.to_string())
+    } else {
+        decode_palette(pal_slice).map_err(|e| e.to_string())
+    }
 }
 
 fn param_u64(mapping: &AssetMapping, key: &str) -> Option<u64> {
@@ -2450,14 +3382,16 @@ pub fn export_assets_with_map(
             .filter(|m| m.kind == MappingKind::RawImage)
         {
             let bpp = param_u64(mapping, "bpp").unwrap_or(4);
-            let cols = param_u64(mapping, "tiles_per_row").unwrap_or(16).max(1) as usize;
+            let cols = param_u64(mapping, "width")
+                .or_else(|| param_u64(mapping, "tiles_per_row"))
+                .unwrap_or(16)
+                .max(1) as usize;
             if let Some(pal_id) = resolve_palette_id(mapping) {
                 let pal_entry = entry_by_id
                     .get(pal_id)
                     .ok_or_else(|| format!("paired palette {pal_id:?} not found"))?;
-                let pal_slice = entry_slice(rom, pal_entry)?;
-                let palette =
-                    decode_palette(pal_slice).map_err(|e| format!("decode palette {pal_id:?}: {e}"))?;
+                let palette = decode_entry_palette(rom, pal_entry)
+                    .map_err(|e| format!("decode palette {pal_id:?}: {e}"))?;
                 let (w, h, rgba) = render_raw_tiles_rgba(slice, bpp, cols, &palette)?;
                 let png = RawPngEncoder::encode_rgba8(w, h, &rgba)
                     .map_err(|e| format!("encode png for {:?}: {e}", entry.id))?;
@@ -3376,5 +4310,318 @@ mod tests {
             assert_eq!(found.format_id.as_deref(), Some(fmt));
             assert_eq!(found.size, sz as u64);
         }
+    }
+
+    /// Build a synthetic 4bpp tile grid of `cols x rows` tiles where each column `cx`
+    /// carries a distinct vertical stripe pattern across rows so vertical seams at `width = cols`
+    /// match 100% while wrong wraps mismatch.
+    fn make_striped_4bpp_grid(cols: usize, rows: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(cols * rows * 32);
+        for ry in 0..rows {
+            for cx in 0..cols {
+                let col_idx = ((cx % 15) + 1) as u8;
+                let alt_idx = (((cx + ry) % 15) + 1) as u8;
+                for py in 0..8 {
+                    // Top and bottom rows carry the column signature so vertical seams lock onto `cols`.
+                    let pix = if py == 0 || py == 7 { col_idx } else { alt_idx };
+                    let byte = pix | (pix << 4);
+                    for _ in 0..4 {
+                        out.push(byte);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// Build a synthetic 8bpp tile grid of `cols x rows` tiles using color indices >= 16.
+    fn make_striped_8bpp_grid(cols: usize, rows: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(cols * rows * 64);
+        for ry in 0..rows {
+            for cx in 0..cols {
+                let col_idx = (32 + (cx * 7) % 200) as u8;
+                let mid_idx = (48 + ((cx * 7 + ry * 3) % 190)) as u8;
+                for py in 0..8 {
+                    let pix = if py == 0 || py == 7 { col_idx } else { mid_idx };
+                    for _ in 0..8 {
+                        out.push(pix);
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn enrich_infers_tile_width_and_links_coref_and_proximity_palettes() {
+        let mut rom = vec![0u8; 0x10000];
+        rom[0..4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[0xA0..0xAC].copy_from_slice(b"ENRICHTEST  ");
+        rom[0xAC..0xB0].copy_from_slice(b"ENRE");
+        rom[0xB0..0xB2].copy_from_slice(b"01");
+        rom[0xB2] = 0x96;
+        rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+        // 1. 16-color BGR555 palette at 0x0400 (32 bytes)
+        for i in 0..16 {
+            let c = rgb8_to_bgr555((i * 16) as u8, ((15 - i) * 16) as u8, (i * 8) as u8);
+            rom[0x0400 + i * 2..0x0400 + i * 2 + 2].copy_from_slice(&c.to_le_bytes());
+        }
+
+        // 2. 256-color BGR555 palette at 0x0800 (512 bytes)
+        for i in 0..256 {
+            let c = rgb8_to_bgr555((i % 32 * 8) as u8, ((i / 8) * 8) as u8, ((255 - i) % 32 * 8) as u8);
+            rom[0x0800 + i * 2..0x0800 + i * 2 + 2].copy_from_slice(&c.to_le_bytes());
+        }
+
+        // 3. Compressed 4x4 4bpp tiles at 0x2000 (LZ77)
+        let tiles_4x4 = make_striped_4bpp_grid(4, 4);
+        let lz_4x4 = encode_lz77(&tiles_4x4).expect("encode 4x4");
+        rom[0x2000..0x2000 + lz_4x4.len()].copy_from_slice(&lz_4x4);
+
+        // 4. Compressed 8x4 8bpp tiles at 0x4000 (LZ77) using color indices >= 16
+        let tiles_8x4 = make_striped_8bpp_grid(8, 4);
+        let lz_8x4 = encode_lz77(&tiles_8x4).expect("encode 8x4");
+        rom[0x4000..0x4000 + lz_8x4.len()].copy_from_slice(&lz_8x4);
+
+        // 5. Compressed ASCII text at 0x6000 (must NOT be classified as tiles)
+        let text_blob = b"The quick brown fox jumps over the lazy dog! 0123456789 ABCDEFGH".repeat(4);
+        let lz_text = encode_lz77(&text_blob).expect("encode text");
+        rom[0x6000..0x6000 + lz_text.len()].copy_from_slice(&lz_text);
+
+        // 6. Compressed 32x32 GBA tilemap at 0x7000 (sequential tile indices, must NOT be classified as tiles)
+        let mut tilemap = Vec::with_capacity(2048);
+        for i in 0u16..1024 {
+            tilemap.extend_from_slice(&(i & 0x03FF).to_le_bytes());
+        }
+        let lz_tm = encode_lz77(&tilemap).expect("encode tilemap");
+        rom[0x7000..0x7000 + lz_tm.len()].copy_from_slice(&lz_tm);
+
+        // 7. Compressed 256-color BGR555 palette at 0x9000 (compresses < 512B) + co-referenced 30x20 GBA screen tiles at 0x9200
+        let mut raw_pal = Vec::with_capacity(512);
+        for i in 0..256 {
+            let c = rgb8_to_bgr555((((i % 64) * 4) & 0xFF) as u8, ((63 - (i % 64)) * 4) as u8, 0x80);
+            raw_pal.extend_from_slice(&c.to_le_bytes());
+        }
+        let lz_pal = encode_lz77(&raw_pal).expect("encode pal");
+        assert!(lz_pal.len() < 512, "compressed pal should shrink");
+        rom[0x9000..0x9000 + lz_pal.len()].copy_from_slice(&lz_pal);
+
+        let screen_30x20 = make_striped_4bpp_grid(30, 20);
+        let lz_screen = encode_lz77(&screen_30x20).expect("encode screen");
+        rom[0x9200..0x9200 + lz_screen.len()].copy_from_slice(&lz_screen);
+
+        // Co-reference pointer table at 0x100:
+        // (0x0400 pal16, 0x2000 4x4 tiles), (0x0800 pal256, 0x4000 8x4 tiles),
+        // (0x9000 compressed pal16, 0x9200 30x20 screen)
+        let ptrs: [(usize, u32); 8] = [
+            (0x100, ROM_BUS_BASE + 0x0400),
+            (0x104, ROM_BUS_BASE + 0x2000),
+            (0x140, ROM_BUS_BASE + 0x0800),
+            (0x144, ROM_BUS_BASE + 0x4000),
+            (0x180, ROM_BUS_BASE + 0x6000),
+            (0x184, ROM_BUS_BASE + 0x7000),
+            (0x1C0, ROM_BUS_BASE + 0x9000),
+            (0x1C4, ROM_BUS_BASE + 0x9200),
+        ];
+        for (at, val) in ptrs {
+            rom[at..at + 4].copy_from_slice(&val.to_le_bytes());
+        }
+
+        let mut map = generate_asset_map(&rom, &GenerateOptions { with_code_refs: true }, None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "enriched map verify errors: {:?}", vr.errors);
+
+        // 4x4 4bpp tiles enriched with width=4, bpp=4, palette_index=0, relations.palette -> pal16_00000400
+        let e_4x4 = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x2000))
+            .expect("4x4 entry");
+        let m_4x4 = e_4x4.mapping.as_ref().expect("4x4 mapping");
+        assert_eq!(m_4x4.kind, MappingKind::Compressed);
+        assert_eq!(m_4x4.inner_format.as_deref(), Some("gfx.gba-tiles-4bpp"));
+        assert_eq!(param_u64(m_4x4, "bpp"), Some(4));
+        assert_eq!(param_u64(m_4x4, "width"), Some(4));
+        assert_eq!(param_u64(m_4x4, "tiles_per_row"), Some(4));
+        assert_eq!(param_u64(m_4x4, "palette_index"), Some(0));
+        assert_eq!(resolve_palette_id(m_4x4), Some("pal16_00000400"));
+
+        // 8x4 8bpp tiles enriched with width=8, bpp=8, relations.palette -> pal256_00000800
+        let e_8x4 = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x4000))
+            .expect("8x4 entry");
+        let m_8x4 = e_8x4.mapping.as_ref().expect("8x4 mapping");
+        assert_eq!(m_8x4.inner_format.as_deref(), Some("gfx.gba-tiles-8bpp"));
+        assert_eq!(param_u64(m_8x4, "bpp"), Some(8));
+        assert_eq!(param_u64(m_8x4, "width"), Some(8));
+        assert_eq!(resolve_palette_id(m_8x4), Some("pal256_00000800"));
+
+        // Compressed ASCII text and GBA tilemap are NOT misclassified as tiles
+        let e_text = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x6000))
+            .expect("text entry");
+        assert!(e_text.mapping.is_none(), "text should not be enriched as tiles");
+
+        let e_tm = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x7000))
+            .expect("tilemap entry");
+        assert!(e_tm.mapping.is_none(), "tilemap should not be enriched as tiles");
+
+        // Compressed palette classified as gfx.gba-palette and linked to 30x20 screen
+        let e_cpal = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x9000))
+            .expect("compressed pal entry");
+        assert_eq!(
+            e_cpal.mapping.as_ref().and_then(|m| m.inner_format.as_deref()),
+            Some("gfx.gba-palette")
+        );
+        let e_screen = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x9200))
+            .expect("30x20 screen entry");
+        let m_screen = e_screen.mapping.as_ref().expect("screen mapping");
+        assert_eq!(param_u64(m_screen, "width"), Some(30));
+        assert_eq!(resolve_palette_id(m_screen), Some(e_cpal.id.as_str()));
+
+        // Idempotence: running enrich_asset_map a second time makes 0 changes
+        let snapshot = map.clone();
+        let rep2 = enrich_asset_map(&rom, &mut map);
+        assert_eq!(rep2.palette_relations_added, 0);
+        assert_eq!(rep2.widths_added, 0);
+        assert_eq!(rep2.compressed_palettes_classified, 0);
+        assert_eq!(map, snapshot);
+    }
+
+    #[test]
+    fn enrich_is_non_destructive_and_respects_curated_fields_and_barriers() {
+        let mut rom = make_synthetic_rom();
+        rom.resize(0x8000, 0x00);
+
+        // Place a 4x4 raw 4bpp tileset at 0x5000, separated from palette at 0x0200 by a >= 4 KiB padding barrier at 0x2000..0x4000
+        let tiles = make_striped_4bpp_grid(4, 4);
+        rom[0x5000..0x5000 + tiles.len()].copy_from_slice(&tiles);
+        rom[0x2000..0x4000].fill(0xFF);
+
+        let mut map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+
+        // Inject curated padding barrier + curated raw-image with explicit width=7 and explicit palette_index=3
+        // plus a second raw-image behind the padding barrier without a palette.
+        let mut curated_params = serde_json::Map::new();
+        curated_params.insert("bpp".to_string(), serde_json::json!(4));
+        curated_params.insert("width".to_string(), serde_json::json!(7));
+        curated_params.insert("palette_index".to_string(), serde_json::json!(3));
+        let mut curated_rels = BTreeMap::new();
+        curated_rels.insert(
+            "palette".to_string(),
+            StringOrVec::One("pal16_00000200".to_string()),
+        );
+
+        map.entries.push(AssetEntry {
+            id: "barrier_pad".to_string(),
+            path: None,
+            offset: Some(0x2000),
+            lba: None,
+            size: 0x2000,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&rom[0x2000..0x4000])),
+            status: AssetStatus::Opaque,
+            format_id: None,
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: Some(AssetMapping {
+                kind: MappingKind::Opaque,
+                params: None,
+                paired_with: None,
+                relations: BTreeMap::new(),
+                inner_format: None,
+                opaque_class: Some(OpaqueClass::Padding),
+                evidence: Some("barrier test".to_string()),
+            }),
+            verified: Some(true),
+        });
+        map.entries.push(AssetEntry {
+            id: "curated_tiles".to_string(),
+            path: None,
+            offset: Some(0x0700),
+            lba: None,
+            size: 32,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&rom[0x0700..0x0720])),
+            status: AssetStatus::Mapped,
+            format_id: None,
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: Some(AssetMapping {
+                kind: MappingKind::RawImage,
+                params: Some(curated_params),
+                paired_with: None,
+                relations: curated_rels,
+                inner_format: Some("gfx.gba-tiles-4bpp".to_string()),
+                opaque_class: None,
+                evidence: Some("curated".to_string()),
+            }),
+            verified: Some(true),
+        });
+        map.entries.push(AssetEntry {
+            id: "isolated_tiles".to_string(),
+            path: None,
+            offset: Some(0x5000),
+            lba: None,
+            size: tiles.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&rom[0x5000..0x5000 + tiles.len()])),
+            status: AssetStatus::Mapped,
+            format_id: None,
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: Some(AssetMapping {
+                kind: MappingKind::RawImage,
+                params: None,
+                paired_with: None,
+                relations: BTreeMap::new(),
+                inner_format: None,
+                opaque_class: None,
+                evidence: Some("isolated".to_string()),
+            }),
+            verified: None,
+        });
+
+        let merged = generate_asset_map(&rom, &GenerateOptions::default(), Some(&map));
+        let vr = verify_asset_map(&rom, &merged);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        // Curated fields preserved untouched
+        let cur = merged
+            .entries
+            .iter()
+            .find(|e| e.id == "curated_tiles")
+            .expect("curated_tiles");
+        let cm = cur.mapping.as_ref().expect("curated mapping");
+        assert_eq!(param_u64(cm, "width"), Some(7));
+        assert_eq!(param_u64(cm, "palette_index"), Some(3));
+        assert_eq!(resolve_palette_id(cm), Some("pal16_00000200"));
+
+        // Isolated tiles gained width=4, but did NOT cross the >= 4 KiB padding barrier for palette
+        let iso = merged
+            .entries
+            .iter()
+            .find(|e| e.id == "isolated_tiles")
+            .expect("isolated_tiles");
+        let im = iso.mapping.as_ref().expect("isolated mapping");
+        assert_eq!(param_u64(im, "width"), Some(4));
+        assert!(resolve_palette_id(im).is_none());
     }
 }
