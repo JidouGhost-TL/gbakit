@@ -3,6 +3,7 @@
 #![deny(unsafe_code)]
 
 use formatkit_core::{Error, Result};
+use serde::{Deserialize, Serialize};
 
 use crate::{rom_offset_to_bus, HEADER_SIZE, MAX_ROM_SIZE};
 
@@ -158,6 +159,156 @@ pub fn patch_rom_pointers(
     Ok(patched)
 }
 
+/// Options controlling safe capacity-checked extent replacement and relocation in a GBA ROM.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExtentReplaceOptions {
+    /// Fill byte written to slack bytes when `new_bytes.len() < original_capacity`,
+    /// or to the vacated old slot when `clear_old_slot_on_relocate` is `true`.
+    pub pad_byte: u8,
+    /// When `true`, relocate overflowing payloads to `0xFF` (then `0x00`) free space
+    /// and rewrite all 4-byte-aligned `0x08xxxxxx` ROM bus pointers.
+    pub allow_relocate: bool,
+    /// Alignment (in bytes) for relocated payloads (minimum `4`).
+    pub relocate_alignment: usize,
+    /// Minimum ROM offset to begin scanning for free space (default: `0x200`).
+    pub free_space_start: usize,
+    /// When `true` and relocated, overwrite the vacated old slot with `pad_byte`.
+    pub clear_old_slot_on_relocate: bool,
+}
+
+impl Default for ExtentReplaceOptions {
+    fn default() -> Self {
+        Self {
+            pad_byte: 0xFF,
+            allow_relocate: false,
+            relocate_alignment: 4,
+            free_space_start: SAFE_ZERO_FREE_SPACE_START,
+            clear_old_slot_on_relocate: true,
+        }
+    }
+}
+
+/// Structured report describing a completed surgical ROM extent replacement or relocation.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExtentReplaceReport {
+    pub original_offset: usize,
+    pub written_offset: usize,
+    pub written_bus_address: u32,
+    pub original_capacity: usize,
+    pub written_bytes: usize,
+    pub slack_bytes: usize,
+    pub relocated: bool,
+    pub patched_pointers: usize,
+    pub patched_pointer_offsets: Vec<usize>,
+}
+
+/// Surgically write a rebuilt format/container payload into a GBA ROM image.
+///
+/// - If `new_bytes.len() <= original_capacity`, writes in-place and pads any slack bytes with
+///   `options.pad_byte`.
+/// - If `new_bytes.len() > original_capacity` and `options.allow_relocate` is `true`, locates
+///   aligned free space via [`find_free_space_prefer_ff`], writes `new_bytes` there, optionally
+///   clears the vacated slot, and rewrites all 4-byte-aligned Wait State 0 ROM bus pointers
+///   (`0x08xxxxxx`) via [`patch_rom_pointers`].
+/// - Never modifies the 192-byte AGB cartridge header (`0x00..0xC0`) or grows `rom.len()`.
+pub fn replace_extent_in_rom(
+    rom: &mut [u8],
+    rom_offset: usize,
+    original_capacity: usize,
+    new_bytes: &[u8],
+    options: ExtentReplaceOptions,
+) -> Result<ExtentReplaceReport> {
+    let limit = rom.len().min(MAX_ROM_SIZE);
+    if rom_offset < HEADER_SIZE || rom_offset >= limit {
+        return Err(Error::InvalidField {
+            what: "extent_rom_offset",
+            value: rom_offset as u64,
+        });
+    }
+    let old_end = rom_offset
+        .checked_add(original_capacity)
+        .ok_or(Error::InvalidField {
+            what: "extent_original_capacity",
+            value: original_capacity as u64,
+        })?;
+    if old_end > limit {
+        return Err(Error::Truncated {
+            offset: rom_offset,
+            needed: original_capacity,
+            available: limit.saturating_sub(rom_offset),
+        });
+    }
+
+    if new_bytes.len() <= original_capacity {
+        let written_bus_address =
+            rom_offset_to_bus(rom_offset).ok_or(Error::InvalidField {
+                what: "extent_rom_offset",
+                value: rom_offset as u64,
+            })?;
+        rom[rom_offset..rom_offset + new_bytes.len()].copy_from_slice(new_bytes);
+        let slack_bytes = original_capacity - new_bytes.len();
+        if slack_bytes > 0 {
+            rom[rom_offset + new_bytes.len()..old_end].fill(options.pad_byte);
+        }
+        return Ok(ExtentReplaceReport {
+            original_offset: rom_offset,
+            written_offset: rom_offset,
+            written_bus_address,
+            original_capacity,
+            written_bytes: new_bytes.len(),
+            slack_bytes,
+            relocated: false,
+            patched_pointers: 0,
+            patched_pointer_offsets: Vec::new(),
+        });
+    }
+
+    if !options.allow_relocate {
+        return Err(Error::InvalidField {
+            what: "extent_capacity_overflow",
+            value: new_bytes.len() as u64,
+        });
+    }
+
+    let align = options.relocate_alignment.max(4);
+    let new_offset = find_free_space_prefer_ff(
+        rom,
+        new_bytes.len(),
+        align,
+        options.free_space_start,
+        Some((rom_offset, old_end)),
+    )
+    .ok_or(Error::InvalidField {
+        what: "relocate_free_space_unavailable",
+        value: new_bytes.len() as u64,
+    })?;
+    let written_bus_address =
+        rom_offset_to_bus(new_offset).ok_or(Error::InvalidField {
+            what: "relocated_rom_offset",
+            value: new_offset as u64,
+        })?;
+
+    let new_end = new_offset + new_bytes.len();
+    rom[new_offset..new_end].copy_from_slice(new_bytes);
+    if options.clear_old_slot_on_relocate && original_capacity > 0 {
+        rom[rom_offset..old_end].fill(options.pad_byte);
+    }
+    let patched_pointer_offsets =
+        patch_rom_pointers(rom, rom_offset, new_offset, Some((new_offset, new_end)))?;
+
+    Ok(ExtentReplaceReport {
+        original_offset: rom_offset,
+        written_offset: new_offset,
+        written_bus_address,
+        original_capacity,
+        written_bytes: new_bytes.len(),
+        slack_bytes: 0,
+        relocated: true,
+        patched_pointers: patched_pointer_offsets.len(),
+        patched_pointer_offsets,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,5 +400,80 @@ mod tests {
         assert_eq!(&rom[0x100..0x104], &new_bus.to_le_bytes());
         assert_eq!(&rom[0x120..0x124], &old_bus.to_le_bytes());
         assert_eq!(&rom[0x140..0x144], &new_bus.to_le_bytes());
+    }
+
+    #[test]
+    fn replace_extent_in_rom_in_place_and_relocate() {
+        let mut rom = vec![0xAAu8; 0x800];
+        let old_off = 0x200usize;
+        let cap = 0x40usize;
+        rom[old_off..old_off + cap].fill(0x11);
+        // Pointer table referencing old_off
+        let old_bus = rom_offset_to_bus(old_off).unwrap();
+        rom[0x100..0x104].copy_from_slice(&old_bus.to_le_bytes());
+        rom[0x110..0x114].copy_from_slice(&old_bus.to_le_bytes());
+        // Free space at 0x400..0x600
+        rom[0x400..0x600].fill(0xFF);
+
+        // 1. In-place smaller payload pads slack with pad_byte
+        let small = vec![0x22u8; 0x20];
+        let rep = replace_extent_in_rom(
+            &mut rom,
+            old_off,
+            cap,
+            &small,
+            ExtentReplaceOptions {
+                pad_byte: 0x00,
+                allow_relocate: false,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(!rep.relocated);
+        assert_eq!(rep.written_offset, old_off);
+        assert_eq!(rep.slack_bytes, 0x20);
+        assert_eq!(&rom[old_off..old_off + 0x20], &small[..]);
+        assert!(rom[old_off + 0x20..old_off + cap].iter().all(|&b| b == 0x00));
+
+        // 2. Overflow without allow_relocate fails without mutating ROM
+        let big = vec![0x33u8; 0x80];
+        let snap = rom.clone();
+        assert!(replace_extent_in_rom(
+            &mut rom,
+            old_off,
+            cap,
+            &big,
+            ExtentReplaceOptions {
+                allow_relocate: false,
+                ..Default::default()
+            }
+        )
+        .is_err());
+        assert_eq!(rom, snap);
+
+        // 3. Overflow with allow_relocate moves to 0x400, clears old slot, and patches both pointers
+        let rep2 = replace_extent_in_rom(
+            &mut rom,
+            old_off,
+            cap,
+            &big,
+            ExtentReplaceOptions {
+                pad_byte: 0xFF,
+                allow_relocate: true,
+                relocate_alignment: 4,
+                free_space_start: 0x200,
+                clear_old_slot_on_relocate: true,
+            },
+        )
+        .unwrap();
+        assert!(rep2.relocated);
+        assert_eq!(rep2.written_offset, 0x400);
+        assert_eq!(rep2.patched_pointers, 2);
+        assert_eq!(rep2.patched_pointer_offsets, vec![0x100, 0x110]);
+        assert_eq!(&rom[0x400..0x480], &big[..]);
+        assert!(rom[old_off..old_off + cap].iter().all(|&b| b == 0xFF));
+        let new_bus = rom_offset_to_bus(0x400).unwrap();
+        assert_eq!(&rom[0x100..0x104], &new_bus.to_le_bytes());
+        assert_eq!(&rom[0x110..0x114], &new_bus.to_le_bytes());
     }
 }

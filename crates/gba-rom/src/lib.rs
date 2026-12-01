@@ -258,7 +258,8 @@ pub use trace::{
 };
 pub mod relocate;
 pub use relocate::{
-    find_free_space, find_free_space_prefer_ff, patch_rom_pointers, SAFE_ZERO_FREE_SPACE_START,
+    find_free_space, find_free_space_prefer_ff, patch_rom_pointers, replace_extent_in_rom,
+    ExtentReplaceOptions, ExtentReplaceReport, SAFE_ZERO_FREE_SPACE_START,
 };
 pub mod archive;
 pub use archive::{
