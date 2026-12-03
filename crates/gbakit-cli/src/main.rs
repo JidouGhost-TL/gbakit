@@ -36,21 +36,22 @@ use gbakit::sound::{
     compile_logik_soundfont, compile_musyx_soundfont, compile_natsume_soundfont,
     compile_paragon5_soundfont, compile_rare_soundfont, compile_rd1_soundfont,
     compile_skyworks_hybrid_soundfont, compile_skyworks_pcm_soundfont, compile_southpaw_soundfont,
-    compile_webfoot_soundfont, detect_sound_engine, detect_sound_engines,
+    compile_torus_soundfont, compile_webfoot_soundfont, detect_sound_engine, detect_sound_engines,
     export_delaney_samples_wav16, export_ead_sma_samples_wav16, export_engine_sw_samples_wav16,
     export_fullfat_samples_wav16, export_gax_samples_wav16, export_hudson_jp_samples_wav16,
     export_konami_samples_wav16, export_krawall_samples_wav16, export_logik_samples_wav16,
     export_musyx_samples_wav16, export_natsume_samples_wav16, export_paragon5_samples_wav16,
     export_rare_samples_wav16, export_rd1_samples_wav16, export_skyworks_hybrid_samples_wav16,
     export_skyworks_pcm_samples_wav16, export_sonix_samples_wav16, export_southpaw_samples_wav16,
-    export_webfoot_samples_wav16, extract_pcm_i8, scan_delaney_engine, scan_ead_sma_soundpool,
-    scan_engine_sw_soundpool, scan_fullfat_engine, scan_gax_soundpool, scan_hudson_jp_engine,
-    scan_konami_soundpool, scan_krawall_soundpool, scan_logik_soundpool, scan_musyx_soundpool,
-    scan_natsume_engine, scan_paragon5_soundpool, scan_rare_soundpool, scan_rd1_midis,
-    scan_rd1_soundpool, scan_skyworks_hybrid_engine, scan_skyworks_pcm_engine,
-    scan_sonix_soundpool, scan_southpaw_soundpool, scan_webfoot_engine, DetectedSoundEngine,
-    FullFatRevision, HudsonJpLayout, KonamiEngineVariant, LogikEngineVariant, NatsumeRevision,
-    SkyworksHybridRevision, SkyworksPcmRevision, WebfootRevision,
+    export_torus_samples_wav16, export_webfoot_samples_wav16, extract_pcm_i8, scan_delaney_engine,
+    scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_engine, scan_gax_soundpool,
+    scan_hudson_jp_engine, scan_konami_soundpool, scan_krawall_soundpool, scan_logik_soundpool,
+    scan_musyx_soundpool, scan_natsume_engine, scan_paragon5_soundpool, scan_rare_soundpool,
+    scan_rd1_midis, scan_rd1_soundpool, scan_skyworks_hybrid_engine, scan_skyworks_pcm_engine,
+    scan_sonix_soundpool, scan_southpaw_soundpool, scan_torus_engine, scan_webfoot_engine,
+    DetectedSoundEngine, FullFatRevision, HudsonJpLayout, KonamiEngineVariant,
+    LogikEngineVariant, NatsumeRevision, SkyworksHybridRevision, SkyworksPcmRevision,
+    TorusGbaRevision, WebfootRevision,
 };
 use gbakit::sound::sf2::{compile_rom_soundfont, validate_soundfont};
 
@@ -741,6 +742,7 @@ fn sound_engine_id(engine: &DetectedSoundEngine) -> &'static str {
         DetectedSoundEngine::SkyworksHybrid(_) => "skyworks_hybrid",
         DetectedSoundEngine::Webfoot(_) => "webfoot",
         DetectedSoundEngine::SkyworksPcm(_) => "skyworks_pcm",
+        DetectedSoundEngine::TorusGba(_) => "torus_gba",
         DetectedSoundEngine::Custom => "custom",
     }
 }
@@ -1506,6 +1508,47 @@ fn cmd_audio_scan_with_options(
             }
             Ok(())
         }
+        DetectedSoundEngine::TorusGba(rev) => {
+            let ver_str = match rev {
+                TorusGbaRevision::Rev0 => "Torus Games Stereo DirectSound (Rev0 4-ch)",
+                TorusGbaRevision::Rev1 => "Torus Games Stereo DirectSound (Rev1 variable-ch)",
+                TorusGbaRevision::Rev2 => "Torus Games Stereo DirectSound (Rev2 dual-rate)",
+            };
+            let summary = scan_torus_engine(&bytes);
+            let sample_count = summary.as_ref().map_or(0, |s| s.samples.len());
+            let music_sample_count = summary.as_ref().map_or(0, |s| s.music_sample_count);
+            let sfx_sample_count = summary.as_ref().map_or(0, |s| s.sfx_sample_count);
+            let song_count = summary.as_ref().map_or(0, |s| s.song_count);
+            let songs = summary.as_ref().map(|s| &s.songs[..]).unwrap_or(&[]);
+            if as_json {
+                let payload = serde_json::json!({
+                    "detected": true,
+                    "engine": "torus_gba",
+                    "family": "torus_gba_stereo_directsound",
+                    "version": ver_str,
+                    "sample_count": sample_count,
+                    "music_sample_count": music_sample_count,
+                    "sfx_sample_count": sfx_sample_count,
+                    "song_count": song_count,
+                    "songs": songs,
+                    "rom_path": rom_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+                    "sample_format": "Signed 8-bit PCM (12797/15280 Hz Stereo DirectSound MUSC)",
+                });
+                emit_json(payload)?;
+            } else {
+                println!("Sound Engine Scan: {}", rom_path.display());
+                println!("  Status:                  Detected (Torus Games Stereo DirectSound)");
+                println!("  Family:                  torus_gba_stereo_directsound");
+                println!("  Version:                 {}", ver_str);
+                println!(
+                    "  Sample Count:            {} ({} music, {} sfx)",
+                    sample_count, music_sample_count, sfx_sample_count
+                );
+                println!("  Song Count:              {}", song_count);
+                print_extra_engines();
+            }
+            Ok(())
+        }
         DetectedSoundEngine::Custom => {
             // Check soundpool fallbacks so `audio scan` stays consistent with `audio export`/`soundfont`
             let gax_samples = scan_gax_soundpool(&bytes);
@@ -2176,6 +2219,31 @@ fn cmd_audio_export(
                 }
             }
             println!("Audio Export Summary (Skyworks 4-Channel Streaming PCM):");
+            println!("  Output Directory:     {}", target_dir.display());
+            println!("  WAV Samples Exported: {}", wavs.len());
+            if sf2_generated {
+                println!("  SoundFont Generated:  soundfont.sf2");
+            }
+            Ok(())
+        }
+        DetectedSoundEngine::TorusGba(_) => {
+            let wavs = export_torus_samples_wav16(&bytes)
+                .map_err(|e| format!("export Torus Games Stereo samples: {e}"))?;
+            for (_idx, filename, wav_bytes) in &wavs {
+                let p_sub = samples_dir.join(filename);
+                let p_root = target_dir.join(filename);
+                fs::write(&p_sub, wav_bytes)
+                    .map_err(|e| format!("write {}: {e}", p_sub.display()))?;
+                let _ = fs::write(&p_root, wav_bytes);
+            }
+            let mut sf2_generated = false;
+            if let Ok(sf2) = compile_torus_soundfont(&bytes, None) {
+                let sf2_path = target_dir.join("soundfont.sf2");
+                if fs::write(&sf2_path, &sf2.sf2_bytes).is_ok() {
+                    sf2_generated = true;
+                }
+            }
+            println!("Audio Export Summary (Torus Games Stereo DirectSound):");
             println!("  Output Directory:     {}", target_dir.display());
             println!("  WAV Samples Exported: {}", wavs.len());
             if sf2_generated {

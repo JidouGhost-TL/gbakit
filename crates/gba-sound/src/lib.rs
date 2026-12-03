@@ -24,6 +24,7 @@ pub mod skyworks_hybrid_pool;
 pub mod skyworks_pcm_pool;
 pub mod sonix_pool;
 pub mod southpaw_pool;
+pub mod torus_pool;
 pub mod webfoot_pool;
 
 pub use cosmigo_sonix;
@@ -44,6 +45,7 @@ pub use rd1_kaede;
 pub use skyworks_hybrid;
 pub use skyworks_pcm_stream;
 pub use southpaw_audio;
+pub use torus_gba_audio;
 pub use webfoot_audio;
 pub use ::m4a as m4a_core;
 
@@ -65,6 +67,7 @@ pub use skyworks_hybrid_pool::*;
 pub use skyworks_pcm_pool::*;
 pub use sonix_pool::*;
 pub use southpaw_pool::*;
+pub use torus_pool::*;
 pub use webfoot_pool::*;
 
 #[cfg(test)]
@@ -121,6 +124,8 @@ pub enum DetectedSoundEngine {
     Webfoot(webfoot_pool::WebfootRevision),
     /// Skyworks 4-Channel DirectSound A Streaming PCM Mixer
     SkyworksPcm(skyworks_pcm_pool::SkyworksPcmRevision),
+    /// Torus Games GBA Stereo DirectSound (`MUSC`) Engine
+    TorusGba(torus_pool::TorusGbaRevision),
     /// Unrecognized or custom direct sound driver
     Custom,
 }
@@ -247,6 +252,10 @@ pub fn detect_sound_engines(bytes: &[u8]) -> Vec<DetectedSoundEngine> {
         engines.push(DetectedSoundEngine::SkyworksPcm(swp_rev));
     }
 
+    if let Some(tor_rev) = torus_pool::detect_torus_engine(bytes) {
+        engines.push(DetectedSoundEngine::TorusGba(tor_rev));
+    }
+
     engines
 }
 
@@ -311,6 +320,8 @@ pub fn detect_sound_engine(bytes: &[u8]) -> DetectedSoundEngine {
         DetectedSoundEngine::Webfoot(wf_rev)
     } else if let Some(swp_rev) = skyworks_pcm_pool::detect_skyworks_pcm_engine(bytes) {
         DetectedSoundEngine::SkyworksPcm(swp_rev)
+    } else if let Some(tor_rev) = torus_pool::detect_torus_engine(bytes) {
+        DetectedSoundEngine::TorusGba(tor_rev)
     } else {
         DetectedSoundEngine::Custom
     }

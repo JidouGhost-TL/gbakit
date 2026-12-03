@@ -630,6 +630,9 @@ pub fn compile_rom_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
         DetectedSoundEngine::SkyworksPcm(_) => {
             crate::skyworks_pcm_pool::compile_skyworks_pcm_soundfont(rom, title_override)
         }
+        DetectedSoundEngine::TorusGba(_) => {
+            crate::torus_pool::compile_torus_soundfont(rom, title_override)
+        }
         DetectedSoundEngine::Custom => {
             // Check if GAX or MusyX sample tables exist in ROM as fallback
             let gax = crate::gax_pool::scan_gax_soundpool(rom);
