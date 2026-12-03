@@ -5,32 +5,179 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        221,
+        111,
+        222,
+        192
+      ],
+      "description": "Header magic 0xC0DE6FDD at logical offset 0 (checked by FUN_08010228 against DAT_08010250)."
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        221,
+        111,
+        222,
+        192
+      ],
+      "description": "Active slot 0 magic 0xC0DE6FDD at logical offset 8 (checked by FUN_080101b8/FUN_080101e8 against DAT_080101e4)."
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 4,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot_0_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 8,
+      "covered_end": 34,
+      "stored_offset": 34
+    },
+    {
+      "name": "slot_1_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 36,
+      "covered_end": 62,
+      "stored_offset": 62
+    },
+    {
+      "name": "slot_2_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 64,
+      "covered_end": 90,
+      "stored_offset": 90
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "slot_0_unlock_flags",
+      "offset": 12,
+      "size": 4,
+      "type": "bitflags",
+      "description": "22 one-bit gameplay/level unlock flags (game state +0x01..+0x16) bit-packed into bits 0..21 of slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs 22 flag bytes from param_2+1..+0x16 into param_1[1] (slot +4, logical offset 12); FUN_08010124 unpacks param_1+4 back to param_2+1..+0x16.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 4194303
+      }
+    },
+    {
+      "name": "slot_0_stat_18",
+      "offset": 16,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x18.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x18) as u16 at param_1+8 (logical offset 16); FUN_08010124 restores *(u16*)(param_1+8) to param_2+0x18."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_stat_1c",
+      "offset": 18,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x1c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x1c) as u16 at param_1+10 (logical offset 18); FUN_08010124 restores *(u16*)(param_1+10) to param_2+0x1c."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_stat_20",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x20.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x20) as u16 at param_1+12 (logical offset 20); FUN_08010124 restores *(u16*)(param_1+12) to param_2+0x20."
     },
     {
-      "name": "save_block_payload",
+      "name": "slot_0_stat_24",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x24 (shop currency/collectibles).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x24) as u16 at param_1+14 (logical offset 22); FUN_08010124 restores it; FUN_080103b0 deducts purchase cost from +0x24."
+    },
+    {
+      "name": "slot_0_stat_28",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x28.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x28) as u16 at param_1+16 (logical offset 24); FUN_08010124 restores *(u16*)(param_1+16) to param_2+0x28."
+    },
+    {
+      "name": "slot_0_stat_2c",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x2c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x2c) as u16 at param_1+18 (logical offset 26); FUN_08010124 restores *(u16*)(param_1+18) to param_2+0x2c."
+    },
+    {
+      "name": "slot_0_stat_30",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x30.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x30) as u16 at param_1+20 (logical offset 28); FUN_08010124 restores *(u16*)(param_1+20) to param_2+0x30."
+    },
+    {
+      "name": "slot_0_stat_34",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x34.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x34) as u16 at param_1+22 (logical offset 30); FUN_08010124 restores *(u16*)(param_1+22) to param_2+0x34."
+    },
+    {
+      "name": "slot_0_stat_38",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 saved u16 counter/stat mirroring game-state word +0x38.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080100c4 packs *(u32*)(param_2+0x38) as u16 at param_1+24 (logical offset 32); FUN_08010124 restores *(u16*)(param_1+24) to param_2+0x38."
+    },
+    {
+      "name": "slot_1_unlock_flags",
+      "offset": 40,
+      "size": 4,
+      "type": "bitflags",
+      "description": "22 one-bit gameplay/level unlock flags for save slot 1 (bits 0..21).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002850 manages 3 slots of stride 0x1c starting at logical offset 8 (slot 1 at 36); FUN_080100c4/FUN_08010124 pack/unpack slot +4.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 4194303
+      }
+    },
+    {
+      "name": "slot_2_unlock_flags",
+      "offset": 68,
+      "size": 4,
+      "type": "bitflags",
+      "description": "22 one-bit gameplay/level unlock flags for save slot 2 (bits 0..21).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002850 manages 3 slots of stride 0x1c starting at logical offset 8 (slot 2 at 64); FUN_080100c4/FUN_08010124 pack/unpack slot +4.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 4194303
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

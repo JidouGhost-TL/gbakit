@@ -6,31 +6,123 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_sentinel_a",
+      "algorithm": "sum8_neg",
+      "covered_start": 0,
+      "covered_end": 1,
+      "stored_offset": 144,
+      "seed": 91
+    },
+    {
+      "name": "slot_0_sentinel_b",
+      "algorithm": "sum8_neg",
+      "covered_start": 1,
+      "covered_end": 2,
+      "stored_offset": 145,
+      "seed": 166
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_key_a",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Random validation key byte A for slot 0 (sum with offset 0x90 must equal 0xA5).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 generates random byte via FUN_08013258(0xff) into slot+0 and stores (-0x5b - key) at slot+0x90; FUN_0803fc8c and FUN_0803fe3c check (char)(b0 + b90) == -0x5b."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot_0_key_b",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Random validation key byte B for slot 0 (sum with offset 0x91 must equal 0x5A).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 generates random byte via FUN_08013258(0xff) into slot+1 and stores ('Z' - key) at slot+0x91; FUN_0803fc8c and FUN_0803fe3c check (b1 + b91) & 0xff == 0x5a."
+    },
+    {
+      "name": "slot_0_player_name",
       "offset": 2,
+      "size": 4,
+      "type": "ascii",
+      "description": "Null-terminated 4-byte player slot name (e.g. 'aaa').",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 copies 4 bytes from DAT_0803fc3c to slot+2; FUN_0803fc8c and FUN_0803fe3c restore slot+2..slot+5."
+    },
+    {
+      "name": "slot_0_world_index",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Current world/map node index for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 writes *DAT_0803fc40 to slot+6; FUN_0803fc8c restores slot+6 into *DAT_0803fdf4."
+    },
+    {
+      "name": "slot_0_level_0_cages_flags",
+      "offset": 7,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Level 0 unlock/completion flags (bits 0-1) and Electoon cage count (bits 2-4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 writes 24 level bytes from DAT_0803fc44 to slot+7..slot+0x1e; FUN_0803fa40 unpacks bit 0, bit 1, and (byte & 0x1f) >> 2 cage count."
+    },
+    {
+      "name": "slot_0_level_1_cages_flags",
+      "offset": 8,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Level 1 unlock/completion flags (bits 0-1) and Electoon cage count (bits 2-4).",
+      "confidence": "confirmed",
+      "evidence": "Second byte of the 24-level array written by FUN_0803fae2 and unpacked by FUN_0803fa40."
+    },
+    {
+      "name": "slot_0_lives_count",
+      "offset": 53,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Player remaining lives count for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 copies 12-byte status struct from DAT_0803fc50 to slot+0x35; FUN_0803fe3c reads *puVar5 at slot+0x35 for the file-select lives display."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_continues_count",
+      "offset": 59,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player continues/health status word for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fe3c reads *(puVar5 + 3) (offset +6 inside the 12-byte struct at slot+0x35, i.e. offset 0x3b) for file-select display."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_powers_flags",
+      "offset": 65,
+      "size": 1,
+      "type": "u8",
+      "description": "Unlocked Rayman abilities / difficulty state byte for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 writes *DAT_0803fc54 to slot+0x41; FUN_0803fe3c restores slot+0x41 to *DAT_0803ffb0."
+    },
+    {
+      "name": "slot_0_sentinel_a_value",
+      "offset": 144,
+      "size": 1,
+      "type": "u8",
+      "description": "Validation complement byte A ((-0x5B - slot_0_key_a) & 0xFF).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 writes cStack00000002 = -0x5b - cVar3 at slot+0x90; FUN_0803fc8c checks (char)(cVar1 + cVar3) == -0x5b."
+    },
+    {
+      "name": "slot_0_sentinel_b_value",
+      "offset": 145,
+      "size": 1,
+      "type": "u8",
+      "description": "Validation complement byte B (('Z' - slot_0_key_b) & 0xFF).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fae2 writes cStack00000003 = 'Z' - cStack00000001 at slot+0x91; FUN_0803fc8c checks (char)(cVar4 + cVar2) == 'Z'."
     }
   ]
 }

@@ -1,36 +1,140 @@
 {
-  "id": "bn4j",
-  "game_code": "BN4J",
-  "title": "Kawa no Nushi Tsuri 3 & 4 (Japan)",
-  "media": "sram",
-  "size_bytes": 32768,
+  "checksums": [
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 5596,
+      "covered_start": 5144,
+      "name": "nushi4_slot_0_checksum",
+      "seed": 50862449,
+      "stored_offset": 5140
+    }
+  ],
+  "copy_groups": [],
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "confidence": "confirmed",
+      "description": "4-byte little-endian magic word (0x00004638) at the start of Kawa no Nushi Tsuri 4 save slot 0 (0x1410).",
+      "evidence": "FUN_080bcde0 writes DAT_080bce58 (0x00004638) to slot offset 0 (0x0e000000 + DAT_080bce3c = 0x0e001410) after committing the payload; FUN_080bceb0 validates *param_2 == DAT_080bcef8 (0x00004638).",
+      "name": "nushi4_slot_0_magic",
+      "offset": 5136,
+      "size": 4,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit seeded byte-sum checksum (seed 0x03081971) over Kawa no Nushi Tsuri 4 slot 0 payload (0x1418..0x15DB, 0x1C4 bytes).",
+      "evidence": "FUN_080bd380 initializes accumulator to DAT_080bd39c (0x03081971) and sums 0x1c4 bytes; FUN_080bcde0 stores result at slot + 4 (0x1414) and FUN_080bceb0 verifies it.",
+      "name": "nushi4_slot_0_checksum",
+      "offset": 5140,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Player world X position in 8.8 fixed-point format (struct offset +0x08 in IWRAM 0x03000F10).",
+      "evidence": "FUN_080bcf24 copies 0x1c4 bytes from DAT_080bcfdc (0x03000f10) to save offset 0x1418; FUN_0807c0dc reads *(int *)(0x03000f10 + 8) >> 8 into tile X (+0x24).",
+      "name": "player_world_x_fixed",
+      "offset": 5152,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Player world Y position in 8.8 fixed-point format (struct offset +0x0C in IWRAM 0x03000F10).",
+      "evidence": "FUN_0807c0dc reads *(int *)(0x03000f10 + 0xc) >> 8 into tile Y (+0x26) in the 0x03000f10 struct serialized at 0x1418.",
+      "name": "player_world_y_fixed",
+      "offset": 5156,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Player current stamina/HP (struct offset +0x34 in IWRAM 0x03000F10; initialized to max HP = 30).",
+      "evidence": "FUN_0807c0dc initializes *(u16 *)(0x03000f10 + 0x34) = *(u16 *)(0x03000f10 + 0x36) via DAT_0807c654 (save offset 0x144c).",
+      "name": "player_hp_current",
+      "offset": 5196,
       "size": 2,
       "type": "u16_le"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "confidence": "confirmed",
+      "description": "Player maximum stamina/HP (struct offset +0x36 in IWRAM 0x03000F10; 30 in baseline).",
+      "evidence": "FUN_0807c0dc copies *(u16 *)(0x03000f10 + 0x36) into current HP (+0x34) via DAT_0807c654 (save offset 0x144e).",
+      "name": "player_hp_max",
+      "offset": 5198,
       "size": 2,
       "type": "u16_le"
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "confidence": "confirmed",
+      "description": "Player money/yen balance (struct offset +0x38 in IWRAM 0x03000F10; initialized to 100).",
+      "evidence": "FUN_0807c0dc sets *(u16 *)(0x03000f10 + 0x38) = 100 via DAT_0807c654 (save offset 0x1450).",
+      "name": "player_money",
+      "offset": 5200,
+      "size": 2,
+      "type": "u16_le"
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "confidence": "confirmed",
+      "description": "Player experience points (struct offset +0x3A in IWRAM 0x03000F10; initialized to 0).",
+      "evidence": "FUN_0807c0dc sets *(u16 *)(0x03000f10 + 0x3a) = 0 via DAT_0807c654 (save offset 0x1452).",
+      "name": "player_experience",
+      "offset": 5202,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Equipped tackle/rig item ID (struct offset +0x4F in IWRAM 0x03000F10; initialized to 8).",
+      "evidence": "FUN_0807c0dc sets *(u8 *)(0x03000f10 + 0x4f) = 8 via DAT_0807c228 (save offset 0x1467).",
+      "name": "equipped_tackle_id",
+      "offset": 5223,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Equipped bait item ID (struct offset +0x5C in IWRAM 0x03000F10; initialized to 9).",
+      "evidence": "FUN_0807c0dc sets *(u8 *)(0x03000f10 + 0x5c) = 9 via DAT_0807c4a8 (save offset 0x1474).",
+      "name": "equipped_bait_id",
+      "offset": 5236,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Equipped fishing rod ID (struct offset +0x5E in IWRAM 0x03000F10; initialized to 4).",
+      "evidence": "FUN_0807c0dc sets *(u8 *)(0x03000f10 + 0x5e) = 4 via DAT_0807c228 (save offset 0x1476).",
+      "name": "equipped_rod_id",
+      "offset": 5238,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Current map/area identifier (struct offset +0xBC in IWRAM 0x03000F10; initialized to 4).",
+      "evidence": "FUN_0807c0dc sets *(u8 *)(0x03000f10 + 0xbc) = 4 via DAT_0807c654 (save offset 0x14d4).",
+      "name": "current_area_id",
+      "offset": 5332,
+      "size": 1,
+      "type": "u8"
     }
-  ]
+  ],
+  "game_code": "BN4J",
+  "id": "bn4j",
+  "magic_signatures": [
+    {
+      "bytes": [
+        56,
+        70,
+        0,
+        0
+      ],
+      "offset": 5136
+    }
+  ],
+  "media": "sram",
+  "size_bytes": 32768,
+  "title": "Kawa no Nushi Tsuri 3 & 4 (Japan)"
 }

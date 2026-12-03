@@ -5,32 +5,172 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [240, 3, 0, 0],
+      "description": "Save container size header (0x03F0 = 1008 bytes) verified in FUN_0803f994 and FUN_08041a28"
+    },
+    {
+      "offset": 4,
+      "bytes": [77, 79, 78, 83, 85, 77],
+      "description": "MONSUM ASCII header magic from DAT_0803f9fc (0x0850e4fc) verified in FUN_0803f994"
+    },
+    {
+      "offset": 19,
+      "bytes": [83, 89, 83, 84, 69, 77],
+      "description": "SYSTEM block ASCII magic from DAT_08041798 (0x0850e502) verified in FUN_08041b30"
+    },
+    {
+      "offset": 1004,
+      "bytes": [38, 6],
+      "description": "Save container footer sentinel (0x0626) from DAT_0803fa00 verified in FUN_0803f994 and FUN_08041a28"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_block_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 18,
+      "covered_end": 52,
+      "stored_offset": 16
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_container_size",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Total active SRAM container byte length (0x03F0 = 1008 bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f994 reads 0x3f0 bytes from 0x0e000000 into DAT_0803f9f8 (0x02004b08) and checks *piVar1 == 0x3f0; FUN_0803fa50 and FUN_080417a0 write 0x3f0 at offset 0."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "monsum_header_tag",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 6,
+      "type": "ascii",
+      "description": "6-byte ASCII save signature 'MONSUM'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f994 and FUN_08041a28 compare 6 bytes at offset 4 against DAT_0803f9fc (0x0850e4fc = 'MONSUM'); FUN_0803fa50 writes it via FUN_08051500."
     },
     {
-      "name": "slot_0_payload",
+      "name": "save_write_count",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic save counter incremented on full game save.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fa50 increments puVar14[3] (0x02004b08 + 0x0c) before writing the 0x3f0-byte buffer via FUN_08042d08."
+    },
+    {
+      "name": "system_block_checksum",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over SYSTEM block bytes 0x0012..0x0033.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041b30 and FUN_080417a0 compute FUN_08054228(param_1 + 1, 0x22) (u16 wrapping byte sum) and store/verify it at param_1[0] (SRAM offset 0x10)."
+    },
+    {
+      "name": "system_guard_nonce",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Random anti-corruption guard byte paired with its bitwise complement at offset 0x0030.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080417a0 and FUN_0803fa50 draw a random byte via FUN_0807db74(0xff) into offset 0x12 and write its bitwise inverse to offset 0x30 (DAT_0803fbb8 = 0x02004b38); FUN_08041b30 verifies the pair via FUN_080542bc."
+    },
+    {
+      "name": "system_block_tag",
+      "offset": 19,
+      "size": 6,
+      "type": "ascii",
+      "description": "6-byte ASCII tag 'SYSTEM' identifying the global system settings record.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041750 copies 6 bytes from DAT_08041798 (0x0850e502 = 'SYSTEM') to param_1 + 3 (SRAM offset 0x13); FUN_08041b30 compares against DAT_08041b78."
+    },
+    {
+      "name": "system_config_word_0",
       "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 32-bit system configuration word (default 0x00400000 from ROM table).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041750 initializes param_1 + 0x10 (SRAM offset 0x20) from DAT_0804179c (0x085570e0 = 0x00400000); FUN_0803fa50 copies it from game state *(iVar9 + 0x23c) into 0x02004b28."
+    },
+    {
+      "name": "system_config_word_1",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Second 32-bit system configuration word (default 0x020F0000 from ROM table).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041750 initializes param_1 + 0x14 (SRAM offset 0x24) from DAT_0804179c + 4 (0x085570e4 = 0x020f0000); FUN_0803fa50 copies it from game state *(iVar9 + 0x240) into 0x02004b2c."
+    },
+    {
+      "name": "system_config_word_2",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Third 32-bit system configuration word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fa50 copies *(iVar9 + 0x244) into puVar7[6] (0x02004b30, SRAM offset 0x28), covered by FUN_08054228 checksum in FUN_08041b30."
+    },
+    {
+      "name": "system_config_word_3",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Fourth 32-bit system configuration word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fa50 copies *(iVar9 + 0x248) into puVar7[7] (0x02004b34, SRAM offset 0x2c), covered by FUN_08054228 checksum in FUN_08041b30."
+    },
+    {
+      "name": "system_guard_complement",
+      "offset": 48,
+      "size": 1,
+      "type": "u8",
+      "description": "Bitwise complement (~nonce) of system_guard_nonce at offset 0x0012.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080417a0 writes ~bVar2 to param_1 + 0x20 (SRAM offset 0x30) and FUN_0803fa50 writes -1 - uVar8 to DAT_0803fbb8 (0x02004b38); FUN_08041b30 validates it."
+    },
+    {
+      "name": "adventure_slot_0_record",
+      "offset": 52,
+      "size": 384,
+      "type": "bytes",
+      "description": "Primary adventure save slot 0 (0x180 bytes, packed by FUN_0803fe24 and verified by FUN_08041a88).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080414d0 reads 0x180 bytes at SRAM offset 0x34 (DAT_0803fa48 = 0x02004b3c) and validates via FUN_08041a88; FUN_0803fa50 packs it via FUN_0803fe24."
+    },
+    {
+      "name": "adventure_slot_1_record",
+      "offset": 436,
+      "size": 384,
+      "type": "bytes",
+      "description": "Secondary adventure save slot 1 (0x180 bytes, packed by FUN_0803fe24 and verified by FUN_08041a88).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080414d0 reads 0x180 bytes at SRAM offset 0x34 + 0x180 = 0x1b4 and validates via FUN_08041a88."
+    },
+    {
+      "name": "quick_save_slots_record",
+      "offset": 820,
+      "size": 184,
+      "type": "bytes",
+      "description": "Two 0x5C-byte quick-save/suspend records (offsets 0x334 and 0x390).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041568 reads 0x5c bytes at (slot * 0x5c + 0x334) and validates via FUN_08041ae4; FUN_080415cc writes them back via FUN_08042d08."
+    },
+    {
+      "name": "save_footer_sentinel",
+      "offset": 1004,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit footer sentinel (0x0626) marking the end of the 0x3F0-byte save container.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f994 and FUN_08041a28 check *(ushort *)(0x02004b08 + 0x3ec) == DAT_0803fa00 (0x0626); FUN_080417a0 writes DAT_08041830 (0x0626) at offset 0x3ec."
     }
   ]
 }

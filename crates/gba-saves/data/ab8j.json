@@ -5,32 +5,148 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        69,
+        89,
+        66,
+        51,
+        49,
+        54,
+        65
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 4112,
+      "stored_offset": 8
+    }
+  ],
+  "copy_groups": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "beyblade_save_signature",
       "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte ASCII save signature (BEYB316A) checked on load by FUN_08005ee0 and written on save by FUN_08005f0c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005ee0 compares bytes 0..7 against DAT_08005ef8 (0x0804b5cc = BEYB316A); FUN_08005f0c copies 8 bytes from _DAT_08005f28 (0x0804b5cc)."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum over save offsets 0x10..0x100F (0x1000 bytes) computed by FUN_08005ea8.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005e9c returns _DAT_08005ea0 (0x1010); FUN_08005ea8 sums bytes from param_2+0x10 for 0x1000 bytes masked to 0xffff; FUN_08005ed8 reads and FUN_08005edc writes *(u16 *)(param_2 + 8)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "write_commit_flag",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Write-completion commit byte set to 0 before first SRAM write pass and 1 on second pass.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005f7c sets puVar3[10]=0 then puVar3[10]=1 via FUN_08005f54; FUN_08006000 and FUN_08006064 reject saves where *(char *)(buf + 10) == 0."
+    },
+    {
+      "name": "save_data_active",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active save-data flag written as 1 when saving a game and 0 when clearing.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005f7c sets *(u32 *)(puVar3 + 0x10) = 1 when param_2 == 0 else 0; FUN_08006064 returns status 1 (empty) if *(int *)(buf + 0x10) == 0."
+    },
+    {
+      "name": "active_blader_index",
+      "offset": 20,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Currently selected blader index at IWRAM 0x03003a10 (struct +0x00).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800db04/FUN_0800db28 copy 0xfe4 bytes (DAT_0800db24) between 0x03003a10 (DAT_0800db20) and save+0x14; FUN_0800c858 reads *(i16 *)0x03003a10 (DAT_0800c860)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "equipped_beyblade_slot",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Currently equipped custom Beyblade slot index at IWRAM 0x03003a12 (struct +0x02).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d7c4 writes and FUN_0800d7d0 reads *(u16 *)(0x03003a10 + 2) via DAT_0800d7cc/_DAT_0800d7d8."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "blader_0_record_value",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Blader 0 32-bit record word at IWRAM 0x03003a14 (struct +0x04, stride 0x18).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d1b8 initializes 0x18-byte blader record starting at DAT_0800d1e0 (0x03003a14)."
+    },
+    {
+      "name": "blader_0_attack_points",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Blader 0 first stat counter clamped 0..9999 at IWRAM 0x03003a20 (struct +0x10, stride 0x18).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d498 adds to *(u16 *)(slot*0x18 + DAT_0800d4c0) where DAT_0800d4c0=0x03003a20 and clamps to 0..0x270f (DAT_0800d4d0)."
+    },
+    {
+      "name": "blader_0_defense_points",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Blader 0 second stat counter clamped 0..9999 at IWRAM 0x03003a22 (struct +0x12, stride 0x18).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d4ec adds to *(u16 *)(slot*0x18 + DAT_0800d514) where DAT_0800d514=0x03003a22 and clamps to 0..0x270f (DAT_0800d524)."
+    },
+    {
+      "name": "blader_0_endurance_points",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Blader 0 third stat counter clamped 0..9999 at IWRAM 0x03003a24 (struct +0x14, stride 0x18).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d540 adds to *(u16 *)(slot*0x18 + DAT_0800d568) where DAT_0800d568=0x03003a24 and clamps to 0..0x270f (DAT_0800d578)."
+    },
+    {
+      "name": "blader_0_special_points",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Blader 0 fourth stat counter clamped 0..9999 at IWRAM 0x03003a26 (struct +0x16, stride 0x18).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d594 adds to *(u16 *)(slot*0x18 + DAT_0800d5bc) where DAT_0800d5bc=0x03003a26 and clamps to 0..0x270f (DAT_0800d5cc)."
+    },
+    {
+      "name": "story_progress_stage",
+      "offset": 1872,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Story progress stage word at IWRAM 0x0300414c (struct +0x73c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c8c8 reads and FUN_0800c8dc writes *(i16 *)(0x03003a10 + 0x73c) via DAT_0800c8d4/DAT_0800c8d8."
+    },
+    {
+      "name": "tournament_rank_stage",
+      "offset": 1888,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Tournament rank stage word at IWRAM 0x0300415c (struct +0x74c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c938 reads *(i16 *)(0x03003a10 + 0x74c) via DAT_0800c944/DAT_0800c948."
     }
   ]
 }

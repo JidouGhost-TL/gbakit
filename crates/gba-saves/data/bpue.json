@@ -9,28 +9,165 @@
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_name",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 8-byte NUL-terminated profile name ('Unused' when empty).",
+      "confidence": "confirmed",
+      "evidence": "0x08828240 reads 8 bytes from EEPROM block 0 into 0x020407c0; 0x088226d6 writes 'Unused' (0x08b188e4 via 0x08bfa3d8) on slot erase."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_1_name",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 8-byte NUL-terminated profile name ('Unused' when empty).",
+      "confidence": "confirmed",
+      "evidence": "0x08828240 reads 8 bytes from EEPROM block 1 into 0x020407ca; 0x088226d6 writes 'Unused' on slot erase."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_2_name",
+      "offset": 16,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 2 8-byte NUL-terminated profile name ('Unused' when empty).",
+      "confidence": "confirmed",
+      "evidence": "0x08828240 reads 8 bytes from EEPROM block 2 into 0x020407d4; 0x088226d6 writes 'Unused' on slot erase."
     },
     {
-      "name": "save_block_payload",
+      "name": "slot_0_status_marker",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 validity/occupancy marker (0x27 = active save, 0xD8 = unused/erased).",
+      "constraint": {
+        "kind": "enum",
+        "values": [39, 216],
+        "labels": {
+          "39": "active",
+          "216": "unused"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "0x088281fc reads EEPROM block 3 (0x18); 0x08828206 checks 0x27 (active) and 0x0882821c checks 0xd8 (unused), reformatting via 0x08822678 otherwise."
+    },
+    {
+      "name": "slot_0_mode_byte",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 game mode/difficulty byte.",
+      "confidence": "confirmed",
+      "evidence": "0x08822264 reads byte +1 of the 0xa0-byte slot stream at block 3 (offset 0x19) and passes it to 0x088219ec."
+    },
+    {
+      "name": "slot_0_current_level",
+      "offset": 26,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current episode/level index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "confidence": "confirmed",
+      "evidence": "0x088282aa extracts byte +2 of block 3 (offset 0x1a) for slot summary display; 0x0882227c loads it into *(byte*)(0x02040250 + 1)."
+    },
+    {
+      "name": "slot_0_current_sublevel",
+      "offset": 27,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current stage/sublevel index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "confidence": "confirmed",
+      "evidence": "0x08822284 reads byte +3 of the slot stream (offset 0x1b) and stores it at *(byte*)(0x02040250 + 3)."
+    },
+    {
+      "name": "slot_0_progress_word",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit progress/collectibles word.",
+      "confidence": "confirmed",
+      "evidence": "0x08822290 reads u32 at offset +4 of the slot stream (offset 0x1c) and stores it at *(u32*)(0x02040250 + 4)."
+    },
+    {
+      "name": "slot_0_character_stats",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 5,
+      "type": "bytes",
+      "description": "Slot 0 5 packed nibble-pair character stat bytes.",
+      "confidence": "confirmed",
+      "evidence": "0x0882229c..0x088222d6 unpacks 5 bytes at stream offset +8 (0x20..0x24) into 0x0201faa0 + 0x10..0x19."
+    },
+    {
+      "name": "slot_1_status_marker",
+      "offset": 184,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 validity/occupancy marker (0x27 = active save, 0xD8 = unused/erased).",
+      "constraint": {
+        "kind": "enum",
+        "values": [39, 216],
+        "labels": {
+          "39": "active",
+          "216": "unused"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "0x088281e8 computes block index slot*20 + 3 (block 23 = offset 0xb8 for slot 1) and checks 0x27/0xd8."
+    },
+    {
+      "name": "slot_1_current_level",
+      "offset": 186,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 current episode/level index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "confidence": "confirmed",
+      "evidence": "0x088282aa reads byte +2 of block 23 (offset 0xba) for slot 1 level display."
+    },
+    {
+      "name": "slot_2_status_marker",
+      "offset": 344,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 validity/occupancy marker (0x27 = active save, 0xD8 = unused/erased).",
+      "constraint": {
+        "kind": "enum",
+        "values": [39, 216],
+        "labels": {
+          "39": "active",
+          "216": "unused"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "0x088281e8 computes block index slot*20 + 3 (block 43 = offset 0x158 for slot 2) and checks 0x27/0xd8."
+    },
+    {
+      "name": "slot_2_current_level",
+      "offset": 346,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 current episode/level index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "confidence": "confirmed",
+      "evidence": "0x088282aa reads byte +2 of block 43 (offset 0x15a) for slot 2 level display."
     }
   ]
 }

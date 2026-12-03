@@ -3177,7 +3177,10 @@ fn cmd_save_trim(
     } else {
         let defs = gbakit::saves::all().map_err(|e| format!("load save definitions: {e}"))?;
         let matches = probe_loose_save(&bytes, &defs);
-        if let Some(best) = matches.first() {
+        if let Some(best) = matches
+            .iter()
+            .find(|m| m.geometry.detected_canonical_size <= bytes.len())
+        {
             best.geometry.detected_canonical_size
         } else {
             let geom = SaveGeometry::detect(&bytes);

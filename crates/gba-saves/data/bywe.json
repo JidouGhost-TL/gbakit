@@ -5,32 +5,166 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 5286,
+      "bytes": [
+        89,
+        87,
+        67,
+        84,
+        50,
+        48,
+        48,
+        52
+      ],
+      "description": "8-byte ASCII save signature \"YWCT2004\" copied by FUN_08085494 from 0x088f72c4 to 0x020114b6 (offset 0x14a6)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sram_sum16_le_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 5294,
+      "stored_offset": 5294
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "language_setting",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Selected language ID (0x80 for Japanese/0, 1..5 for Western languages).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085570 writes *(byte *)(0x02010010 + 4) = param & 0x7f (or 0x80 when 0); FUN_080855b4 preserves it across reset."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "duel_option_flags",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Gameplay/sound option bitflags byte (bit 0 toggled by FUN_08085860).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085860 sets or clears bit 0 of *(byte *)(0x02010010 + 5); FUN_080855b4 calls FUN_08085860(1)."
+    },
+    {
+      "name": "card_trunk_counts",
+      "offset": 6,
+      "size": 2048,
+      "type": "bytes",
+      "description": "Per-card owned quantity array in the player trunk indexed by card ID.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080857dc iterates iVar1 from 1 to *DAT_08085844 checking *(char *)(iVar1 + 0x02010010 + 6) == 0 for trunk completion."
+    },
+    {
+      "name": "card_deck_limit_table",
+      "offset": 2054,
+      "size": 2048,
+      "type": "bytes",
+      "description": "Per-card maximum deck copy limit table indexed by card ID (0..3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085650 compares FUN_08085600(deck, card_id) against *(byte *)(card_id + 0x02010010 + 0x0806) (DAT_080856b0)."
+    },
+    {
+      "name": "deck_0_cards",
+      "offset": 4106,
+      "size": 256,
+      "type": "bytes",
+      "description": "Deck slot 0 card ID array (up to 128 u16 LE card IDs).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 index deck 0 at 0x02010010 + 0x100a (DAT_08085644 / DAT_080856b4) with stride 0x100."
+    },
+    {
+      "name": "deck_1_cards",
+      "offset": 4362,
+      "size": 256,
+      "type": "bytes",
+      "description": "Deck slot 1 card ID array (up to 128 u16 LE card IDs).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 index deck 1 at 0x02010010 + 0x100a + 0x100."
+    },
+    {
+      "name": "deck_2_cards",
+      "offset": 4618,
+      "size": 256,
+      "type": "bytes",
+      "description": "Deck slot 2 card ID array (up to 128 u16 LE card IDs).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 index deck 2 at 0x02010010 + 0x100a + 0x200."
+    },
+    {
+      "name": "deck_3_cards",
+      "offset": 4874,
+      "size": 256,
+      "type": "bytes",
+      "description": "Deck slot 3 card ID array (up to 128 u16 LE card IDs).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 index deck 3 at 0x02010010 + 0x100a + 0x300."
+    },
+    {
+      "name": "deck_0_card_count",
+      "offset": 5130,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of cards currently in deck slot 0 (baseline 40).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 read/increment *(u16 *)(0x02010010 + 0x140a + deck*2) (DAT_08085640 / DAT_080856a8)."
+    },
+    {
+      "name": "deck_1_card_count",
+      "offset": 5132,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of cards currently in deck slot 1 (baseline 40).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 read/increment *(u16 *)(0x02010010 + 0x140c) for deck 1."
+    },
+    {
+      "name": "deck_2_card_count",
+      "offset": 5134,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of cards currently in deck slot 2 (baseline 40).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 read/increment *(u16 *)(0x02010010 + 0x140e) for deck 2."
+    },
+    {
+      "name": "deck_3_card_count",
+      "offset": 5136,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of cards currently in deck slot 3 (baseline 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085600 and FUN_08085650 read/increment *(u16 *)(0x02010010 + 0x1410) for deck 3."
+    },
+    {
+      "name": "all_cards_collected_flag",
+      "offset": 5282,
+      "size": 1,
+      "type": "u8",
+      "description": "Flag set to 1 once every card in the trunk has been obtained.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080857dc checks and sets *(u8 *)(0x02010010 + 0x14a2) = 1 (DAT_080857fc / DAT_08085848); FUN_080855b4 zeroes it."
+    },
+    {
+      "name": "ywct2004_signature",
+      "offset": 5286,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII save signature \"YWCT2004\" stored immediately before the checksum.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08085494 copies 8 bytes from DAT_080854a8 (0x088f72c4 = \"YWCT2004\") to DAT_080854a4 (0x020114b6 = offset 0x14a6)."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 5294,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Two's complement of 16-bit wrapping LE u16 word sum over 0x0000..0x14ae.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080854f8 sums 0x0a57 u16 words from DAT_08085528 (0x02010010) and stores ~uVar1 + 1 at offset _DAT_08085530 (0x14ae)."
     }
   ]
 }

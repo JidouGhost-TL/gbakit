@@ -5,32 +5,160 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [88, 77, 69, 78, 82, 79, 70, 65],
+      "description": "ASCII 'XMENROFA' header signature"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "global_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 512,
+      "stored_offset": 12,
+      "seed": 269
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_signature",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Fixed ASCII header 'XMENROFA'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc writes literal 'XMENROFA' to 0x020073e0 (DAT_080052d4); FUN_0800551c verifies 8 bytes against DAT_080055f8."
+    },
+    {
+      "name": "global_options_word",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Global options/configuration halfword.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc writes *(u16*)(0x020051f0 + 0x14) (DAT_080052d8) to offset 0x08; FUN_0800551c restores it on boot."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "save_checksum",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit additive byte sum over all 512 bytes with bytes 0x0c..0x10 seeded as 0x37,0x37,0x37,0x68 (sum = 269).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc fills offsets 0x0c..0x0f with 0x37,0x37,0x37,0x68, sums bytes 0..0x1ff (DAT_080052fc), and stores the u32 result at offset 0x0c."
+    },
+    {
+      "name": "slot_0_character_id",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 selected X-Men character index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *0x020003c8 (DAT_080052dc) to offset slot*0x48 + 0x10; FUN_0800551c loads it back."
+    },
+    {
+      "name": "slot_0_lives",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 remaining lives count (defaults to 3).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *0x0200525c (DAT_080052e0) to offset slot*0x48 + 0x11; FUN_0800551c restores it and sets default 3 when param_1 == 0xff."
+    },
+    {
+      "name": "slot_0_continues",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 remaining continues/potions count (starts at 5).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *0x020051d8 (DAT_080052e4) to offset slot*0x48 + 0x12; FUN_0800551c restores it to DAT_08005700."
+    },
+    {
+      "name": "slot_0_current_stage",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current stage index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *(u16*)(0x020051f0 + 0x1e) to offset slot*0x48 + 0x13; FUN_0800551c restores it."
+    },
+    {
+      "name": "slot_0_score",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit player score.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *(u32*)(0x020051f0 + 0x24) to offset slot*0x48 + 0x14; FUN_0800551c reconstructs the u32 at 0x020051f0 + 0x24."
+    },
+    {
+      "name": "slot_0_upgrade_a",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 character stat/upgrade byte A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *0x020103ec (DAT_080052e8) to offset slot*0x48 + 0x18; FUN_0800551c loads it to DAT_08005710."
+    },
+    {
+      "name": "slot_0_upgrade_b",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 character stat/upgrade byte B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *0x020103e0 (DAT_080052ec) to offset slot*0x48 + 0x19; FUN_0800551c loads it to DAT_08005714."
+    },
+    {
+      "name": "slot_0_upgrade_c",
+      "offset": 26,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 character stat/upgrade byte C.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *0x020103d8 (DAT_080052f0) to offset slot*0x48 + 0x1a; FUN_0800551c loads it to DAT_0800572c."
+    },
+    {
+      "name": "global_unlock_flags_a",
+      "offset": 500,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Global 16-bit unlock/bonus bitfield A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *(u16*)0x020075e4 (DAT_080052f4) to offsets 500..501 (0x1f4); FUN_0800551c restores it to DAT_08005708."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "global_unlock_flags_b",
+      "offset": 502,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global 16-bit unlock/bonus bitfield B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080050fc saves *(u16*)0x020075e8 (DAT_080052f8) to offsets 502..503 (0x1f6); FUN_0800551c restores it to DAT_08005704."
     }
   ]
 }

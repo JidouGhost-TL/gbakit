@@ -5,32 +5,133 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87,
+        65,
+        78,
+        65
+      ],
+      "description": "4-byte ASCII magic 'WANA' at logical offset 0 (checked by FUN_0806c15c/FUN_0806c288 against ROM 0x081baa74)."
+    }
+  ],
+  "checksums": [
+    {
+      "name": "eeprom_sum32_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 512,
+      "stored_offset": 4,
+      "seed": 1095647575,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_tag_wana",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "description": "4-byte ASCII save identifier 'WANA' required by FUN_0806c15c and FUN_0806c288.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806c15c and FUN_0806c288 copy 4 bytes from DAT_0806c1a0 (ROM 0x081baa74 = 'WANA') and compare against *0x02006a00."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_status_flags",
+      "offset": 8,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Active save/slot status bitmask (bit 0..2 = cup slots 0..2 active, bit 3 = mode 0 active, bit 4 = initialized).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806c1a8 loads *(u32*)(0x02006a00 + 8); FUN_0806be5c sets bit 4 (0x10) and FUN_0806bed4 updates bits 0..3 before saving via FUN_0806bd1c.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 31
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "global_options_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First global settings/progress word stored at logical offset 0x10.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806c1bc loads *(u32*)(0x02006a00 + 0x10) into *DAT_0806c1d0; FUN_0806bd1c and FUN_0806be5c store *DAT_0806bd70 to puVar1[4]."
     },
     {
-      "name": "save_block_payload",
+      "name": "global_options_word_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Second global settings/progress word stored at logical offset 0x14.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806c1bc loads *(u32*)(0x02006a00 + 0x14) into DAT_0806c1d0[1]; FUN_0806bd1c and FUN_0806be5c store DAT_0806bd70[1] to puVar1[5]."
+    },
+    {
+      "name": "cup_slot_0_header_0",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cup/tournament slot 0 first state word (stride 0x30 bytes across 3 cup slots at 0x18..0xa7).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(1) writes *DAT_0806bdd0 to puVar1[iVar4 * 0xc + 6] (offset 0x18 + slot*0x30); FUN_0806c1d4(1) restores it."
+    },
+    {
+      "name": "cup_slot_0_header_1",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cup/tournament slot 0 second state word (bits 3..6 encode team/bracket index).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(1) writes DAT_0806bdd0[1] to offset 0x1c + slot*0x30; FUN_0806c1d4(1) restores it and indexes records by ((byte)word >> 3)."
+    },
+    {
+      "name": "cup_slot_0_team_id",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cup/tournament slot 0 team/mode identifier word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(1) writes (int)*DAT_0806bdd4 to offset 0x20 + slot*0x30; FUN_0806c1d4(1) restores it to *DAT_0806c260."
+    },
+    {
+      "name": "cup_slot_0_stats",
+      "offset": 36,
+      "size": 34,
+      "type": "bytes",
+      "description": "Cup/tournament slot 0 array of 17 u16_le match/stat entries (0x24..0x45).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(1) copies 17 halfwords (iVar4 = 0x10..0) to offset 0x24 + slot*0x30; FUN_0806c1d4(1) restores them."
+    },
+    {
+      "name": "cup_slot_1_block",
+      "offset": 72,
+      "size": 48,
+      "type": "bytes",
+      "description": "Cup/tournament slot 1 48-byte record (0x48..0x77, same layout as slot 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(1) and FUN_0806c1d4(1) index cup slots 0..2 at stride 0x30 starting at 0x02006a18."
+    },
+    {
+      "name": "cup_slot_2_block",
+      "offset": 120,
+      "size": 48,
+      "type": "bytes",
+      "description": "Cup/tournament slot 2 48-byte record (0x78..0xa7, same layout as slot 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(1) and FUN_0806c1d4(1) index cup slots 0..2 at stride 0x30 starting at 0x02006a18."
+    },
+    {
+      "name": "challenge_records_table",
+      "offset": 168,
+      "size": 306,
+      "type": "bytes",
+      "description": "153 u16_le challenge/record entries (0xa8..0x1d9) saved and restored in mode 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806bd1c(0) copies 153 halfwords (iVar4 = 0x98..0) from DAT_0806be08 to puVar1 + 0x2a (0x02006aa8); FUN_0806c1d4(0) restores them."
     }
-  ]
+  ],
+  "copy_groups": []
 }

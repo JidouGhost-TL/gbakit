@@ -5,32 +5,94 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8550,
+      "bytes": [68, 77, 69, 88, 49, 73, 78, 84],
+      "description": "DMEX1INT 8-byte ASCII save signature from _DAT_08077030 (0x081a78a8) written to DAT_0807702c (0x02013d86 = save+0x2166) by FUN_0807701c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sram_sum16_neg_checksum",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 8556,
+      "stored_offset": 8558
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "card_0_trunk_quantity",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Owned trunk quantity for card index 0 (low 10 bits; 4-byte per-card inventory entry starting at save+0x0008).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068180 reads *(ushort *)(card_id * 4 + DAT_080682f8 + 8) & 0x3ff where DAT_080682f8 = 0x02011c20 (SRAM base from DAT_08075f14)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "card_0_deck_allocation_bits",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 2-bit deck allocation counts (main/side/fusion) for card index 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080771a8 and FUN_08068180 unpack bits [3:2], [5:4], and [7:6] of *(byte *)(card_id * 4 + DAT_08077208 + 9) (0x02011c20 base)."
     },
     {
-      "name": "player_status_payload",
+      "name": "main_deck_card_count",
+      "offset": 8392,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of cards currently in the player's main deck (40 in starter deck).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068180 reads *DAT_08068304 (0x02013ce8 = save+0x20c8) and displays total deck size alongside *DAT_08068300."
+    },
+    {
+      "name": "fusion_deck_card_count",
+      "offset": 8396,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of cards currently in the player's fusion/extra deck.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068180 reads *DAT_08068300 (0x02013cec = save+0x20cc) and sums it with *DAT_08068304 (save+0x20c8)."
+    },
+    {
+      "name": "save_boot_status_flag",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Save status/initialization flag set to 1 on load by FUN_080770bc(1) or 0x80 when cleared.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08075df4 loads 0x2170 bytes from 0x0e000000 to 0x02011c20 and calls FUN_080770dc -> FUN_080770bc(1), writing *(byte *)(0x02011c20 + 4)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "main_deck_card_ids",
+      "offset": 8200,
+      "size": 80,
+      "type": "bytes",
+      "description": "40 little-endian u16 card IDs comprising the player's active main deck (save+0x2008..0x2057).",
+      "confidence": "confirmed",
+      "evidence": "Populated with 40 starter deck u16_le card IDs inside the 0x2170-byte SRAM image loaded to 0x02011c20 by FUN_08075df4 and checksummed by FUN_08077080."
+    },
+    {
+      "name": "dmex1int_tag",
+      "offset": 8550,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII save signature 'DMEX1INT' marking a valid Eternal Duelist Soul save.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807701c copies _DAT_08077030 (0x081a78a8 = 'DMEX1INT') into DAT_0807702c (0x02013d86 = save+0x2166)."
+    },
+    {
+      "name": "sram_sum16_neg_checksum",
+      "offset": 8558,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Two's complement (~sum + 1) of the 16-bit LE word sum over bytes 0x0000..0x216B (0x10B6 words).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08077080 sums 0x10b6 u16 words from DAT_080770b0 (0x02011c20) and stores ~uVar1 + 1 at offset _DAT_080770b8 (0x216e); FUN_08077034 verifies it."
     }
   ]
 }

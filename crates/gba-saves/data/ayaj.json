@@ -1,29 +1,234 @@
 {
-  "id": "ayaj",
-  "game_code": "AYAJ",
-  "title": "Dokodemo Taikyoku - Yakuman Advance (Japan) (Rev 1)",
-  "media": "sram",
-  "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 5932,
+      "covered_start": 0,
+      "name": "slot_0_checksum",
+      "stored_offset": 5932
+    },
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 17804,
+      "covered_start": 11872,
+      "name": "slot_0_backup_checksum",
+      "stored_offset": 17804
+    }
+  ],
+  "copy_groups": [
+    {
+      "fields": [
+        "player_name_char_0",
+        "player_name_char_0_backup"
+      ],
+      "name": "player_name_char_0_mirror"
+    },
+    {
+      "fields": [
+        "player_name_char_1",
+        "player_name_char_1_backup"
+      ],
+      "name": "player_name_char_1_mirror"
+    },
+    {
+      "fields": [
+        "player_rank_grade",
+        "player_rank_grade_backup"
+      ],
+      "name": "player_rank_grade_mirror"
+    },
+    {
+      "fields": [
+        "player_profile_flags",
+        "player_profile_flags_backup"
+      ],
+      "name": "player_profile_flags_mirror"
+    },
+    {
+      "fields": [
+        "active_slot_marker",
+        "active_slot_marker_backup"
+      ],
+      "name": "active_slot_marker_mirror"
+    },
+    {
+      "fields": [
+        "sound_mode_setting",
+        "sound_mode_setting_backup"
+      ],
+      "name": "sound_mode_setting_mirror"
+    }
+  ],
+  "eeprom_rev8": false,
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 23744,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 23746,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 23748,
-      "size": 16,
+      "confidence": "confirmed",
+      "description": "4-byte ASCII magic signature ('NMKY') at the start of slot 0 (stride 0x1730).",
+      "evidence": "FUN_08055908 writes _DAT_08055a84 (0x594b4d4e = 'NMKY') to slot offset 0; FUN_08055cf8 and FUN_08055d58 validate *(u32 *)slot == _DAT_08055d2c ('NMKY').",
+      "name": "yakuman_slot_0_magic",
+      "offset": 0,
+      "size": 4,
       "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "First 16-bit character code of the 5-character player name in slot 0.",
+      "evidence": "FUN_08055908 copies 10 bytes from _DAT_08055a88 (0x03005210) into slot offsets +0x04..+0x0D as two u32s and one u16.",
+      "name": "player_name_char_0",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Second 16-bit character code of the 5-character player name in slot 0.",
+      "evidence": "FUN_08055908 copies 10 bytes from _DAT_08055a88 (0x03005210) into slot offsets +0x04..+0x0D.",
+      "name": "player_name_char_1",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Player mahjong rank/grade nibble unpacked from 0x0300524E >> 4 in slot 0.",
+      "evidence": "FUN_08055908 stores *(byte *)(0x03005210 + 0x3e) >> 4 at slot offset +0x0E.",
+      "name": "player_rank_grade",
+      "offset": 14,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Packed player profile bitfield (bits 0..4 from 0x0300524C & 0x1F; bit 5 completion flag) in slot 0.",
+      "evidence": "FUN_08055908 packs (*(byte *)(0x03005210 + 0x3c) & 0x1f) and bit 5 into slot offset +0x0F.",
+      "name": "player_profile_flags",
+      "offset": 15,
+      "size": 1,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot status marker returned by FUN_0805bf9c in slot 0.",
+      "evidence": "FUN_08055908 writes the u16 return value of FUN_0805bf9c() to slot offset +0x10.",
+      "name": "active_slot_marker",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Sound/mode toggle bit extracted from 0x03005391 in slot 0.",
+      "evidence": "FUN_08055908 stores (short)((*(byte *)(0x03005300 + 0x91) & 7) >> 2) at slot offset +0x12.",
+      "name": "sound_mode_setting",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit byte-sum checksum over slot 0 bytes 0x0000..0x172B (5932 bytes).",
+      "evidence": "FUN_08055cd0 sums _DAT_08055cf4 (0x172c) bytes from *_DAT_08055cf0; FUN_08055cf8 compares against *(u32 *)(slot + 0x172c).",
+      "name": "slot_0_checksum",
+      "offset": 5932,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "4-byte ASCII magic signature ('NMKY') at the start of slot 0 backup mirror (slot index 2, offset 0x2E60).",
+      "evidence": "FUN_08055c10 mirrors slot (idx & 1) to slot (idx & 1) + 2 via FUN_08055cc0 (stride _DAT_08055ccc = 0x1730); FUN_08055be8 falls back to slot 2 on load.",
+      "name": "yakuman_slot_0_backup_magic",
+      "offset": 11872,
+      "size": 4,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Backup mirror of player_name_char_0 in slot 2 (offset 0x2E64).",
+      "evidence": "FUN_08055c10 writes identical 0x1730-byte buffer to FUN_08055cc0(0) and FUN_08055cc0(2).",
+      "name": "player_name_char_0_backup",
+      "offset": 11876,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Backup mirror of player_name_char_1 in slot 2 (offset 0x2E66).",
+      "evidence": "FUN_08055c10 writes identical 0x1730-byte buffer to FUN_08055cc0(0) and FUN_08055cc0(2).",
+      "name": "player_name_char_1_backup",
+      "offset": 11878,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Backup mirror of player_rank_grade in slot 2 (offset 0x2E6E).",
+      "evidence": "FUN_08055c10 writes identical 0x1730-byte buffer to FUN_08055cc0(0) and FUN_08055cc0(2).",
+      "name": "player_rank_grade_backup",
+      "offset": 11886,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Backup mirror of player_profile_flags in slot 2 (offset 0x2E6F).",
+      "evidence": "FUN_08055c10 writes identical 0x1730-byte buffer to FUN_08055cc0(0) and FUN_08055cc0(2).",
+      "name": "player_profile_flags_backup",
+      "offset": 11887,
+      "size": 1,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Backup mirror of active_slot_marker in slot 2 (offset 0x2E70).",
+      "evidence": "FUN_08055c10 writes identical 0x1730-byte buffer to FUN_08055cc0(0) and FUN_08055cc0(2).",
+      "name": "active_slot_marker_backup",
+      "offset": 11888,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Backup mirror of sound_mode_setting in slot 2 (offset 0x2E72).",
+      "evidence": "FUN_08055c10 writes identical 0x1730-byte buffer to FUN_08055cc0(0) and FUN_08055cc0(2).",
+      "name": "sound_mode_setting_backup",
+      "offset": 11890,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit byte-sum checksum over slot 2 backup mirror bytes 0x2E60..0x458B (5932 bytes).",
+      "evidence": "FUN_08055cd0 sums 0x172c bytes and FUN_08055cf8 validates *(u32 *)(slot + 0x172c) for both primary and backup slots.",
+      "name": "slot_0_backup_checksum",
+      "offset": 17804,
+      "size": 4,
+      "type": "u32_le"
     }
-  ]
+  ],
+  "game_code": "AYAJ",
+  "id": "ayaj",
+  "magic_signatures": [
+    {
+      "bytes": [
+        78,
+        77,
+        75,
+        89
+      ],
+      "offset": 0
+    },
+    {
+      "bytes": [
+        78,
+        77,
+        75,
+        89
+      ],
+      "offset": 11872
+    }
+  ],
+  "media": "sram",
+  "size_bytes": 32768,
+  "title": "Dokodemo Taikyoku - Yakuman Advance (Japan) (Rev 1)"
 }

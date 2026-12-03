@@ -4,34 +4,212 @@
   "title": "Aladdin (Japan)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
       "bytes": [
-        7,
-        6,
-        5,
-        4,
-        3,
-        2,
+        0,
         1,
-        0
-      ]
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "description": "8-byte ascending initialization signature at EEPROM block 0 (FUN_08008c36 / DAT_08008c8c at 0x0804b388)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 8,
+      "covered_end": 39,
+      "stored_offset": 39
+    }
+  ],
   "fields": [
     {
-      "name": "sequence_marker",
+      "name": "eeprom_init_magic",
       "offset": 0,
       "size": 8,
-      "type": "bytes"
+      "type": "bytes",
+      "description": "8-byte ascending EEPROM initialization signature (0x00..0x07) stored in block 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c36 reads EEPROM block 0 into 0x02000010 (DAT_08008c84) and compares 4 u16 words against DAT_08008c8c (0x0804b388 = 00 01 02 03 04 05 06 07)."
     },
     {
-      "name": "level_records_and_options",
+      "name": "game_mode_flag",
       "offset": 8,
-      "size": 504,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Saved game mode/state byte at slot 0 offset +0x00.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc packs byte +0x00 of the 0x20-byte slot buffer at 0x02000018 (EEPROM blocks 1..4 loaded by FUN_08008d1a)."
+    },
+    {
+      "name": "stage_world_id",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Current stage/world identifier displayed on the continue screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x01; FUN_08006f44 reads *(iVar7 + 1) from 0x02000018 (via FUN_0800938c) and passes it to FUN_08006d54."
+    },
+    {
+      "name": "stage_index",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Stage index (0..10) rendered on the file-select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x02; FUN_08006f44 checks *(byte *)(iVar7 + 2) < 0xb to select stage title graphics."
+    },
+    {
+      "name": "lives_bcd",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 2-digit BCD lives counter displayed on the file-select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x03; FUN_08006f44 splits *(byte *)(iVar7 + 3) into low/high nibbles (& 0xf, >> 4) to draw digits."
+    },
+    {
+      "name": "continues_count",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved continues counter at slot 0 offset +0x04.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc packs slot +0x04 from the active gameplay state struct into 0x02000018."
+    },
+    {
+      "name": "substage_id",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Current sub-stage identifier passed alongside stage_world_id.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x05; FUN_08006f44 passes *(iVar7 + 5) as the second argument to FUN_08006d54."
+    },
+    {
+      "name": "clear_badge_flag",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero flag enabling the special badge icon on the continue screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x06; FUN_08006f44 tests *(char *)(iVar7 + 6) != 0 to draw the badge tiles."
+    },
+    {
+      "name": "health_hearts",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved health/heart count at slot 0 offset +0x07.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc packs slot +0x07 into the 0x20-byte slot buffer at 0x02000018."
+    },
+    {
+      "name": "apples_count",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved apples count at slot 0 offset +0x08.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc packs slot +0x08 into the 0x20-byte slot buffer at 0x02000018."
+    },
+    {
+      "name": "red_gems_bcd",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 2-digit BCD red gem counter displayed on the file-select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x09; FUN_08006f44 splits *(byte *)(iVar7 + 9) into low/high nibbles to draw the gem count."
+    },
+    {
+      "name": "button_config_0",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping slot 0 (defaults to 0x8000 if all 4 button slots are 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x0a..+0x0b from DAT_08008ec8; FUN_0801e880 loads *(u16 *)(iVar3 + 10) into DAT_0801e944."
+    },
+    {
+      "name": "button_config_1",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping slot 1 (defaults to 0x0080 if all 4 button slots are 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x0c..+0x0d from DAT_08008ecc; FUN_0801e880 loads *(u16 *)(iVar3 + 0xc) into DAT_0801e948."
+    },
+    {
+      "name": "button_config_2",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping slot 2 (defaults to 0x0020 if all 4 button slots are 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x0e..+0x0f from DAT_08008ed0; FUN_0801e880 loads *(u16 *)(iVar3 + 0xe) into DAT_0801e94c."
+    },
+    {
+      "name": "button_config_3",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping slot 3 (defaults to 0x0010 if all 4 button slots are 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc writes slot +0x10..+0x11 from DAT_08008ed4; FUN_0801e880 loads *(u16 *)(iVar3 + 0x10) into DAT_0801e950."
+    },
+    {
+      "name": "sound_mode",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved sound option setting.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009280 updates slot +0x15 and recomputes the slot sum8; FUN_0801e880 restores *(byte *)(iVar3 + 0x15) on boot."
+    },
+    {
+      "name": "language_setting",
+      "offset": 31,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved language/display option byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800931c updates slot +0x17 and recomputes sum8; FUN_080093e4 returns *(byte *)(0x02000018 + slot*0x20 + 0x17)."
+    },
+    {
+      "name": "slot_active_flag",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero when save slot 0 contains an active playthrough.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc sets slot +0x18 = 1; FUN_08009394 checks *(char *)(iVar4 + 0x18) == 0 and returns status 2 (empty) if zero."
+    },
+    {
+      "name": "slot_initialized_flag",
+      "offset": 33,
+      "size": 1,
+      "type": "u8",
+      "description": "Flag set to 1 when slot options or progress have been written.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008dcc and FUN_0800931c set slot +0x19 = 1; FUN_080093d4 returns *(byte *)(0x02000018 + slot*0x20 + 0x19)."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 39,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit wrapping byte sum over slot 0 bytes 0x08..0x27.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009394 sums bytes +0x00..+0x1e of 0x02000018 and compares against *(char *)(iVar4 + 0x1f); FUN_08009280 and FUN_0800931c recompute it."
     }
   ]
 }

@@ -5,32 +5,208 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 7680,
+      "bytes": [
+        82,
+        79,
+        67,
+        75,
+        77,
+        65,
+        78,
+        69,
+        88,
+        69,
+        51,
+        32,
+        50,
+        48,
+        48,
+        50,
+        49,
+        48,
+        48,
+        50
+      ],
+      "description": "20-byte Capcom build tag ROCKMANEXE3 20021002 at *(r10+0x78)+0x50 (0x02001e00 / SRAM 0x1e00)."
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 22448,
+      "stored_offset": 7640,
+      "seed": 34
+    }
+  ],
+  "copy_groups": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "map_group_id",
+      "offset": 6276,
+      "size": 1,
+      "type": "u8",
+      "description": "Current overworld/cyberworld map group ID at *(r10+8)+4 (EWRAM 0x02001884).",
+      "confidence": "confirmed",
+      "evidence": "ROM toolkit table at 0x080004c0 sets r10+8=0x02001880 (SRAM +0x1880); FUN_080006ce and FUN_08047050 read *(u8 *)(*(int *)(r10+8)+4)."
+    },
+    {
+      "name": "map_subarea_id",
+      "offset": 6277,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map sub-area index at *(r10+8)+5 (EWRAM 0x02001885).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080006ce and FUN_08047050 read *(u8 *)(*(int *)(r10+8)+5) at EWRAM 0x02001885."
+    },
+    {
+      "name": "story_progress_chapter",
+      "offset": 6278,
+      "size": 1,
+      "type": "u8",
+      "description": "Main scenario story progress byte at *(r10+8)+6 (EWRAM 0x02001886).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080006ce, FUN_080006f8, and FUN_08000764 test *(u8 *)(*(int *)(r10+8)+6) at EWRAM 0x02001886."
+    },
+    {
+      "name": "megaman_current_hp",
+      "offset": 6304,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "MegaMan current HP at *(r10+8)+0x20 (EWRAM 0x020018a0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b1ac and FUN_0802b218 restore *(u16 *)(*(int *)(r10+8)+0x20) from max HP at *(int *)(r10+8)+0x22."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "megaman_max_hp",
+      "offset": 6306,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "MegaMan maximum HP at *(r10+8)+0x22 (EWRAM 0x020018a2).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b1ac and FUN_0802b218 read *(u16 *)(*(int *)(r10+8)+0x22) and copy it to current HP and *(r10+0x78)+0x14."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "saved_player_x",
+      "offset": 6328,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player X coordinate at *(r10+8)+0x38 (EWRAM 0x020018b8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080470a8 copies *(u32 *)(actor+0x24) to *(u32 *)(*(int *)(r10+8)+0x38) immediately before writing SRAM."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "saved_player_y",
+      "offset": 6332,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player Y coordinate at *(r10+8)+0x3c (EWRAM 0x020018bc).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080470a8 copies *(u32 *)(actor+0x28) to *(u32 *)(*(int *)(r10+8)+0x3c) immediately before writing SRAM."
+    },
+    {
+      "name": "saved_player_z",
+      "offset": 6336,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player Z coordinate at *(r10+8)+0x40 (EWRAM 0x020018c0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080470a8 copies *(u32 *)(actor+0x2c) to *(u32 *)(*(int *)(r10+8)+0x40) immediately before writing SRAM."
+    },
+    {
+      "name": "saved_player_facing",
+      "offset": 6340,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player facing direction at *(r10+8)+0x44 (EWRAM 0x020018c4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080470a8 copies (u32)*(u8 *)(actor+0x10) to *(u32 *)(*(int *)(r10+8)+0x44) immediately before writing SRAM."
+    },
+    {
+      "name": "zenny_currency",
+      "offset": 6388,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Lan Zenny currency balance clamped to 0..999999 at *(r10+8)+0x74 (EWRAM 0x020018f4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801480a adds to *(int *)(*(int *)(r10+8)+0x74) and clamps to _DAT_0801482c (999999).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
+    },
+    {
+      "name": "bugfrags_count",
+      "offset": 6392,
+      "size": 4,
+      "type": "u32_le",
+      "description": "BugFrag count clamped to 0..9999 at *(r10+8)+0x78 (EWRAM 0x020018f8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801485e adds to *(int *)(*(int *)(r10+8)+0x78) and clamps to _DAT_08014880 (9999).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999
+      }
+    },
+    {
+      "name": "unlocked_folder_count",
+      "offset": 7606,
+      "size": 1,
+      "type": "u8",
+      "description": "Number of unlocked chip folders at *(r10+0x78)+6 (EWRAM 0x02001db6).",
+      "confidence": "confirmed",
+      "evidence": "ROM toolkit table at 0x080004c0 sets r10+0x78=0x02001db0 (SRAM +0x1db0); FUN_08001730 and FUN_08007e40 iterate up to *(u8 *)(*(int *)(r10+0x78)+6) folders."
+    },
+    {
+      "name": "total_battles_fought",
+      "offset": 7628,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Total battles counter clamped 0..999 at *(r10+0x78)+0x1c (EWRAM 0x02001dcc).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d74 increments *(u16 *)(*(int *)(r10+0x78)+0x1c) clamped to _DAT_08000dac (999)."
+    },
+    {
+      "name": "total_busting_score",
+      "offset": 7630,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Accumulated busting score counter clamped 0..999 at *(r10+0x78)+0x1e (EWRAM 0x02001dce).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d74 adds to *(u16 *)(*(int *)(r10+0x78)+0x1e) clamped to _DAT_08000dac (999)."
+    },
+    {
+      "name": "play_time_frames",
+      "offset": 7632,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Total play time in 60Hz frames clamped to 21596400 (99:59:00) at *(r10+0x78)+0x20 (EWRAM 0x02001dd0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c (called each frame in FUN_080002a2) increments *(int *)(*(int *)(r10+0x78)+0x20) clamped to _DAT_08000d70 (21596400)."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 7640,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte-sum checksum + 0x22 covering SRAM 0x0000..0x57AF (22448 bytes) with this field zeroed.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047144 computes and FUN_08047174 verifies sum of _DAT_0804719c (0x02000000) for _DAT_080471a0+1 (0x57b0) bytes + 0x22 stored at *(r10+0x78)+0x28 (0x02001dd8)."
+    },
+    {
+      "name": "capcom_build_tag",
+      "offset": 7680,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte ASCII build signature (ROCKMANEXE3 20021002) at *(r10+0x78)+0x50 (EWRAM 0x02001e00).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047160 writes and FUN_080471a4 compares 20 bytes at *(r10+0x78)+0x50 against _DAT_080471c4 (0x080471c8 = ROCKMANEXE3 20021002)."
     }
   ]
 }

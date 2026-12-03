@@ -5,32 +5,203 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [77, 78, 84, 84, 69, 48, 50],
+      "description": "ASCII 'MNTTE02' header signature"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 390,
+      "stored_offset": 388
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_signature",
       "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "description": "Fixed 7-byte ASCII header 'MNTTE02'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800eccc reads 0x188 bytes into 0x03001e40 (DAT_0800ecf0) and compares 7 bytes against 'MNTTE02' at 0x08049f78 (DAT_0800ed2c); FUN_0800ee64 writes it on init."
+    },
+    {
+      "name": "active_slot_index",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Active save slot index (low nibble 0..2).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ef40 extracts *(byte*)(DAT_0800ef54 + 7) & 0xf and passes it to FUN_0800ef2c to select the active 0x5c-byte save slot."
+    },
+    {
+      "name": "global_options_byte",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Global save options/flag byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800eccc loads the 0x188-byte save header at 0x03001e40 where byte +0x08 precedes status byte +0x09."
+    },
+    {
+      "name": "global_status_flags",
+      "offset": 9,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Global save status flags (bit 1 set if EEPROM checksum fails on boot).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 3,
+        "flag_labels": {
+          "0": "status_flag_0",
+          "1": "checksum_reset_flag"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800eccc sets *(byte*)(0x03001e40 + 9) |= 2 when FUN_0800f554 returns 0 (checksum mismatch)."
+    },
+    {
+      "name": "slot_0_progress_header",
+      "offset": 12,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 packed progress halfword (bit 0: active, bits 1..2: mode, bits 3..5: chapter, bits 6..8: stage, bits 9..10: substate).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ef2c(0) returns 0x03001cac (offset 0x0c); FUN_0800f108 packs bits 0..10 into *(u16*)slot."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_state_flags",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 state flags byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f108 modifies *(byte*)(slot + 3) (offset 0x0f for slot 0)."
+    },
+    {
+      "name": "slot_0_unlock_mask",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit unlock/completion bitmask.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f430 reads *(u32*)(slot + 4) (offset 0x10 for slot 0) after calling FUN_0800ef40."
+    },
+    {
+      "name": "slot_0_health_or_marker",
+      "offset": 100,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 initialized stat/marker byte (defaults to 0x48 = 72).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes offsets 0x64, 0xc0, and 0x11c (stride 0x5c across 3 slots) to 0x48."
+    },
+    {
+      "name": "slot_1_progress_header",
+      "offset": 104,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 1 packed progress halfword.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ef2c(1) returns 0x03001cac + 0x5c (offset 0x68)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_1_health_or_marker",
+      "offset": 192,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 initialized stat/marker byte (defaults to 0x48 = 72).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes offset 0xc0 (slot 1) to 0x48."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_2_progress_header",
+      "offset": 196,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 packed progress halfword.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ef2c(2) returns 0x03001cac + 2*0x5c (offset 0xc4)."
+    },
+    {
+      "name": "slot_2_health_or_marker",
+      "offset": 284,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 initialized stat/marker byte (defaults to 0x48 = 72).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes offset 0x11c (slot 2) to 0x48."
+    },
+    {
+      "name": "time_attack_stage_0_rank_1_frames",
+      "offset": 292,
+      "size": 1,
+      "type": "u8",
+      "description": "Time Attack stage 0 rank 1 frames/centiseconds (defaults to 59).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 59
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes 5 stages x 0x14 bytes starting at 0x03001e40 + 0x124 with default times (0x3b, 0x3b, 0x63)."
+    },
+    {
+      "name": "time_attack_stage_0_rank_1_seconds",
+      "offset": 293,
+      "size": 1,
+      "type": "u8",
+      "description": "Time Attack stage 0 rank 1 seconds (defaults to 59).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 59
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes *(byte*)(0x03001e40 + 0x125) to 0x3b (59)."
+    },
+    {
+      "name": "time_attack_stage_0_rank_1_minutes",
+      "offset": 294,
+      "size": 1,
+      "type": "u8",
+      "description": "Time Attack stage 0 rank 1 minutes (defaults to 99).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes *(byte*)(0x03001e40 + 0x126) to 0x63 (99)."
+    },
+    {
+      "name": "time_attack_remaining_records",
+      "offset": 296,
+      "size": 92,
+      "type": "bytes",
+      "description": "Remaining Time Attack stage best-time records (stages 0..4, ranks 1..3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ee64 initializes 5 blocks of 0x14 bytes across offsets 0x124..0x183."
+    },
+    {
+      "name": "save_crc16_xmodem",
+      "offset": 388,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC-16/XMODEM (poly 0x1021) over offsets 0x000..0x186 (with 0x184..0x186 zeroed), stored in low 16 bits of u32 at 0x184.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f554 zeroes *(u32*)(param_1 + 0x184), computes MSB-first CRC-16 with poly 0x00102100 (DAT_0800f5b0) over 0..0x187 (DAT_0800f5b4), shifts >> 8, and stores u32 at +0x184."
     }
   ]
 }
