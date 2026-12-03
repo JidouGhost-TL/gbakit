@@ -5,32 +5,105 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        125
+      ],
+      "description": "1-byte Medarot G save magic (0x7d) verified by FUN_080335f0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_block_sum8",
+      "algorithm": "sum8",
+      "covered_start": 2,
+      "covered_end": 288,
+      "stored_offset": 1,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "medal_0_exp",
+      "offset": 72,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Experience value for medal slot 0 (15 medals at 0x48..0x65)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08033f38 reads 0x24 EEPROM blocks (0x120 bytes) and FUN_080335f0 loads u16_le at param_1+0x48 (local_24+0) into save state +0x32."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "medal_1_exp",
+      "offset": 74,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Experience value for medal slot 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080335f0 loads u16_le at param_1+0x4a (local_24+2) into save state +0x3e."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "head_part_0_count",
+      "offset": 102,
+      "size": 1,
+      "type": "u8",
+      "description": "Owned count for first head part (0..99, or 0xff if unowned)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080335f0 unpacks 4x37 part counts at param_1+0x66..0xf9 validating <=99 or 0xff.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "story_progress_flag",
+      "offset": 250,
+      "size": 1,
+      "type": "u8",
+      "description": "Story / mode progression byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_080335f0 copies param_1[0xfa] to *DAT_080339bc + DAT_080339c0."
+    },
+    {
+      "name": "sound_config_value",
+      "offset": 276,
+      "size": 1,
+      "type": "u8",
+      "description": "Signed non-negative sound/config parameter (0..127)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080335f0 checks param_1[0x114] >= 0, stores it to *piVar4+DAT_080339c4, and passes it to FUN_08055cd0(0x3f, val).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 127
+      }
+    },
+    {
+      "name": "battle_record_counter",
+      "offset": 278,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bounded u16 counter loaded into *DAT_08033a24 + DAT_08033a28",
+      "confidence": "confirmed",
+      "evidence": "FUN_080335f0 validates *(u16*)(param_1+0x116) <= DAT_080339c8 and stores it into *DAT_08033a24+DAT_08033a28.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "unlock_flag_0",
+      "offset": 280,
+      "size": 1,
+      "type": "u8",
+      "description": "First byte of 6-byte trailing state array copied to +0x1440",
+      "confidence": "confirmed",
+      "evidence": "FUN_080335f0 copies 6 bytes from param_1+0x118..0x11d into *DAT_08033a24 + 0x1440."
     }
-  ]
+  ],
+  "copy_groups": []
 }

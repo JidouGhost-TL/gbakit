@@ -5,32 +5,69 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [13, 224],
+      "description": "15-bit magic 0x600d ('GOOD') with bit 15 initialized flag set (0xe00d LE)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "good_header_word",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Save header word: bits 0..14 = 0x600d magic, bit 15 = initialized flag",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bd24 and FUN_0802bebc verify ((buf[1] & 0x7f) << 8 | buf[0]) == _DAT_0802bd4c (0x600d) and (buf[1] & 0x80) != 0; FUN_0802bf24 initializes 0x02002958."
     },
     {
-      "name": "game_progress_flags",
+      "name": "stage_progress_bitpacked",
       "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "size": 90,
+      "type": "bytes",
+      "description": "90-byte (0x5a) bitpacked array of 48 x 15-bit stage/mission progress records",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bc74 packs 48 entries (4-bit + 3-bit + 8-bit each = 720 bits = 0x5a bytes) into _DAT_0802bd04 (0x0200295a = save offset 0x02) via FUN_08002b10."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "graffiti_and_record_table",
+      "offset": 92,
+      "size": 360,
+      "type": "bytes",
+      "description": "360-byte graffiti/record data section at +0x5c (EWRAM 0x020029b4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bd60 returns _DAT_0802bd64 (0x020029b4 = 0x02002958 + 0x5c); FUN_0802be78 DMA-copies 0x1d8 bytes from EEPROM buffer into 0x02002958."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "crew_and_options_header",
+      "offset": 452,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 4 bytes of crew/options block at +0x1c4 (EWRAM 0x02002b1c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bd58 returns _DAT_0802bd5c (0x02002b1c = 0x02002958 + 0x1c4); FUN_0801e818 reads via FUN_08020fd8."
+    },
+    {
+      "name": "crew_and_options_tail",
+      "offset": 456,
+      "size": 12,
+      "type": "bytes",
+      "description": "Remaining 12 bytes of crew/options block at +0x1c8..+0x1d3",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bd58 returns 0x02002b1c (offsets 0x1c4..0x1d3 before unlock_bitflags at 0x1d4)."
+    },
+    {
+      "name": "unlock_bitflags",
+      "offset": 468,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit character/feature unlock flags at +0x1d4 (EWRAM 0x02002b2c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bc30 fetches u32 from FUN_0801dc14 and stores bytes to 0x02002958 + 0x1d4..0x1d7."
     }
-  ]
+  ],
+  "copy_groups": []
 }

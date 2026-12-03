@@ -4,26 +4,89 @@
   "title": "Cardcaptor Sakura - Sakura Card Hen - Sakura to Card to Otomodachi (Japan)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [50, 48, 48, 52, 48, 51, 50, 50, 67, 67, 48, 48],
+      "description": "ASCII '20040322CC00' save format signature"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 428,
+      "stored_offset": 14,
+      "seed": 1,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 432,
-      "size": 2,
-      "type": "u16_le"
+      "name": "format_signature",
+      "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "description": "ASCII '20040322CC00' save identifier string",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011ac writes string at *DAT_08001214 (0x0806cba4 = '20040322CC00') to offset 0; FUN_08001454 verifies it via FUN_080014e4."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 434,
+      "name": "payload_checksum",
+      "offset": 14,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit byte sum of payload (0x10..0x1ab) plus 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011ac calls FUN_08001254 over 0x10..*DAT_0800128c (0x1ac), adds 1, and stores u16_le at offset 0x0e; FUN_08001454 verifies (sum + 1) & 0xffff == stored."
     },
     {
-      "name": "player_status_payload",
-      "offset": 436,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_status_byte",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "First byte of serialized game state struct (0x0203a010)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011ac DMA-copies 0x19c bytes from 0x0203a010 (DAT_0800121c) to 0x0203c010 (save offset 0x10); FUN_08001454 restores it on load."
+    },
+    {
+      "name": "slot_active_flags",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot occupancy bitfield (bit 0 = slot populated)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020660 reads *(byte *)(0x0203a010 + 1) (save offset 0x11) and tests (bVar1 & 1) to determine whether the save slot is active."
+    },
+    {
+      "name": "slot_summary_stat_a",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary save-slot UI summary value (e.g. chapter/day)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020660 reads *(byte *)(0x0203a010 + 5) (save offset 0x15) via DAT_08020894 to render the save slot summary."
+    },
+    {
+      "name": "slot_summary_stat_b",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Secondary save-slot UI summary value (e.g. collected card count)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020660 reads *(byte *)(0x0203a010 + 6) (save offset 0x16) via DAT_08020894 to render the save slot summary."
+    },
+    {
+      "name": "story_and_card_state",
+      "offset": 23,
+      "size": 405,
+      "type": "bytes",
+      "description": "Remaining 0x19c-byte game progress, Sakura card collection, and friendship state",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011ac and FUN_08001454 transfer 0x19c bytes between 0x0203a010 and EEPROM buffer 0x0203c010 (save offsets 0x10..0x1ab) via FUN_08001164/FUN_08001420."
     }
-  ]
+  ],
+  "copy_groups": []
 }

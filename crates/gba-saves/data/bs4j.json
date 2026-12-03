@@ -4,42 +4,139 @@
   "title": "Simple 2960 Tomodachi Series Vol. 4 - The Trump - Minna de Asoberu 12 Shurui no Trump Game (Japan) (Rev 1)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
       "bytes": [
-        83,
-        32,
+        73,
+        69,
+        77,
+        85,
+        82,
         65,
-        82
-      ]
+        32,
+        83,
+        104,
+        105,
+        110,
+        111,
+        98,
+        117,
+        0
+      ],
+      "description": "15-byte NUL-terminated ASCII signature 'IEMURA Shinobu' at logical offset 0 (checked by FUN_080004b8 via FUN_08020534)."
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_rfc1071_checksum",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 172,
+      "stored_offset": 172
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "save_signature",
       "offset": 0,
+      "size": 15,
+      "type": "ascii",
+      "description": "15-byte NUL-terminated ASCII header 'IEMURA Shinobu' verified on load.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080004b8 compares offset 0 via FUN_08020534 against DAT_08000538 and copies 15 bytes from DAT_080005dc on init."
+    },
+    {
+      "name": "unlock_and_version_flags",
+      "offset": 16,
       "size": 4,
-      "type": "ascii"
+      "type": "bitflags",
+      "description": "Packed save format version (bits 0..3 = 2) and unlock bitfields (bits 4..12, 13..16, 17..22).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080004b8 checks (*(byte*)(buf+0x10) & 0xf) == 2 and initializes bits 4..22; FUN_08000788 updates bits 13..16 via FUN_0800074c."
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
+      "name": "mode1_game0_wins",
+      "offset": 24,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Mode 1 (param_1=1), Trump game 0 primary stat/win counter at +0x18.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(1, game) returns buf + game*4 + 0x18; FUN_08000658 reads *(u16*)entry and FUN_080006b4 sums across 12 games."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
+      "name": "mode1_game0_plays",
+      "offset": 26,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Mode 1 (param_1=1), Trump game 0 secondary stat/play counter at +0x1a.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(1, game) returns buf + game*4 + 0x18; FUN_080006a0 reads *(u16*)(entry+2) and FUN_080006dc sums across 12 games."
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "mode1_games_1_to_11",
+      "offset": 28,
+      "size": 44,
+      "type": "bytes",
+      "description": "Mode 1 (param_1=1), Trump games 1..11 stat records (11 x 4 bytes, +0x1c..+0x47).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(1, 0..11) indexes 12 four-byte records at buf + 0x18..+0x47; FUN_080006b4/FUN_080006dc iterate uVar2 < 0xc."
+    },
+    {
+      "name": "active_config_byte",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved configuration/state byte at logical offset 0x48.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800072c returns *(u8*)(*DAT_08000738 + 0x48)."
+    },
+    {
+      "name": "mode3_game0_wins",
+      "offset": 76,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mode 3 (param_1=3), Trump game 0 primary stat/win counter at +0x4c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(3, game) returns buf + game*4 + 0x4c; FUN_08000658 reads *(u16*)entry."
+    },
+    {
+      "name": "mode3_game0_plays",
+      "offset": 78,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mode 3 (param_1=3), Trump game 0 secondary stat/play counter at +0x4e.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(3, game) returns buf + game*4 + 0x4c; FUN_080006a0 reads *(u16*)(entry+2)."
+    },
+    {
+      "name": "mode3_games_1_to_11",
+      "offset": 80,
+      "size": 44,
+      "type": "bytes",
+      "description": "Mode 3 (param_1=3), Trump games 1..11 stat records (11 x 4 bytes, +0x50..+0x7b).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(3, 0..11) indexes 12 four-byte records at buf + 0x4c..+0x7b."
+    },
+    {
+      "name": "mode2_game0_wins",
+      "offset": 124,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mode 2 (param_1=2), Trump game 0 primary stat/win counter at +0x7c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(2, game) returns buf + game*4 + 0x7c; FUN_08000658 reads *(u16*)entry."
+    },
+    {
+      "name": "mode2_games_1_to_11",
+      "offset": 128,
+      "size": 44,
+      "type": "bytes",
+      "description": "Mode 2 (param_1=2), Trump games 1..11 stat records (11 x 4 bytes, +0x80..+0xab).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005ec(2, 0..11) indexes 12 four-byte records at buf + 0x7c..+0xab."
     }
-  ]
+  ],
+  "copy_groups": []
 }

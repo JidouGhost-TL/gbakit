@@ -6,31 +6,101 @@
   "size_bytes": 65536,
   "eeprom_rev8": false,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_main_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 0,
+      "covered_end": 3248,
+      "stored_offset": 3248,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot0_ext_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 32768,
+      "covered_end": 34076,
+      "stored_offset": 34076,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "character_class_id",
+      "offset": 20,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Character class ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a0f4 loads Flash sector 0 (0xcb0 bytes, sum8_inv at 0xcb0) to *0x03003600; FUN_0807a376 and FUN_0807a39c read *(u16*)(base+0x14).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "character_color_id",
+      "offset": 22,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Character palette/color variant ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a376 and FUN_0807a39c read *(u16*)(base+0x16) from the sector-0 struct loaded by FUN_0807a0f4.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "character_slot_index",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot index stored in character record",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a39c initializes *(short*)(base+0x18) = (short)slot_index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "character_experience",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character experience / play counter displayed on slot summary",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a376 copies *(u32*)(base+0x28) into slot summary +8."
+    },
+    {
+      "name": "character_level",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character level",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a376 copies *(u32*)(base+0x2c) into slot summary +3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 200
+      }
+    },
+    {
+      "name": "campaign_progress_flags",
+      "offset": 32772,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Extended sector-8 campaign progress flags (bit 12 = clear flag)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a0f4 loads Flash sector 8 (0x51c bytes, sum8_inv at 0x51c) to *0x03004360; FUN_0807a376 tests (puVar3[1] >> 0xc) & 1."
     }
-  ]
+  ],
+  "copy_groups": []
 }

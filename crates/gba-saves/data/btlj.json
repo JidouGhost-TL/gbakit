@@ -5,32 +5,72 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        175
+      ],
+      "description": "Magic sentinel byte 0xAF (-0x51) verified by FUN_080066f8 on load"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "config_option_byte",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Configuration byte following the 0xAF save sentinel",
+      "confidence": "confirmed",
+      "evidence": "FUN_080067a4 initializes 0x110-byte save buffer at IWRAM 0x03005000 from ROM 0x080579f4; FUN_080066f8 loads EEPROM 0x00..0x10f into IWRAM 0x03000578.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
     },
     {
-      "name": "game_progress_flags",
+      "name": "initial_options_bitmask",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "Options/unlock bitmask initialized to 0xFF7F in default template",
+      "confidence": "confirmed",
+      "evidence": "FUN_080067a4 loads default bytes [0x7f, 0xff] at save offset 0x02..0x03 from ROM 0x080579f6; FUN_080066f8 restores 0x110 bytes to IWRAM 0x03000578.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
     },
     {
-      "name": "player_status_payload",
+      "name": "trump_game_0_record",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 32-bit record word in Happy Trump 20 save block",
+      "confidence": "likely",
+      "evidence": "FUN_080066f8 reads 0x110 bytes from EEPROM into IWRAM 0x03005000 and copies via FUN_0804b874 to IWRAM 0x03000578; FUN_080067a4 zeroes offsets 0x04..0x10f.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "trump_game_1_record",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Second 32-bit record word in Happy Trump 20 save block",
+      "confidence": "likely",
+      "evidence": "FUN_080066f8 reads 0x110 bytes from EEPROM into IWRAM 0x03005000 and copies via FUN_0804b874 to IWRAM 0x03000578; FUN_080065d4 triggers load on boot.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999999
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

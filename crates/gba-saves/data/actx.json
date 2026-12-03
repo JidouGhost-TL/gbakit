@@ -5,32 +5,78 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        114,
+        69,
+        65,
+        84,
+        117,
+        82,
+        101
+      ],
+      "description": "8-byte ASCII magic CrEATuRe in EEPROM block 0 verified by FUN_08002ade and written by FUN_08002b22"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "global_options_packed",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 6-bit profile/state field and 2-bit option setting (bits 0..7 of global bitstream)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019034 and FUN_080190bc read 8/0x58 bytes from EEPROM logical offset 8 via FUN_0801950c(0) into 0x030010d8 and unpack 6 bits (FUN_080185ac) + 2 bits clamped 0..3 (FUN_08018524) from byte 0."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "global_mode_and_flags",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 3-bit mode setting (range 0..4) and low bits of first 32-bit world flag word",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019034 and FUN_080190bc unpack a 3-bit value (0..4) via FUN_08018524 followed by three 32-bit bitfields via FUN_08018628 starting at EEPROM logical offset 9."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "world_unlock_bitstream",
+      "offset": 10,
+      "size": 12,
+      "type": "bytes",
+      "description": "Packed bitstream of three 32-bit world/item unlock masks and status counters",
+      "confidence": "confirmed",
+      "evidence": "FUN_080190bc serializes three 32-bit words via FUN_08018628(DAT_080192bc+0/4/8, 0x20) and packed counters via FUN_080185d8 into 0x030010d8 (EEPROM logical offset 0x08..0x5f)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "alphabet_discovery_table",
+      "offset": 22,
+      "size": 52,
+      "type": "bytes",
+      "description": "26 pairs of 8-bit values packed in the global bitstream loop (iVar6 < 0x1a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080190bc loops 26 times (0x1a) calling FUN_080185ac on two byte arrays (DAT_080192e4, DAT_080192e8) within the 0x58-byte global block written by FUN_080194b0(0)."
+    },
+    {
+      "name": "global_tail_settings",
+      "offset": 74,
+      "size": 22,
+      "type": "bytes",
+      "description": "Remaining packed global settings and timers at the end of the 0x58-byte global block",
+      "confidence": "confirmed",
+      "evidence": "FUN_080190bc sets transfer length *DAT_080192a8 = 0x58 bytes (EEPROM logical offsets 0x08..0x5f) and reads/writes via FUN_0801950c(0) and FUN_080194b0(0)."
+    },
+    {
+      "name": "creature_records_region",
+      "offset": 96,
+      "size": 416,
+      "type": "bytes",
+      "description": "Packed creature state and hatchery records following the 0x58-byte global block",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801933a iterates creature slots calling FUN_0801875c and FUN_08018e24 to serialize/deserialize creature records into EEPROM blocks starting at logical offset 0x60."
     }
-  ]
+  ],
+  "copy_groups": []
 }

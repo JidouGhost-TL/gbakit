@@ -5,32 +5,108 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        100,
+        121,
+        110,
+        48,
+        50,
+        50,
+        51,
+        97
+      ],
+      "description": "8-byte save format signature 'dyn0223a' (DAT_08005f20 = 0x080ad750) checked in FUN_08005f08"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "flash_slot_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 36864,
+      "stored_offset": 8,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_valid_flag",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Non-zero save validity byte checked during load/verify",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006104 and FUN_0800624c reject the save if *(char*)(buf + 10) == 0; FUN_08005f98 sets it before flashing.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          1
+        ],
+        "labels": {
+          "1": "Valid"
+        }
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_active_flag",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active save slot indicator (1 = populated save, 0 = empty/deleted)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005f98 writes *(u32*)(buf + 0x10) = (param_2 == 0 ? 1 : 0); FUN_0800624c checks *(int*)(buf + 0x10) == 0.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ],
+        "labels": {
+          "0": "Empty",
+          "1": "Active"
+        }
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "system_option_byte_0",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "First system/options configuration byte in serialized settings block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019070 writes byte 0 of 0x02007b98 (DAT_08019084) to save+0x14; FUN_08019088 restores it during FUN_08006104."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "system_option_byte_1",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Second system/options configuration byte in serialized settings block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019070 writes byte 1 of 0x02007b98 (DAT_08019084) to save+0x15; FUN_08019088 restores it during FUN_08006104."
+    },
+    {
+      "name": "system_option_byte_2",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Third system/options configuration byte in serialized settings block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019070 writes byte 2 of 0x02007b98 (DAT_08019084) to save+0x16; FUN_08019088 restores it during FUN_08006104."
+    },
+    {
+      "name": "dino_roster_entry_0_status",
+      "offset": 222,
+      "size": 1,
+      "type": "u8",
+      "description": "Status/flag byte at +0xc6 of first serialized Dino roster record",
+      "confidence": "confirmed",
+      "evidence": "FUN_080190a0 copies byte at +0xc6 (param_1 + 99 halfwords) from 0x02000ae0 (DAT_080191fc) to save+0x18+0xc6; FUN_08019200 restores it."
     }
-  ]
+  ],
+  "copy_groups": []
 }

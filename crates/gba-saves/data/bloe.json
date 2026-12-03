@@ -5,32 +5,142 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        76,
+        66,
+        84,
+        83,
+        65,
+        86,
+        69,
+        49
+      ],
+      "description": "8-byte ASCII magic 'LBTSAVE1' at logical offset 0 (checked by FUN_08004218 via FUN_0803b314)."
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_xmodem_swap16",
+      "algorithm": "crc16_xmodem_swap16",
+      "covered_start": 0,
+      "covered_end": 312,
+      "stored_offset": 312
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_signature",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII header 'LBTSAVE1' verified on load.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004218 reads 0x140 bytes from EEPROM via FUN_08029048 and checks 8-byte signature via FUN_0803b314."
+    },
+    {
+      "name": "slot1_current_level",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 1 current level index (clamped 0..10, initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800430c selects slot 1 at save+0x08; FUN_08004430 reads and clamps *(short*)slot to 0..10; FUN_080043c0/FUN_08004324 initialize it to 1.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 10
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot1_player_lives",
+      "offset": 10,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 1 player lives count (initialized to 3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080044bc reads *(short*)(slot + 2); FUN_080043c0 calls FUN_08004324(..., 1, 3, ...) writing 3 to slot+2.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot1_level1_status",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 level 1 completion/status state (0..3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004324 writes param_6 to slot + level*8 - 4; FUN_08004460 reads *(short*)(slot + level*8 - 4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot1_level1_collectibles",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 level 1 collectible count (summed across levels 1..9 by FUN_08004494).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004324 writes param_5 to slot + level*8 - 2; FUN_08004450 reads it and FUN_08004494 sums across 9 levels."
+    },
+    {
+      "name": "slot1_level1_unlocked",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 level 1 unlocked/flag word (0 or 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004470 sets *(u16*)(slot + level*8) = 1; FUN_08004484 reads it.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "slot1_remaining_levels",
+      "offset": 18,
+      "size": 66,
+      "type": "bytes",
+      "description": "Slot 1 remaining level records (levels 2..9 within 0x4c-byte slot at 0x08..0x53).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800430c uses 0x4c-byte slot stride; FUN_08004494 iterates 9 eight-byte level records per slot."
+    },
+    {
+      "name": "slot2_block",
+      "offset": 84,
+      "size": 76,
+      "type": "bytes",
+      "description": "Slot 2 76-byte (0x4c) progress record (same layout as slot 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800430c(param_1, 2) maps slot 2 to save+0x54 (stride 0x4c)."
+    },
+    {
+      "name": "slot3_block",
+      "offset": 160,
+      "size": 76,
+      "type": "bytes",
+      "description": "Slot 3 76-byte (0x4c) progress record (same layout as slot 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800430c(param_1, 3) maps slot 3 to save+0xa0 (stride 0x4c)."
+    },
+    {
+      "name": "slot4_block",
+      "offset": 236,
+      "size": 76,
+      "type": "bytes",
+      "description": "Slot 4 76-byte (0x4c) progress record (same layout as slot 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800430c(param_1, 4) maps slot 4 to save+0xec (stride 0x4c)."
     }
-  ]
+  ],
+  "copy_groups": []
 }

@@ -5,32 +5,133 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [82, 73, 67, 65],
+      "description": "ASCII 'RICA' save header (0x41434952 LE)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 188,
+      "stored_offset": 188,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "rica_signature",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "description": "4-byte 'RICA' save signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f548 writes 0x52,0x49,0x43,0x41 ('RICA') to 0x03004c20; FUN_0800f41c compares *(int *)0x03004c20 against DAT_0800f4b4 (0x41434952)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "difficulty_level",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game difficulty setting (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f548 initializes 0x03004c24..0x03004c25 (offset +0x04) to 1; saved/loaded as part of 0xc0-byte EEPROM block in FUN_0800f4b8/FUN_0800f41c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "starting_ships",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Starting player ships/lives option (default 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f548 initializes 0x03004c26..0x03004c27 (offset +0x06) to 3; saved/loaded in FUN_0800f4b8/FUN_0800f41c."
+    },
+    {
+      "name": "weapon_control_option",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Weapon/rapid-fire configuration option (default 2)",
+      "confidence": "likely",
+      "evidence": "FUN_0800f548 initializes 0x03004c28..0x03004c29 (offset +0x08) to 2; saved/loaded in FUN_0800f4b8/FUN_0800f41c."
+    },
+    {
+      "name": "shield_or_screen_option",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Secondary gameplay option (default 2)",
+      "confidence": "likely",
+      "evidence": "FUN_0800f548 initializes 0x03004c2a..0x03004c2b (offset +0x0a) to 2; saved/loaded in FUN_0800f4b8/FUN_0800f41c."
+    },
+    {
+      "name": "sound_output_mode",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Audio/sound option (default 1)",
+      "confidence": "likely",
+      "evidence": "FUN_0800f548 initializes 0x03004c2c..0x03004c2d (offset +0x0c) to 1; saved/loaded in FUN_0800f4b8/FUN_0800f41c."
+    },
+    {
+      "name": "button_mapping_setting",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Controller/button mapping option (default 0x18)",
+      "confidence": "likely",
+      "evidence": "FUN_0800f548 initializes 0x03004c2e..0x03004c2f (offset +0x0e) to 0x18; saved/loaded in FUN_0800f4b8/FUN_0800f41c."
+    },
+    {
+      "name": "misc_option_flag",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Additional configuration setting (default 1)",
+      "confidence": "likely",
+      "evidence": "FUN_0800f548 initializes 0x03004c30..0x03004c31 (offset +0x10) to 1; saved/loaded in FUN_0800f4b8/FUN_0800f41c."
+    },
+    {
+      "name": "high_score_rank1_score",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Rank 1 high score value",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f548 copies 10 x 8-byte high score entries from DAT_0800f5fc (0x0805ca38) to 0x03004c38 (offset +0x18..+0x67)."
+    },
+    {
+      "name": "high_score_table_rest",
+      "offset": 28,
+      "size": 76,
+      "type": "bytes",
+      "description": "Rank 1 initials/ship + Ranks 2..10 high score entries",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f548 copies 10 x 8-byte high score entries from 0x0805ca38 into 0x03004c38..0x03004c87 (offsets +0x18..+0x67)."
+    },
+    {
+      "name": "unlocked_stage_flags",
+      "offset": 104,
+      "size": 12,
+      "type": "bytes",
+      "description": "Three 4-byte unlocked stage/mode progress records (initialized with +0x68=1, +0x6c=1, +0x70=1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f548 sets 0x03004c88=1 (+0x68), 0x03004c8c=1 (+0x6c), and 0x03004c90=1 (+0x70)."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 188,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte sum over offsets 0x00..0xbb",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f4b8 and FUN_0800f548 sum 0xbc bytes of 0x03004c20 into offset +0xbc; FUN_0800f41c verifies the sum on load."
     }
-  ]
+  ],
+  "copy_groups": []
 }

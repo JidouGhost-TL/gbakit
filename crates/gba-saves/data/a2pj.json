@@ -5,32 +5,130 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        75,
+        65,
+        82,
+        65,
+        32,
+        68,
+        73,
+        71,
+        73,
+        45,
+        65,
+        78,
+        65,
+        32,
+        97,
+        108,
+        114,
+        101,
+        97,
+        100,
+        121,
+        32,
+        73,
+        110,
+        105,
+        116,
+        46,
+        57,
+        48,
+        49
+      ],
+      "description": "32-byte SRAM init signature checked by FUN_080233ec and written by FUN_08023760 (0x0805a924)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 36,
+      "covered_end": 4112,
+      "stored_offset": 32,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot1_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4116,
+      "covered_end": 8192,
+      "stored_offset": 4112,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "slot0_profile_flags",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 profile/status word at save+0x004",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c initializes 0x02023710+0x004 (SRAM 0x0024) to 0xffffffff; FUN_080237ec loads 0xff0 bytes from 0x0e000020 and validates CRC-32 via FUN_08023a00."
+    },
+    {
+      "name": "slot0_progress_word",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 progression word at save+0x008",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c initializes 0x02023710+0x008 (SRAM 0x0028) to 0; saved by FUN_08023834."
+    },
+    {
+      "name": "slot0_course_record_0",
+      "offset": 1364,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 first course record entry (array of 55 u16s at save+0x534)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c zeroes 0x37 (55) u16 entries starting at 0x02023710+0x534 (DAT_080236e0, SRAM 0x0554)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot0_best_time_0",
+      "offset": 1474,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 first best-time entry (array of 6 u16s initialized to 0x7fff at save+0x5a2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c initializes 6 u16 entries to 0x7fff (DAT_080236ec) starting at 0x02023710+0x5a2 (DAT_080236f0, SRAM 0x05c2)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_cup_points_0",
+      "offset": 1486,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 first cup/trophy entry (array of 16 u16s at save+0x5ae)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c zeroes 0x10 (16) u16 entries starting at 0x02023710+0x5ae (DAT_080236f4, SRAM 0x05ce)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot0_gp_mode_flag",
+      "offset": 1518,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 GP mode/unlock byte at save+0x5ce",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c initializes byte at 0x02023710+0x5ce (DAT_080236f8, SRAM 0x05ee) to 0; covered by FUN_08023a00 CRC-32."
+    },
+    {
+      "name": "slot0_unlock_state",
+      "offset": 1519,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 unlock state byte at save+0x5cf",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802343c initializes byte at 0x02023710+0x5cf (DAT_080236fc, SRAM 0x05ef) to 0; covered by FUN_08023a00 CRC-32."
     }
-  ]
+  ],
+  "copy_groups": []
 }

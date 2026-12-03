@@ -4,26 +4,149 @@
   "title": "DemiKids - Light Version (USA)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [131, 102, 131, 114, 131, 96, 131, 139, 140, 245, 130, 204, 143, 145, 0, 0, 0, 0, 0, 0],
+      "description": "20-byte Shift-JIS title signature ('Devichil Hikari no Sho' + 6 NULs)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sram_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 4,
+      "covered_end": 24436,
+      "stored_offset": 0,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 24436,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte sum over offsets 0x0004..0x5f73 (0x5f70 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 computes sum via FUN_08030530(base + 4, 0x5f70) and writes to offset 0; FUN_08030374 verifies *(int *)base == FUN_08030530(base + 4, 0x5f70)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 24438,
-      "size": 2,
-      "type": "u16_le"
+      "name": "title_signature",
+      "offset": 4,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte Shift-JIS game signature copied from ROM 0x08217d14",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 copies 0x14 bytes from DAT_080301e4 (0x08217d14) to offset 4; FUN_08030374 verifies all 20 bytes against DAT_080304f4."
     },
     {
-      "name": "player_status_payload",
-      "offset": 24440,
+      "name": "player_profile_prefix",
+      "offset": 24,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "description": "First 16 bytes of 0x3c-byte player profile block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 transfer 0x3c bytes at save offset 0x18 via FUN_080e7724."
+    },
+    {
+      "name": "hero_progress_level",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Validated player progress/level counter (1..999)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030374 rejects save if *(u16 *)(base + 0x28) == 0 or > DAT_080304b8 (0x3e7 = 999).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "player_profile_tail",
+      "offset": 42,
+      "size": 42,
+      "type": "bytes",
+      "description": "Remaining 42 bytes of 0x3c-byte player profile block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 copy 0x3c bytes at save offset 0x18..0x53."
+    },
+    {
+      "name": "partner_quick_state",
+      "offset": 144,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte companion/quick state block at +0x90",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 transfer 10 bytes at save offset 0x90 via FUN_080e7724."
+    },
+    {
+      "name": "party_and_demon_roster",
+      "offset": 164,
+      "size": 2220,
+      "type": "bytes",
+      "description": "0x8ac-byte active party and demon roster section at +0xa4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 transfer 0x8ac (DAT_080300e4) bytes at save offset 0xa4."
+    },
+    {
+      "name": "world_section_prefix",
+      "offset": 4604,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 4 bytes of 0x38c-byte world/field state section at +0x11fc",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 transfer 0x38c bytes at save offset 0x11fc (DAT_080300ec)."
+    },
+    {
+      "name": "current_map_id",
+      "offset": 4608,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map/area identifier (0..71)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030374 rejects save if *(byte *)(base + 0x1200) > 0x47 (71).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 71
+      }
+    },
+    {
+      "name": "current_room_index",
+      "offset": 4674,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current room/scene index (0..415)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030374 rejects save if *(u16 *)(base + DAT_080304bc [0x1242]) > _DAT_080304c0 (0x19f = 415).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 415
+      }
+    },
+    {
+      "name": "system_option_flags",
+      "offset": 6420,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte system options block at +0x1914",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 transfer 8 bytes at save offset 0x1914 (DAT_080300f4)."
+    },
+    {
+      "name": "demon_storage_section",
+      "offset": 6436,
+      "size": 9000,
+      "type": "bytes",
+      "description": "0x2328-byte demon encyclopedia and storage section at +0x1924",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030008 and FUN_08030290 transfer 0x2328 (DAT_08030100) bytes at save offset 0x1924 (DAT_080300fc)."
     }
-  ]
+  ],
+  "copy_groups": []
 }

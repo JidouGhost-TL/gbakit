@@ -5,32 +5,224 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        79,
+        82,
+        66,
+        73,
+        84,
+        65,
+        76,
+        32,
+        80,
+        82,
+        79,
+        70,
+        73,
+        76,
+        69,
+        48
+      ],
+      "description": "Primary profile magic 'ORBITAL PROFILE0' (DAT_08010080) verified in FUN_0800ffc8"
+    },
+    {
+      "offset": 32336,
+      "bytes": [
+        79,
+        82,
+        66,
+        73,
+        84,
+        65,
+        76,
+        32,
+        80,
+        82,
+        79,
+        70,
+        73,
+        76,
+        69,
+        48
+      ],
+      "description": "Backup profile magic 'ORBITAL PROFILE0' at SRAM 0x7e50 written by FUN_0800ff64"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_profile_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 428,
+      "stored_offset": 428,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "backup_profile_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 32336,
+      "covered_end": 32764,
+      "stored_offset": 32764,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "galaxy_0_clear_record",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Galaxy 0 clear/score record (first of 40 u32 stage records, primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fef8 zeroes 40 u32 entries starting at profile+0x10 (DAT_0800ff54 - 0xa0 = 0x1c58); FUN_0800ff64 writes profile to SRAM 0x0000."
+    },
+    {
+      "name": "galaxy_0_rank_value",
+      "offset": 176,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Galaxy 0 rank/star counter (first of 40 u16 stage entries, primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fef8 zeroes 40 u16 entries starting at profile+0xb0 (DAT_0800ff54 = 0x1cf8); FUN_0800ffc8 loads them from SRAM."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "galaxy_0_best_time",
+      "offset": 256,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Galaxy 0 best clear time (0xffffffff = unplayed; first of 40 u32 entries, primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fef8 initializes 40 u32 entries at profile+0x100 (DAT_0800ff50 = 0x1d48) to 0xffffffff."
+    },
+    {
+      "name": "profile_unlock_flags",
+      "offset": 416,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global profile unlock/mode flags (primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fef8 zeroes u32 at profile+0x1a0 (DAT_0800ff58 = 0x1de8); FUN_0800ff64 saves profile+0x00..0x1af to SRAM 0x0000."
+    },
+    {
+      "name": "profile_progress_flags",
+      "offset": 420,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global profile progression flags (primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fef8 zeroes u32 at profile+0x1a4 (DAT_0800ff5c = 0x1dec); FUN_0800ff64 saves profile to SRAM 0x0000."
+    },
+    {
+      "name": "profile_bonus_counter",
+      "offset": 424,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global profile bonus/completion counter (primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fef8 zeroes u32 at profile+0x1a8 (DAT_0800ff60 = 0x1df0); FUN_0800ff64 saves profile to SRAM 0x0000."
+    },
+    {
+      "name": "backup_galaxy_0_clear_record",
+      "offset": 32352,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Galaxy 0 clear/score record (backup slot at 0x7e50+0x10)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ff64 mirrors the 0x1b0-byte profile to 0x0e007e50 (_DAT_0800ffc4); FUN_0800ffc8 falls back to it."
+    },
+    {
+      "name": "backup_galaxy_0_rank_value",
+      "offset": 32512,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Galaxy 0 rank/star counter (backup slot at 0x7e50+0xb0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ff64 mirrors the 0x1b0-byte profile to 0x0e007e50 (_DAT_0800ffc4); FUN_0800ffc8 falls back to it."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "backup_galaxy_0_best_time",
+      "offset": 32592,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Galaxy 0 best clear time (backup slot at 0x7e50+0x100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ff64 mirrors the 0x1b0-byte profile to 0x0e007e50 (_DAT_0800ffc4); FUN_0800ffc8 falls back to it."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "backup_profile_unlock_flags",
+      "offset": 32752,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global profile unlock/mode flags (backup slot at 0x7e50+0x1a0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ff64 mirrors the 0x1b0-byte profile to 0x0e007e50 (_DAT_0800ffc4); FUN_0800ffc8 falls back to it."
+    },
+    {
+      "name": "backup_profile_progress_flags",
+      "offset": 32756,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global profile progression flags (backup slot at 0x7e50+0x1a4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ff64 mirrors the 0x1b0-byte profile to 0x0e007e50 (_DAT_0800ffc4); FUN_0800ffc8 falls back to it."
+    },
+    {
+      "name": "backup_profile_bonus_counter",
+      "offset": 32760,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global profile bonus/completion counter (backup slot at 0x7e50+0x1a8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ff64 mirrors the 0x1b0-byte profile to 0x0e007e50 (_DAT_0800ffc4); FUN_0800ffc8 falls back to it."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "galaxy_0_clear_record_mirrors",
+      "fields": [
+        "galaxy_0_clear_record",
+        "backup_galaxy_0_clear_record"
+      ]
+    },
+    {
+      "name": "galaxy_0_rank_value_mirrors",
+      "fields": [
+        "galaxy_0_rank_value",
+        "backup_galaxy_0_rank_value"
+      ]
+    },
+    {
+      "name": "galaxy_0_best_time_mirrors",
+      "fields": [
+        "galaxy_0_best_time",
+        "backup_galaxy_0_best_time"
+      ]
+    },
+    {
+      "name": "profile_unlock_flags_mirrors",
+      "fields": [
+        "profile_unlock_flags",
+        "backup_profile_unlock_flags"
+      ]
+    },
+    {
+      "name": "profile_progress_flags_mirrors",
+      "fields": [
+        "profile_progress_flags",
+        "backup_profile_progress_flags"
+      ]
+    },
+    {
+      "name": "profile_bonus_counter_mirrors",
+      "fields": [
+        "profile_bonus_counter",
+        "backup_profile_bonus_counter"
+      ]
     }
   ]
 }

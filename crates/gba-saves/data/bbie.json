@@ -4,26 +4,110 @@
   "title": "Barbie Diaries, The - High School Mystery (USA)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        222,
+        237,
+        0,
+        0
+      ],
+      "description": "4-byte header magic [0xDE, 0xED, 0x00, 0x00] written at logical offset 0 by FUN_08036dcc."
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 8,
+      "covered_end": 512,
+      "stored_offset": 4
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "current_scene_id",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Current room/scene identifier (serialized from state+0x14; dispatched in FUN_0801ac14).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(u32*)(param_1+0x14) to *DAT_0801ac10 (payload+0 = save+0x08); FUN_0801ac14 restores it and dispatches scene loading."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "player_pos_x",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player entity X position shifted right by 8 (fixed-point pixel coordinate).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(int*)(entity+0x28) >> 8 to puVar3[1] (save+0x0c); FUN_0801ac14 restores puVar1[1] << 8."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "player_pos_y",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player entity Y position shifted right by 8 (fixed-point pixel coordinate).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(int*)(entity+0x2c) >> 8 to puVar3[2] (save+0x10); FUN_0801ac14 restores puVar1[2] << 8."
+    },
+    {
+      "name": "state_word_8c",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved gameplay state word from struct offset +0x8c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(u32*)(param_1+0x8c) to puVar3[3] (save+0x14); FUN_0801ac14 restores it."
+    },
+    {
+      "name": "state_word_100",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved gameplay state word from struct offset +0x100.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(u32*)(param_1+0x100) to puVar3[4] (save+0x18); FUN_0801ac14 restores it."
+    },
+    {
+      "name": "state_word_124",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved gameplay state word from struct offset +0x124.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(u32*)(param_1+0x124) to puVar3[5] (save+0x1c); FUN_0801ac14 restores it."
+    },
+    {
+      "name": "state_word_120",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved gameplay state word from struct offset +0x120.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 writes *(u32*)(param_1+0x120) to puVar3[6] (save+0x20); FUN_0801ac14 restores it."
+    },
+    {
+      "name": "primary_flags_array",
+      "offset": 36,
+      "size": 13,
+      "type": "bytes",
+      "description": "13-byte packed flag array serialized from state+0x58 (13 u32 entries truncated to bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 packs 13 entries (iVar2=0xc..0) from param_1+0x58 to payload+0x1c (save+0x24); FUN_0801ac14 unpacks them."
+    },
+    {
+      "name": "secondary_flags_array",
+      "offset": 49,
+      "size": 18,
+      "type": "bytes",
+      "description": "18-byte packed flag array serialized from state+0xb8 (18 u32 entries truncated to bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ab90 packs 18 entries (iVar2=0x11..0) from param_1+0xb8 to payload+0x29 (save+0x31); FUN_0801ac14 unpacks them."
     }
-  ]
+  ],
+  "copy_groups": []
 }

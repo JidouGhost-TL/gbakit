@@ -6,31 +6,86 @@
   "size_bytes": 65536,
   "eeprom_rev8": false,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 0,
+      "covered_end": 636,
+      "stored_offset": 636,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "sector_0_payload",
+      "name": "character_class_and_color",
       "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bit-packed character class (bits 2..15) and color variant (bits 0..1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 reads Flash sector 0 via FUN_080018fc and unpacks *(u16*)(iVar2+0x20) into class (uVar1>>2) and color (uVar1&3)."
+    },
+    {
+      "name": "character_stat_str",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Character base Strength stat",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 copies *(u16*)(iVar2+0x24) to slot summary +8."
+    },
+    {
+      "name": "character_stat_dex",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Character base Dexterity stat",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 copies *(u16*)(iVar2+0x26) to slot summary +10."
+    },
+    {
+      "name": "character_stat_int",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Character base Intelligence stat",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 copies *(u16*)(iVar2+0x28) to slot summary +12."
+    },
+    {
+      "name": "character_stat_vit",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Character base Vitality stat",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 copies *(u16*)(iVar2+0x2a) to slot summary +14."
+    },
+    {
+      "name": "character_level",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character level",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 reads *(u32*)(iVar2+0x38) into slot summary +3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 200
+      }
+    },
+    {
+      "name": "clear_mode_flags",
+      "offset": 624,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Completion / mode bitflags (bit 9 indicates cleared state)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f1f4 extracts ((*(u16*)(iVar2+0x270) & 0x3ff) >> 9) into slot summary +5."
     }
-  ]
+  ],
+  "copy_groups": []
 }

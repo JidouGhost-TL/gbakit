@@ -5,32 +5,133 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        74,
+        66,
+        86,
+        66
+      ],
+      "description": "Primary slot magic 0x4256424a written by FUN_08008030 and verified by FUN_08007f98"
+    },
+    {
+      "offset": 32756,
+      "bytes": [
+        74,
+        66,
+        86,
+        66
+      ],
+      "description": "Backup slot magic 0x4256424a at 0x8000 - 0x0c written by FUN_08008030"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 10,
+      "stored_offset": 10,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "backup_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 32756,
+      "covered_end": 32766,
+      "stored_offset": 32766,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "normal_mode_high_score",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score for standard mode (primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002518 copies *(u16*)(0x03001dc8+0x20) to save buffer 0x03001e58+0x04 when mode byte *(0x03001dc8+6)!=0, then calls FUN_08008030(0, 0x03001e58, 0xc)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "endless_mode_high_score",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score for endless/alternate mode (primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002518 copies *(u16*)(0x03001dc8+0x20) to save buffer 0x03001e58+0x06 when mode byte *(0x03001dc8+6)==0, then calls FUN_08008030(0, 0x03001e58, 0xc)."
+    },
+    {
+      "name": "unlock_progress_flags",
+      "offset": 8,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Mode/level unlock bitmask (primary slot)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002518 sets bit 0 of *(u16*)(0x03001e58+0x08) when *(byte*)(0x03001dc8+4) > 2 before saving via FUN_08008030.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 1
+      }
+    },
+    {
+      "name": "backup_normal_mode_high_score",
+      "offset": 32760,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score for standard mode (backup slot at 0x7ff4+0x04)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008030 mirrors the 0x0c-byte save buffer to 0x0e008000 - 0x0c (SRAM 0x7ff4); FUN_080088d0 falls back to it on read failure."
+    },
+    {
+      "name": "backup_endless_mode_high_score",
+      "offset": 32762,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score for endless/alternate mode (backup slot at 0x7ff4+0x06)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008030 mirrors the 0x0c-byte save buffer to 0x0e008000 - 0x0c (SRAM 0x7ff4); FUN_080088d0 falls back to it on read failure."
+    },
+    {
+      "name": "backup_unlock_progress_flags",
+      "offset": 32764,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Mode/level unlock bitmask (backup slot at 0x7ff4+0x08)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008030 mirrors the 0x0c-byte save buffer to 0x0e008000 - 0x0c (SRAM 0x7ff4); FUN_080088d0 falls back to it on read failure.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 1
+      }
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "normal_mode_high_score_mirrors",
+      "fields": [
+        "normal_mode_high_score",
+        "backup_normal_mode_high_score"
+      ]
+    },
+    {
+      "name": "endless_mode_high_score_mirrors",
+      "fields": [
+        "endless_mode_high_score",
+        "backup_endless_mode_high_score"
+      ]
+    },
+    {
+      "name": "unlock_progress_flags_mirrors",
+      "fields": [
+        "unlock_progress_flags",
+        "backup_unlock_progress_flags"
+      ]
     }
   ]
 }

@@ -5,32 +5,149 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        103,
+        98,
+        74,
+        117,
+        114,
+        97,
+        115,
+        115,
+        105,
+        99,
+        80,
+        97,
+        114,
+        107,
+        0
+      ],
+      "description": "ASCII 'AgbJurassicPark\\0' header verified in FUN_08018fa0"
+    },
+    {
+      "offset": 16,
+      "bytes": [
+        86,
+        101,
+        114,
+        48,
+        48,
+        0,
+        0,
+        0
+      ],
+      "description": "ASCII 'Ver00' version tag verified in FUN_08018fa0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 32,
+      "covered_end": 152,
+      "stored_offset": 24,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
+      "name": "minigame_0_high_score",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score for minigame/stage 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019280 copies 0x78 bytes from save offset 0x20 to *0x03000b48; FUN_080026c0 clears u32[0..4] and FUN_08019058 compares *(u32*)(*0x03000b48 + stage*4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "minigame_1_high_score",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score for minigame/stage 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019280 loads save offset 0x24 into (*0x03000b48)+4; FUN_08019058 evaluates rank thresholds against *(u32*)(*0x03000b48 + stage*4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "minigame_2_high_score",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score for minigame/stage 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b34 updates *(u32*)(*0x03000b48 + 8) (save offset 0x28) when a new high score is achieved and triggers FUN_080192ac.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "minigame_3_high_score",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score for minigame/stage 3",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019280 loads save offset 0x2c into (*0x03000b48)+0xc; FUN_08019058 compares against stage 3 thresholds.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "minigame_4_high_score",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score for minigame/stage 4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019280 loads save offset 0x30 into (*0x03000b48)+0x10; FUN_08019058 compares against stage 4 thresholds.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "stage_0_rank_level",
+      "offset": 147,
+      "size": 1,
+      "type": "u8",
+      "description": "Achieved rank level (0..10) for stage 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019058 reads/updates *(u8*)(*0x03000b48 + 0x73 + stage) (save offset 0x93) in range 0..10.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 10
+      }
+    },
+    {
+      "name": "payload_sum32_value",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit additive byte checksum over save offsets 0x20..0x97",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019264 sums 0x78 bytes at save offset 0x20; FUN_08018fa0 verifies it against *(u32*)(buf+0x18) and FUN_080192ac writes it."
     }
-  ]
+  ],
+  "copy_groups": []
 }

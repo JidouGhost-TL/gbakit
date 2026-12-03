@@ -5,32 +5,200 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        78,
+        69,
+        79,
+        0
+      ],
+      "description": "Primary slot magic 'NEO\\0' (0x004f454e, DAT_08005888) verified in FUN_08027758"
+    },
+    {
+      "offset": 32736,
+      "bytes": [
+        78,
+        69,
+        79,
+        0
+      ],
+      "description": "Backup slot magic 'NEO\\0' at SRAM 0x7fe0 (0x0e008000 - 0x20) verified in FUN_08027758"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 30,
+      "stored_offset": 30,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "backup_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 32736,
+      "covered_end": 32766,
+      "stored_offset": 32766,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "game_1_record_word",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 1 record/score word in 32-byte NEO save block (primary slot)",
+      "confidence": "likely",
+      "evidence": "FUN_080057a8 initializes 0x20-byte save struct from DAT_08005884 (0x0803bd30) and loads SRAM slot 0 via FUN_08027758(mgr, 0, buf, 0x20)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "game_2_record_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 2 record/score word in 32-byte NEO save block (primary slot)",
+      "confidence": "likely",
+      "evidence": "FUN_080057a8 initializes 0x20-byte save struct from DAT_08005884 (0x0803bd30) and loads SRAM slot 0 via FUN_08027758(mgr, 0, buf, 0x20)."
+    },
+    {
+      "name": "game_3_record_word",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 3 record/score word in 32-byte NEO save block (primary slot)",
+      "confidence": "likely",
+      "evidence": "FUN_080057a8 initializes 0x20-byte save struct from DAT_08005884 (0x0803bd30) and loads SRAM slot 0 via FUN_08027758(mgr, 0, buf, 0x20)."
+    },
+    {
+      "name": "game_4_record_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 4 record/score word in 32-byte NEO save block (primary slot)",
+      "confidence": "likely",
+      "evidence": "FUN_080057a8 initializes 0x20-byte save struct from DAT_08005884 (0x0803bd30) and loads SRAM slot 0 via FUN_08027758(mgr, 0, buf, 0x20)."
+    },
+    {
+      "name": "game_5_record_word",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 5 record/score word in 32-byte NEO save block (primary slot)",
+      "confidence": "likely",
+      "evidence": "FUN_080057a8 initializes 0x20-byte save struct from DAT_08005884 (0x0803bd30) and loads SRAM slot 0 via FUN_08027758(mgr, 0, buf, 0x20)."
+    },
+    {
+      "name": "game_6_record_word",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 6 / unlock flags word in 32-byte NEO save block (primary slot)",
+      "confidence": "likely",
+      "evidence": "FUN_080057a8 initializes 0x20-byte save struct from DAT_08005884 (0x0803bd30) and loads SRAM slot 0 via FUN_08027758(mgr, 0, buf, 0x20)."
+    },
+    {
+      "name": "backup_game_1_record_word",
+      "offset": 32740,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 1 record/score word (backup slot at 0x7fe0+0x04)",
+      "confidence": "likely",
+      "evidence": "FUN_08027758 reads backup slot from DAT_08027860 - 0x20 (0x0e007fe0) if primary slot CRC fails."
+    },
+    {
+      "name": "backup_game_2_record_word",
+      "offset": 32744,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 2 record/score word (backup slot at 0x7fe0+0x08)",
+      "confidence": "likely",
+      "evidence": "FUN_08027758 reads backup slot from DAT_08027860 - 0x20 (0x0e007fe0) if primary slot CRC fails."
+    },
+    {
+      "name": "backup_game_3_record_word",
+      "offset": 32748,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 3 record/score word (backup slot at 0x7fe0+0x0c)",
+      "confidence": "likely",
+      "evidence": "FUN_08027758 reads backup slot from DAT_08027860 - 0x20 (0x0e007fe0) if primary slot CRC fails."
+    },
+    {
+      "name": "backup_game_4_record_word",
+      "offset": 32752,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 4 record/score word (backup slot at 0x7fe0+0x10)",
+      "confidence": "likely",
+      "evidence": "FUN_08027758 reads backup slot from DAT_08027860 - 0x20 (0x0e007fe0) if primary slot CRC fails."
+    },
+    {
+      "name": "backup_game_5_record_word",
+      "offset": 32756,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 5 record/score word (backup slot at 0x7fe0+0x14)",
+      "confidence": "likely",
+      "evidence": "FUN_08027758 reads backup slot from DAT_08027860 - 0x20 (0x0e007fe0) if primary slot CRC fails."
+    },
+    {
+      "name": "backup_game_6_record_word",
+      "offset": 32760,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Minigame 6 / unlock flags word (backup slot at 0x7fe0+0x18)",
+      "confidence": "likely",
+      "evidence": "FUN_08027758 reads backup slot from DAT_08027860 - 0x20 (0x0e007fe0) if primary slot CRC fails."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "game_1_record_word_mirrors",
+      "fields": [
+        "game_1_record_word",
+        "backup_game_1_record_word"
+      ]
+    },
+    {
+      "name": "game_2_record_word_mirrors",
+      "fields": [
+        "game_2_record_word",
+        "backup_game_2_record_word"
+      ]
+    },
+    {
+      "name": "game_3_record_word_mirrors",
+      "fields": [
+        "game_3_record_word",
+        "backup_game_3_record_word"
+      ]
+    },
+    {
+      "name": "game_4_record_word_mirrors",
+      "fields": [
+        "game_4_record_word",
+        "backup_game_4_record_word"
+      ]
+    },
+    {
+      "name": "game_5_record_word_mirrors",
+      "fields": [
+        "game_5_record_word",
+        "backup_game_5_record_word"
+      ]
+    },
+    {
+      "name": "game_6_record_word_mirrors",
+      "fields": [
+        "game_6_record_word",
+        "backup_game_6_record_word"
+      ]
     }
   ]
 }

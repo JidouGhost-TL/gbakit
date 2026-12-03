@@ -5,32 +5,194 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [45, 96, 222, 192],
+      "description": "Options block magic 0xc0de602d (LE)"
+    },
+    {
+      "offset": 16,
+      "bytes": [77, 96, 222, 192],
+      "description": "Save slot 0 magic 0xc0de604d (LE)"
+    },
+    {
+      "offset": 100,
+      "bytes": [77, 96, 222, 192],
+      "description": "Save slot 1 magic 0xc0de604d (LE)"
+    },
+    {
+      "offset": 184,
+      "bytes": [77, 96, 222, 192],
+      "description": "Save slot 2 magic 0xc0de604d (LE)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "options_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 12,
+      "stored_offset": 12,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot0_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 16,
+      "covered_end": 96,
+      "stored_offset": 96,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot1_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 100,
+      "covered_end": 180,
+      "stored_offset": 180,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot2_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 184,
+      "covered_end": 264,
+      "stored_offset": 264,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "options_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Options block signature (0xc0de602d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019428 writes DAT_0801944c (0xc0de602d) to offset 0; FUN_080193ec verifies *param_1 == _DAT_08019414 (0xc0de602d)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "global_unlock_flags",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global unlock/progress bitfield stored in options block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019450 saves *DAT_0801948c to param_1[1] (+0x04); FUN_08019492 restores offset +0x04 to *DAT_080194c4."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "game_option_mode",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Global gameplay/language option byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019450 saves *_DAT_08019490 to offset +0x08; FUN_08019492 restores offset +0x08 to *DAT_080194c8."
+    },
+    {
+      "name": "music_volume",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Background music volume setting (default 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019428 initializes offset +0x09 to 100; FUN_08019450 reads via FUN_080352c4 and FUN_08019492 applies via FUN_080352a0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound effects volume setting (default 30)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019428 initializes offset +0x0a to 0x1e (30); FUN_08019450 reads via FUN_08035320 and FUN_08019492 applies via FUN_0803527c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    {
+      "name": "options_crc16",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC16-XMODEM checksum over options block bytes 0x00..0x0b",
+      "confidence": "confirmed",
+      "evidence": "FUN_080193d8 calls FUN_08006ba8(0, param_1, 0xc) using CRC16-XMODEM table at 0x08042bb8; FUN_080193ec verifies offset +0x0c."
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 active signature (0xc0de604d when active, 0x3f219fb2 when empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801934c verifies *param_1 == _DAT_0801937c (0xc0de604d); FUN_08002da4 manages 3 x 0x54-byte slots starting at +0x10."
+    },
+    {
+      "name": "slot0_campaign_data",
+      "offset": 20,
+      "size": 76,
+      "type": "bytes",
+      "description": "Save slot 0 campaign progress, upgrades, and mission state (76 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002da4 and FUN_08002e02 index 0x54-byte save slots; FUN_0801934c validates bytes +0x00..+0x4f via FUN_08006ba8."
+    },
+    {
+      "name": "slot0_crc16",
+      "offset": 96,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC16-XMODEM checksum over save slot 0 bytes 0x10..0x5f",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019390 computes FUN_08006ba8(0, slot, 0x50); FUN_0801934c compares against *(u16 *)(slot + 0x50)."
+    },
+    {
+      "name": "slot1_campaign_data",
+      "offset": 104,
+      "size": 76,
+      "type": "bytes",
+      "description": "Save slot 1 campaign progress, upgrades, and mission state (76 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002da4 iterates 3 slots with stride 0x54 (slot 1 at 0x64); FUN_0801934c validates via FUN_08006ba8."
+    },
+    {
+      "name": "slot1_crc16",
+      "offset": 180,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC16-XMODEM checksum over save slot 1 bytes 0x64..0xb3",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019390 computes FUN_08006ba8(0, slot, 0x50) stored at slot + 0x50 (0xb4)."
+    },
+    {
+      "name": "slot2_campaign_data",
+      "offset": 188,
+      "size": 76,
+      "type": "bytes",
+      "description": "Save slot 2 campaign progress, upgrades, and mission state (76 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002da4 iterates 3 slots with stride 0x54 (slot 2 at 0xb8); FUN_0801934c validates via FUN_08006ba8."
+    },
+    {
+      "name": "slot2_crc16",
+      "offset": 264,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC16-XMODEM checksum over save slot 2 bytes 0xb8..0x107",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019390 computes FUN_08006ba8(0, slot, 0x50) stored at slot + 0x50 (0x108)."
     }
-  ]
+  ],
+  "copy_groups": []
 }

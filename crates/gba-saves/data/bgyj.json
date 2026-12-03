@@ -5,32 +5,166 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        82,
+        75,
+        90
+      ],
+      "description": "u32_le magic 0x5A4B5232 ('2RKZ') checked in FUN_080237c4 and FUN_08023e2c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 220,
+      "stored_offset": 220,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot1_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 224,
+      "covered_end": 444,
+      "stored_offset": 444,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "options_packed_byte",
+      "offset": 5,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Packed 3x 2-bit game options byte (default 0x11)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023b58 initializes *(u8*)(slot+5) to 0x11; FUN_08023c20 packs 3x 2-bit option values from EWRAM 0x020131a8+9..11 into save offset 0x05.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 63
+      }
+    },
+    {
+      "name": "slot1_options_packed_byte",
+      "offset": 229,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Mirror of packed game options byte in alternating slot 1 (0x0e0+5)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023e2c and FUN_08023ec0 alternate between 0x1c-block slots at 0x000 and 0x0e0.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 63
+      }
+    },
+    {
+      "name": "character_0_stat_value",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit stat/progress value for character 0 (array of 16 at 0x08..0x27)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023c20 copies 16x u16_le from EWRAM 0x020131a8+0xc (param_2[6..21]) into save offsets 0x08..0x27.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot1_character_0_stat_value",
+      "offset": 232,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Mirror of character 0 stat value in alternating slot 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023ec0 writes the 0xe0-byte serialized slot to block 0 (0x000) or block 0x1c (0x0e0).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "character_0_unlock_byte",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "description": "Status/unlock byte for character 0 (array of 16 at 0x28..0x37)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023c20 copies 16 bytes from EWRAM 0x020131a8+0x2c into save offsets 0x28..0x37.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot1_character_0_unlock_byte",
+      "offset": 264,
+      "size": 1,
+      "type": "u8",
+      "description": "Mirror of character 0 unlock byte in alternating slot 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023ec0 writes the 0xe0-byte serialized slot to block 0x1c (0x0e0).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "player_points_total",
+      "offset": 208,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit player points/currency counter from EWRAM 0x020131a8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023c20 copies *(u16*)0x020131a8 (*param_2) to save offset 0xd0 (param_1 + 0x34).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 65535
+      }
+    },
+    {
+      "name": "slot0_sum32_words_value",
+      "offset": 220,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit LE word sum over save offsets 0x000..0x0db",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023b0c sums 32-bit LE words from offset 0x00 to 0xd8; FUN_08023c20 and FUN_08023b58 store it at offset 0xdc (param_1[0x37])."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "options_mirror",
+      "fields": [
+        "options_packed_byte",
+        "slot1_options_packed_byte"
+      ]
+    },
+    {
+      "name": "char0_stat_mirror",
+      "fields": [
+        "character_0_stat_value",
+        "slot1_character_0_stat_value"
+      ]
+    },
+    {
+      "name": "char0_unlock_mirror",
+      "fields": [
+        "character_0_unlock_byte",
+        "slot1_character_0_unlock_byte"
+      ]
     }
   ]
 }

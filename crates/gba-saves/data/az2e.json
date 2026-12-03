@@ -4,50 +4,205 @@
   "title": "Zoids - Legacy (USA)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [
-        90,
-        79,
-        73,
-        68
-      ]
+      "bytes": [10, 0, 0, 0],
+      "description": "4-byte SRAM format version header (0x0000000a)"
+    },
+    {
+      "offset": 4,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 0 ASCII 'ZOIDSSAGA2\\0' magic"
+    },
+    {
+      "offset": 20,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 1 ASCII 'ZOIDSSAGA2\\0' magic"
+    },
+    {
+      "offset": 96,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 2 ASCII 'ZOIDSSAGA2\\0' magic"
+    },
+    {
+      "offset": 172,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 3 ASCII 'ZOIDSSAGA2\\0' magic"
+    },
+    {
+      "offset": 304,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 4 ASCII 'ZOIDSSAGA2\\0' magic"
+    },
+    {
+      "offset": 27460,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 5 ASCII 'ZOIDSSAGA2\\0' magic"
+    },
+    {
+      "offset": 27932,
+      "bytes": [90, 79, 73, 68, 83, 83, 65, 71, 65, 50, 0],
+      "description": "Section 6 ASCII 'ZOIDSSAGA2\\0' magic"
     }
   ],
   "checksums": [
     {
-      "name": "slot_header_checksum",
-      "algorithm": "sum16_le",
-      "covered_start": 16,
-      "covered_end": 6540,
-      "stored_offset": 8
+      "name": "section0_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 15,
+      "covered_end": 19,
+      "stored_offset": 19,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "section1_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 31,
+      "covered_end": 95,
+      "stored_offset": 95,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "section2_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 107,
+      "covered_end": 171,
+      "stored_offset": 171,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "section3_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 183,
+      "covered_end": 303,
+      "stored_offset": 303,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "section4_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 315,
+      "covered_end": 27459,
+      "stored_offset": 27459,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "section5_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 27471,
+      "covered_end": 27931,
+      "stored_offset": 27931,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "section6_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 27943,
+      "covered_end": 27947,
+      "stored_offset": 27947,
+      "seed": 0,
+      "xor_out": 0
     }
   ],
   "fields": [
     {
-      "name": "zoid_magic",
+      "name": "sram_format_version",
       "offset": 0,
       "size": 4,
-      "type": "ascii"
+      "type": "u32_le",
+      "description": "SRAM format version word (0x0000000a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 writes 4 bytes from _DAT_08093f1c (0x087a0a48 = 0x0000000a) to 0x0e000000."
     },
     {
-      "name": "header_flags",
-      "offset": 4,
+      "name": "section0_system_flags",
+      "offset": 15,
       "size": 4,
-      "type": "u32_le"
+      "type": "u32_le",
+      "description": "Section 0 4-byte system/progress word (EWRAM 0x02021770)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 reads section table at _DAT_08093f20 (0x087a0a58): entry 0 maps 4 bytes at 0x02021770 to SRAM 0x000f..0x0012."
     },
     {
-      "name": "checksum",
-      "offset": 8,
-      "size": 2,
-      "type": "u16_le"
+      "name": "section1_config_header",
+      "offset": 31,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 4 bytes of Section 1 64-byte config block (EWRAM 0x02021774)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 1 maps 0x40 bytes at 0x02021774 to SRAM 0x001f..0x005e."
     },
     {
-      "name": "zoid_payload",
-      "offset": 10,
-      "size": 32758,
-      "type": "bytes"
+      "name": "section1_config_body",
+      "offset": 35,
+      "size": 60,
+      "type": "bytes",
+      "description": "Remaining 60 bytes of Section 1 block (EWRAM 0x02021778..0x020217b3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 1 maps 0x40 bytes at 0x02021774 to SRAM 0x001f..0x005e."
+    },
+    {
+      "name": "section2_options_word",
+      "offset": 107,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 4 bytes of Section 2 64-byte block (EWRAM 0x020217b4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 2 maps 0x40 bytes at 0x020217b4 to SRAM 0x006b..0x00aa."
+    },
+    {
+      "name": "section2_options_body",
+      "offset": 111,
+      "size": 60,
+      "type": "bytes",
+      "description": "Remaining 60 bytes of Section 2 block (EWRAM 0x020217b8..0x020217f3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 2 maps 0x40 bytes at 0x020217b4 to SRAM 0x006b..0x00aa."
+    },
+    {
+      "name": "section3_party_summary",
+      "offset": 183,
+      "size": 120,
+      "type": "bytes",
+      "description": "Section 3 120-byte summary/header block (EWRAM 0x020217f4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 3 maps 0x78 bytes at 0x020217f4 to SRAM 0x00b7..0x012e."
+    },
+    {
+      "name": "section4_campaign_state",
+      "offset": 315,
+      "size": 27144,
+      "type": "bytes",
+      "description": "Section 4 0x6a08-byte main campaign, Zoids roster, and inventory state (EWRAM 0x020218e4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 4 maps 0x6a08 bytes at 0x020218e4 to SRAM 0x013b..0x6b42."
+    },
+    {
+      "name": "section5_zoid_dex_state",
+      "offset": 27471,
+      "size": 460,
+      "type": "bytes",
+      "description": "Section 5 0x1cc-byte encyclopedia/unlock state (EWRAM 0x0202ecf4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 5 maps 0x1cc bytes at 0x0202ecf4 to SRAM 0x6b4f..0x6d1a."
+    },
+    {
+      "name": "section6_footer_state",
+      "offset": 27943,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Section 6 4-byte trailing state word (EWRAM 0x0202f08c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08093ec8 section table 0x087a0a58 entry 6 maps 4 bytes at 0x0202f08c to SRAM 0x6d27..0x6d2a."
     }
-  ]
+  ],
+  "copy_groups": []
 }

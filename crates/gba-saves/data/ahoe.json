@@ -5,32 +5,105 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        175,
+        222,
+        239,
+        190,
+        18,
+        18,
+        49,
+        105
+      ],
+      "description": "4x u16_le magic header (0xDEAF, 0xBEEF, 0x1212, 0x6931) checked in FUN_08003260"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum16_lo",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 248,
+      "stored_offset": 10,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "rider_0_stat_nibbles",
+      "offset": 16,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Packed 4x 4-bit rider stat values for rider 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003260 unpacks 8 u16_le words at save offset 0x10..0x1f into 4-bit nibbles stored at IWRAM 0x03004880 (via DAT_080037e4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 43690
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
+      "name": "rider_0_levels_0_1_goals",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 2,
+      "type": "bitflags",
+      "description": "Goal completion bitflags for rider 0 levels 0 (high byte) and 1 (low byte)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003260 unpacks 8x4 u16_le words at save offset 0x20..0x5f into per-level 8-goal arrays via DAT_080037e8.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "rider_1_levels_0_1_goals",
+      "offset": 40,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Goal completion bitflags for rider 1 levels 0 and 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003260 unpacks rider 1 goal bits from save offset 0x28 (stride 8 bytes per rider) into IWRAM via DAT_080037e8.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "unlocked_progression_mask",
+      "offset": 96,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Unlocked progression bitflags unpacked from save offset 0x60",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003260 unpacks bitflags starting at save offset 0x60 into IWRAM via DAT_080037ec.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 65535
+      }
+    },
+    {
+      "name": "payload_sum32_hi",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High 16 bits of 32-bit word sum over offsets 0x10..0xf7",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003260 compares CONCAT22(*(u16*)(buf+8), *(u16*)(buf+10)) against the 32-bit sum of u16_le words in 0x10..0xf7."
+    },
+    {
+      "name": "payload_sum32_lo",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Low 16 bits of 32-bit word sum over offsets 0x10..0xf7",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003260 compares CONCAT22(*(u16*)(buf+8), *(u16*)(buf+10)) against the 32-bit sum of u16_le words in 0x10..0xf7."
     }
-  ]
+  ],
+  "copy_groups": []
 }

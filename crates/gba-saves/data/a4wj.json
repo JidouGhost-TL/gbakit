@@ -5,32 +5,101 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        105,
+        110,
+        111,
+        68,
+        101,
+        118,
+        50,
+        48,
+        48,
+        49,
+        48
+      ],
+      "description": "12-byte EEPROM header 'DinoDev2' (DAT_0800b614) + '0010' (DAT_0800b61c) verified in FUN_0800b520"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "eeprom_sum8_neg",
+      "algorithm": "sum8_neg",
+      "covered_start": 0,
+      "covered_end": 511,
+      "stored_offset": 511,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "party_slot_0_dino_id",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Active party slot 0 Dino species/status byte (0x80 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b3c4 initializes EWRAM 0x020047c0+0x00 to 0x80; FUN_0800b480/FUN_0800b520 copy 0xde halfwords between 0x020047c0 and EEPROM logical offset 0x00c."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "party_slot_1_dino_id",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Active party slot 1 Dino species/status byte (0x80 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b3c4 initializes EWRAM 0x020047c0+0x08 to 0x80; FUN_0800b480/FUN_0800b520 serialize 0x020047c0+0x08 at EEPROM logical offset 0x014."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "party_slot_2_dino_id",
+      "offset": 28,
+      "size": 1,
+      "type": "u8",
+      "description": "Active party slot 2 Dino species/status byte (0x80 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b3c4 initializes EWRAM 0x020047c0+0x10 to 0x80; FUN_0800b480/FUN_0800b520 serialize 0x020047c0+0x10 at EEPROM logical offset 0x01c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "event_flags_bank_0",
+      "offset": 280,
+      "size": 4,
+      "type": "bitflags",
+      "description": "First 32 story/system event flag bits",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800bb7c indexes event flag bits from EWRAM 0x020048cc (DAT_0800bb98 = 0x020047c0+0x10c -> EEPROM logical offset 0x118)."
+    },
+    {
+      "name": "event_flags_bank_1",
+      "offset": 306,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Secondary event flag bitfield bank",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800bb7c / FUN_0800bb9c index extended flag bits from EWRAM 0x020048e6 (DAT_0800bba4 = 0x020047c0+0x126 -> EEPROM logical offset 0x132)."
+    },
+    {
+      "name": "player_name_bytes",
+      "offset": 426,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte encoded player name string (0xff-terminated)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b3c4 copies up to 8 bytes from FUN_0800d468(0x100) into 0x020047c0+0x19e (EEPROM logical offset 0x1aa)."
+    },
+    {
+      "name": "partner_name_bytes",
+      "offset": 434,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte encoded partner/rival name string (0xff-terminated)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b3c4 copies up to 8 bytes from FUN_0800d468(DAT_0800b47c) into 0x020047c0+0x1a6 (EEPROM logical offset 0x1b2)."
     }
-  ]
+  ],
+  "copy_groups": []
 }

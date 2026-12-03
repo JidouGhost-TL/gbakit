@@ -11,35 +11,335 @@
         78,
         65,
         80,
-        79
-      ]
+        79,
+        76,
+        69,
+        79,
+        78
+      ],
+      "description": "ASCII 'NAPOLEON' global SRAM header, written by FUN_080015f0 to 0x0E000000 and verified by FUN_08001640"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        78,
+        65,
+        80,
+        79,
+        76,
+        69,
+        79,
+        78
+      ],
+      "description": "ASCII 'NAPOLEON' slot-0 header, memcmp-8 verified by FUN_08001640"
+    },
+    {
+      "offset": 4184,
+      "bytes": [
+        78,
+        65,
+        80,
+        79,
+        76,
+        69,
+        79,
+        78
+      ],
+      "description": "ASCII 'NAPOLEON' slot-1 header, memcmp-8 verified by FUN_08001640"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 8,
+      "covered_end": 292,
+      "stored_offset": 292
+    },
+    {
+      "name": "slot1_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4184,
+      "covered_end": 4468,
+      "stored_offset": 4468
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
+      "name": "header_magic",
       "offset": 0,
-      "size": 4,
-      "type": "ascii"
+      "size": 8,
+      "type": "ascii",
+      "description": "Global SRAM header 'NAPOLEON'; written to SRAM 0x0E000000 by FUN_080015f0 and read back plus memcmp-8 verified by FUN_08001640 before the slot select callback.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015f0 writes 8 magic bytes to 0x0E000000 (decomp line 988); FUN_08001640 reads 8 bytes from 0x0E000000 (line 982) and verifies them with 8-byte memcmp func_0x0807c04c (line 983); file offset 0x0000 holds ASCII NAPOLEON in samples/baseline.sav.",
+      "constraint": {
+        "kind": "ascii-charset",
+        "allowed": "AELNOP",
+        "max_len": 8
+      }
     },
     {
-      "name": "slot_counter",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot0_magic",
       "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot-0 header 'NAPOLEON' at save-struct +0x00; accepted only if the 8-byte compare against the ROM magic succeeds during load.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001640 loads 0x120 bytes into the EWRAM save buffer and runs func_0x0807c04c(iVar2, ROM magic, 8) (lines 945-947); file offset 0x0008 holds ASCII NAPOLEON in samples/baseline.sav.",
+      "constraint": {
+        "kind": "ascii-charset",
+        "allowed": "AELNOP",
+        "max_len": 8
+      }
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 4184,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot-1 backup header 'NAPOLEON' at save-struct +0x00; tried second when slot 0 fails CRC/magic, then used as the load source.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001640 second load attempt reads the backup slot (lines 954-957) and runs the same func_0x0807c04c(..., 8) magic compare; file offset 0x1058 holds ASCII NAPOLEON in samples/baseline.sav.",
+      "constraint": {
+        "kind": "ascii-charset",
+        "allowed": "AELNOP",
+        "max_len": 8
+      }
+    },
+    {
+      "name": "slot0_save_version",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot-0 word at save-struct +0x08, value 1 in the live capture; covered by the CRC32 so it is gameplay/save-code written (the init path never stores it). Exact meaning (format version vs save counter) is unconfirmed.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 CRCs save-struct bytes +0x00..+0x11b with FUN_08001564(0x11c, buf) (line 946), covering +0x08; FUN_0800178c rewrites the whole 0x120-byte struct (line 1028); file offset 0x0010 reads u32_le 1 in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_save_version",
+      "offset": 4192,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot-1 mirror of the +0x08 word, value 1; written together with slot 0 by the dual-slot save routine.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same 0x120-byte EWRAM buffer to both SRAM slots (lines 1028, 1031); file offset 0x1060 reads u32_le 1 in samples/baseline.sav, byte-identical to slot 0."
+    },
+    {
+      "name": "slot0_stage_progress",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot-0 u32 at save-struct +0x2c, default 3, value 3 in the live capture. Position and defaulting match a campaign/stage progress index; exact stage mapping is unconfirmed.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 default-init stores *(u32*)(EWRAM buf + 0x2c) = 3 (line 963) when both slots are invalid; file offset 0x0034 reads u32_le 3 in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_stage_progress",
+      "offset": 4228,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot-1 mirror of the +0x2c progress word, value 3.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offset 0x1084 reads u32_le 3 in samples/baseline.sav, byte-identical to slot 0."
+    },
+    {
+      "name": "slot0_unit_stats",
+      "offset": 64,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot-0 32-byte core (save-struct +0x38..+0x57) of the 64-byte ROM default block copied to +0x34..+0x73; holds repeating u16-class values (0x03c0, 0x05a0, 0x0460, 0x0780, 0x0500). Layout matches per-unit stat entries; per-entry meaning is unconfirmed.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 copies 0x20 halfwords (0x40 bytes) from ROM table _DAT_08001770 to EWRAM buf + 0x34 (lines 972-979); file offsets 0x0040..0x005f hold the c0 03 / a0 05 / 60 04 / 80 07 pattern in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_unit_stats",
+      "offset": 4240,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot-1 mirror of the +0x38..+0x57 default stat core.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offsets 0x1080..0x109f match slot 0 byte-for-byte in samples/baseline.sav."
+    },
+    {
+      "name": "slot0_event_flags_a",
+      "offset": 132,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot-0 flag word at save-struct +0x7c, default 0xFFFFFFFF. All-set default matches an event/unlock flag set; individual bit meaning is unconfirmed.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 default-init stores *(u32*)(EWRAM buf + 0x7c) = 0xffffffff (line 965); file offset 0x0084 reads ff ff ff ff in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_event_flags_a",
+      "offset": 4308,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot-1 mirror of the +0x7c flag word, 0xFFFFFFFF.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offset 0x10d4 reads ff ff ff ff in samples/baseline.sav."
+    },
+    {
+      "name": "slot0_event_flags_b",
+      "offset": 140,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot-0 flag word at save-struct +0x84, default 0xFFFFFFFF; companion to event_flags_a.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 default-init stores *(u32*)(EWRAM buf + 0x84) = 0xffffffff (line 966); file offset 0x008c reads ff ff ff ff in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_event_flags_b",
+      "offset": 4316,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot-1 mirror of the +0x84 flag word, 0xFFFFFFFF.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offset 0x10dc reads ff ff ff ff in samples/baseline.sav."
+    },
+    {
+      "name": "slot0_option_word",
+      "offset": 156,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot-0 u16 config word at save-struct +0x94, defaulted from a ROM constant and 0xFFFF in the live capture. Option/sound-style config register; exact option mapping is unconfirmed.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 default-init stores *(u16*)(EWRAM buf + 0x94) = (u16)_DAT_0800176c (line 964); file offset 0x009c reads u16_le 0xffff in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_option_word",
+      "offset": 4332,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot-1 mirror of the +0x94 config word, 0xFFFF.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offset 0x10ec reads u16_le 0xffff in samples/baseline.sav."
+    },
+    {
+      "name": "slot0_party_stats",
+      "offset": 160,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot-0 triple stat words at save-struct +0x98/+0x9c/+0xa0, each 0x0000e100 in the live capture (u16 0xe100 followed by zero padding, i.e. three identical entries). Per-entry meaning is unconfirmed.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 default-init stores 0xe100 at EWRAM buf + 0x98, +0x9c and +0xa0 (lines 967-969); file offsets 0x00a0..0x00ab read 00 e1 00 00 x3 in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_party_stats",
+      "offset": 4336,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot-1 mirror of the +0x98..+0xa3 triple stat words.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offsets 0x10f0..0x10fb read 00 e1 00 00 x3 in samples/baseline.sav."
+    },
+    {
+      "name": "slot0_event_flags_c",
+      "offset": 268,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot-0 flag word at save-struct +0x104, default 0xFFFFFFFF; trailing flag register after a zero-padded region.",
+      "confidence": "likely",
+      "evidence": "FUN_08001640 default-init stores *(u32*)(EWRAM buf + 0x104) = 0xffffffff (line 970); file offset 0x010c reads ff ff ff ff in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_event_flags_c",
+      "offset": 4444,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot-1 mirror of the +0x104 flag word, 0xFFFFFFFF.",
+      "confidence": "likely",
+      "evidence": "FUN_0800178c writes the same EWRAM buffer to both SRAM slots (lines 1028, 1031); file offset 0x115c reads ff ff ff ff in samples/baseline.sav."
+    },
+    {
+      "name": "slot0_crc32_stored",
+      "offset": 292,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot-0 stored integrity word at save-struct +0x11c: standard CRC32 (init 0xFFFFFFFF, reflected, xor-out) over struct bytes +0x00..+0x11b. value 0xaddc9c21 verified with zlib.crc32.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001564 computes the reflected CRC over 0x11c bytes (lines 879-896) and FUN_08001640 compares it against *(u32*)(buf + 0x11c) (lines 946-947); FUN_0800178c recomputes and stores it at word index 0x47 = byte 0x11c (lines 1023-1024); file offset 0x0124 reads 21 9c dc ad in samples/baseline.sav."
+    },
+    {
+      "name": "slot1_crc32_stored",
+      "offset": 4468,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot-1 mirror of the stored CRC32 word, 0xaddc9c21, verified with zlib.crc32 over the slot-1 +0x00..+0x11b bytes.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800178c stores the CRC32 at word index 0x47 of the shared EWRAM buffer and writes the buffer to both SRAM slots (lines 1023-1031); file offset 0x1174 reads 21 9c dc ad in samples/baseline.sav."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "slot_magic_mirrors",
+      "fields": [
+        "slot0_magic",
+        "slot1_magic"
+      ]
+    },
+    {
+      "name": "save_version_mirrors",
+      "fields": [
+        "slot0_save_version",
+        "slot1_save_version"
+      ]
+    },
+    {
+      "name": "stage_progress_mirrors",
+      "fields": [
+        "slot0_stage_progress",
+        "slot1_stage_progress"
+      ]
+    },
+    {
+      "name": "unit_stats_mirrors",
+      "fields": [
+        "slot0_unit_stats",
+        "slot1_unit_stats"
+      ]
+    },
+    {
+      "name": "event_flags_a_mirrors",
+      "fields": [
+        "slot0_event_flags_a",
+        "slot1_event_flags_a"
+      ]
+    },
+    {
+      "name": "event_flags_b_mirrors",
+      "fields": [
+        "slot0_event_flags_b",
+        "slot1_event_flags_b"
+      ]
+    },
+    {
+      "name": "option_word_mirrors",
+      "fields": [
+        "slot0_option_word",
+        "slot1_option_word"
+      ]
+    },
+    {
+      "name": "party_stats_mirrors",
+      "fields": [
+        "slot0_party_stats",
+        "slot1_party_stats"
+      ]
+    },
+    {
+      "name": "event_flags_c_mirrors",
+      "fields": [
+        "slot0_event_flags_c",
+        "slot1_event_flags_c"
+      ]
+    },
+    {
+      "name": "crc32_mirrors",
+      "fields": [
+        "slot0_crc32_stored",
+        "slot1_crc32_stored"
+      ]
     }
   ]
 }

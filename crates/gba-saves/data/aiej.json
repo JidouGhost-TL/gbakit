@@ -4,6 +4,7 @@
   "title": "Isseki Hatchou - Kore 1ppon de 8shurui! (Japan)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 6,
@@ -11,35 +12,167 @@
         82,
         49,
         85,
+        50,
+        76,
+        50,
+        69,
         50
-      ]
+      ],
+      "description": "Bank 0 ASCII magic R1U2L2E2 checked in FUN_080088bc and written in FUN_08008824 (DAT_080088a4)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "bank0_rules_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 14,
+      "covered_end": 50,
+      "stored_offset": 50,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
-      "offset": 6,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 10,
+      "name": "active_bank_index",
+      "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Active ping-pong SRAM bank index (0 or 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080088bc reads u16 from SRAM 0x0e000000 into 0x03001b28 (DAT_080089c4) and clamps >1 to 0; FUN_08008824 writes active bank index to 0x0e000000.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 12,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "game1_rule_flags",
       "offset": 14,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 1 rule bitflags (struct+0x00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013994 initializes 0x03003b10+0x00 (SRAM 0x0e00000e) to 0; saved as part of 0x24-byte block in FUN_08008824."
+    },
+    {
+      "name": "game1_rule_option",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 1 rule option value (struct+0x02)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013994 initializes 0x03003b10+0x02 (SRAM 0x0e000010) to 1; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game2_rule_flags",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 2 rule bitflags (struct+0x04)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080139a4 initializes 0x03003b10+0x04 (SRAM 0x0e000012) to 0x80; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game2_rule_option",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 2 rule option value (struct+0x06)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080139a4 initializes 0x03003b10+0x06 (SRAM 0x0e000014) to 1; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game3_rule_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 3 rule bitflags (struct+0x08)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023dd4 initializes 0x03003b10+0x08 (SRAM 0x0e000016) to 0x0023; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game3_round_count",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 3 round count setting (struct+0x0a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023dd4 initializes 0x03003b10+0x0a (SRAM 0x0e000018) to 1; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game3_hand_limit",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 3 hand/score limit setting (struct+0x0b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023dd4 initializes 0x03003b10+0x0b (SRAM 0x0e000019) to 8; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game4_rule_flags",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 4 rule bitflags (struct+0x0c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023de8 initializes 0x03003b10+0x0c (SRAM 0x0e00001a) to 0x000b; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game4_round_count",
+      "offset": 28,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 4 round count setting (struct+0x0e)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023de8 initializes 0x03003b10+0x0e (SRAM 0x0e00001c) to 1; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game4_hand_limit",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 4 hand/score limit setting (struct+0x0f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023de8 initializes 0x03003b10+0x0f (SRAM 0x0e00001d) to 8; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game5_rule_flags",
+      "offset": 30,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 5 rule bitflags (struct+0x10)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f490 initializes 0x03003b10+0x10 (SRAM 0x0e00001e) low nibble to 0x11; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game6_rule_settings",
+      "offset": 34,
+      "size": 6,
+      "type": "bytes",
+      "description": "Minigame 6 6-byte rule settings block (struct+0x14..+0x19)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080329d0 initializes 6 bytes at 0x03003b10+0x14 (SRAM 0x0e000022) to 54 eb bf 00 40 00; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game7_rule_flags",
+      "offset": 42,
+      "size": 1,
+      "type": "u8",
+      "description": "Minigame 7 rule bitflags (struct+0x1c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049560 initializes 0x03003b10+0x1c (SRAM 0x0e00002a) low bits to 0x02; loaded/saved in FUN_080088bc and FUN_08008824."
+    },
+    {
+      "name": "game8_rule_flags",
+      "offset": 46,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 8 rule bitflags (struct+0x20)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043dac initializes 0x03003b10+0x20 (SRAM 0x0e00002e) to 0x0308; loaded/saved in FUN_080088bc and FUN_08008824."
     }
-  ]
+  ],
+  "copy_groups": []
 }

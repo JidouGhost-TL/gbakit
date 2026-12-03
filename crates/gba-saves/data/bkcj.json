@@ -5,32 +5,176 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "ASCII 'INTI' header on slot 0 verified in FUN_0800215c and FUN_08002460"
+    },
+    {
+      "offset": 2720,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "ASCII 'INTI' header on system slot 2 verified in FUN_0800f0b4 and FUN_0800215c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 252,
+      "stored_offset": 4,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot0_backup_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 4332,
+      "stored_offset": 4084,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "system_slot2_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 2736,
+      "covered_end": 2756,
+      "stored_offset": 2724,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "system_slot2_backup_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 6816,
+      "covered_end": 6836,
+      "stored_offset": 6804,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot0_collectible_flags_lo",
+      "offset": 107,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Collectible/event bitflags byte 0 in save slot 0 (EWRAM 0x02002b98 + 0x5b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f1bc loads slot 0 (0xec bytes at save offset 0x10) into EWRAM 0x02002b98; FUN_08012910 tests bits at 0x02002b98+0x5b (save offset 0x6b).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot0_backup_collectible_flags_lo",
+      "offset": 4187,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Backup mirror of slot 0 collectible bitflags byte 0 (slot 3 = 3*0x550 + 0x6b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800215c and FUN_08002460 mirror slot 0 at block offset 3*0xaa (byte offset 0x0ff0).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "player_status_payload",
+      "name": "slot0_collectible_flags_hi",
+      "offset": 108,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Collectible/event bitflags byte 1 in save slot 0 (EWRAM 0x02002b98 + 0x5c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012910 indexes byte ((param_2>>3) + 0x02002b98 + 0x5b) (save offset 0x6c for bits 8..15).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "slot0_backup_collectible_flags_hi",
+      "offset": 4188,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Backup mirror of slot 0 collectible bitflags byte 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800215c and FUN_08002460 mirror slot 0 at byte offset 0x0ff0.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "system_unlock_flags_0",
+      "offset": 2736,
+      "size": 1,
+      "type": "bitflags",
+      "description": "System/global unlock bitflags byte 0 in slot 2 (EWRAM 0x02002a84)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f1bc loads slot 2 (0x14 bytes at save offset 0x0ab0) into EWRAM 0x02002a84; FUN_080128a8 tests bit (param_1&7) of byte (param_1>>3) at 0x02002a84.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "system_backup_unlock_flags_0",
+      "offset": 6816,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Backup mirror of system unlock bitflags byte 0 (slot 5 = 5*0x550 + 0x10)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800215c and FUN_08002460 mirror slot 2 at block offset 5*0xaa (byte offset 0x1a90).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
+    },
+    {
+      "name": "slot0_sum32_value",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit additive byte checksum for slot 0 payload (0x0010..0x00fb)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002460 subtracts each payload byte from *(u32*)(header+4) and verifies zero remainder."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "slot0_collectible_lo_mirror",
+      "fields": [
+        "slot0_collectible_flags_lo",
+        "slot0_backup_collectible_flags_lo"
+      ]
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot0_collectible_hi_mirror",
+      "fields": [
+        "slot0_collectible_flags_hi",
+        "slot0_backup_collectible_flags_hi"
+      ]
+    },
+    {
+      "name": "system_unlock_0_mirror",
+      "fields": [
+        "system_unlock_flags_0",
+        "system_backup_unlock_flags_0"
+      ]
     }
   ]
 }

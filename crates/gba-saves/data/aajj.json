@@ -5,32 +5,165 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        83,
+        75,
+        72
+      ],
+      "description": "ASCII 'KSKH' master header magic checked in FUN_0801800c (DAT_08018044 = 0x484b534b) and written in FUN_08018184"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 100,
+      "covered_end": 588,
+      "stored_offset": 80
+    },
+    {
+      "name": "header_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 96,
+      "stored_offset": 96
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "header_version",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save format version tag (0x009a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801800c verifies *(short *)(0x03000fb0 + 4) == 0x9a; FUN_08018184 initializes it to 0x9a."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "last_saved_slot",
+      "offset": 30,
+      "size": 1,
+      "type": "u8",
+      "description": "Index of the most recently saved slot (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080161d4 writes *(char *)(header + 0x1e) = (char)slot_idx before calling FUN_08018160 to flush SRAM 0x0e000000.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot0_money",
+      "offset": 360,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 player money/funds (default 500)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f450 places player record at slot+0xf4 (SRAM 0x0158); FUN_0800f4a4 initializes *(u32 *)(player + 0x10) = 500 (SRAM 0x0168).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "slot0_stat_0",
+      "offset": 350,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 character stat 0 (default 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f450 places player record at slot+0xf4 (SRAM 0x0158); FUN_0800f4a4 initializes *(u16 *)(player + 0x06) = 100 (SRAM 0x015e).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "slot0_stat_1",
+      "offset": 352,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 character stat 1 (default 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f450 places player record at slot+0xf4 (SRAM 0x0158); FUN_0800f4a4 initializes *(u16 *)(player + 0x08) = 100 (SRAM 0x0160).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "slot0_stat_2",
+      "offset": 354,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 character stat 2 (default 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f450 places player record at slot+0xf4 (SRAM 0x0158); FUN_0800f4a4 initializes *(u16 *)(player + 0x0a) = 100 (SRAM 0x0162).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "slot0_stat_3",
+      "offset": 356,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 character stat 3 (default 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f450 places player record at slot+0xf4 (SRAM 0x0158); FUN_0800f4a4 initializes *(u16 *)(player + 0x0c) = 100 (SRAM 0x0164).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "slot0_stat_4",
+      "offset": 358,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 character stat 4 (default 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f450 places player record at slot+0xf4 (SRAM 0x0158); FUN_0800f4a4 initializes *(u16 *)(player + 0x0e) = 100 (SRAM 0x0166).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "slot0_day_or_stage",
+      "offset": 392,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 initial progress/day counter (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f4a4 initializes *(u32 *)(player + 0x30) = 1 (SRAM 0x0188); serialized with slot 0 via FUN_080161d4 and verified by FUN_0801623c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999
+      }
+    },
+    {
+      "name": "slot_record_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Byte size of each save slot record (0x01e8 = 488 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016198 sets *(u16 *)(0x03000fb0 + 0xc) from FUN_0800f594 (0x1e8 set in FUN_0800f450); FUN_080180dc computes slot SRAM address as slot_size * slot_idx + 0x0e000064."
     }
-  ]
+  ],
+  "copy_groups": []
 }

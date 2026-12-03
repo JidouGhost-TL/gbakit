@@ -6,31 +6,96 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 372,
+      "stored_offset": 372,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "game_options_flags",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "Game options/settings halfword loaded into IWRAM 0x03001178",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007970 copies *(u16*)0x03001350 (save offset 0x00) to *(u16*)(0x03001110 + 0x68); FUN_0800773c saves it back.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "mode_0_rank_1_record",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 32-bit word of mode 0 rank 1 leaderboard record",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007970 copies 4 modes x 5 ranks x 16 bytes from save offset 0x04..0x143 into IWRAM 0x03001110+0x78; FUN_0800773c serializes it back.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "mode_1_rank_1_record",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 32-bit word of mode 1 rank 1 leaderboard record",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007970 copies mode 1 leaderboard (stride 0x50 from 0x04 -> offset 0x54) into IWRAM 0x03001110+0xc8; FUN_0800773c writes it back.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "mode_0_stat_total",
+      "offset": 324,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mode 0 cumulative statistic counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007970 copies 4x u32_le at save offset 0x144..0x153 (puVar2 + 0xa2) to IWRAM 0x03001110+0x1b8.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "overall_stat_total",
+      "offset": 340,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Overall cumulative statistic counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007970 copies u32_le at save offset 0x154 (puVar2 + 0xaa) to IWRAM 0x03001110+0x1c8.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 9999999
+      }
+    },
+    {
+      "name": "save_sum32_value",
+      "offset": 372,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit additive byte checksum over save offsets 0x000..0x173",
+      "confidence": "confirmed",
+      "evidence": "FUN_080076a8 sums 0x174 bytes at IWRAM 0x03001350 and compares against *(u32*)(buf + 0x174)."
     }
-  ]
+  ],
+  "copy_groups": []
 }

@@ -6,31 +6,117 @@
   "size_bytes": 32768,
   "eeprom_rev8": false,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 1024,
+      "covered_end": 3328,
+      "stored_offset": 1278,
+      "seed": 0,
+      "xor_out": 59914
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "match_mode_flag",
+      "offset": 1025,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved match mode selector byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092f2 and FUN_08009390 copy 0x30-byte header at 0x030026f0 to/from 0x02015860 (SRAM 0x400 via FUN_080092d0/FUN_0800936c); FUN_08009390 branches on byte +0x01 (0x030026f1) to initialize 0x03002610."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "match_setting_byte",
+      "offset": 1027,
+      "size": 1,
+      "type": "u8",
+      "description": "Match configuration byte in saved header",
+      "confidence": "likely",
+      "evidence": "FUN_080092f2 and FUN_08009390 transfer 0x30-byte match header at 0x030026f0 (offset +0x03 -> SRAM 0x403) via FUN_080092d0 and FUN_0800936c."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
+      "name": "cpu_level_setting",
+      "offset": 1029,
+      "size": 1,
+      "type": "u8",
+      "description": "Opponent AI strength/level byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009390 loads byte +0x05 of 0x030026f0 (SRAM 0x405) into 0x03002610 when match_mode_flag >= 9."
+    },
+    {
+      "name": "turn_indicator",
+      "offset": 1031,
+      "size": 1,
+      "type": "u8",
+      "description": "Active turn/side indicator in match header",
+      "confidence": "likely",
+      "evidence": "FUN_080092f2 and FUN_08009390 serialize 0x030026f0 (byte +0x07 -> SRAM 0x407) to/from SRAM slot 0 (0x400) via FUN_080092d0 and FUN_0800936c."
+    },
+    {
+      "name": "sente_player_name",
+      "offset": 1032,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "description": "Shift-JIS Sente (first player) name string",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092f2 and FUN_08009390 copy 0x30-byte match header 0x030026f0 (bytes +0x08..+0x17 -> SRAM 0x408..0x417) via FUN_080092d0/FUN_0800936c."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "gote_player_name",
+      "offset": 1048,
+      "size": 16,
+      "type": "bytes",
+      "description": "Shift-JIS Gote (second player) name string",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092f2 and FUN_08009390 copy 0x30-byte match header 0x030026f0 (bytes +0x18..+0x27 -> SRAM 0x418..0x427) via FUN_080092d0/FUN_0800936c."
+    },
+    {
+      "name": "rule_variant_code",
+      "offset": 1068,
+      "size": 1,
+      "type": "u8",
+      "description": "Match rule/handicap code at header +0x2c",
+      "confidence": "likely",
+      "evidence": "FUN_080092f2 and FUN_08009390 copy 0x30-byte match header 0x030026f0 (byte +0x2c -> SRAM 0x42c) via FUN_080092d0/FUN_0800936c."
+    },
+    {
+      "name": "board_and_hand_state",
+      "offset": 1152,
+      "size": 108,
+      "type": "bytes",
+      "description": "Shogi 9x9 board layout and captured pieces in hand (0x6c bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092f2 and FUN_08009390 copy 0x6c bytes between IWRAM 0x03002420 and EWRAM 0x020158e0 (SRAM 0x480) via FUN_080348c4."
+    },
+    {
+      "name": "slot0_crc16",
+      "offset": 1278,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC16-XMODEM checksum of 0x900-byte game record slot 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009270 and FUN_08009298 compute CRC16-XMODEM via FUN_08009228 (poly 0x1021 at DAT_0800926c) over 0x900 bytes at 0x02015860 with 0x1234 placeholder at +0xfe (SRAM 0x4fe, equivalent to xor_out 0xea0a)."
+    },
+    {
+      "name": "move_history_primary",
+      "offset": 1280,
+      "size": 1024,
+      "type": "bytes",
+      "description": "Primary move history array (512 u16 entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092f2 packs 0x200 32-bit entries from 0x020147d0+0x6c into 16-bit entries at 0x02015960 (SRAM 0x500); FUN_08009390 unpacks them on load."
+    },
+    {
+      "name": "move_history_secondary",
+      "offset": 2304,
+      "size": 1024,
+      "type": "bytes",
+      "description": "Secondary move history array (512 u16 entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092f2 packs 0x200 32-bit entries from 0x020147d0+0x86c into 16-bit entries at 0x02015d60 (SRAM 0x900); FUN_08009390 unpacks them on load."
     }
-  ]
+  ],
+  "copy_groups": []
 }

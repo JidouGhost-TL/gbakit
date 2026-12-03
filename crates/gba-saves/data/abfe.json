@@ -4,6 +4,7 @@
   "title": "Breath of Fire (USA)",
   "media": "sram",
   "size_bytes": 32768,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 670,
@@ -14,42 +15,163 @@
         67,
         79,
         77
-      ]
+      ],
+      "description": "6-byte Breath of Fire save magic verified by FUN_080440f8"
+    },
+    {
+      "offset": 1950,
+      "bytes": [
+        67,
+        65,
+        80,
+        67,
+        79,
+        77
+      ],
+      "description": "Slot 0 backup 6-byte save magic at 0x0500 verified by FUN_080440f8"
     }
   ],
   "checksums": [
     {
-      "name": "slot_0_checksum",
+      "name": "slot0_primary_sum16",
       "algorithm": "sum16_le",
       "covered_start": 2,
       "covered_end": 1275,
-      "stored_offset": 0
+      "stored_offset": 0,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "slot0_backup_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 1282,
+      "covered_end": 2555,
+      "stored_offset": 1280,
+      "seed": 0,
+      "xor_out": 0
     }
   ],
   "fields": [
     {
-      "name": "slot0_checksum",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "character_0_level",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "description": "Character 0 (Ryu) level displayed on save select screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043aa8 reads psVar1[iVar6*0x1e + 0x17] (offset 0x2e + char*0x3c) into save summary buffer at 0x03004e40+4; slot loaded via FUN_080040e4.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
     },
     {
-      "name": "slot0_data",
-      "offset": 2,
-      "size": 1273,
-      "type": "bytes"
+      "name": "character_1_level",
+      "offset": 106,
+      "size": 1,
+      "type": "u8",
+      "description": "Character 1 (Nina) level in character table (stride 0x3c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043aa8 indexes character table by iVar6*0x3c (u16 stride 0x1e) with level at +0x2e (char 1 = 0x6a).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
     },
     {
-      "name": "capcom_magic",
-      "offset": 670,
-      "size": 6,
-      "type": "ascii"
+      "name": "character_2_level",
+      "offset": 166,
+      "size": 1,
+      "type": "u8",
+      "description": "Character 2 (Bo) level in character table (stride 0x3c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043aa8 indexes character table by iVar6*0x3c with level at +0x2e (char 2 = 0xa6).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
     },
     {
-      "name": "remaining_sram",
-      "offset": 1275,
-      "size": 31493,
-      "type": "bytes"
+      "name": "character_3_level",
+      "offset": 226,
+      "size": 1,
+      "type": "u8",
+      "description": "Character 3 (Karn) level in character table (stride 0x3c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043aa8 indexes character table by iVar6*0x3c with level at +0x2e (char 3 = 0xe2).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "backup_character_0_level",
+      "offset": 1326,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup slot mirror of character_0_level at 0x052e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043d8c writes backup slot 0 at SRAM offset 0x0500 via FUN_0800409c; FUN_08043aa8 falls back to it on checksum mismatch.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "backup_character_1_level",
+      "offset": 1386,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup slot mirror of character_1_level at 0x056a",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043d8c writes backup slot 0 at SRAM offset 0x0500 via FUN_0800409c (char 1 level = 0x56a).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "backup_character_2_level",
+      "offset": 1446,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup slot mirror of character_2_level at 0x05a6",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043d8c writes backup slot 0 at SRAM offset 0x0500 via FUN_0800409c (char 2 level = 0x5a6).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 99
+      }
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "char0_level_mirror",
+      "fields": [
+        "character_0_level",
+        "backup_character_0_level"
+      ]
+    },
+    {
+      "name": "char1_level_mirror",
+      "fields": [
+        "character_1_level",
+        "backup_character_1_level"
+      ]
+    },
+    {
+      "name": "char2_level_mirror",
+      "fields": [
+        "character_2_level",
+        "backup_character_2_level"
+      ]
     }
   ]
 }

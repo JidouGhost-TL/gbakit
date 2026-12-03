@@ -265,6 +265,16 @@ pub enum ChecksumAlgorithm {
     /// Early GBA NES-wrapper v1 reflected CRC-16 (`poly=0xC399`, `init=0x0000`) over
     /// little-endian `u32` words (no trailing zero word), stored little-endian.
     Crc16NesGbaV1,
+    /// RFC 1071 16-bit one's-complement end-around-carry sum of little-endian `u16` words,
+    /// stored little-endian.
+    Sum16OnesCompLe,
+    /// CRC-16/XMODEM (`poly=0x1021` MSB-first, init `0x0000`, xorout `0x0000`) over
+    /// byte-pair-swapped 16-bit little-endian halfwords (high byte first, low byte second),
+    /// stored little-endian.
+    Crc16XmodemSwap16,
+    /// Standard IEEE 802.3 reflected CRC-32 (`poly=0xEDB88320`, init `0xFFFFFFFF`,
+    /// xorout `0xFFFFFFFF`), stored little-endian.
+    Crc32Ieee,
 }
 
 impl ChecksumAlgorithm {
@@ -288,13 +298,16 @@ impl ChecksumAlgorithm {
             | Self::Crc16Buypass
             | Self::Crc16Xmodem
             | Self::Crc16NesGba
-            | Self::Crc16NesGbaV1 => 2,
+            | Self::Crc16NesGbaV1
+            | Self::Sum16OnesCompLe
+            | Self::Crc16XmodemSwap16 => 2,
             Self::Sum32Le
             | Self::Sum32Be
             | Self::Sum32LeWords
             | Self::Sum32LeNeg
             | Self::Xor32Le
-            | Self::Rol32AddLe => 4,
+            | Self::Rol32AddLe
+            | Self::Crc32Ieee => 4,
         }
     }
 
@@ -483,6 +496,50 @@ impl ChecksumAlgorithm {
                 }
                 u32::from((crc as u16) ^ (xor_out.unwrap_or(0) as u16))
             }
+            Self::Sum16OnesCompLe => {
+                let mut acc: u32 = seed.unwrap_or(0);
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for chunk in chunks {
+                    acc = acc.wrapping_add(u32::from(u16::from_le_bytes(*chunk)));
+                }
+                if let Some(&last) = rem.first() {
+                    acc = acc.wrapping_add(u32::from(last) << 8);
+                }
+                acc = (acc & 0xFFFF).wrapping_add(acc >> 16);
+                acc = (acc & 0xFFFF).wrapping_add(acc >> 16);
+                let val = (!(acc as u16)) ^ (xor_out.unwrap_or(0) as u16);
+                u32::from(val)
+            }
+            Self::Crc16XmodemSwap16 => {
+                let params = Crc16Params {
+                    seed: seed.map_or(Crc16Params::XMODEM.seed, |s| s as u16),
+                    xor_out: xor_out.map_or(Crc16Params::XMODEM.xor_out, |x| x as u16),
+                    ..Crc16Params::XMODEM
+                };
+                let mut crc = Crc16::new(params);
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for &[lo, hi] in chunks {
+                    crc.update(&[hi, lo]);
+                }
+                if !rem.is_empty() {
+                    crc.update(rem);
+                }
+                u32::from(crc.finish())
+            }
+            Self::Crc32Ieee => {
+                let mut crc: u32 = seed.unwrap_or(0xFFFF_FFFF);
+                for &b in bytes {
+                    crc ^= u32::from(b);
+                    for _ in 0..8 {
+                        let lsb = crc & 1;
+                        crc >>= 1;
+                        if lsb != 0 {
+                            crc ^= 0xEDB8_8320;
+                        }
+                    }
+                }
+                crc ^ xor_out.unwrap_or(0xFFFF_FFFF)
+            }
         }
     }
 
@@ -518,13 +575,16 @@ impl ChecksumAlgorithm {
             | Self::Crc16Buypass
             | Self::Crc16Xmodem
             | Self::Crc16NesGba
-            | Self::Crc16NesGbaV1 => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
+            | Self::Crc16NesGbaV1
+            | Self::Sum16OnesCompLe
+            | Self::Crc16XmodemSwap16 => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
             Self::Sum32Be => u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]),
             Self::Sum32Le
             | Self::Sum32LeWords
             | Self::Sum32LeNeg
             | Self::Xor32Le
-            | Self::Rol32AddLe => u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]),
+            | Self::Rol32AddLe
+            | Self::Crc32Ieee => u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]),
         })
     }
 
@@ -562,7 +622,9 @@ impl ChecksumAlgorithm {
             | Self::Crc16Buypass
             | Self::Crc16Xmodem
             | Self::Crc16NesGba
-            | Self::Crc16NesGbaV1 => {
+            | Self::Crc16NesGbaV1
+            | Self::Sum16OnesCompLe
+            | Self::Crc16XmodemSwap16 => {
                 slice.copy_from_slice(&(value as u16).to_le_bytes());
             }
             Self::Sum32Be => {
@@ -572,7 +634,8 @@ impl ChecksumAlgorithm {
             | Self::Sum32LeWords
             | Self::Sum32LeNeg
             | Self::Xor32Le
-            | Self::Rol32AddLe => {
+            | Self::Rol32AddLe
+            | Self::Crc32Ieee => {
                 slice.copy_from_slice(&value.to_le_bytes());
             }
         }
@@ -3094,6 +3157,33 @@ mod tests {
             ChecksumAlgorithm::Crc16Arc.compute(b"", Some(0x1234), Some(0x00FF)),
             0x12CB
         );
+
+        // IEEE 802.3 CRC-32 standard check vector ("123456789" -> 0xCBF43926)
+        assert_eq!(
+            ChecksumAlgorithm::Crc32Ieee.compute(b"123456789", None, None),
+            0xCBF4_3926
+        );
+        assert_eq!(ChecksumAlgorithm::Crc32Ieee.width(), 4);
+
+        // RFC 1071 16-bit one's-complement end-around-carry sum over LE u16 words
+        // 0xFFFF + 0x0002 = 0x10001 -> fold -> 0x0002 -> complement -> 0xFFFD
+        assert_eq!(
+            ChecksumAlgorithm::Sum16OnesCompLe.compute(&[0xFF, 0xFF, 0x02, 0x00], None, None),
+            0xFFFD
+        );
+        // Odd trailing byte placed in high byte (0x1200) -> complement -> 0xEDFF
+        assert_eq!(
+            ChecksumAlgorithm::Sum16OnesCompLe.compute(&[0x12], None, None),
+            0xEDFF
+        );
+        assert_eq!(ChecksumAlgorithm::Sum16OnesCompLe.width(), 2);
+
+        // Byte-pair-swapped CRC-16/XMODEM: swapping pairs of b"12345678" == standard XMODEM on b"21436587"
+        assert_eq!(
+            ChecksumAlgorithm::Crc16XmodemSwap16.compute(b"12345678", None, None),
+            ChecksumAlgorithm::Crc16Xmodem.compute(b"21436587", None, None)
+        );
+        assert_eq!(ChecksumAlgorithm::Crc16XmodemSwap16.width(), 2);
     }
 
     fn sample_definition() -> SaveDefinition {

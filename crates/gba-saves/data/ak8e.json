@@ -5,32 +5,189 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 2,
+      "bytes": [
+        210,
+        192,
+        222,
+        65,
+        67,
+        84,
+        66,
+        85
+      ],
+      "description": "8-byte Medabots AX save header magic verified by FUN_0802c024"
+    },
+    {
+      "offset": 2050,
+      "bytes": [
+        210,
+        192,
+        222,
+        65,
+        67,
+        84,
+        66,
+        85
+      ],
+      "description": "Backup slot (block 0x100) 8-byte save header magic verified by FUN_0802c024"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_sum8",
+      "algorithm": "sum8",
+      "covered_start": 2,
+      "covered_end": 248,
+      "stored_offset": 1,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "backup_slot_sum8",
+      "algorithm": "sum8",
+      "covered_start": 2050,
+      "covered_end": 2296,
+      "stored_offset": 2049,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_slot_active_flag",
       "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot initialized flag (written as 1 by save serializer)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c530 writes 1 to param_1[0] before serializing the 0xf8-byte save block read via FUN_0802ccee."
+    },
+    {
+      "name": "medal_0_exp",
+      "offset": 68,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Experience value for medal slot 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c024 reads u16_le at param_1+0x44 (local_24+0) into save state +0x32 (12 medals, stride 0xc); FUN_0802c530 writes back to +0x44."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "medal_1_exp",
+      "offset": 70,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Experience value for medal slot 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c024 reads u16_le at param_1+0x46 (local_24+2) into save state +0x3e; FUN_0802c530 writes back to +0x46."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "head_part_0_count",
+      "offset": 92,
+      "size": 1,
+      "type": "u8",
+      "description": "Owned count for first head part (0..99, or 0xff if unowned)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c024 reads 4x30 part counts from param_1+0x5c..0xd3 validating bVar1<=99 or bVar1==0xff.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "tournament_rank_progress",
+      "offset": 212,
+      "size": 1,
+      "type": "u8",
+      "description": "Tournament/story progression rank (0..4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c024 validates *(byte*)(param_1+0xd4) < 5 and stores it into *_DAT_0802c430 + _DAT_0802c434; FUN_0802c530 serializes at +0xd4.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4
+      }
+    },
+    {
+      "name": "cup_clear_rank_0",
+      "offset": 213,
+      "size": 1,
+      "type": "u8",
+      "description": "Clear rank for first cup/stage entry (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c024 validates 7 bytes at param_1+0xd5..0xdb each <= 3; FUN_0802c530 serializes at +0xd5.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "opponent_record_0",
+      "offset": 220,
+      "size": 1,
+      "type": "u8",
+      "description": "First opponent/character battle record byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c024 copies 14 bytes from param_1+0xdc..0xe9 into *_DAT_0802c520+0x2e4; FUN_0802c530 serializes at +0xdc."
+    },
+    {
+      "name": "backup_medal_0_exp",
+      "offset": 2116,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup slot experience value for medal slot 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ccee reads slot 1 from EEPROM block 0x100 (offset 0x800) and passes it to FUN_0802c024 (+0x44 -> 0x844)."
+    },
+    {
+      "name": "backup_medal_1_exp",
+      "offset": 2118,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup slot experience value for medal slot 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ccee reads slot 1 from EEPROM block 0x100 (offset 0x800) and passes it to FUN_0802c024 (+0x46 -> 0x846)."
+    },
+    {
+      "name": "backup_head_part_0_count",
+      "offset": 2140,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup slot owned count for first head part (0..99)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ccee reads slot 1 from EEPROM block 0x100 (offset 0x800) and passes it to FUN_0802c024 (+0x5c -> 0x85c).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "medal_0_exp_mirror",
+      "fields": [
+        "medal_0_exp",
+        "backup_medal_0_exp"
+      ]
+    },
+    {
+      "name": "medal_1_exp_mirror",
+      "fields": [
+        "medal_1_exp",
+        "backup_medal_1_exp"
+      ]
+    },
+    {
+      "name": "head_part_0_count_mirror",
+      "fields": [
+        "head_part_0_count",
+        "backup_head_part_0_count"
+      ]
     }
   ]
 }

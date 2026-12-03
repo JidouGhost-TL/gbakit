@@ -6,31 +6,256 @@
   "size_bytes": 32768,
   "eeprom_rev8": false,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_block_primary_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 7280,
+      "covered_end": 13016,
+      "stored_offset": 13016,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "main_block_mirror_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 5736,
+      "stored_offset": 5736,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "chunk_table_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 13020,
+      "covered_end": 13118,
+      "stored_offset": 13120,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "chunk_backup_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 5740,
+      "covered_end": 7276,
+      "stored_offset": 7276,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "player_jenny_primary",
+      "offset": 7304,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player cash balance (Jenny, primary save block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003730 updates EWRAM 0x02039b88 (_DAT_080037c0, SRAM 0x1c88) for cash gains/expenses, overflowing to bank/debt; saved by FUN_0800345c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "player_jenny_mirror",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player cash balance (Jenny, mirror save block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033a4 mirrors the 0x1668-byte main save block from 0x1c70 to 0x0000 (SRAM 0x0018 mirrors 0x1c88).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "bank_jenny_primary",
+      "offset": 7308,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank/overflow Jenny balance (primary save block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080037c4 clamps and stores overflow balance at EWRAM 0x02039b8c (_DAT_080037e4, SRAM 0x1c8c).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
     },
     {
-      "name": "slot_0_payload",
+      "name": "bank_jenny_mirror",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank/overflow Jenny balance (mirror save block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033a4 mirrors 0x1c8c to SRAM 0x001c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
+    },
+    {
+      "name": "debt_jenny_primary",
+      "offset": 7312,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Debt/loan Jenny balance (primary save block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080037ec clamps and stores debt balance at EWRAM 0x02039b90 (_DAT_0800380c, SRAM 0x1c90).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
+    },
+    {
+      "name": "debt_jenny_mirror",
       "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Debt/loan Jenny balance (mirror save block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033a4 mirrors 0x1c90 to SRAM 0x0020.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
+    },
+    {
+      "name": "calendar_days_primary",
+      "offset": 7316,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Elapsed in-game calendar days (360 days/year, 30 days/month, primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003674 divides EWRAM 0x02039b94 (_DAT_08003688, SRAM 0x1c94) by 0x168 (360) for year; FUN_0800368c takes mod 360 / 30 for month.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 36000
+      }
+    },
+    {
+      "name": "calendar_days_mirror",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Elapsed in-game calendar days (mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033a4 mirrors 0x1c94 to SRAM 0x0024.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 36000
+      }
+    },
+    {
+      "name": "save_active_flag_primary",
+      "offset": 7322,
+      "size": 1,
+      "type": "u8",
+      "description": "Save initialized flag (must be 1 for valid save, primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080034ec checks *(char*)(0x02037f00 + 0x1c9a) == 1 alongside xor16_le checksum FUN_08003da0 at 0x32d8.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "save_active_flag_mirror",
+      "offset": 42,
+      "size": 1,
+      "type": "u8",
+      "description": "Save initialized flag (mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033a4 mirrors 0x1c9a to SRAM 0x002a.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "current_area_id_primary",
+      "offset": 12909,
+      "size": 1,
+      "type": "u8",
+      "description": "Current area/location ID (0..13, primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080038ac writes area ID to EWRAM 0x0203b16d (_DAT_080038c8, SRAM 0x326d) and dispatches 1..13 via jump table PTR_PTR_080038cc.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 13
+      }
+    },
+    {
+      "name": "current_area_id_mirror",
+      "offset": 5629,
+      "size": 1,
+      "type": "u8",
+      "description": "Current area/location ID (0..13, mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033a4 mirrors 0x326d to SRAM 0x15fd.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 13
+      }
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "player_jenny",
+      "fields": [
+        "player_jenny_primary",
+        "player_jenny_mirror"
+      ]
+    },
+    {
+      "name": "bank_jenny",
+      "fields": [
+        "bank_jenny_primary",
+        "bank_jenny_mirror"
+      ]
+    },
+    {
+      "name": "debt_jenny",
+      "fields": [
+        "debt_jenny_primary",
+        "debt_jenny_mirror"
+      ]
+    },
+    {
+      "name": "calendar_days",
+      "fields": [
+        "calendar_days_primary",
+        "calendar_days_mirror"
+      ]
+    },
+    {
+      "name": "save_active_flag",
+      "fields": [
+        "save_active_flag_primary",
+        "save_active_flag_mirror"
+      ]
+    },
+    {
+      "name": "current_area_id",
+      "fields": [
+        "current_area_id_primary",
+        "current_area_id_mirror"
+      ]
     }
   ]
 }

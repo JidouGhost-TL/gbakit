@@ -4,26 +4,110 @@
   "title": "Kunio-kun Nekketsu Collection 3 (Japan)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        215,
+        49,
+        167,
+        87
+      ],
+      "description": "SRAM container magic 0x57a731d7 checked in FUN_080079b6"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 24572,
+      "name": "config_chunk_size",
+      "offset": 4,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Byte length of the initial PocketNES-style emulator configuration chunk (0x0030)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007d08 walks chunks starting at EWRAM 0x02006ed0+4 reading u16 size at chunk+0; FUN_08007ff8 allocates/writes 0x30-byte config chunk.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          48
+        ],
+        "labels": {
+          "48": "ConfigChunk48"
+        }
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 24574,
+      "name": "config_chunk_type",
+      "offset": 6,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Chunk type discriminator (2 = emulator configuration block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007d08 checks chunk u16 type at chunk+2 against param_2; FUN_08007ff8 and FUN_080080c0 query type=2.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          2
+        ],
+        "labels": {
+          "2": "Config"
+        }
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 24576,
-      "size": 16,
-      "type": "bytes"
+      "name": "display_scaling_settings",
+      "offset": 8,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Packed emulator display and screen-scaling configuration flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007ff8 packs (0x030046d5 & 0xf) | (0x02004008 << 5) to config_chunk+4 (SRAM 0x08); FUN_080080c0 unpacks bits 0..3 to 0x030046d5 and bits 5..7 to 0x02004008.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 239
+      }
+    },
+    {
+      "name": "emulation_controller_settings",
+      "offset": 9,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Packed emulator sleep/controller/region preference flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007ff8 packs (0x030047ac & 0xf) | ((0x030047ad & 1) << 5) | (((0x03002ad9 & 1) ^ 1) << 4) to config_chunk+5 (SRAM 0x09); FUN_080080c0 restores them.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 63
+      }
+    },
+    {
+      "name": "active_sram_rom_hash",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit stride-sampled ROM checksum of the NES title currently occupying cached SRAM",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007ff8 stores FUN_080079e8(*0x030046cc) at config_chunk+8 (SRAM 0x0c); FUN_08007e80 compares it to detect active NES battery RAM."
+    },
+    {
+      "name": "config_chunk_key",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Chunk lookup key (0 for global config chunk)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007d08 matches u32 at chunk+0x0c (SRAM 0x10) against param_1=0 for config chunk."
+    },
+    {
+      "name": "config_chunk_name",
+      "offset": 20,
+      "size": 32,
+      "type": "bytes",
+      "description": "32-byte metadata/name payload of the 0x30-byte configuration chunk",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007ff8 copies 0x30 bytes from template buffer and writes the full 0x30-byte chunk at SRAM 0x04..0x33."
     }
-  ]
+  ],
+  "copy_groups": []
 }

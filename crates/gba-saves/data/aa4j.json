@@ -5,32 +5,193 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "ASCII 'INTI' primary SRAM slot magic verified in FUN_08001a6c and FUN_08001ce8"
+    },
+    {
+      "offset": 16384,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "ASCII 'INTI' backup SRAM slot magic at 0x0e004000 verified in FUN_08001a6c and FUN_08001ce8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 2960,
+      "stored_offset": 4,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "backup_slot_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16400,
+      "covered_end": 19344,
+      "stored_offset": 16388,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "payload_length",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Serialized save payload byte length (0x0b80 = 2944 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ba0 writes *(int*)(param_1+0x14) (0x0b80 from 0x0200b0a8) into SRAM header +0x08.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 2944,
+        "maximum": 2944
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "starter_deck_id",
+      "offset": 48,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected starter deck / player profile index",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800402c passes *(u8*)(0x0200b0c0+8) (EWRAM 0x0200b0c8 = save+0x30) to FUN_08006528; FUN_0800a750 reads the same byte.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "current_stage_index",
+      "offset": 49,
+      "size": 1,
+      "type": "u8",
+      "description": "Current stage / progression index",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a0c passes *(u8*)(0x0200b0c0+9) (EWRAM 0x0200b0c9 = save+0x31) to FUN_08009b20; FUN_0800a750 initializes it to 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 31
+      }
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "card_0_collection_entry",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Card #0 deck/ownership bitfield entry in the 365-card table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004014 clears 0x219 words at EWRAM 0x0200b0cc (save+0x34); FUN_08004070 iterates 0x16d 4-byte card entries from 0x0200b0cc."
+    },
+    {
+      "name": "card_1_collection_entry",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Card #1 deck/ownership bitfield entry in the 365-card table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004070 iterates 0x16d 4-byte card entries starting at EWRAM 0x0200b0cc (entry 1 at 0x0200b0d0 = save+0x38)."
+    },
+    {
+      "name": "card_2_collection_entry",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Card #2 deck/ownership bitfield entry in the 365-card table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004070 iterates 0x16d 4-byte card entries starting at EWRAM 0x0200b0cc (entry 2 at 0x0200b0d4 = save+0x3c)."
+    },
+    {
+      "name": "backup_starter_deck_id",
+      "offset": 16432,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup slot mirror of starter_deck_id at 0x0e004030",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ba0 and FUN_08001ce8 mirror the 0x0b80-byte save payload at SRAM offset 0x4010 (0x0200b0c8 -> 0x4030).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    {
+      "name": "backup_current_stage_index",
+      "offset": 16433,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup slot mirror of current_stage_index at 0x0e004031",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ba0 and FUN_08001ce8 mirror the 0x0b80-byte save payload at SRAM offset 0x4010 (0x0200b0c9 -> 0x4031).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 31
+      }
+    },
+    {
+      "name": "backup_card_0_collection_entry",
+      "offset": 16436,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Backup slot mirror of card_0_collection_entry at 0x0e004034",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ba0 and FUN_08001ce8 mirror the 0x0b80-byte save payload at SRAM offset 0x4010 (0x0200b0cc -> 0x4034)."
+    },
+    {
+      "name": "backup_card_1_collection_entry",
+      "offset": 16440,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Backup slot mirror of card_1_collection_entry at 0x0e004038",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ba0 and FUN_08001ce8 mirror the 0x0b80-byte save payload at SRAM offset 0x4010 (0x0200b0d0 -> 0x4038)."
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "starter_deck_mirror",
+      "fields": [
+        "starter_deck_id",
+        "backup_starter_deck_id"
+      ]
+    },
+    {
+      "name": "current_stage_mirror",
+      "fields": [
+        "current_stage_index",
+        "backup_current_stage_index"
+      ]
+    },
+    {
+      "name": "card_0_mirror",
+      "fields": [
+        "card_0_collection_entry",
+        "backup_card_0_collection_entry"
+      ]
+    },
+    {
+      "name": "card_1_mirror",
+      "fields": [
+        "card_1_collection_entry",
+        "backup_card_1_collection_entry"
+      ]
     }
   ]
 }

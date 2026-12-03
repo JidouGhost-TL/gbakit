@@ -4,59 +4,283 @@
   "title": "Mother 1+2 (Japan)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 32512,
+      "bytes": [
+        77,
+        79,
+        84,
+        83,
+        69,
+        76,
+        49,
+        50
+      ],
+      "description": "MOTSEL12 primary game selector block magic (FUN_080125b0, FUN_0801278c)"
+    },
+    {
+      "offset": 32528,
+      "bytes": [
+        77,
+        79,
+        84,
+        83,
+        69,
+        76,
+        49,
+        50
+      ],
+      "description": "MOTSEL12 mirror game selector block magic (FUN_080124c4, FUN_0801278c)"
+    },
+    {
+      "offset": 32544,
+      "bytes": [
+        77,
+        79,
+        84,
+        50,
+        78,
+        69,
+        87,
+        70
+      ],
+      "description": "MOT2NEWF primary Mother 2 new-game flag magic (FUN_0801260c, FUN_08012838)"
+    },
+    {
+      "offset": 32560,
+      "bytes": [
+        77,
+        79,
+        84,
+        50,
+        78,
+        69,
+        87,
+        70
+      ],
+      "description": "MOT2NEWF mirror Mother 2 new-game flag magic (FUN_08012838)"
+    },
+    {
+      "offset": 8192,
+      "bytes": [
+        77,
+        79,
+        84,
+        50
+      ],
+      "description": "MOT2 slot 0 primary save block magic (FUN_0801256c, FUN_0801268c)"
+    },
+    {
+      "offset": 10176,
+      "bytes": [
+        77,
+        79,
+        84,
+        50
+      ],
+      "description": "MOT2 slot 0 mirror save block magic (FUN_08012460, FUN_08012748)"
+    }
+  ],
   "checksums": [
     {
-      "name": "selection_record_checksum",
+      "name": "motsel_primary_sum32",
       "algorithm": "sum32_le",
       "covered_start": 32512,
       "covered_end": 32528,
-      "stored_offset": 32520
+      "stored_offset": 32520,
+      "seed": 0,
+      "xor_out": 0
     },
     {
-      "name": "selection_record_checksum_mirror",
+      "name": "motsel_mirror_sum32",
       "algorithm": "sum32_le",
       "covered_start": 32528,
       "covered_end": 32544,
-      "stored_offset": 32536
+      "stored_offset": 32536,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "mot2newf_primary_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 32544,
+      "covered_end": 32560,
+      "stored_offset": 32552,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "mot2newf_mirror_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 32560,
+      "covered_end": 32576,
+      "stored_offset": 32568,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "mot2_slot0_primary_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8192,
+      "covered_end": 10176,
+      "stored_offset": 8196,
+      "seed": 0,
+      "xor_out": 0
+    },
+    {
+      "name": "mot2_slot0_mirror_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 10176,
+      "covered_end": 12160,
+      "stored_offset": 10180,
+      "seed": 0,
+      "xor_out": 0
     }
   ],
   "fields": [
     {
-      "name": "selection_record_a",
-      "offset": 32512,
-      "size": 8,
-      "type": "bytes"
-    },
-    {
-      "name": "selection_checksum_a",
-      "offset": 32520,
-      "size": 4,
-      "type": "u32_le"
-    },
-    {
-      "name": "selection_tail_a",
+      "name": "selected_game_primary",
       "offset": 32524,
       "size": 4,
-      "type": "bytes"
+      "type": "u32_le",
+      "description": "Last selected game on Mother 1+2 title selector (primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080124c4 loads 0x10 bytes from SRAM 0x0e007f00 (DAT_080124f8), validates via FUN_080125b0 (sum32_le in FUN_0801296c), and returns u32 at offset +0x0c; FUN_0801278c writes it.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
     },
     {
-      "name": "selection_record_b",
-      "offset": 32528,
-      "size": 8,
-      "type": "bytes"
-    },
-    {
-      "name": "selection_checksum_b",
-      "offset": 32536,
-      "size": 4,
-      "type": "u32_le"
-    },
-    {
-      "name": "selection_tail_b",
+      "name": "selected_game_mirror",
       "offset": 32540,
       "size": 4,
-      "type": "bytes"
+      "type": "u32_le",
+      "description": "Last selected game on Mother 1+2 title selector (mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080124c4 falls back to SRAM 0x0e007f10 (_DAT_08012500) if primary MOTSEL12 fails; FUN_0801278c mirrors the 0x10-byte block to DAT_08012804 (0x0e007f10).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "mother2_new_flag_primary",
+      "offset": 32556,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mother 2 new-game initialization flag (primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012838 constructs MOT2NEWF block with u32 param_1 at +0x0c, checksums via FUN_0801296c, and writes to SRAM 0x0e007f20 (DAT_08012880); FUN_0801260c verifies it.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "mother2_new_flag_mirror",
+      "offset": 32572,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mother 2 new-game initialization flag (mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012838 writes the mirror MOT2NEWF block to SRAM 0x0e007f30 (DAT_080128b0).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "mother2_slot0_status_primary",
+      "offset": 8200,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mother 2 save slot 0 status word (primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012460 loads 0x7c0 bytes from SRAM 0x0e002000 (DAT_080124b4) into 0x03001d40 (DAT_080124b0), verifies via FUN_0801256c, and updates +0x08 on error.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "mother2_slot0_status_mirror",
+      "offset": 10184,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mother 2 save slot 0 status word (mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012460 falls back to mirror at 0x0e0027c0; FUN_08012748 writes mirror slot 0 to 0x0e0027c0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "mother2_slot0_index_primary",
+      "offset": 8202,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mother 2 save slot 0 slot index (primary)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012460 and FUN_0801268c read s16 slot index from 0x03001d40+0x0a (SRAM 0x200a) to address primary/mirror 0x7c0-byte slot blocks.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "mother2_slot0_index_mirror",
+      "offset": 10186,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Mother 2 save slot 0 slot index (mirror)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012748 mirrors the 0x7c0-byte slot 0 block including +0x0a to SRAM 0x0e0027c0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "selected_game",
+      "fields": [
+        "selected_game_primary",
+        "selected_game_mirror"
+      ]
+    },
+    {
+      "name": "mother2_new_flag",
+      "fields": [
+        "mother2_new_flag_primary",
+        "mother2_new_flag_mirror"
+      ]
+    },
+    {
+      "name": "mother2_slot0_status",
+      "fields": [
+        "mother2_slot0_status_primary",
+        "mother2_slot0_status_mirror"
+      ]
+    },
+    {
+      "name": "mother2_slot0_index",
+      "fields": [
+        "mother2_slot0_index_primary",
+        "mother2_slot0_index_mirror"
+      ]
     }
   ]
 }

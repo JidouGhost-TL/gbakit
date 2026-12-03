@@ -5,32 +5,106 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        1,
+        6
+      ],
+      "description": "u16_le magic 0x0601 returned by FUN_08016d44 and verified in FUN_08016ca0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 216,
+      "stored_offset": 2,
+      "seed": 0,
+      "xor_out": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "unlocked_fighters_mask",
+      "offset": 4,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "Bitmask of unlocked bonus fighters (bits 0..7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e3c reads *(u16*)0x03000184 (save offset 0x04) bits 0..7 to unlock fighters 7..14 in *0x030009f8.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      }
     },
     {
-      "name": "game_progress_flags",
+      "name": "top_survival_rank_score",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Value byte of rank 1 entry in 10-entry 4-byte leaderboard",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016d4c initializes 10x 4-byte records at IWRAM 0x03000190 (save offset 0x10..0x37) from ROM 0x086e84dc ('GOK\\x01'...).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "top_arcade_high_score",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Score of rank 1 entry in 10-entry 8-byte high score table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016d4c initializes 10x 8-byte records at IWRAM 0x030001b8 (save offset 0x38..0x87) from ROM 0x086e8504 ('DEV\\0' + u16 score 2100 at +4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 65535
+      }
+    },
+    {
+      "name": "rank2_arcade_high_score",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Score of rank 2 entry in 10-entry 8-byte high score table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016d4c initializes rank 2 entry at IWRAM 0x030001c0 (save offset 0x40, score at 0x44 = 2000) from ROM 0x086e850c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 65535
+      }
+    },
+    {
+      "name": "secret_unlock_tier",
+      "offset": 212,
+      "size": 1,
+      "type": "u8",
+      "description": "Secret unlock progression tier (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e3c reads/updates *(u8*)0x03000254 (save offset 0xd4) in range 0..2 synced with bits 6..7 of 0x03000184.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
+    },
+    {
+      "name": "save_sum16_value",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "type": "u16_le",
+      "description": "16-bit additive byte checksum over offsets 0x00..0xd7 (with offset 0x02..0x03 zeroed)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016d24 sums 0xd8 bytes at IWRAM 0x03000180; FUN_08016ca0 verifies it on load and FUN_08016f98 writes it on save."
     }
-  ]
+  ],
+  "copy_groups": []
 }
