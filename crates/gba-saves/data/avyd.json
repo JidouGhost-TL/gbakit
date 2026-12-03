@@ -5,32 +5,144 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [1, 0]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 60,
+      "stored_offset": 60
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_active_marker",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 reads 8 EEPROM blocks (64 bytes) per slot via FUN_08031fc8 (eeprom_rev8=true) and requires *(u16*)(slot+0x00) == 1."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot_0_level_index",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 32
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x02) into param_2[1]."
     },
     {
-      "name": "player_status_payload",
+      "name": "slot_0_checkpoint_id",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 32
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x04) into param_2[2]."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_health_points",
+      "offset": 6,
+      "size": 2,
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 200
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x06) into param_2[3]."
+    },
+    {
+      "name": "slot_0_player_stat_4",
+      "offset": 8,
+      "size": 2,
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 200
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x08) into param_2[4]."
+    },
+    {
+      "name": "slot_0_player_stat_5",
+      "offset": 10,
+      "size": 2,
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 200
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x0a) into param_2[5]."
+    },
+    {
+      "name": "slot_0_weapon_pair",
+      "offset": 12,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks 2 i16_le values from slot+0x0c..0x10 into param_2[6..7]."
+    },
+    {
+      "name": "slot_0_inventory_and_flags_array",
+      "offset": 16,
+      "size": 40,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 loops 20 times unpacking i16_le values from slot+0x10..0x38 into param_2[8..27]."
+    },
+    {
+      "name": "slot_0_option_a",
+      "offset": 56,
+      "size": 2,
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x38) into param_2[0x1c]."
+    },
+    {
+      "name": "slot_0_option_b",
+      "offset": 58,
+      "size": 2,
+      "type": "i16_le",
+      "constraint": {
+        "kind": "signed-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 unpacks *(i16*)(slot+0x3a) into param_2[0x1d]."
+    },
+    {
+      "name": "slot_0_checksum_value",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008c98 sums 30 u16_le halfwords [0x00..0x3c) mod 0x10000 and compares against *(i16*)(slot+0x3c)."
     }
   ]
 }

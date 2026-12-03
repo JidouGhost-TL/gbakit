@@ -5,32 +5,109 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [66, 80, 71, 66, 65]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 8,
+      "covered_end": 32276,
+      "stored_offset": 32276
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_BPGBA",
       "offset": 0,
+      "size": 5,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344 writes 5-byte magic 'BPGBA' from DAT_080013e4 (0x0803f4f4) to slot offset 0; FUN_080015a0 and FUN_080015d8 compare 5 bytes at Flash sector (slot<<3) against 0x0803f4f4."
+    },
+    {
+      "name": "slot_summary_mode",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344 copies the low byte of *(u16 *)(0x020200a0 + 0xe52) to slot offset +5; FUN_080015a0 returns *(s8 *)(buf + 5) when magic matches."
+    },
+    {
+      "name": "most_recent_slot_flag",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344 sets *(u8 *)(buf + 6) = 1 on the newly saved slot and clears *(u8 *)(buf + 6) = 0 on the opposite 32KB slot."
+    },
+    {
+      "name": "schedule_day_index",
+      "offset": 3672,
       "size": 2,
-      "type": "u16_le"
+      "type": "i16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344/FUN_08001414 map 0x020200a0 (size 0xe54) to Flash +0x0008; *(s16 *)(0x020200a0 + 0xe50) (Flash 0x0e58) is indexed in FUN_08008234 and FUN_08009288."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "season_game_mode",
+      "offset": 3674,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344 reads *(u16 *)(0x020200a0 + 0xe52) (Flash 0x0e5a) and mirrors its low byte into slot header offset +5."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "league_standings_flag_0",
+      "offset": 3699,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344/FUN_08001414 map 0x02024c90 (size 0x48) to Flash +0x0e5c; FUN_08001674 tests *(u8 *)(0x02024c90 + 0x17) (Flash 0x0e73)."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "league_series_state",
+      "offset": 3742,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344/FUN_08001414 map 0x02024c90 to Flash +0x0e5c; *(s8 *)(0x02024c90 + 0x42) (Flash 0x0e9e) is tested/written via DAT_0800cf08 and DAT_0800d38c."
+    },
+    {
+      "name": "league_series_substate",
+      "offset": 3743,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344/FUN_08001414 map 0x02024c90 to Flash +0x0e5c; *(u8 *)(0x02024c90 + 0x43) (Flash 0x0e9f) is cleared via DAT_0800d38c."
+    },
+    {
+      "name": "team_roster_payload",
+      "offset": 3748,
+      "size": 13296,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344 and FUN_08001414 copy 0x33f0 bytes between Flash +0x0ea4 and EWRAM 0x0201ca70."
+    },
+    {
+      "name": "player_stats_payload",
+      "offset": 17044,
+      "size": 15232,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001344 and FUN_08001414 copy 0x3b80 bytes between Flash +0x4294 and EWRAM 0x02020f70."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 32276,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080014b4 computes sum8 over 0x7e0c bytes at 0x02014478 (Flash 0x0008..0x7e14); FUN_08001344 stores the zero-extended u32 at +0x7e14 and FUN_08001414 verifies it."
     }
   ]
 }

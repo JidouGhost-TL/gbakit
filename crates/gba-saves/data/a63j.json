@@ -5,32 +5,96 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [52, 18],
+      "description": "Slot 0 16-bit LE magic 0x1234 checked by FUN_08027490 and written by FUN_08027554"
+    },
+    {
+      "offset": 1440,
+      "bytes": [52, 18],
+      "description": "Slot 1 16-bit LE magic 0x1234 at block 0xb4 (offset 0x5a0)"
+    },
+    {
+      "offset": 2880,
+      "bytes": [52, 18],
+      "description": "Slot 2 16-bit LE magic 0x1234 at block 0x168 (offset 0xb40)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 validity magic 0x1234",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027490 compares *param_2 against _DAT_08027550 (0x1234); FUN_08027554 writes _DAT_0802761c (0x1234)"
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot0_player_name_raw",
       "offset": 2,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 0 6-byte encoded player/shop name in 0x18-byte slot header",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026304 copies 6 bytes into slot header +0x02 (read via FUN_08027620 calling FUN_08027490(..., 0x18))"
+    },
+    {
+      "name": "slot0_completion_flags",
+      "offset": 1118,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "Slot 0 completion/unlock bitflags at slot+0x45e (bit 15 set on game clear)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026b50 ORs 0x8000 into *(ushort*)(0x02002b40 + _DAT_08026bd8) where _DAT_08026bd8 = 0x45e"
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_clear_flag",
+      "offset": 1161,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 clear/ending flag byte at slot+0x489 (bit 0 set on clear)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026b50 ORs 1 into *(byte*)(0x02002b40 + _DAT_08026bd4) where _DAT_08026bd4 = 0x489"
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot0_footer_marker",
+      "offset": 1350,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 trailer marker word at slot+0x546 (initialized to 0x5757)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027620 writes _DAT_08027718 (0x5757) to 0x02002b40 + _DAT_08027714 (0x546) before FUN_08027554"
+    },
+    {
+      "name": "slot1_completion_flags",
+      "offset": 2558,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Slot 1 completion/unlock bitflags at 0x5a0 + 0x45e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026b50 addresses slot 1 at block 1*0xb4 (offset 0x5a0) + 0x45e = 0x9fe"
+    },
+    {
+      "name": "slot1_clear_flag",
+      "offset": 2601,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 1 clear/ending flag byte at 0x5a0 + 0x489",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026b50 addresses slot 1 at block 1*0xb4 (offset 0x5a0) + 0x489 = 0xa29"
+    },
+    {
+      "name": "slot2_completion_flags",
+      "offset": 3998,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Slot 2 completion/unlock bitflags at 0xb40 + 0x45e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026b50 addresses slot 2 at block 2*0xb4 (offset 0xb40) + 0x45e = 0xf9e"
     }
   ]
 }

@@ -5,32 +5,161 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        72,
+        69,
+        32,
+        84,
+        79,
+        87,
+        69,
+        82,
+        32,
+        86,
+        101,
+        114,
+        48,
+        53,
+        48,
+        55,
+        48,
+        49,
+        0
+      ],
+      "description": "THE TOWER Ver050701\\0 (file header magic)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "file_version_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 20,
+      "type": "ascii",
+      "description": "Null-terminated save version magic string ('THE TOWER Ver050701')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 reads 0x24 bytes via FUN_08032654 into 0x02004758 and verifies against DAT_0802f624 (0x080eaa94 'THE TOWER Ver050701')."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "prng_seed",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved PRNG seed restored on boot",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts u32 at 0x02004758 + 0x1c into summary +0x28; FUN_08000404 passes it to 0x080c5624."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "sector_0_payload",
+      "name": "sound_option_a",
       "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "System option byte stored into 0x03004fe4 on load",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004758 + 0x20 into summary +0x18; FUN_08000404 stores it to 0x03004fe4."
+    },
+    {
+      "name": "sound_option_b",
+      "offset": 33,
+      "size": 1,
+      "type": "u8",
+      "description": "System option byte stored into 0x03004fe8 on load",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004758 + 0x21 into summary +0x20; FUN_08000404 stores it to 0x03004fe8."
+    },
+    {
+      "name": "system_option_c",
+      "offset": 34,
+      "size": 1,
+      "type": "u8",
+      "description": "System option byte stored into 0x0300717c on load",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004758 + 0x22 into summary +0x24; 0x0802f544 stores it to 0x0300717c."
+    },
+    {
+      "name": "active_mode_flag",
+      "offset": 36,
+      "size": 1,
+      "type": "u8",
+      "description": "Global save mode flag from 4-byte block at 0x0024",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 reads 4 bytes via FUN_08032654 into 0x0200477c and extracts +0x00 into summary +0x1c."
+    },
+    {
+      "name": "tower_slot_flag",
+      "offset": 37,
+      "size": 1,
+      "type": "u8",
+      "description": "Tower slot/profile flag from 4-byte block at 0x0024",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x0200477c + 0x01 into summary +0x14; FUN_0808c428 passes it to 0x0808eacc."
+    },
+    {
+      "name": "tower_population",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Tower population displayed on Continue screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 reads 0xe4-byte tower header into 0x02004780 and extracts u16 at +0x00 into summary +0x0c; FUN_0808c428 passes it to 0x0808eb0c."
+    },
+    {
+      "name": "tower_floor_metric_a",
+      "offset": 42,
+      "size": 1,
+      "type": "u8",
+      "description": "Tower floor count metric A displayed on Continue screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004780 + 0x02 into summary +0x01; FUN_0808c428 passes it to 0x0808eb24."
+    },
+    {
+      "name": "tower_floor_metric_b",
+      "offset": 43,
+      "size": 1,
+      "type": "u8",
+      "description": "Tower floor count metric B displayed on Continue screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004780 + 0x03 into summary +0x02; FUN_0808c428 passes it to 0x0808eb18."
+    },
+    {
+      "name": "tower_star_grade",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Tower star rating grade (0..10)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004780 + 0x04 into summary +0x00; FUN_0808c428 checks < 0xb."
+    },
+    {
+      "name": "tower_scenario_mode",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "description": "Tower scenario/difficulty indicator",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts byte at 0x02004780 + 0x05 into summary +0x04; FUN_0808c428 passes it to 0x0808ead8."
+    },
+    {
+      "name": "tower_funds",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Current tower funds displayed on Continue screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts u32 at 0x02004780 + 0x18 into summary +0x10; FUN_0808c428 passes it to 0x0808eb00."
+    },
+    {
+      "name": "tower_elapsed_days",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Elapsed in-game days decoded as Year/Quarter/Day on Continue screen",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f5f8 extracts u32 at 0x02004780 + 0x28 into summary +0x08; FUN_0808c428 divides by 12 and 3 for 0x0808eae4."
     }
   ]
 }

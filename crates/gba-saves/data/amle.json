@@ -5,32 +5,118 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [142, 105, 214, 220],
+      "description": "Save format magic 0xDCD6698E at offset 0x04 (0x0800dba0, checked in FUN_0800dac8, initialized in FUN_0800c840)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "profile_id_hash",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c840 computes 32-bit profile hash at EWRAM 0x0202f1d0+0x00; FUN_0800dac8 loads 0x3b blocks (472 bytes) into 0x0202f1d0 and FUN_0800d9c0 saves dirty blocks."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "format_magic",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800dac8 checks *(u32*)(0x0202f1d0+0x04) == 0xDCD6698E (0x0800dba0); FUN_0800c840 writes it on init."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "global_progress_header",
+      "offset": 8,
+      "size": 72,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0202f1d0+0x08..0x50 preceding the 6 0x48-byte stage records loaded/saved by FUN_0800dac8/FUN_0800d9c0."
+    },
+    {
+      "name": "stage_0_completion_flags",
+      "offset": 80,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 checks (*(byte*)(0x0202f1d0 + 0x50) & 1) != 0 for stage 0 completion."
+    },
+    {
+      "name": "stage_0_best_score",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 reads *(int*)(0x0202f1d0 + 0x54) for stage 0 score."
+    },
+    {
+      "name": "stage_1_completion_flags",
+      "offset": 152,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 checks (*(byte*)(0x0202f1d0 + 0x98) & 1) != 0 for stage 1 completion (stride 0x48)."
+    },
+    {
+      "name": "stage_1_best_score",
+      "offset": 156,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 reads *(int*)(0x0202f1d0 + 0x9c) for stage 1 score."
+    },
+    {
+      "name": "stage_2_completion_flags",
+      "offset": 224,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 checks (*(byte*)(0x0202f1d0 + 0xe0) & 1) != 0 for stage 2 completion."
+    },
+    {
+      "name": "stage_2_best_score",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 reads *(int*)(0x0202f1d0 + 0xe4) for stage 2 score."
+    },
+    {
+      "name": "stage_3_completion_flags",
+      "offset": 296,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 checks (*(byte*)(0x0202f1d0 + 0x128) & 1) != 0 for stage 3 completion."
+    },
+    {
+      "name": "stage_3_best_score",
+      "offset": 300,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 reads *(int*)(0x0202f1d0 + 0x12c) for stage 3 score."
+    },
+    {
+      "name": "stage_4_completion_flags",
+      "offset": 368,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 checks (*(byte*)(0x0202f1d0 + 0x170) & 1) != 0 for stage 4 completion."
+    },
+    {
+      "name": "stage_5_completion_flags",
+      "offset": 440,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c908 checks (*(byte*)(0x0202f1d0 + 0x1b8) & 1) != 0 for stage 5 completion."
     }
   ]
 }

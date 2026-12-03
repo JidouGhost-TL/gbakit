@@ -5,32 +5,141 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        71,
+        66
+      ],
+      "description": "GB header magic (sector 0 +0x0000)"
+    },
+    {
+      "offset": 4080,
+      "bytes": [
+        2,
+        101
+      ],
+      "description": "0x6502 footer signature (sector 0 +0x0ff0)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 4082,
+      "stored_offset": 4082
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_header_gb",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "2-byte ASCII header magic 'GB' at sector 0 +0x0000",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800278c writes 0x47, 0x42 to DAT_080027fc (0x02001b58); FUN_080026b4 checks pcVar1[0]=='G' && pcVar1[1]=='B'."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot0_map_id",
+      "offset": 26,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Current map ID (EWRAM 0x02000b68 + 0x18, Flash +0x1a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004914 writes *(u16*)(_DAT_08004a40 + 4) to _DAT_08004a3c + 0x18 (0x02000b80); FUN_0800278c copies 0x02000b68 to Flash +0x02."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_player_pos_x",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player X coordinate on map (EWRAM 0x02000b68 + 0x1a, Flash +0x1c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004914 writes *(u16*)(iVar8 + 0x4e) to _DAT_08004a3c + 0x1a (0x02000b82)."
     },
     {
-      "name": "sector_0_payload",
+      "name": "slot0_player_pos_y",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player Y coordinate on map (EWRAM 0x02000b68 + 0x1c, Flash +0x1e)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004914 writes *(u16*)(iVar8 + 0x50) to _DAT_08004a3c + 0x1c (0x02000b84)."
+    },
+    {
+      "name": "slot0_player_facing",
       "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player facing direction 0..3 (EWRAM 0x02000b68 + 0x1e, Flash +0x20)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004914 writes *(u16*)(iVar8 + 0x30) & 3 to _DAT_08004a3c + 0x1e (0x02000b86)."
+    },
+    {
+      "name": "slot0_area_param",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current area/room parameter (EWRAM 0x02000b68 + 0x20, Flash +0x22)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004914 writes *_DAT_08004a44 to _DAT_08004a3c + 0x20 (0x02000b88)."
+    },
+    {
+      "name": "slot0_event_flags_word0",
+      "offset": 40,
+      "size": 2,
+      "type": "bitflags",
+      "description": "First 16-bit word of the 49-word story event bitfield (EWRAM 0x02000b8e, Flash +0x28)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800116c clears 0x31 u16 words at DAT_08001188 (0x02000b8e); FUN_0800118c/FUN_080011c0/FUN_080011ec manipulate bits at 0x02000b68 + 0x26."
+    },
+    {
+      "name": "slot0_event_flags_tail",
+      "offset": 42,
+      "size": 96,
+      "type": "bytes",
+      "description": "Remaining 48 u16 words of the 49-word story event bitfield",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800116c zeroes 0x31 u16 entries (98 bytes total) at DAT_08001188 (0x02000b8e)."
+    },
+    {
+      "name": "slot0_inventory_table",
+      "offset": 3582,
+      "size": 248,
+      "type": "bytes",
+      "description": "62-slot inventory table of {u16 item_id, u16 quantity} entries (EWRAM 0x02000b68 + 0xdfc, Flash +0xdfe)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ce8 iterates 0x3e entries of 4 bytes at DAT_08001d40 + DAT_08001d44 (0x02000b68 + 0xdfc), using 0xffff as empty item."
+    },
+    {
+      "name": "slot0_status_unlock_array",
+      "offset": 4051,
+      "size": 21,
+      "type": "bytes",
+      "description": "21-byte status/unlock byte array cleared on new game (EWRAM 0x02001b39, Flash +0xfd3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800218e zeroes 0x15 bytes at DAT_08002238 (0x02001b39 = 0x02000b68 + 0xfd1)."
+    },
+    {
+      "name": "slot0_footer_signature",
+      "offset": 4080,
+      "size": 2,
+      "type": "u16_le",
+      "description": "2-byte footer signature 0x6502 at sector 0 +0x0ff0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800278c writes DAT_08002808 (0x6502) to 0x02000b68 + 0xfee (Flash +0xff0); FUN_080026b4 checks *(u16*)(pcVar1 + 0xff0) == DAT_08002784."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 4082,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit additive byte checksum (sum16_le) over 0x0000..0x0ff2 stored at 0x0ff2",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800290c sums 0xff2 bytes at 0x02001b58 and stores u16 at +0xff2; FUN_080028d4 verifies sum against *(u16*)(0x02002b4a)."
     }
   ]
 }

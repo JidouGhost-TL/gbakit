@@ -4,42 +4,147 @@
   "title": "Dogz - Fashion (Europe)",
   "media": "eeprom8k",
   "size_bytes": 8192,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
-      "offset": 0,
-      "bytes": [
-        79,
-        75,
-        78,
-        65
-      ]
+      "offset": 3,
+      "bytes": [87, 65, 78, 75, 79, 32, 118, 101, 114, 49, 46, 48, 0],
+      "description": "Section 0 ASCII 'WANKO ver1.0\\0' signature from 0x081239b8 verified by FUN_0800ec88/FUN_0800ed2c"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "section0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 16,
+      "stored_offset": 1,
+      "seed": 29
+    },
+    {
+      "name": "section1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 19,
+      "covered_end": 23,
+      "stored_offset": 17,
+      "seed": 11
+    },
+    {
+      "name": "section2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 27,
+      "covered_end": 31,
+      "stored_offset": 25,
+      "seed": 11
+    },
+    {
+      "name": "section3_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 35,
+      "covered_end": 39,
+      "stored_offset": 33,
+      "seed": 11
+    }
+  ],
   "fields": [
     {
-      "name": "magic_header",
-      "offset": 0,
-      "size": 4,
-      "type": "ascii"
-    },
-    {
-      "name": "slot_counter",
-      "offset": 4,
+      "name": "section0_checksum",
+      "offset": 1,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Section 0 16-bit LE additive byte sum over 'WANKO ver1.0\\0' (0x0399)",
+      "confidence": "confirmed",
+      "evidence": "0x0800ee80 stores 16-bit sum at section+1..+2; FUN_0800ec88 verifies section 0 via FUN_0800ed2c(0, 4, 0)"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 6,
+      "name": "version_magic",
+      "offset": 3,
+      "size": 13,
+      "type": "ascii",
+      "description": "NUL-terminated ASCII 'WANKO ver1.0' save format version string",
+      "confidence": "confirmed",
+      "evidence": "Section 0 descriptor at 0x081239c8 points to 0x081239b8 ('WANKO ver1.0\\0', length 0x0d)"
+    },
+    {
+      "name": "section1_checksum",
+      "offset": 17,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Section 1 16-bit LE additive byte sum over 4-byte global state at 0x13..0x16",
+      "confidence": "confirmed",
+      "evidence": "0x0800ee80 stores 16-bit sum at section+1..+2 (offset 0x11) for section 1 (block 2)"
     },
     {
-      "name": "player_status_payload",
-      "offset": 8,
-      "size": 16,
-      "type": "bytes"
+      "name": "global_option_lo",
+      "offset": 19,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 global setting/flag halfword low (RAM 0x03001e60)",
+      "confidence": "confirmed",
+      "evidence": "Section 1 descriptor at 0x081239d8 maps 4 bytes at RAM 0x03001e60 to EEPROM offset 0x13..0x16"
+    },
+    {
+      "name": "global_option_hi",
+      "offset": 21,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 global setting/flag halfword high (RAM 0x03001e62)",
+      "confidence": "confirmed",
+      "evidence": "Section 1 descriptor at 0x081239d8 maps 4 bytes at RAM 0x03001e60 (high halfword 0x03001e62) to EEPROM 0x15..0x16"
+    },
+    {
+      "name": "section2_checksum",
+      "offset": 25,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 16-bit LE additive byte sum over 4-byte state at 0x1b..0x1e",
+      "confidence": "confirmed",
+      "evidence": "0x0800ee80 stores 16-bit sum at section+1..+2 (offset 0x19) for section 2 (block 3)"
+    },
+    {
+      "name": "profile_state_lo",
+      "offset": 27,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 profile/language state halfword low (RAM 0x030032b4)",
+      "confidence": "confirmed",
+      "evidence": "Section 2 descriptor at 0x081239e8 maps 4 bytes at RAM 0x030032b4 to EEPROM offset 0x1b..0x1e"
+    },
+    {
+      "name": "profile_state_hi",
+      "offset": 29,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 profile/language state halfword high (RAM 0x030032b6)",
+      "confidence": "confirmed",
+      "evidence": "Section 2 descriptor at 0x081239e8 maps 4 bytes at RAM 0x030032b4 (high halfword 0x030032b6) to EEPROM 0x1d..0x1e"
+    },
+    {
+      "name": "section3_checksum",
+      "offset": 33,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 16-bit LE additive byte sum over 4-byte state at 0x23..0x26",
+      "confidence": "confirmed",
+      "evidence": "0x0800ee80 stores 16-bit sum at section+1..+2 (offset 0x21) for section 3 (block 4)"
+    },
+    {
+      "name": "game_config_lo",
+      "offset": 35,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 game configuration halfword low (RAM 0x03000e34)",
+      "confidence": "confirmed",
+      "evidence": "Section 3 descriptor at 0x081239f8 maps 4 bytes at RAM 0x03000e34 to EEPROM offset 0x23..0x26"
+    },
+    {
+      "name": "game_config_hi",
+      "offset": 37,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 game configuration halfword high (RAM 0x03000e36)",
+      "confidence": "confirmed",
+      "evidence": "Section 3 descriptor at 0x081239f8 maps 4 bytes at RAM 0x03000e34 (high halfword 0x03000e36) to EEPROM 0x25..0x26"
     }
   ]
 }

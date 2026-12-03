@@ -5,32 +5,83 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [130, 218, 130, 173, 130, 205, 141, 113, 139, 243, 138, 199, 144, 167, 138, 175, 112, 114, 101, 115, 101, 110, 116, 101, 100, 32, 98, 121, 84, 65, 77, 0],
+      "description": "32-byte Shift-JIS/ASCII magic at 0x08786d08 ('...presented byTAM\\0', FUN_080087b4, 0x08008844, 0x080088ac)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_tam_header",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 32,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080087b4 compares SRAM 0x00..0x20 against 32-byte signature at 0x08786d08; 0x080088ac writes it to 0x0e000000."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "slot_0_payload",
+      "name": "stage_0_high_score",
       "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "0x08008844/0x080088ac transfer 0x74 bytes between SRAM 0x20 and IWRAM 0x03002550; FUN_08008974 updates u16 high scores at 0x03002550 + stage*2."
+    },
+    {
+      "name": "stage_1_high_score",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008974 updates u16 high score for stage 1 at 0x03002550+0x02 (SRAM 0x22)."
+    },
+    {
+      "name": "stage_2_high_score",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008974 updates u16 high score for stage 2 at 0x03002550+0x04 (SRAM 0x24)."
+    },
+    {
+      "name": "stage_detail_records",
+      "offset": 48,
+      "size": 96,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080089b0 and FUN_080089f4 read/write 6 x u16 per stage at 0x03002560 (0x03002550+0x10, SRAM 0x30..0x90)."
+    },
+    {
+      "name": "controller_rank",
+      "offset": 144,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008a70, FUN_08008b28, and FUN_08008b5c index rank tables using u16 at 0x03002550+0x70 (SRAM 0x90, range 0..8).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      }
+    },
+    {
+      "name": "option_flag_0",
+      "offset": 146,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008a2c returns u8 at 0x03002550+0x72 (SRAM 0x92)."
+    },
+    {
+      "name": "option_flag_1",
+      "offset": 147,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008a44 returns u8 at 0x03002550+0x73 (SRAM 0x93)."
     }
   ]
 }

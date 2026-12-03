@@ -5,32 +5,112 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [88, 0],
+      "description": "Save format magic 0x0058 at offset 0x00 (FUN_0800f3d8, FUN_0800f54c, FUN_080104c4)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_words_inv_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 4,
+      "covered_end": 512,
+      "stored_offset": 2,
+      "seed": 508,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "format_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104c4 writes 0x0058 to 0x020280dc+0x00; FUN_0800f3d8, FUN_0800f54c, FUN_0800f434, and FUN_0800ffb0 require *buf == 0x0058."
     },
     {
-      "name": "game_progress_flags",
+      "name": "save_checksum",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f3d8, FUN_0800f434, FUN_0800fd08, and FUN_080104c4 sum 0xfe u16_le words at buf+0x04..0x200 with seed 0x1fc and store bitwise NOT (~sum) at buf+0x02."
     },
     {
-      "name": "player_status_payload",
+      "name": "championship_slot_0_drivers",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 112,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800df54 passes slot_index * 0xb4 + 4 to FUN_0800ffb0/FUN_0800fd08; FUN_0800fd08 packs driver records (stride 0x1c) at slot+0x00..+0x70."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "championship_slot_0_standings",
+      "offset": 116,
+      "size": 64,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd08 writes 16 4-byte driver standing/time entries at slot+0x70..+0xb0 (save offset 0x74..0xb4)."
+    },
+    {
+      "name": "championship_slot_0_state_flags",
+      "offset": 180,
+      "size": 4,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd08 packs championship state, rally index, stage index, and difficulty bitfields into 4 bytes at slot+0xb0..+0xb3 (save offset 0xb4..0xb8)."
+    },
+    {
+      "name": "championship_slot_1_payload",
+      "offset": 184,
+      "size": 176,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800df54 indexes second 0xb4-byte championship slot at offset 4 + 0xb4 = 0xb8 (184) passed to FUN_0800ffb0/FUN_0800fd08."
+    },
+    {
+      "name": "championship_slot_1_state_flags",
+      "offset": 360,
+      "size": 4,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd08 packs second championship slot state bitfields at slot1+0xb0..+0xb3 (save offset 0x168..0x16c)."
+    },
+    {
+      "name": "stage_record_0_initials",
+      "offset": 364,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080103f0 packs 3 5-bit initials (A-Z, 0-9, '.', ' ') into u16_le at buf+0x16c + rally*0x18 + stage*4 (initialized in FUN_080104c4)."
+    },
+    {
+      "name": "stage_record_0_best_time",
+      "offset": 366,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080103f0 stores u16_le best stage time at buf+0x16c + rally*0x18 + stage*4 + 2 (save offset 0x16e)."
+    },
+    {
+      "name": "stage_record_1_initials",
+      "offset": 368,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080103f0 packs 3 5-bit initials for rally 0 stage 1 at buf+0x170 (initialized in FUN_080104c4)."
+    },
+    {
+      "name": "stage_record_1_best_time",
+      "offset": 370,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080103f0 stores u16_le best stage time for rally 0 stage 1 at buf+0x172."
     }
   ]
 }

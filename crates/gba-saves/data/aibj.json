@@ -5,32 +5,103 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [73, 98, 111, 116, 49, 49, 48, 53, 0, 0, 1, 0],
+      "description": "ASCII magic 'Ibot1105' (0x081a9c10) + version u32=0x00010000 (FUN_08049400, FUN_08049758)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 28380,
+      "stored_offset": 12,
+      "seed": 596
+    },
+    {
+      "name": "footer_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 28380,
+      "stored_offset": 28380,
+      "seed": 596
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_ibot1105",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049758 checks SRAM 0x00..0x08 against 'Ibot1105' at 0x081a9c10; FUN_08049400 writes it."
+    },
+    {
+      "name": "format_version",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049400 writes 0x00010000 at +0x08; FUN_08049758 checks *(int *)(buf + 8) == 0x10000."
+    },
+    {
+      "name": "header_checksum",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080493d8 sums unsigned bytes over 0x0000..0x6ee0 with +0x000c and +0x6edc zeroed (header bytes 0..12 sum to 596); FUN_08049758 verifies both match."
+    },
+    {
+      "name": "play_state_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049400 serializes u32 at 0x0300043c to SRAM 0x10; FUN_08049758 restores it."
+    },
+    {
+      "name": "play_state_word_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049400 serializes u32 at 0x03002654 to SRAM 0x14; FUN_08049758 restores it."
+    },
+    {
+      "name": "play_state_word_2",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049400 serializes u32 at 0x03002310 to SRAM 0x18; FUN_08049758 restores it."
+    },
+    {
+      "name": "play_state_u16",
+      "offset": 28,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049400 serializes u16 at 0x03002664 to SRAM 0x1c; FUN_08049758 restores it."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "extra_state_word",
+      "offset": 22472,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049758 restores u32 at SRAM 0x57c8 (DAT_08049a60) into EWRAM 0x0201ade4."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "footer_checksum",
+      "offset": 28380,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049758 verifies u32 at SRAM 0x6edc equals header_checksum at 0x000c and FUN_080493d8()."
     }
   ]
 }

@@ -5,32 +5,114 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        132,
+        72
+      ],
+      "description": "2-byte EEPROM block-0 magic [0x84, 0x48] verified by FUN_0804485e"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 6,
+      "stored_offset": 6
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
+      "name": "region_version",
       "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Save region/version identifier compared against *DAT_08044918",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e reads EEPROM block 0 via FUN_080645d4(0, buf) and checks buf[2] == *DAT_08044918."
+    },
+    {
+      "name": "global_unlock_flags",
+      "offset": 3,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "16-bit global unlock/options bitflags loaded into *DAT_080448a8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e loads *(u16*)(buf+3) into *DAT_080448a8 after verifying magic and sum16_le at +6."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "language_setting",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected language index (0..5) loaded into *DAT_0804491c",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e checks buf[5] < 6 and stores it into *DAT_0804491c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 5
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_order_0",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "EEPROM block-1 slot mapping index 0 (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e reads EEPROM block 1 via FUN_080645d4(1, buf) and loads buf[0..3] into *DAT_080448ac..*DAT_080449a8.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot_order_1",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "EEPROM block-1 slot mapping index 1 (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e loads EEPROM block-1 byte 1 into DAT_080448ac[1] and validates <= 3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot_order_2",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "EEPROM block-1 slot mapping index 2 (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e loads EEPROM block-1 byte 2 into DAT_080448ac[2] and validates <= 3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
+    {
+      "name": "slot_order_3",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "EEPROM block-1 slot mapping index 3 (0..3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804485e loads EEPROM block-1 byte 3 into *DAT_080449a8 and validates <= 3.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

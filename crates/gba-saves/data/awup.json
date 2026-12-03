@@ -5,32 +5,145 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [83, 87, 50, 54],
+      "description": "Slot 0 ASCII 'SW26' header magic from 0x0808a5e8"
+    },
+    {
+      "offset": 968,
+      "bytes": [83, 87, 50, 54],
+      "description": "Slot 1 ASCII 'SW26' header magic at block 0x79 (offset 0x3c8)"
+    },
+    {
+      "offset": 1936,
+      "bytes": [83, 87, 71, 50, 48, 0],
+      "description": "Global settings ASCII 'SWG20\\0' header magic at block 0xf2 (offset 0x790), validated by FUN_0801ee80 against 0x0808a5e0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 8,
+      "covered_end": 968,
+      "stored_offset": 6
+    },
+    {
+      "name": "slot1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 976,
+      "covered_end": 1936,
+      "stored_offset": 974
+    },
+    {
+      "name": "global_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 1944,
+      "covered_end": 1948,
+      "stored_offset": 1942
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_magic",
       "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 0 ASCII 'SW26' signature",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 loaded at EEPROM block 0 (0x0801f1e4); 'SW26' magic stored at 0x0808a5e8"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 6,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 16-bit LE word sum over 480 halfwords (0x008..0x3c8)",
+      "confidence": "confirmed",
+      "evidence": "Checksum routine at 0x0801f1a0 sums 0x1e0 u16_le words starting at slot+8 and stores at slot+6"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot0_progress_word_0",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 primary progress/state halfword 0 at slot+0x08",
+      "confidence": "confirmed",
+      "evidence": "0x0801f1a0 checksums 0x1e0 halfwords starting at slot+8 (EEPROM 0x008) loaded via 0x0801f1e4"
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_progress_word_1",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 primary progress/state halfword 1 at slot+0x0a",
+      "confidence": "confirmed",
+      "evidence": "0x0801f1a0 checksums 0x1e0 halfwords starting at slot+8 (EEPROM 0x00a) loaded via 0x0801f1e4"
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot0_progress_word_2",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 primary progress/state halfword 2 at slot+0x0c",
+      "confidence": "confirmed",
+      "evidence": "0x0801f1a0 checksums 0x1e0 halfwords starting at slot+8 (EEPROM 0x00c) loaded via 0x0801f1e4"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 974,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit LE word sum over 480 halfwords (0x3d0..0x790)",
+      "confidence": "confirmed",
+      "evidence": "0x0801f1e4 addresses slot 1 at block 0x79 (0x3c8); 0x0801f1a0 sums 0x1e0 halfwords at +8"
+    },
+    {
+      "name": "slot1_progress_word_0",
+      "offset": 976,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 primary progress/state halfword 0 at 0x3c8 + 0x08",
+      "confidence": "confirmed",
+      "evidence": "0x0801f1e4 loads slot 1 (0x3c8 bytes) from EEPROM block 0x79 (offset 0x3c8)"
+    },
+    {
+      "name": "global_header_magic",
+      "offset": 1936,
+      "size": 6,
+      "type": "ascii",
+      "description": "Global settings ASCII 'SWG20\\0' signature at EEPROM block 0xf2 (0x790)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ee80 compares 0x030001b0 against 0x0808a5e0 ('SWG20\\0'), loaded from block 0xf2 by 0x0801f23c"
+    },
+    {
+      "name": "global_checksum",
+      "offset": 1942,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global settings 16-bit LE word sum over 2 halfwords at 0x798..0x79c",
+      "confidence": "confirmed",
+      "evidence": "0x0801f1c4 sums 2 u16_le halfwords from 0x030001b8 and FUN_0801ee80 verifies against *(short*)(0x030001b6)"
+    },
+    {
+      "name": "global_settings_word_0",
+      "offset": 1944,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global audio/language settings halfword 0 at 0x798",
+      "confidence": "confirmed",
+      "evidence": "0x0801f23c loads 0xc-byte global block from block 0xf2 (0x790) to 0x030001b0; 0x0801f1c4 sums halfwords at +8 and +10"
+    },
+    {
+      "name": "global_settings_word_1",
+      "offset": 1946,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global audio/language settings halfword 1 at 0x79a",
+      "confidence": "confirmed",
+      "evidence": "0x0801f23c loads 0xc-byte global block from block 0xf2 (0x790) to 0x030001b0; 0x0801f1c4 sums halfwords at +8 and +10"
     }
   ]
 }

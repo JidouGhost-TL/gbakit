@@ -5,32 +5,116 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [84, 65, 51, 46, 82, 69, 68, 68],
+      "description": "Slot 0 ASCII 'TA3.REDD' header magic validated by FUN_083d03fc and written at 0x083d0590"
+    },
+    {
+      "offset": 1487,
+      "bytes": [69, 68],
+      "description": "Slot 0 ASCII 'ED' trailer signature at slot+0x5cf validated by FUN_083d03fc"
+    },
+    {
+      "offset": 1536,
+      "bytes": [84, 65, 51, 46, 82, 69, 68, 68],
+      "description": "Slot 1 ASCII 'TA3.REDD' header magic at 0x0600 (slot table 0x08650700)"
+    },
+    {
+      "offset": 3023,
+      "bytes": [69, 68],
+      "description": "Slot 1 ASCII 'ED' trailer signature at 0x0600 + 0x5cf = 0xbcf"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 1485,
+      "stored_offset": 1485
+    },
+    {
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 1536,
+      "covered_end": 3021,
+      "stored_offset": 3021
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_header_magic",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 ASCII 'TA3.REDD' save header",
+      "confidence": "confirmed",
+      "evidence": "FUN_083d03fc checks 'TA3.REDD'/'TA3.NEWD' at slot+0; serializer at 0x083d0590 writes 'TA3.REDD'"
+    },
+    {
+      "name": "slot0_game_state_word_0",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 primary game state word 0 serialized from 0x03001900 at slot+0x08",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x083d05ca sets source 0x03001900 and dest 0x02001808 (slot+0x08) right after 'TA3.REDD'"
+    },
+    {
+      "name": "slot0_game_state_word_1",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 primary game state word 1 serialized from 0x03001904 at slot+0x0c",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x083d05ca streams game state from 0x03001900 starting at slot+0x08"
+    },
+    {
+      "name": "slot0_game_state_word_2",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 primary game state word 2 serialized from 0x03001908 at slot+0x10",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x083d05ca streams game state from 0x03001900 starting at slot+0x08"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 1485,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 16-bit LE additive byte sum over 0x5cd (1485) bytes",
+      "confidence": "confirmed",
+      "evidence": "Checksum routine at 0x083d0520 sums 0x5cd bytes into u16_le; FUN_083d03fc compares against slot+0x5cd"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot0_footer_magic",
+      "offset": 1487,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "Slot 0 ASCII 'ED' trailer magic at slot+0x5cf",
+      "confidence": "confirmed",
+      "evidence": "FUN_083d03fc verifies bytes +0x5cf..+0x5d0 == 'E','D' immediately after the 2-byte checksum"
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot1_game_state_word_0",
+      "offset": 1544,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 primary game state word 0 at 0x0600 + 0x08",
+      "confidence": "confirmed",
+      "evidence": "Slot offset table at 0x08650700 places slot 1 at 0x0600 (0x0600 + 0x08 = 0x0608)"
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "global_system_block",
+      "offset": 6144,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte global system block at EEPROM block 0x300 (offset 0x1800)",
+      "confidence": "confirmed",
+      "evidence": "FUN_083d0ac4 reads 1 EEPROM block at block 0x300 (0x1800) into 0x02001e00 (_DAT_083d0afc)"
     }
   ]
 }

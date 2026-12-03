@@ -5,32 +5,134 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 5,
+      "bytes": [107, 105, 100],
+      "description": "Slot 0 ASCII magic 'kid' at +0x05..+0x07 (FUN_0804b990, FUN_0804bb20)"
+    },
+    {
+      "offset": 133,
+      "bytes": [107, 105, 100],
+      "description": "Slot 1 ASCII magic 'kid' at 0x80+0x05..+0x07 (FUN_0804b990, FUN_0804bb20)"
+    },
+    {
+      "offset": 261,
+      "bytes": [107, 105, 100],
+      "description": "Slot 2 ASCII magic 'kid' at 0x100+0x05..+0x07 (FUN_0804b990, FUN_0804bb20)"
+    },
+    {
+      "offset": 389,
+      "bytes": [107, 105, 100],
+      "description": "Slot 3 ASCII magic 'kid' at 0x180+0x05..+0x07 (FUN_0804b990, FUN_0804bb20)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 2,
+      "covered_end": 128,
+      "stored_offset": 0,
+      "seed": 19
+    },
+    {
+      "name": "slot_1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 130,
+      "covered_end": 256,
+      "stored_offset": 128,
+      "seed": 19
+    },
+    {
+      "name": "slot_2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 258,
+      "covered_end": 384,
+      "stored_offset": 256,
+      "seed": 19
+    },
+    {
+      "name": "slot_3_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 386,
+      "covered_end": 512,
+      "stored_offset": 384,
+      "seed": 19
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_checksum",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804bb20 verifies u16_le at slot+0x00 against sum(slot[2..0x80]) + 0x13; FUN_0804bea4 and FUN_0804c020 write it across 4 128-byte rotating slots indexed by table 0x080864a8."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot_0_write_sequence",
       "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804bea4 increments rolling write counter byte at slot+0x02; FUN_0804bd08 selects the valid slot with highest sequence byte."
     },
     {
-      "name": "player_status_payload",
+      "name": "slot_0_save_active_flag",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c140 writes 1 to active save struct+0x03 (EWRAM *0x03005458 + 0x02c277) before calling FUN_0804bea4; FUN_0804b4d4 reads slot+0x03."
+    },
+    {
+      "name": "slot_0_menu_selection",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c020 writes *0x030065b0 (set by FUN_0801481c) to active slot+0x04; FUN_0804b4fc reads slot+0x04."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_magic",
+      "offset": 5,
+      "size": 3,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b990 writes 'k','i','d' (0x6b,0x69,0x64) to slot+0x05..+0x07; FUN_0804bb20 validates all three bytes."
+    },
+    {
+      "name": "slot_0_stage_index",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c20c writes (u8)*0x03005f04 to active save struct+0x08 (EWRAM *0x03005458 + 0x02c274 + 8); FUN_0804c29c restores it."
+    },
+    {
+      "name": "slot_0_substage_index",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c20c writes (u8)*0x03005fa4 to active save struct+0x09; FUN_0804c29c restores it."
+    },
+    {
+      "name": "slot_0_status_counter",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c20c writes (u8)*(u16*)(0x03005d50 + 6) to active save struct+0x0a; FUN_0804c29c restores it."
+    },
+    {
+      "name": "slot_0_mode_setting",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c20c writes *0x030019c0 to active save struct+0x0b; FUN_0804c29c restores it."
     }
   ]
 }

@@ -6,31 +6,79 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "eeprom_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 2,
+      "covered_end": 512,
+      "stored_offset": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_checksum",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001224 sums 255 u16_le halfwords from index 1..255 (bytes 2..512) and compares with u16_le at offset 0; FUN_08000f10 computes and writes it."
     },
     {
-      "name": "game_progress_flags",
+      "name": "format_version_tag",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c initializes save struct +0x02 to 0x2990 (_DAT_08000e20) on fresh save creation."
     },
     {
-      "name": "player_status_payload",
+      "name": "unlocked_pack_count",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c initializes u32_le at save struct +0x04 to 6."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "stage_001_flags",
+      "offset": 8,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c and FUN_08000f10 set bit 2 (0x04 unlocked) on save+0x08; FUN_08000e70 checks bit 1 (0x02 cleared) across stage flag array starting at +0x08."
+    },
+    {
+      "name": "stage_026_flags",
+      "offset": 33,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c and FUN_08000f10 set bit 2 (0x04 unlocked) on save+0x21 (stage group 1 start)."
+    },
+    {
+      "name": "stage_051_flags",
+      "offset": 58,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c and FUN_08000f10 set bit 2 (0x04 unlocked) on save+0x3a (stage group 2 start)."
+    },
+    {
+      "name": "stage_076_flags",
+      "offset": 83,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c and FUN_08000f10 set bit 2 (0x04 unlocked) on save+0x53 (stage group 3 start)."
+    },
+    {
+      "name": "bonus_stage_flags",
+      "offset": 108,
+      "size": 24,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d5c loops local_10=100..123 setting bit 2 (0x04) at save+0x08+local_10 (offsets 0x6c..0x84)."
     }
   ]
 }

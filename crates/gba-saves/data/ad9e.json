@@ -5,32 +5,102 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [68, 85, 75, 69, 79, 80, 84, 78],
+      "description": "Options header ASCII magic 'DUKEOPTN' at block 0 (0x080308d8, checked in FUN_08014658, written in FUN_0801475c)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "options_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 reads 8 bytes at EEPROM block 0 via FUN_080148a0 and compares against ROM string 'DUKEOPTN' at 0x080308d8; FUN_0801475c writes it."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "option_setting_0",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 reads 8-byte options struct from EEPROM block 1 into IWRAM 0x03000ea0; defaults byte +0 to 1 if absent."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "option_setting_1",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 loads IWRAM 0x03000ea1 from EEPROM block 1 byte +1; defaults to 1 if absent."
     },
     {
-      "name": "save_block_payload",
+      "name": "control_scheme",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 loads IWRAM 0x03000ea2 from EEPROM block 1 byte +2 (default 2) and copies it to *(DAT_08014758 + 0x88)."
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 loads IWRAM 0x03000ea3 from EEPROM block 1 byte +3; defaults to 0x3c (60)."
+    },
+    {
+      "name": "music_volume",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 loads IWRAM 0x03000ea4 from EEPROM block 1 byte +4; defaults to 0x24 (36)."
+    },
+    {
+      "name": "brightness_level",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014658 loads IWRAM 0x03000ea5 from EEPROM block 1 byte +5 (default 0) and passes it to FUN_08005d8c."
+    },
+    {
+      "name": "slot_0_magic",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013390 reads 8 bytes at EEPROM block 4 (stride 10 blocks for 5 slots) and compares against ROM string 'DUKENUK0' at 0x080308cc."
+    },
+    {
+      "name": "slot_0_level_index",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013390 reads 4 bytes from block 5 (offset 0x28) into local_34 and stores local_34[0] into the slot level array."
+    },
+    {
+      "name": "slot_0_player_state",
+      "offset": 48,
+      "size": 44,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013390 reads 0x2c bytes starting at block 6 (offset 0x30) via FUN_080148a0."
+    },
+    {
+      "name": "slot_0_difficulty_info",
+      "offset": 96,
+      "size": 12,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013390 reads 0x0c bytes starting at block 12 (offset 0x60) via FUN_080148a0 and matches against difficulty table at DAT_080134b0."
     }
   ]
 }

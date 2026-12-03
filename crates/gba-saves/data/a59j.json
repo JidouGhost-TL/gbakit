@@ -5,32 +5,83 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [19, 75, 3, 22, 19, 70, 10, 12],
+      "description": "System header 8-byte signature at ROM 0x080289dc checked in FUN_08007268 via FUN_080074c0"
+    },
+    {
+      "offset": 6220,
+      "bytes": [19, 75, 3, 22, 19, 70, 10, 12],
+      "description": "Config block 8-byte signature at EEPROM block 0x308+0x0c (offset 0x184c) checked in FUN_08007268 via FUN_08007490"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "roster_slot_flags_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080074c0 loads 0x10 bytes from EEPROM block 0 into IWRAM 0x0300304c; FUN_080075b0 initializes +0x00..+0x04 from ROM 0x080289f8."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "roster_slot_flags_1",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080074c0 loads 0x10 bytes from EEPROM block 0 into IWRAM 0x0300304c; FUN_080075b0 initializes +0x04..+0x08 from ROM 0x080289fc."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "system_header_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080074c0 calls FUN_08007268(0x0300304c+8) comparing 8 bytes against ROM 0x080289dc."
+    },
+    {
+      "name": "config_setting_0",
+      "offset": 6208,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007490 loads 0x14 bytes from EEPROM block 0x308 (offset 0x1840) into IWRAM 0x030032ac; FUN_08007578 initializes from ROM 0x080289e4."
+    },
+    {
+      "name": "config_setting_1",
+      "offset": 6212,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007490 loads IWRAM 0x030032ac+0x04 from EEPROM offset 0x1844; FUN_08007578 initializes from ROM 0x080289e8."
+    },
+    {
+      "name": "config_setting_2",
+      "offset": 6216,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007490 loads IWRAM 0x030032ac+0x08 from EEPROM offset 0x1848; FUN_08007578 initializes from ROM 0x080289ec (default 0x00000200)."
+    },
+    {
+      "name": "config_block_magic",
+      "offset": 6220,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007490 calls FUN_08007268(0x030032ac+0x0c) comparing 8 bytes at EEPROM 0x184c against ROM 0x080289dc."
+    },
+    {
+      "name": "records_table_block",
+      "offset": 6720,
+      "size": 80,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080074c0 loads 0x50 bytes from EEPROM block 0x348 (offset 0x1a40) into IWRAM 0x030032c0; FUN_080075cc initializes from ROM 0x08028c58."
     }
   ]
 }

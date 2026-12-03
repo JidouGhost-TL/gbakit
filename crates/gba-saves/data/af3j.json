@@ -5,32 +5,118 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [70, 85, 85, 75, 73, 0],
+      "description": "Slot 0 null-terminated ASCII magic 'FUUKI\\0' at block 0 (0x080bc540, checked via FUN_080bc02c in FUN_0800e21c and FUN_0800e318)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 2260,
+      "stored_offset": 2260
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e21c and FUN_0800e318 read block 0 (from table 0x080bc546) and strcmp against ROM string 'FUUKI' at 0x080bc540."
+    },
+    {
+      "name": "slot_0_chapter_summary",
+      "offset": 6,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e318 copies u16_le at block 0 +0x06 (local_e) into IWRAM 0x030030a0 + 0x80 + slot*2."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_timestamp_or_counter",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e318 copies u32_le at block 1 +0x00 (offset 0x08) into IWRAM 0x030030a0 + 0x88 + slot*4; FUN_0800de6e restores it to 0x030030a0."
+    },
+    {
+      "name": "slot_0_scene_id_0",
+      "offset": 12,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e loads u16_le at payload+0x04 (offset 0x0c, EWRAM 0x02024008+4) into IWRAM 0x030030a0 + 0x6c."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_scene_id_1",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e loads u16_le at payload+0x06 (offset 0x0e) into IWRAM 0x030030a0 + 0x6e."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_0_scene_id_2",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e loads u16_le at payload+0x08 (offset 0x10) into IWRAM 0x030030a0 + 0x70 and 0x72."
+    },
+    {
+      "name": "slot_0_scene_id_3",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e loads u16_le at payload+0x0a (offset 0x12) into IWRAM 0x030030a0 + 0x78."
+    },
+    {
+      "name": "slot_0_script_var_0",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e loads u16_le at payload+0x0c (offset 0x14) into IWRAM 0x030030a0 + 0xc2."
+    },
+    {
+      "name": "slot_0_script_var_1",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e loads u16_le at payload+0x0e (offset 0x16) into IWRAM 0x030030a0 + 0xc4."
+    },
+    {
+      "name": "slot_0_event_flags",
+      "offset": 28,
+      "size": 256,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e copies 0x100 bytes from payload+0x14 (offset 0x1c) via FUN_080bbf30."
+    },
+    {
+      "name": "slot_0_scenario_state",
+      "offset": 288,
+      "size": 1856,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de6e copies 0x740 bytes from payload+0x118 (offset 0x120) via FUN_080bbf30."
+    },
+    {
+      "name": "slot_0_crc32",
+      "offset": 2260,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f3e0/FUN_0800f4ac compute IEEE 802.3 CRC-32 via FUN_0800f5f0 (init 0xffffffff, final invert) over 0x8d4 bytes and append it at 0x8d4; FUN_0800e288 verifies residue 0xdebb20e3 over 0x8d8 bytes."
     }
   ]
 }

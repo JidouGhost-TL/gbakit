@@ -5,32 +5,170 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [83, 65, 78, 51]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 66,
+      "stored_offset": 66
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic_san3",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec reads 7 circular slots of 0x48 bytes (9 EEPROM blocks each) via FUN_080857c8 (eeprom_rev8=true) and checks *(u32*)(slot+0x00) == 0x334e4153 ('SAN3') from _DAT_08004938."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_save_counter",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 4294967295
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec selects the slot with the highest *(u32*)(slot+0x04) save counter among all 7 circular slots."
     },
     {
-      "name": "save_block_payload",
+      "name": "slot_0_option_a",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u8*)(slot+0x08) < 3 before accepting the slot."
+    },
+    {
+      "name": "slot_0_option_b",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u8*)(slot+0x09) < 3 before accepting the slot."
+    },
+    {
+      "name": "slot_0_option_c",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u8*)(slot+0x0a) < 3 before accepting the slot."
+    },
+    {
+      "name": "slot_0_unlock_mask_a",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4095
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u16*)(slot+0x0c) <= 0x0fff (_DAT_08004944)."
+    },
+    {
+      "name": "slot_0_character_index",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 31
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u8*)(slot+0x0e) < 0x20."
+    },
+    {
+      "name": "slot_0_completion_percent",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u8*)(slot+0x0f) < 0x65 (0..100)."
+    },
+    {
+      "name": "slot_0_unlock_mask_b",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 524286
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u32*)(slot+0x20) <= 0x7fffe (_DAT_08004948)."
+    },
+    {
+      "name": "slot_0_unlock_mask_c",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 16383
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec validates *(u16*)(slot+0x24) <= 0x3fff (_DAT_0800494c)."
+    },
+    {
+      "name": "slot_0_mode_clear_flags",
+      "offset": 38,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec loops over 4 bytes at slot+0x26..0x2a checking (b & 0xf) < 3."
+    },
+    {
+      "name": "slot_0_checksum_value",
+      "offset": 66,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec sums 0x21 (33) u16_le halfwords [0x00..0x42) and compares against *(u16*)(slot+0x42)."
+    },
+    {
+      "name": "circular_backup_slots_1_to_6",
+      "offset": 72,
+      "size": 432,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080046ec reads 6 additional 0x48-byte circular save slots at offsets 0x48, 0x90, 0xd8, 0x120, 0x168, 0x1b0."
     }
   ]
 }

@@ -5,32 +5,115 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [68, 81, 77, 51, 48, 49, 49, 57],
+      "description": "8-byte save header 'DQM30119' at ROM 0x08266dc4 checked in FUN_08015294 and written in FUN_08015198"
+    },
+    {
+      "offset": 7873,
+      "bytes": [1],
+      "description": "Save-valid flag byte at footer+0x02 (offset 0x1ec1) checked non-zero in FUN_080152fc"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "stream_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 7871,
+      "stored_offset": 7871
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_header_magic",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015294 compares 8 bytes at EEPROM+0x00 against ROM 0x08266dc4 ('DQM30119') and accumulates them into the 16-bit checksum via FUN_080154b8."
+    },
+    {
+      "name": "section_00_iwram_03005070",
+      "offset": 8,
+      "size": 184,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc (iterated by FUN_080151b0/FUN_0801522c/FUN_080152c4) maps 184 bytes at EEPROM+0x0008..0x00c0 to IWRAM 0x03005070."
+    },
+    {
+      "name": "section_01_iwram_03002820",
+      "offset": 192,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 1 maps 4 bytes at EEPROM+0x00c0..0x00c4 to IWRAM 0x03002820."
+    },
+    {
+      "name": "section_05_flag_03001e9c",
+      "offset": 394,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 5 maps 1 byte at EEPROM+0x018a to IWRAM 0x03001e9c."
+    },
+    {
+      "name": "section_06_flag_030029a4",
+      "offset": 395,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 6 maps 1 byte at EEPROM+0x018b to IWRAM 0x030029a4."
+    },
+    {
+      "name": "section_08_stat_03001fb8",
+      "offset": 492,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 8 maps 2 bytes at EEPROM+0x01ec..0x01ee to IWRAM 0x03001fb8."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "section_09_stat_03002e30",
+      "offset": 494,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 9 maps 2 bytes at EEPROM+0x01ee..0x01f0 to IWRAM 0x03002e30."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "section_16_val_03001ea4",
+      "offset": 1436,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 16 maps 4 bytes at EEPROM+0x059c..0x05a0 to IWRAM 0x03001ea4."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "section_17_val_03002814",
+      "offset": 1440,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Save descriptor table at ROM 0x08266dcc entry 17 maps 4 bytes at EEPROM+0x05a0..0x05a4 to IWRAM 0x03002814."
+    },
+    {
+      "name": "stream_checksum",
+      "offset": 7871,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080154b8 accumulates 16-bit byte sum over 8-byte header + all 68 sections (0x0000..0x1ebf); FUN_080152fc verifies u16_le at 0x1ebf."
+    },
+    {
+      "name": "save_valid_flag",
+      "offset": 7873,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080152fc reads cStack_6 at footer+0x02 (offset 0x1ec1) and rejects save if zero."
     }
   ]
 }

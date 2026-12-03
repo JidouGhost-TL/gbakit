@@ -4,26 +4,108 @@
   "title": "Extreme Skate Adventure (USA) (Rev 1)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "eeprom_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 2,
+      "covered_end": 512,
+      "stored_offset": 0,
+      "seed": 54536
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 6,
+      "name": "eeprom_checksum",
+      "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Seeded (0xd508) 16-bit LE word sum over bytes 2..512",
+      "confidence": "confirmed",
+      "evidence": "FUN_080074c0 sums 255 u16_le words from 0x02000502..0x02000700 with seed DAT_08007500 (0xd508); verified by FUN_08007200 and stored at offset 0 by FUN_080071a0"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 8,
-      "size": 2,
-      "type": "u16_le"
+      "name": "profile_header_flags",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile header / active slot byte at 0x02000502 (0x01 in initialized EEPROM)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007200 reads 512-byte EEPROM to 0x02000500; byte at +0x02 precedes the 3 packed slots starting at 0x02000503 (DAT_080071fc)"
     },
     {
-      "name": "player_status_payload",
-      "offset": 10,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_packed_progress",
+      "offset": 3,
+      "size": 57,
+      "type": "bytes",
+      "description": "Slot 0 bit-packed career/skater progress (455 bits = 57 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001838 packs 7*(27+27+1)+9+54+7 = 455 bits (57 bytes via FUN_08007200) per slot starting at EEPROM offset 3"
+    },
+    {
+      "name": "slot1_packed_progress",
+      "offset": 60,
+      "size": 57,
+      "type": "bytes",
+      "description": "Slot 1 bit-packed career/skater progress (455 bits = 57 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007200 computes slot stride 57 bytes (*0x02000700), placing slot 1 at offset 3 + 57 = 60"
+    },
+    {
+      "name": "slot2_packed_progress",
+      "offset": 117,
+      "size": 57,
+      "type": "bytes",
+      "description": "Slot 2 bit-packed career/skater progress (455 bits = 57 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007200 computes slot stride 57 bytes (*0x02000700), placing slot 2 at offset 3 + 114 = 117"
+    },
+    {
+      "name": "global_options_word_0",
+      "offset": 174,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global settings/unlock word 0 at 0x0200089c (offset 3 + 3*57 = 174)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fb7c reads and FUN_0800fa58 writes 32-bit word at 0x0200089c (DAT_0800fb78) at EEPROM offset 3 + 3*57 = 0xae"
+    },
+    {
+      "name": "global_options_word_1",
+      "offset": 178,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global settings/unlock word 1 at 0x020008a0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fb7c / FUN_0800fa58 reads/writes second 32-bit word (0x020008a0) at EEPROM offset 0xb2"
+    },
+    {
+      "name": "global_options_word_2",
+      "offset": 182,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global settings/unlock word 2 at 0x020008a4",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fb7c / FUN_0800fa58 reads/writes third 32-bit word (0x020008a4) at EEPROM offset 0xb6"
+    },
+    {
+      "name": "global_options_word_3",
+      "offset": 186,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global settings/unlock word 3 at 0x020008a8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fb7c / FUN_0800fa58 reads/writes fourth 32-bit word (0x020008a8) at EEPROM offset 0xba"
+    },
+    {
+      "name": "global_options_word_4",
+      "offset": 190,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global settings/unlock word 4 at 0x020008ac",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fb7c / FUN_0800fa58 reads/writes fifth 32-bit word (0x020008ac) at EEPROM offset 0xbe"
     }
   ]
 }

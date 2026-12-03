@@ -5,32 +5,126 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [84, 87, 69, 69, 84, 89, 72, 65, 82, 84, 89, 80, 65, 82, 84, 89],
+      "description": "ASCII magic 'TWEETYHARTYPARTY' from 0x0802db54 (FUN_08025774, FUN_080256e8)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_payload_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 768,
+      "stored_offset": 768
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_tweety",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025774 compares SRAM+0x00..0x10 against 'TWEETYHARTYPARTY' at 0x0802db54; FUN_080256e8 writes it across 16 mirror copies at 0x400 stride."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "character_slots",
+      "offset": 16,
+      "size": 320,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 copies 4 x 0x50-byte character records from 0x03000cb0 to payload+0x000 (SRAM 0x010..0x150)."
+    },
+    {
+      "name": "board_entity_records",
+      "offset": 336,
+      "size": 256,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 copies 16 x 0x10-byte entity records from 0x03000e50 to payload+0x140 (SRAM 0x150..0x250)."
+    },
+    {
+      "name": "gem_item_records",
+      "offset": 592,
+      "size": 100,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 copies 5 x 0x14-byte gem/item records from 0x03000f60 to payload+0x240 (SRAM 0x250..0x2b4)."
+    },
+    {
+      "name": "board_tile_states",
+      "offset": 692,
+      "size": 54,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 copies 0x36 bytes from 0x03000be0 to payload+0x2a4 (SRAM 0x2b4..0x2ea)."
+    },
+    {
+      "name": "turn_counter",
+      "offset": 754,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 serializes u16 at IWRAM 0x03000fd8 to payload+0x2e2 (SRAM 0x2f2)."
+    },
+    {
+      "name": "active_player_state",
+      "offset": 756,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 serializes u16 at IWRAM 0x03000b7c to payload+0x2e4 (SRAM 0x2f4)."
+    },
+    {
+      "name": "round_stage_param",
+      "offset": 758,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 serializes u16 at IWRAM 0x03000bb4 to payload+0x2e6 (SRAM 0x2f6)."
+    },
+    {
+      "name": "event_state_param",
+      "offset": 760,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 serializes u16 at IWRAM 0x03000b58 to payload+0x2e8 (SRAM 0x2f8)."
+    },
+    {
+      "name": "game_mode_flag",
+      "offset": 762,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 serializes u8 at IWRAM 0x03000a78 to payload+0x2ea (SRAM 0x2fa)."
+    },
+    {
+      "name": "option_setting_flag",
+      "offset": 763,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025374 serializes u8 at IWRAM 0x03000b0c to payload+0x2eb (SRAM 0x2fb)."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 768,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080256bc sums 0x2f0 unsigned bytes at payload+0x00..0x2ef (SRAM 0x010..0x300) into u16_le stored at SRAM 0x300; verified in FUN_08025774."
+    },
+    {
+      "name": "save_generation_tag",
+      "offset": 770,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080256e8 writes u16 from IWRAM 0x03004ab0 to SRAM 0x302."
     }
   ]
 }

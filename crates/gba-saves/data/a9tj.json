@@ -5,32 +5,100 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 3390,
+      "bytes": [65, 68],
+      "description": "Slot 0 ASCII 'AD' footer signature at block 0x1a6 + 0x0e (0x0d3e) verified by FUN_08034d54"
+    },
+    {
+      "offset": 6782,
+      "bytes": [65, 68],
+      "description": "Slot 1 ASCII 'AD' footer signature at block 0x34e + 0x0e (0x1a7e) verified by FUN_08034d54"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "slot0_state_flag_a",
+      "offset": 1888,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 game state byte copied from save+0x760 (0x03003a66+0x760 = 0x030041c6) to 0x03003043",
+      "confidence": "confirmed",
+      "evidence": "Slot loader at 0x08034a16 reads 0x1a6 blocks to 0x03003a66; 0x08034a5a copies byte at 0x03002fb0+0x1216 (slot+0x760) to 0x03002fb0+0x93"
+    },
+    {
+      "name": "slot0_state_flag_b",
+      "offset": 1889,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 game state byte copied from save+0x761 (0x030041c7) to 0x03003044",
+      "confidence": "confirmed",
+      "evidence": "Slot loader at 0x08034a7a copies byte at 0x03002fb0+0x1217 (slot+0x761) to 0x03002fb0+0x94"
+    },
+    {
+      "name": "slot0_hero_name_raw",
+      "offset": 3376,
+      "size": 9,
+      "type": "bytes",
+      "description": "Slot 0 9-byte encoded protagonist name in 16-byte slot footer (block 0x1a6, offset 0x0d30)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 calls FUN_08034ba0(0x1a6) and copies bytes +0x00..+0x08 into iRam08034fd8+0x31c..0x324"
+    },
+    {
+      "name": "slot0_gold_or_time_lo",
+      "offset": 3385,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 low 16 bits of 24-bit gold/playtime summary counter at footer+0x09 (0x0d39)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 unpacks 24-bit LE value from footer bytes +0x09..+0x0b into *(uint*)(iRam08034fd8+0x3c)"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot0_gold_or_time_hi",
+      "offset": 3387,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 high 8 bits of 24-bit gold/playtime summary counter at footer+0x0b (0x0d3b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 unpacks byte +0x0b as bits 16..23 of *(uint*)(iRam08034fd8+0x3c)"
+    },
+    {
+      "name": "slot0_footer_magic",
+      "offset": 3390,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "Slot 0 ASCII 'AD' validity signature at footer+0x0e (0x0d3e)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 checks footer[0x0e] == 'A' and footer[0x0f] == 'D' for slot 0 (block 0x1a6)"
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot1_hero_name_raw",
+      "offset": 6768,
+      "size": 9,
+      "type": "bytes",
+      "description": "Slot 1 9-byte encoded protagonist name in 16-byte slot footer (block 0x34e, offset 0x1a70)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 calls FUN_08034ba0(0x34e) and copies bytes +0x00..+0x08 into iRam08034fd8+0x31c..0x324"
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot1_gold_or_time_lo",
+      "offset": 6777,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 low 16 bits of 24-bit gold/playtime summary counter at 0x1a79",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 unpacks 24-bit LE value from slot 1 footer (block 0x34e) bytes +0x09..+0x0b"
+    },
+    {
+      "name": "slot1_footer_magic",
+      "offset": 6782,
+      "size": 2,
+      "type": "ascii",
+      "description": "Slot 1 ASCII 'AD' validity signature at 0x1a7e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08034d54 checks footer[0x0e] == 'A' and footer[0x0f] == 'D' for slot 1 (block 0x34e)"
     }
   ]
 }

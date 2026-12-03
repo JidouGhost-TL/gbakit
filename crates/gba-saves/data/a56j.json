@@ -5,32 +5,87 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [50, 48, 48, 50, 49, 48, 48, 50, 75, 76, 48, 48],
+      "description": "12-byte save header '20021002KL00' at ROM 0x0805977c checked in FUN_080013f0 and written in FUN_0800112c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum16_plus1",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 2264,
+      "stored_offset": 14,
+      "seed": 1
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_header_magic",
       "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_080013f0 compares EEPROM bytes 0..12 against null-terminated ROM string '20021002KL00' at 0x0805977c (*DAT_080013b0); FUN_0800112c writes it."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 14,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001158 sums 0x8c8 payload bytes (offsets 0x10..0x8d8) and FUN_080010b0/FUN_08001360 add 1 before storing/verifying u16_le at offset 0x0e."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "profile_state_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001360 DMA-copies 0x8c8 bytes from EEPROM staging buffer 0x0203c010 (EEPROM+0x10) to EWRAM 0x0203a010 (DAT_080013a8)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
+      "name": "kitchen_progress_0",
       "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a020 (EEPROM+0x20) is referenced by literal pools at 0x0800aef0, 0x08015ff8, and 0x08018c0e inside the 0x8c8-byte save payload."
+    },
+    {
+      "name": "recipe_progress_0",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a028 (EEPROM+0x28) is referenced by literal pools at 0x08006708, 0x08006cac, 0x080070bc, and 0x080071e8."
+    },
+    {
+      "name": "cake_rank_0",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a030 (EEPROM+0x30) is referenced by literal pools at 0x08018d42, 0x08018e96, and 0x08018f4a."
+    },
+    {
+      "name": "cake_rank_1",
+      "offset": 50,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a032 (EEPROM+0x32) is referenced by literal pools at 0x0801b8bc, 0x0801b90c, and 0x0801c312."
+    },
+    {
+      "name": "unlocked_recipe_flags",
+      "offset": 64,
+      "size": 12,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d6c4 reads byte at EWRAM 0x0203a040 + index (EEPROM+0x40, DAT_0800d6e4) to check unlock state."
     }
   ]
 }

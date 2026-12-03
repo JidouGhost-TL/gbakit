@@ -5,32 +5,128 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        78,
+        71
+      ],
+      "description": "4-byte ASCII 'TANG' magic written by FUN_0802308c and verified by FUN_080232d2"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "score_record_table",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 40,
+      "type": "bytes",
+      "description": "40-byte score/record table copied via FUN_08027138",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c writes 0x28 bytes from DAT_0802323c to EEPROM+0x04; FUN_080232d2 restores them to DAT_080234dc."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "stage_progress_0",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved stage/world progress byte 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c stores (u8)*DAT_08023240 at EEPROM+0x2c; FUN_080232d2 loads it into *DAT_080234e0."
+    },
+    {
+      "name": "stage_progress_1",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved stage/world progress byte 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c stores (u8)*DAT_08023244 at EEPROM+0x2d; FUN_080232d2 loads it into *DAT_080234e4."
+    },
+    {
+      "name": "stage_progress_2",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved stage/world progress byte 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c stores (u8)*DAT_08023248 at EEPROM+0x2e; FUN_080232d2 loads it into *DAT_080234e8."
+    },
+    {
+      "name": "stage_progress_3",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved stage/world progress byte 3",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c stores (u8)*DAT_0802324c at EEPROM+0x2f; FUN_080232d2 loads it into *DAT_080234ec."
+    },
+    {
+      "name": "player_lives_or_flag_0",
+      "offset": 48,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved gameplay status byte at EEPROM+0x30",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c stores *DAT_080231f4 at EEPROM+0x30; FUN_080232d2 restores it to *DAT_080234f0."
+    },
+    {
+      "name": "player_lives_or_flag_1",
+      "offset": 49,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved gameplay status byte at EEPROM+0x31",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802308c stores *DAT_080231fc at EEPROM+0x31; FUN_080232d2 restores it to *DAT_080234f4."
+    },
+    {
+      "name": "config_byte_35",
+      "offset": 53,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved configuration byte mirrored to two RAM globals",
+      "confidence": "confirmed",
+      "evidence": "FUN_080232d2 loads EEPROM+0x35 into both *DAT_08023504 and *DAT_08023508."
+    },
+    {
+      "name": "config_byte_36",
+      "offset": 54,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved configuration byte at EEPROM+0x36",
+      "confidence": "confirmed",
+      "evidence": "FUN_080232d2 loads EEPROM+0x36 into *DAT_0802350c."
+    },
+    {
+      "name": "high_score_be32_a",
+      "offset": 55,
+      "size": 4,
+      "type": "bytes",
+      "description": "32-bit big-endian score/counter at EEPROM+0x37..0x3a",
+      "confidence": "confirmed",
+      "evidence": "FUN_080232d2 unpacks big-endian u32 from EEPROM[0x37..0x3a] into *DAT_08023510."
+    },
+    {
+      "name": "mode_flag_3b",
+      "offset": 59,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved mode/status byte at EEPROM+0x3b",
+      "confidence": "confirmed",
+      "evidence": "FUN_080232d2 loads EEPROM+0x3b into *DAT_08023514."
+    },
+    {
+      "name": "high_score_be32_b",
+      "offset": 60,
+      "size": 4,
+      "type": "bytes",
+      "description": "32-bit big-endian score/counter at EEPROM+0x3c..0x3f",
+      "confidence": "confirmed",
+      "evidence": "FUN_080232d2 unpacks big-endian u32 from EEPROM[0x3c..0x3f] into *DAT_08023518."
     }
-  ]
+  ],
+  "copy_groups": []
 }

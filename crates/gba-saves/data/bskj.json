@@ -5,32 +5,160 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [83, 78, 67, 83, 83, 50, 95, 70, 73, 76, 69, 49, 95, 78, 89, 65],
+      "description": "Slot 0 ASCII 'SNCSS2_FILE1_NYA' signature from 0x08092a70 verified by FUN_08068a30"
+    },
+    {
+      "offset": 16,
+      "bytes": [83, 78, 67, 83, 83, 50, 95, 70, 73, 76, 69, 50, 95, 78, 89, 65],
+      "description": "Slot 1 ASCII 'SNCSS2_FILE2_NYA' signature from 0x08092a5c verified by FUN_08068a30"
+    },
+    {
+      "offset": 36,
+      "bytes": [18],
+      "description": "Slot 0 summary format version byte 0x12 at 0x024 verified by 0x08068a98"
+    },
+    {
+      "offset": 116,
+      "bytes": [18],
+      "description": "Slot 1 summary format version byte 0x12 at 0x074 verified by 0x08068a98"
+    },
+    {
+      "offset": 196,
+      "bytes": [83, 78, 67, 83, 83, 50, 95, 95, 67, 77, 78, 95, 95, 78, 89, 65],
+      "description": "Common block ASCII 'SNCSS2__CMN__NYA' signature at 0x0c4 from 0x08092a84 verified by FUN_08068b14"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_summary_crc16",
+      "algorithm": "crc16_kermit",
+      "covered_start": 34,
+      "covered_end": 112,
+      "stored_offset": 32,
+      "seed": 65535
+    },
+    {
+      "name": "slot1_summary_crc16",
+      "algorithm": "crc16_kermit",
+      "covered_start": 114,
+      "covered_end": 192,
+      "stored_offset": 112,
+      "seed": 65535
+    },
+    {
+      "name": "common_block_crc16",
+      "algorithm": "crc16_kermit",
+      "covered_start": 194,
+      "covered_end": 296,
+      "stored_offset": 192,
+      "seed": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Slot 0 ASCII 'SNCSS2_FILE1_NYA' header signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068a30(buf, 0) compares 16 bytes at EEPROM 0x000 against 0x08092a70"
     },
     {
-      "name": "save_block_payload",
+      "name": "slot1_magic",
+      "offset": 16,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 1 ASCII 'SNCSS2_FILE2_NYA' header signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068a30(buf, 1) compares 16 bytes at EEPROM 0x010 against 0x08092a5c"
+    },
+    {
+      "name": "slot0_summary_crc",
       "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary CRC-16 (poly 0x8408 reflected, init 0xffff) over 0x4e bytes",
+      "confidence": "confirmed",
+      "evidence": "0x08068a98 calls 0x08001924(buf+2, 0x4e) using CRC16 table at 0x08478190 and compares against *(u16*)buf"
+    },
+    {
+      "name": "slot0_clear_flag",
+      "offset": 35,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 game-clear indicator byte at summary+0x03 (sets bit 0x4000 in FUN_08066cf0)",
+      "constraint": { "kind": "unsigned-range", "minimum": 0, "maximum": 1 },
+      "confidence": "confirmed",
+      "evidence": "FUN_08066cf0 tests *(char*)(iVar2 + 0x21d7) (summary+3 = EEPROM 0x023) != 0 and sets 0x4000"
+    },
+    {
+      "name": "slot0_summary_stat_a",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 summary record word at 0x028 (inside 0x50-byte summary block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08067cb4 loads 0x50 bytes from EEPROM 0x020; 0x08068a98 validates CRC over 0x022..0x070"
+    },
+    {
+      "name": "slot1_summary_crc",
+      "offset": 112,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 summary CRC-16 (poly 0x8408 reflected, init 0xffff) over 0x4e bytes",
+      "confidence": "confirmed",
+      "evidence": "0x08068a98 validates slot 1 summary at 0x070 with 0x08001924(buf+2, 0x4e)"
+    },
+    {
+      "name": "slot1_clear_flag",
+      "offset": 115,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 game-clear indicator byte at summary+0x03 (sets bit 0x8000 in FUN_08066cf0)",
+      "constraint": { "kind": "unsigned-range", "minimum": 0, "maximum": 1 },
+      "confidence": "confirmed",
+      "evidence": "FUN_08066cf0 tests *(char*)(iVar5 + 0x193) (slot 1 summary+3 = EEPROM 0x073) != 0 and sets 0x8000"
+    },
+    {
+      "name": "slot1_summary_stat_a",
+      "offset": 120,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 summary record word at 0x078 (inside 0x50-byte summary block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08066cf0 validates slot 1 summary (0x50 bytes at 0x070) via 0x08068a98"
+    },
+    {
+      "name": "common_block_crc",
+      "offset": 192,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Common block CRC-16 (poly 0x8408 reflected, init 0xffff) over 0x66 bytes (0x0c2..0x128)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068b14 calls 0x08001924(param_1+1, 0x66) and compares against *param_1 at EEPROM 0x0c0"
+    },
+    {
+      "name": "common_block_magic",
+      "offset": 196,
+      "size": 16,
+      "type": "ascii",
+      "description": "Common block ASCII 'SNCSS2__CMN__NYA' signature at 0x0c4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068b14 compares 16 bytes at common+4 (0x0c4) against 0x08092a84"
+    },
+    {
+      "name": "common_unlock_flags",
+      "offset": 212,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Global common block unlock/mode flags at common+0x14 (EEPROM 0x0d4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08066cf0 ORs *(uint*)(iVar5 + 0x2034) (common+0x14 = EEPROM 0x0d4) into save status bitmask"
     }
   ]
 }

@@ -4,26 +4,92 @@
   "title": "Yu-Gi-Oh! Duel Monsters 6 Expert 2 (Japan)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 8652,
+      "bytes": [68, 77, 54, 69, 88, 50],
+      "description": "ASCII magic 'DM6EX2' at EWRAM 0x0200ddec (SRAM+0x21cc) from 0x08176d24 (FUN_0807a5c0, FUN_0807a598)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 8660,
+      "stored_offset": 8660
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "card_trunk_table",
+      "offset": 0,
+      "size": 8196,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807ac94 indexes card records at EWRAM 0x0200bc20 + card_id*4 (SRAM 0x0000..0x2004) with owned/in-deck counts in byte +5."
+    },
+    {
+      "name": "main_deck_cards",
+      "offset": 8196,
+      "size": 120,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807ac94 writes u16 card IDs to EWRAM 0x0200bc20 + 0x2004 + idx*2 (SRAM 0x2004..0x207c, up to 60 cards)."
+    },
+    {
+      "name": "main_deck_count",
+      "offset": 8388,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807ac94 checks and increments u16 at EWRAM 0x0200bc20 + 0x20c4 (SRAM 0x20c4) up to maximum 0x3c (60).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 60
+      }
+    },
+    {
+      "name": "duel_settings_flags",
+      "offset": 8530,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807b54c updates bits 7..8 of u16 at EWRAM 0x0200bc20 + 0x2152 (SRAM 0x2152) and passes ((val & 0x1ff) >> 7) to FUN_0807fb7c."
+    },
+    {
+      "name": "unlock_flags",
+      "offset": 8534,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807b54c sets bit 0 of u16 at EWRAM 0x0200bc20 + 0x2156 (SRAM 0x2156)."
+    },
+    {
+      "name": "audio_option_flags",
+      "offset": 8540,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807bb3c toggles bit 0 and FUN_0807bb78 toggles bit 1 of u16 at EWRAM 0x0200bc20 + 0x215c (SRAM 0x215c)."
+    },
+    {
+      "name": "magic_dm6ex2",
+      "offset": 8652,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a5c0 copies 'DM6EX2' from 0x08176d24 to EWRAM 0x0200ddec (SRAM 0x21cc); FUN_0808793a validates via FUN_0807a598."
+    },
+    {
+      "name": "save_checksum",
       "offset": 8660,
       "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 8662,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 8664,
-      "size": 16,
-      "type": "bytes"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807a624 computes two's complement (~sum + 1) of 0x10ea u16_le words at EWRAM 0x0200bc20..0x0200ddf4 (SRAM 0x0000..0x21d4) and stores at SRAM 0x21d4; verified in FUN_0807a5d8."
     }
   ]
 }

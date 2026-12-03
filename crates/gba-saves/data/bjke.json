@@ -6,31 +6,53 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "options_xor32",
+      "algorithm": "xor32_le",
+      "covered_start": 0,
+      "covered_end": 8,
+      "stored_offset": 8,
+      "seed": 57005
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "music_volume",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Saved music volume setting (default 9) loaded into state+0x12",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d0f4 reads EEPROM block 0 via FUN_0800eda0(0, buf, &xor) and stores byte +0 into *(u8*)(_DAT_0800d154+0x12), defaulting to 9 on checksum failure."
     },
     {
-      "name": "game_progress_flags",
+      "name": "sfx_volume",
       "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Saved SFX volume setting (default 9) loaded into state+0x13",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d0f4 stores byte +2 of EEPROM block 0 into *(u8*)(DAT_0800d1e8+0x13), defaulting to 9 on checksum failure."
     },
     {
-      "name": "player_status_payload",
+      "name": "language_setting",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Saved language/option byte (default 0) loaded into state+0x14",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d0f4 stores byte +4 of EEPROM block 0 into *(u8*)(DAT_0800d1e8+0x14), defaulting to 0 on checksum failure."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "options_padding_word",
+      "offset": 5,
+      "size": 3,
+      "type": "bytes",
+      "description": "Upper 3 bytes of EEPROM block 0 covered by xor32_le checksum at block 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800eda0 XORs both 32-bit words of EEPROM block 0 into accumulator initialized to DAT_0800d14c, verified against block 1 word 0 in FUN_0800d0f4."
     }
-  ]
+  ],
+  "copy_groups": []
 }

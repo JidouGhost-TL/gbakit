@@ -4,33 +4,271 @@
   "title": "Oshaberi Inko Club (Japan)",
   "media": "flash512",
   "size_bytes": 65536,
-  "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 12,
+      "bytes": [
+        3,
+        0,
+        0,
+        0
+      ],
+      "description": "Save format version / slot count header word (3)"
+    },
+    {
+      "offset": 32,
+      "bytes": [
+        40,
+        67,
+        41,
+        50,
+        48,
+        48,
+        50,
+        32,
+        75,
+        79,
+        73,
+        67,
+        72,
+        73,
+        32,
+        78,
+        79,
+        66,
+        79,
+        82,
+        73,
+        32,
+        40,
+        67,
+        41,
+        50,
+        48,
+        48,
+        50,
+        32,
+        65,
+        76,
+        80,
+        72,
+        65,
+        45,
+        85,
+        78,
+        73,
+        84,
+        32,
+        40,
+        52,
+        47,
+        50,
+        54,
+        41,
+        0
+      ],
+      "description": "(C)2002 KOICHI NOBORI (C)2002 ALPHA-UNIT (4/26) copyright signature"
+    },
+    {
+      "offset": 97,
+      "bytes": [
+        1
+      ],
+      "description": "Slot 0 active flag (1 = populated)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_xor8",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 280,
+      "stored_offset": 280
+    },
+    {
+      "name": "slot0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 4096,
+      "covered_end": 24244,
+      "stored_offset": 24244
+    },
+    {
+      "name": "slot1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 24576,
+      "covered_end": 44724,
+      "stored_offset": 44724
+    },
+    {
+      "name": "slot2_xor8",
+      "algorithm": "xor8",
+      "covered_start": 45056,
+      "covered_end": 65204,
+      "stored_offset": 65204
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "header_version_word",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Master header version / slot count word (must equal 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 verifies piVar3[0]==0, piVar3[1]==0, piVar3[2]==0, and piVar3[3]==3."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "sector_0_payload",
+      "name": "copyright_signature",
       "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 48,
+      "type": "ascii",
+      "description": "Null-terminated copyright magic string at +0x20",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 calls FUN_08047c84(piVar3 + 8, DAT_08026c54) where DAT_08026c54 = 0x0804fde0."
+    },
+    {
+      "name": "active_slot_index",
+      "offset": 96,
+      "size": 1,
+      "type": "u8",
+      "description": "Currently selected save slot index (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800528c reads *(byte *)(base + 0x60) and FUN_080052b0 writes *(byte *)(base + 0x60); FUN_080052e0 maps 0->0x1000, 1->0x6000, 2->0xb000."
+    },
+    {
+      "name": "slot0_active_flag",
+      "offset": 97,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 populated flag (nonzero = valid save in 0x1000..0x5eb4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 checks *(char *)((int)piVar3 + 0x61) before verifying slot 0 checksum."
+    },
+    {
+      "name": "slot1_active_flag",
+      "offset": 98,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 populated flag (nonzero = valid save in 0x6000..0xaeb4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 checks *(char *)((int)piVar3 + 0x62) before verifying slot 1 checksum."
+    },
+    {
+      "name": "slot2_active_flag",
+      "offset": 99,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 populated flag (nonzero = valid save in 0xb000..0xfeb4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 checks *(char *)((int)piVar3 + 0x63) before verifying slot 2 checksum."
+    },
+    {
+      "name": "header_checksum",
+      "offset": 280,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit XOR checksum over master header 0x0000..0x0118",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 calls FUN_08042060(piVar3, 0x118, (char)piVar3[0x46]) where FUN_08042060 computes XOR8."
+    },
+    {
+      "name": "slot0_parakeet_state",
+      "offset": 24096,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 parakeet 32-bit state/timer value (slot +0x4e20)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005740 writes u32 to slot + DAT_08005764 (0x4e20 -> flash 0x5e20); initialized to 0 in FUN_08005d8c."
+    },
+    {
+      "name": "slot0_parakeet_color",
+      "offset": 24100,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 parakeet attribute byte at slot +0x4e24",
+      "confidence": "confirmed",
+      "evidence": "FUN_080053a4 writes u8 to slot + DAT_080053d4 (0x4e24 -> flash 0x5e24); initialized in FUN_08005d8c."
+    },
+    {
+      "name": "slot0_parakeet_stage",
+      "offset": 24101,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 parakeet growth/stage byte at slot +0x4e25",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005400 writes u8 to slot + DAT_08005430 (0x4e25 -> flash 0x5e25); initialized in FUN_08005d8c."
+    },
+    {
+      "name": "slot0_parakeet_gender",
+      "offset": 24102,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 parakeet gender/voice type flag (0 or 1, selects default 300 vs 400 weight)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c54 reads *(byte *)(slot + DAT_08005c70) where DAT_08005c70 = 0x4e26 (flash 0x5e26); FUN_08026c24 branches on == 1."
+    },
+    {
+      "name": "slot0_parakeet_mood",
+      "offset": 24103,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 parakeet mood/status byte at slot +0x4e27",
+      "confidence": "confirmed",
+      "evidence": "FUN_080056b8 writes u8 to slot + DAT_080056ec (0x4e27 -> flash 0x5e27); initialized in FUN_08005d8c."
+    },
+    {
+      "name": "slot0_parakeet_affection",
+      "offset": 24104,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 parakeet affection/condition byte at slot +0x4e28",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005630 writes u8 to slot + DAT_08005664 (0x4e28 -> flash 0x5e28); initialized in FUN_08005d8c."
+    },
+    {
+      "name": "slot0_care_points",
+      "offset": 24120,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 parakeet care/points value (slot +0x4e38, initialized to 50)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800554c writes clamped u32 to slot + DAT_08005598 (0x4e38 -> flash 0x5e38); FUN_08005d8c initializes to 0x32 (50)."
+    },
+    {
+      "name": "slot0_parakeet_weight",
+      "offset": 24154,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 parakeet weight/energy value (slot +0x4e5a, initialized to 300 or 400)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080066ac reads and FUN_08006674 writes u16 at slot + DAT_080066a8 (0x4e5a -> flash 0x5e5a); FUN_08026c24 sets 300/400 if 0."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 24244,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 8-bit XOR checksum over 0x1000..0x5eb4 (0x4eb4 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 calls FUN_08042060(slot0, DAT_08026d28, *(u8 *)(slot0 + DAT_08026d28)) where DAT_08026d28 = 0x4eb4."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 44724,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 8-bit XOR checksum over 0x6000..0xaeb4 (0x4eb4 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 verifies slot 1 at 0x6000 with FUN_08042060 and DAT_08026d8c = 0x4eb4."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 65204,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 8-bit XOR checksum over 0xb000..0xfeb4 (0x4eb4 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026c24 verifies slot 2 at 0xb000 with FUN_08042060 and DAT_08026e04 = 0x4eb4."
     }
   ]
 }

@@ -5,32 +5,134 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [68, 79, 82, 65, 87, 65, 76, 75],
+      "description": "ASCII magic 'DORAWALK' at offset 0x08..0x0F (0x080522b8, written in FUN_08042e38, verified in FUN_08042e7c)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_byte_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 5040,
+      "stored_offset": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_checksum",
       "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08042e38 sums bytes [0x10..0x13b0) (length 0x13b0 initialized via FUN_08043040 -> FUN_08042e0c into 0x03004150) and stores u32_le at +0x00; FUN_08042e7c verifies it."
+    },
+    {
+      "name": "save_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08042e38 copies 8 bytes from ROM 0x080522b8 ('DORAWALK') to +0x08..+0x0F; FUN_08042e7c compares all 8 bytes."
+    },
+    {
+      "name": "save_active_marker",
+      "offset": 16,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080431c4 checks *(short*)(buf + 0x10) != 0 before restoring save data; part of 0x48-halfword block transferred with IWRAM 0x03003e40 in FUN_08043050/FUN_080431c4."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "profile_header_block",
+      "offset": 18,
+      "size": 142,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 and FUN_080431c4 copy 0x48 halfwords (0x90 bytes) between save+0x10 and IWRAM 0x03003e40."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "world_state_block",
+      "offset": 160,
+      "size": 1712,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 and FUN_080431c4 copy 0x358 halfwords (0x6b0 bytes) between save+0xa0 and IWRAM 0x03002ed0."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "inventory_data_block",
+      "offset": 1872,
+      "size": 1600,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 and FUN_080431c4 copy 800 halfwords (0x640 bytes) between save+0x750 and EWRAM 0x02012bec."
+    },
+    {
+      "name": "walker_stat_0",
+      "offset": 3472,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores *0x03002cdc to save+0xd90; FUN_080431c4 restores save+0xd90 to 0x03002cdc."
+    },
+    {
+      "name": "walker_stat_1",
+      "offset": 3476,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores *0x03002c60 to save+0xd94; FUN_080431c4 restores save+0xd94 to 0x03002c60."
+    },
+    {
+      "name": "walker_stat_2",
+      "offset": 3480,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores *0x03002ccc to save+0xd98; FUN_080431c4 restores save+0xd98 to 0x03002ccc."
+    },
+    {
+      "name": "gadget_data_block",
+      "offset": 3484,
+      "size": 96,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 and FUN_080431c4 copy 0x30 halfwords (0x60 bytes) between save+0xd9c and IWRAM 0x03002c00."
+    },
+    {
+      "name": "walker_stat_3",
+      "offset": 3580,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores *0x03002bf0 to save+0xdfc; FUN_080431c4 restores save+0xdfc to 0x03002bf0."
+    },
+    {
+      "name": "session_counter_0",
+      "offset": 5028,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores (int)*0x03002ce4 to save+0x13a4; FUN_080431c4 restores it to 0x03002ce4."
+    },
+    {
+      "name": "session_counter_1",
+      "offset": 5032,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores (int)*0x03002d38 to save+0x13a8; FUN_080431c4 restores it to 0x03002d38."
+    },
+    {
+      "name": "session_counter_2",
+      "offset": 5036,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043050 stores (int)*0x03002d3c to save+0x13ac; FUN_080431c4 restores it to 0x03002d3c."
     }
   ]
 }

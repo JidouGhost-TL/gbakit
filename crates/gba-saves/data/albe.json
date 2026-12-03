@@ -9,28 +9,60 @@
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_1_area_id",
+      "offset": 132,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u8 at 0x03001b20 to EWRAM 0x0203ca60+0x94 and calls FUN_08002c04 which writes slot 1 to SRAM 0x0084 (DAT_08002c28)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_1_sub_area_id",
+      "offset": 133,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u8 at 0x03001b38 to EWRAM 0x0203ca60+0x95 (SRAM 0x0085)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_1_chapter_id",
+      "offset": 134,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u8 at 0x03001b18 to EWRAM 0x0203ca60+0x96 (SRAM 0x0086)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_1_player_state_0",
+      "offset": 135,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u8 at 0x030024c4 to EWRAM 0x0203ca60+0x97 (SRAM 0x0087)."
+    },
+    {
+      "name": "slot_1_player_state_1",
+      "offset": 136,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u8 at 0x030024c8 to EWRAM 0x0203ca60+0x98 (SRAM 0x0088)."
+    },
+    {
+      "name": "slot_1_progress_word_0",
+      "offset": 940,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u32 at 0x03003a74 to EWRAM 0x0203ca60+0x3bc (slot 1 offset +0x328, SRAM 0x03ac)."
+    },
+    {
+      "name": "slot_1_progress_word_1",
+      "offset": 944,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002724 serializes u32 at 0x03003a98 to EWRAM 0x0203ca60+0x3c0 (slot 1 offset +0x32c, SRAM 0x03b0)."
     }
   ]
 }

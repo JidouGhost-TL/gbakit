@@ -4,33 +4,183 @@
   "title": "Doubutsu-jima no Chobigurumi (Japan)",
   "media": "flash512",
   "size_bytes": 65536,
-  "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        95,
+        83,
+        112,
+        48,
+        52,
+        50,
+        49,
+        97
+      ],
+      "description": "_Sp0421a (slot 0 save signature)"
+    },
+    {
+      "offset": 14,
+      "bytes": [
+        1,
+        0
+      ],
+      "description": "Active slot flag (1 = valid save, 0 = erased)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 28672,
+      "stored_offset": 12
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_magic",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte save signature ('_Sp0421a')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ac4 compares +0x00..+0x08 against DAT_0801814c (0x080a52c4, '_Sp0421a'); FUN_08006aec writes it in FUN_08006b4c."
+    },
+    {
+      "name": "write_guard_sentinel_head",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Random 32-bit write-guard sentinel at header +0x08 (must equal footer sentinel at 0x6ffc)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006b4c generates a random u32 and writes it to +0x08 and +(len-4); FUN_08006c28 checks *(int *)(iVar2 + 8) == *(int *)(iVar2 + 0x7000 - 4)."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 12,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over payload 0x0010..0x7000",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006a8c sums bytes from +0x10 for (0x7000 - 0x10) bytes; FUN_08006abc/FUN_08006ac0 read and write +0x0c."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "active_slot_flag",
+      "offset": 14,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Active save slot flag (1 = populated, 0 = erased)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006b4c sets *(ushort *)(puVar3 + 0xe) = (param_2 == 0); FUN_08006c28 treats 0 as empty (-1)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "system_state_words",
+      "offset": 16,
+      "size": 32,
+      "type": "bytes",
+      "description": "8x u32 global state block deserialized into EWRAM 0x0200b0a0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017f36 calls FUN_08016da4(buf + 0x10), copying 8 u32 words to DAT_08016dbc (0x0200b0a0)."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "player_status_a",
+      "offset": 48,
+      "size": 1,
+      "type": "u8",
+      "description": "Player record byte +0x00 in EWRAM 0x020077e0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017f36 calls FUN_08016dfc(buf + 0x30), copying byte +0x00 into DAT_08016e34 (0x020077e0)."
+    },
+    {
+      "name": "player_status_b",
+      "offset": 49,
+      "size": 1,
+      "type": "u8",
+      "description": "Player record byte +0x01 in EWRAM 0x020077e1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies byte +0x01 into DAT_08016e34 + 1 (0x020077e1)."
+    },
+    {
+      "name": "player_status_c",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "description": "Player record byte +0x02 in EWRAM 0x020077e2",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies byte +0x02 into DAT_08016e34 + 2 (0x020077e2)."
+    },
+    {
+      "name": "player_status_d",
+      "offset": 51,
+      "size": 1,
+      "type": "u8",
+      "description": "Player record byte +0x03 in EWRAM 0x020077e3",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies byte +0x03 into DAT_08016e34 + 3 (0x020077e3)."
+    },
+    {
+      "name": "player_counter_a",
+      "offset": 52,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player record u16 +0x04 in EWRAM 0x020077e4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies u16 +0x04 into DAT_08016e34 + 4 (0x020077e4)."
+    },
+    {
+      "name": "player_counter_b",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player record u16 +0x06 in EWRAM 0x020077e6",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies u16 +0x06 into DAT_08016e34 + 6 (0x020077e6)."
+    },
+    {
+      "name": "player_counter_c",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player record u16 +0x08 in EWRAM 0x020077e8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies u16 +0x08 into DAT_08016e34 + 8 (0x020077e8)."
+    },
+    {
+      "name": "player_score_word_0",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player record u32 +0x0c in EWRAM 0x020077ec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016dfc copies u32 +0x0c into DAT_08016e34 + 0x0c (0x020077ec)."
+    },
+    {
+      "name": "calendar_field_a",
+      "offset": 80,
+      "size": 1,
+      "type": "u8",
+      "description": "3-byte game state record byte +0x00 in EWRAM 0x02004a70",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017f36 calls FUN_08016e50(buf + 0x50), copying 3 bytes to DAT_08016e64 (0x02004a70)."
+    },
+    {
+      "name": "chobigurumi_roster_table",
+      "offset": 84,
+      "size": 10000,
+      "type": "bytes",
+      "description": "50-entry x 200-byte character/chobigurumi table deserialized into EWRAM 0x02004d30",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017f36 calls FUN_08016ffc(buf + 0x54), copying 0x32 entries of 200 bytes to DAT_0801718c (0x02004d30)."
+    },
+    {
+      "name": "write_guard_sentinel_tail",
+      "offset": 28668,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Footer write-guard sentinel at 0x6ffc (must equal header sentinel at +0x08)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006b4c writes iVar7 to +0x6ffc; FUN_08006c28 verifies *(int *)(iVar2 + 8) == *(int *)(iVar2 + 0x6ffc)."
     }
   ]
 }
