@@ -5,32 +5,121 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [83, 50, 57],
+      "description": "3-byte ASCII prefix 'S29' shared by 'S29E' (initialized empty) and 'S29R' (active save) from DAT_080022a0 (0x080c8500), verified in FUN_0800220c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sram_block_sum32_checksum",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 23860,
+      "stored_offset": 23860
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_state_tag",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "description": "4-byte ASCII slot state tag ('S29E' for initialized empty slot, 'S29R' for populated club save).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800220c compares 4 bytes at offset 0 against DAT_080022a0 (0x080c8500 = 'S29E') and _DAT_080022bc (0x080c8504 = 'S29R'); FUN_080022e8 writes it via FUN_080221d4 from DAT_08002338."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "save_generation_id",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit save revision/timestamp counter used to identify the latest save image.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080022e8 writes param_5 (from FUN_08015050 in FUN_080025e4) to *(undefined4 *)(param_1 + 4); FUN_08002494 compares *DAT_08002504 < *(uint *)(iVar2 + 4)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "club_global_state_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte (2 halfword) global club state block serialized from EWRAM 0x02007854.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 2 halfwords from DAT_08001bec (0x02007854) to param_1 + 8 via FUN_080221d4."
+    },
+    {
+      "name": "club_session_word_0",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 32-bit word of the 16-byte club session record serialized from EWRAM 0x02008400.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 8 halfwords (16 bytes) from DAT_08001bf0 (0x02008400) to param_1 + 0xc via FUN_080221d4."
+    },
+    {
+      "name": "club_session_word_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Second 32-bit word of the 16-byte club session record serialized from EWRAM 0x02008404.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 8 halfwords (16 bytes) from DAT_08001bf0 (0x02008400) to param_1 + 0xc..0x1b."
+    },
+    {
+      "name": "club_session_tail",
+      "offset": 20,
+      "size": 8,
+      "type": "bytes",
+      "description": "Remaining 8 bytes of the 16-byte club session record from EWRAM 0x02008408.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 8 halfwords from DAT_08001bf0 (0x02008400) to param_1 + 0xc..0x1b."
+    },
+    {
+      "name": "club_identity_block",
+      "offset": 28,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte (8 halfword) club identity block serialized from EWRAM 0x02039950.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 8 halfwords from DAT_08001bf4 (0x02039950) to param_1 + 0x1c via FUN_080221d4."
+    },
+    {
+      "name": "club_management_block",
+      "offset": 44,
+      "size": 124,
+      "type": "bytes",
+      "description": "124-byte (0x3E halfword) club management record serialized from EWRAM 0x020080c0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 0x3e halfwords from DAT_08001bf8 (0x020080c0) to param_1 + 0x2c via FUN_080221d4."
+    },
+    {
+      "name": "club_options_block",
+      "offset": 168,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte (5 halfword) club options record serialized from EWRAM 0x020397e0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 5 halfwords from DAT_08001bfc (0x020397e0) to param_1 + 0xa8 via FUN_080221d4."
+    },
+    {
+      "name": "team_tactics_block",
+      "offset": 180,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte (0x20 halfword) team tactics/formation record serialized from EWRAM 0x02005e60.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001944 copies 0x20 halfwords from DAT_08001c00 (0x02005e60) to param_1 + 0xb4 via FUN_080221d4."
+    },
+    {
+      "name": "sram_block_sum32_checksum",
+      "offset": 23860,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit wrapping sum of little-endian u32 words over bytes 0x0000..0x5D33.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002138 sums (0x5d38 >> 2) - 1 u32 words; FUN_0800220c verifies *(int *)(param_2 + DAT_0800229c) (0x5d34) == FUN_08002138(param_2, 0x5d38); FUN_080022e8 writes it at offset 0x5d34."
     }
   ]
 }

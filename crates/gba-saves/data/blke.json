@@ -5,32 +5,113 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [13, 96, 222, 192],
+      "description": "Slot 0 active signature 0xC0DE600D verified by FUN_08016fdc (DAT_08016fec)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_active_magic",
       "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 active/empty signature (0xC0DE600D active, 0x3F219FF2 cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 writes DAT_08016e8c (0xC0DE600D) to *param_1; FUN_08016fdc validates against DAT_08016fec; FUN_08016ff0 writes DAT_08017030 (0x3F219FF2) when clearing."
+    },
+    {
+      "name": "slot_0_current_level",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Current level index for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 writes (char)*param_2 to param_1 + 8; FUN_08016ff0 clears *(undefined1 *)(param_1 + 8) = 0."
+    },
+    {
+      "name": "slot_0_level_0_score",
+      "offset": 12,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Level 0 collectible/bug count for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 writes u16 from FUN_0800c20c(param_2, idx) to *(undefined2 *)(param_1 + 0xc + idx * 4) when FUN_0800c2c4 returns nonzero."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_0_level_0_rank",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Level 0 rank/medal byte for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 writes byte from FUN_0800c22c(param_2, idx) to param_1 + 0xe + idx * 4."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_level_0_completed",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Level 0 completion flag (1 when cleared) for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 writes 1 to param_1 + 0xf + idx * 4 when FUN_0800c2c4(param_2, idx) is nonzero."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_bonus_stat_0",
+      "offset": 152,
+      "size": 1,
+      "type": "u8",
+      "description": "Bonus counter 0 primary value for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 reads FUN_0800c4a8(param_2)+8 and writes to param_1 + 0x98; FUN_08016ff0 zeroes it."
+    },
+    {
+      "name": "slot_0_bonus_stat_1",
+      "offset": 153,
+      "size": 1,
+      "type": "u8",
+      "description": "Bonus counter 1 primary value for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 reads FUN_0800c4a4(param_2)+8 and writes to param_1 + 0x99; FUN_08016ff0 zeroes it."
+    },
+    {
+      "name": "slot_0_bonus_stat_2",
+      "offset": 154,
+      "size": 1,
+      "type": "u8",
+      "description": "Bonus counter 2 primary value for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 reads FUN_0800c4a0(param_2)+8 and writes to param_1 + 0x9a; FUN_08016ff0 zeroes it."
+    },
+    {
+      "name": "slot_0_profile_initials",
+      "offset": 158,
+      "size": 3,
+      "type": "ascii",
+      "description": "3-byte player profile initials for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016e74 copies param_2 + 0x19..0x1b into param_1 + 0x9e..0xa0."
+    },
+    {
+      "name": "slot_1_active_magic",
+      "offset": 164,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 active/empty signature (0xC0DE600D active, 0x3F219FF2 cleared).",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 starts at offset 0xA4 (stride 0xA4) and is cleared to DAT_08017030 (0x3F219FF2) by FUN_08016ff0."
+    },
+    {
+      "name": "slot_2_active_magic",
+      "offset": 328,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 active/empty signature (0xC0DE600D active, 0x3F219FF2 cleared).",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 starts at offset 0x148 (stride 0xA4) and is cleared to DAT_08017030 (0x3F219FF2) by FUN_08016ff0."
     }
   ]
 }

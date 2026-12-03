@@ -1,29 +1,191 @@
 {
-  "id": "aauj",
-  "game_code": "AAUJ",
-  "title": "Shin Megami Tensei (Japan)",
-  "media": "sram",
-  "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 5436,
+      "covered_start": 100,
+      "name": "slot_0_checksum",
+      "stored_offset": 84
+    },
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 11580,
+      "covered_start": 6244,
+      "name": "slot_1_checksum",
+      "stored_offset": 88
+    },
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 17724,
+      "covered_start": 12388,
+      "name": "slot_2_checksum",
+      "stored_offset": 92
+    },
+    {
+      "algorithm": "sum32_le",
+      "covered_end": 23868,
+      "covered_start": 18532,
+      "name": "slot_3_checksum",
+      "stored_offset": 96
+    }
+  ],
+  "copy_groups": [],
+  "eeprom_rev8": false,
   "fields": [
     {
-      "name": "slot_counter",
+      "confidence": "confirmed",
+      "description": "4-byte little-endian SRAM initialization magic (0x10241177) checked at boot by FUN_08038c90.",
+      "evidence": "FUN_08038c90 reads 0x20 bytes from 0x0e000000 and compares local_38 against DAT_08038cd8 (0x10241177); mismatches trigger full 32KB SRAM format.",
+      "name": "smt_sram_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
+      "size": 4,
       "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "SRAM format version word (must equal 8) validated alongside the magic word in FUN_08038c90.",
+      "evidence": "FUN_08038c90 checks local_34 != 8 and initializes piVar1[1] = 8 when formatting SRAM.",
+      "name": "smt_sram_version",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global unlock/route clear flag 0 (16-bit) stored at 0x0E000008 and checked by FUN_0803f7cc.",
+      "evidence": "FUN_0802bf28(0) reads u16[0] from _DAT_0802bf48 (0x0e000008); FUN_0802bef4(idx, val) updates it via DAT_0802bf24 (0x0e000008).",
+      "name": "route_clear_flag_0",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global unlock/route clear flag 1 (16-bit) stored at 0x0E00000A and checked by FUN_0803f7cc.",
+      "evidence": "FUN_0802bf28(1) reads u16[1] from _DAT_0802bf48 (0x0e000008); FUN_0803f7cc tests FUN_0802bf28(0..3) == 1.",
+      "name": "route_clear_flag_1",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global unlock/route clear flag 2 (16-bit) stored at 0x0E00000C and checked by FUN_0803f7cc.",
+      "evidence": "FUN_0802bf28(2) reads u16[2] from _DAT_0802bf48 (0x0e000008); FUN_0803f7cc tests FUN_0802bf28(0..3) == 1.",
+      "name": "route_clear_flag_2",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global unlock/route clear flag 3 (16-bit) stored at 0x0E00000E and checked by FUN_0803f7cc.",
+      "evidence": "FUN_0802bf28(3) reads u16[3] from _DAT_0802bf48 (0x0e000008); FUN_0803f7cc tests FUN_0802bf28(0..3) == 1.",
+      "name": "route_clear_flag_3",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Format identifier constant (0x00000A95) written during SRAM initialization in FUN_08038c90.",
+      "evidence": "FUN_08038c90 writes DAT_08038ce4 (0x00000a95) to piVar1[4] (SRAM offset 0x10).",
+      "name": "smt_format_constant",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "First 32 bits of the 40-byte global encyclopedia/visionary-item bitmask synced between 0x0E000014 and IWRAM 0x03004590.",
+      "evidence": "FUN_0802bd58 reads 0x28 bytes from DAT_0802bd68 (0x0e000014) to _DAT_0802bd6c (0x03004590); FUN_0802bd40 writes it back; FUN_0802bec4 clears individual bits 0..316.",
+      "name": "visionary_unlock_flags_0",
+      "offset": 20,
+      "size": 4,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Low 32 bits of the 64-bit secondary bonus/gallery bitmask synced between 0x0E00003C and IWRAM 0x03005A98.",
+      "evidence": "FUN_0802be10 reads 8 bytes from DAT_0802be58 (0x0e00003c) to DAT_0802be5c (0x03005a98); FUN_0802bdf8 writes it back.",
+      "name": "bonus_gallery_flags_low",
+      "offset": 60,
+      "size": 4,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "High 32 bits of the 64-bit secondary bonus/gallery bitmask synced between 0x0E000040 and IWRAM 0x03005A9C.",
+      "evidence": "FUN_0802be10 reads 8 bytes from DAT_0802be58 (0x0e00003c) and iterates bits 0..63.",
+      "name": "bonus_gallery_flags_high",
+      "offset": 64,
+      "size": 4,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Save slot 0 active flag (1 when slot 0 holds a valid save, 0 when empty).",
+      "evidence": "FUN_08038d44 writes 1 to param_1 * 4 + 0xe000044; FUN_08038e98 checks *(u32 *)(slot * 4 + 0xe000044) == 1.",
+      "name": "slot_0_active_flag",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit byte-sum checksum for save slot 0 (0x14D8 bytes at 0x0064..0x153B).",
+      "evidence": "FUN_08038d44 sums DAT_08038db8 (0x14d8) bytes and writes u32 to slot * 4 + 0xe000054; FUN_08038dfc verifies it on load.",
+      "name": "slot_0_checksum",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit byte-sum checksum for save slot 1 (0x14D8 bytes at 0x1864..0x2D3B).",
+      "evidence": "FUN_08038d44 writes slot 1 sum32_le to 0xe000058; FUN_08038dfc verifies slot 1 at 0x0064 + 1 * 0x1800.",
+      "name": "slot_1_checksum",
+      "offset": 88,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit byte-sum checksum for save slot 2 (0x14D8 bytes at 0x3064..0x453B).",
+      "evidence": "FUN_08038d44 writes slot 2 sum32_le to 0xe00005c; FUN_08038dfc verifies slot 2 at 0x0064 + 2 * 0x1800.",
+      "name": "slot_2_checksum",
+      "offset": 92,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "32-bit byte-sum checksum for save slot 3 (0x14D8 bytes at 0x4864..0x5D3B).",
+      "evidence": "FUN_08038d44 writes slot 3 sum32_le to 0xe000060; FUN_08038dfc verifies slot 3 at 0x0064 + 3 * 0x1800.",
+      "name": "slot_3_checksum",
+      "offset": 96,
+      "size": 4,
+      "type": "u32_le"
     }
-  ]
+  ],
+  "game_code": "AAUJ",
+  "id": "aauj",
+  "magic_signatures": [
+    {
+      "bytes": [
+        119,
+        17,
+        36,
+        16,
+        8,
+        0,
+        0,
+        0
+      ],
+      "offset": 0
+    }
+  ],
+  "media": "sram",
+  "size_bytes": 32768,
+  "title": "Shin Megami Tensei (Japan)"
 }

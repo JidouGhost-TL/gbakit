@@ -4,33 +4,164 @@
   "title": "Combo Pack - Sonic Advance + Sonic Pinball Party (USA) (En,Ja,Fr,De,Es+En,Ja,Fr,De,Es,It)",
   "media": "flash512",
   "size_bytes": 65536,
-  "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 32768,
+      "bytes": [
+        80,
+        73,
+        82,
+        79
+      ],
+      "description": "PIRO (Sonic Advance Flash sector 8 at 0x8000)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sonic_advance_sector8_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 32768,
+      "covered_end": 33836,
+      "stored_offset": 33836
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "sonic_sector_magic",
+      "offset": 32768,
+      "size": 4,
+      "type": "ascii",
+      "description": "Sonic Advance 4-byte Flash sector signature ('PIRO')",
+      "confidence": "confirmed",
+      "evidence": "0x08812df8 and 0x08812f8c read/write 0x4f524950 ('PIRO') at +0x00 of 0x03005150 (Flash sector 8, 0x8000)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "sonic_zone_progress_flags",
+      "offset": 32772,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Sonic Advance global zone/emerald progression bitflags",
+      "confidence": "confirmed",
+      "evidence": "0x0883ceb2 initializes u32 at 0x03005150+0x04 (Flash 0x8004) during save reset."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "sonic_character_act_progress",
+      "offset": 32776,
+      "size": 8,
+      "type": "bytes",
+      "description": "4 playable characters' act progression halfwords (4 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "0x0883cec6..0x0883ced0 initializes 4 u16 entries at 0x03005150+0x08..+0x0f (Flash 0x8008..0x800f)."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "sonic_difficulty_mode",
+      "offset": 32792,
+      "size": 1,
+      "type": "u8",
+      "description": "Sonic Advance difficulty setting (0=Normal, 1=Easy)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "0x0883cebe initializes byte at 0x03005150+0x18 (Flash 0x8018) to 0."
+    },
+    {
+      "name": "sonic_time_limit_enabled",
+      "offset": 32793,
+      "size": 1,
+      "type": "u8",
+      "description": "Sonic Advance 10-minute stage time limit toggle (1=On, 0=Off)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "0x0883cf28 initializes byte at 0x03005150+0x19 (Flash 0x8019) to 1."
+    },
+    {
+      "name": "sonic_language_setting",
+      "offset": 32794,
+      "size": 1,
+      "type": "u8",
+      "description": "Sonic Advance display language index",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4
+      },
+      "confidence": "confirmed",
+      "evidence": "0x0883cf2a initializes byte at 0x03005150+0x1a (Flash 0x801a) to 1."
+    },
+    {
+      "name": "sonic_sound_test_unlocked",
+      "offset": 32795,
+      "size": 1,
+      "type": "u8",
+      "description": "Sonic Advance Sound Test unlock flag",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "0x0883cf2c initializes byte at 0x03005150+0x1b (Flash 0x801b) to 0."
+    },
+    {
+      "name": "sonic_extra_unlock_flags",
+      "offset": 32796,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Sonic Advance extra mode/feature unlock bitflags",
+      "confidence": "confirmed",
+      "evidence": "0x0883cf2e initializes byte at 0x03005150+0x1c (Flash 0x801c) to 0."
+    },
+    {
+      "name": "sonic_time_attack_records",
+      "offset": 32800,
+      "size": 864,
+      "type": "bytes",
+      "description": "216 x u32_le Time Attack best frame times (default 0x00008ca0 = 36000 frames)",
+      "confidence": "confirmed",
+      "evidence": "0x0883cf0e..0x0883cf1e DMA3-fills 0xd8 u32 words at 0x03005170 (+0x20, Flash 0x8020) with 0x00008ca0; 0x08812fe6 updates records at 0x03005170."
+    },
+    {
+      "name": "sonic_vs_opponent_records",
+      "offset": 33668,
+      "size": 156,
+      "type": "bytes",
+      "description": "10-entry multiplayer VS opponent name/status table (space-padded)",
+      "confidence": "confirmed",
+      "evidence": "0x0883ced4..0x0883cf0c initializes 10 records starting at 0x03005150+0x384 (Flash 0x8384) with 0x20 spaces and 0xff flags at +0x38c."
+    },
+    {
+      "name": "sonic_chao_ring_target",
+      "offset": 33824,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Tiny Chao Garden ring threshold/score parameter (default 50000)",
+      "confidence": "confirmed",
+      "evidence": "0x0883ceb4..0x0883cebc initializes u32 at 0x03005150+0x420 (Flash 0x8420) to 0x0000c350 (50000)."
+    },
+    {
+      "name": "sonic_total_rings_bank",
+      "offset": 33832,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cumulative collected ring bank for Tiny Chao Garden",
+      "confidence": "confirmed",
+      "evidence": "0x0883cf30..0x0883cf36 zeroes u32 at 0x03005150+0x428 (Flash 0x8428); 0x0881a13c..0x0881a14e adds stage rings from 0x03004fdc into +0x428."
+    },
+    {
+      "name": "sonic_sector_checksum",
+      "offset": 33836,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sonic Advance sum32_le_words checksum over 0x8000..0x842c",
+      "confidence": "confirmed",
+      "evidence": "0x088130ec sums u32 words over 0x000..0x42c of 0x03005150; 0x08812e06 verifies and 0x08812f9a stores at +0x42c (Flash 0x842c)."
     }
   ]
 }

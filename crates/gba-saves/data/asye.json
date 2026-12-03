@@ -4,26 +4,161 @@
   "title": "Spyro - Season of Ice (USA)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_save_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 483,
+      "stored_offset": 483,
+      "seed": 37
+    },
+    {
+      "name": "options_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 496,
+      "covered_end": 504,
+      "stored_offset": 504,
+      "seed": 37
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 484,
+      "name": "total_gems_counter",
+      "offset": 462,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit main save progress counter loaded into 0x03001480 (0x03001420 + 0x60) immediately after the 24-level packed bitfield/stats stream.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 unpacks 24 levels (total 0x1ce bytes via ROM tables DAT_081aac50 and DAT_081aacb0), then reads 2 bytes at offset 0x1ce into 0x03001480 (0x03001420 + 0x60)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 486,
+      "name": "total_fairies_counter",
+      "offset": 464,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit main save progress counter loaded into 0x03001482 (0x03001420 + 0x62).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 2 bytes at offset 0x1d0 into 0x03001482 (0x03001420 + 0x62) while accumulating the 0x25-seeded byte sum in 0x03001118."
     },
     {
-      "name": "player_status_payload",
-      "offset": 488,
-      "size": 16,
-      "type": "bytes"
+      "name": "speedway_best_time_0",
+      "offset": 466,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x03001484.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 2 bytes at offset 0x1d2 into 0x03001484 (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "speedway_best_time_1",
+      "offset": 468,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x03001486.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 2 bytes at offset 0x1d4 into 0x03001486 (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "speedway_best_time_2",
+      "offset": 470,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x03001488.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 2 bytes at offset 0x1d6 into 0x03001488 (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "speedway_best_time_3",
+      "offset": 472,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x0300148a.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 2 bytes at offset 0x1d8 into 0x0300148a (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "current_homeworld_flag",
+      "offset": 480,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit progress state loaded into 0x03001492.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 1 byte at offset 0x1e0 into 0x03001492 (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "boss_unlock_flag",
+      "offset": 481,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit progress state loaded into 0x03001493.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 1 byte at offset 0x1e1 into 0x03001493 (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "epilogue_flag",
+      "offset": 482,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit progress state loaded into 0x03001494.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 reads 1 byte at offset 0x1e2 into 0x03001494 (also accessed by FUN_08009d10)."
+    },
+    {
+      "name": "main_save_checksum",
+      "offset": 483,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over offsets 0x000..0x1E3 with seed 0x25.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 initializes *0x03001118 = 0x25, sums 0x1e3 serialized bytes, and compares against the u16_le stored at 0x1e3."
+    },
+    {
+      "name": "language_index",
+      "offset": 496,
+      "size": 1,
+      "type": "u8",
+      "description": "Global language selection byte stored at the start of EEPROM block 0x3E (RAM 0x03001110).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 loads 8 bytes from EEPROM block 0x3e (offset 0x1f0) into 0x03001110 and initializes byte 0 to 0 on checksum failure; FUN_0800a0e0 writes 0x03001110 back to block 0x3e."
+    },
+    {
+      "name": "minigame_high_score",
+      "offset": 497,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global minigame high score/record (default 1000 = 0x03E8, stored in upper bits of *0x03001110).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008f50 and FUN_080589d4 initialize *0x03001110 = (*0x03001110 & 0xff) | 0x3e800 (1000 at bytes +1..+2); FUN_08053004 updates it and FUN_0805ae24 reads *0x03001110 >> 8."
+    },
+    {
+      "name": "audio_and_option_flags",
+      "offset": 500,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Global options bitmask at 0x03001114 (bit 0 = option/cheat flag, bit 1 = music mute, bit 2 = sfx mute).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 7
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08007b10, FUN_080084c0, FUN_0805a280, and FUN_0805a37c test bits 0, 1, and 2 of *(u32 *)(0x03001110 + 4)."
+    },
+    {
+      "name": "options_checksum",
+      "offset": 504,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over offsets 0x1F0..0x1F8 with seed 0x25.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a0e0 seeds *0x03001118 = 0x25, sums 8 bytes from 0x03001110, and writes the 16-bit sum to offset 0x1f8 (block 0x3f)."
     }
   ]
 }

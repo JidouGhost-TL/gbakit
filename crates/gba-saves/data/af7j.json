@@ -5,32 +5,225 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        48,
+        48,
+        50,
+        48,
+        54,
+        48,
+        53,
+        84,
+        89,
+        49,
+        48
+      ],
+      "description": "ASCII build/save version signature \"20020605TY10\" (0x08047070, verified by FUN_08001864)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum16_le_plus1",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 464,
+      "stored_offset": 14,
+      "seed": 1
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "version_signature",
       "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "description": "12-byte ASCII save signature \"20020605TY10\" written at offset 0x00.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 writes *DAT_080011ec (\"20020605TY10\" at 0x08047070) via FUN_08001294; FUN_0800149c verifies it via FUN_08001864."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 14,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over 0x010..0x1d0 plus 1, stored little-endian at 0x0e.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 calls FUN_080012c0 from offset 0x10, adds 1, and writes u16 LE at 0x0e; FUN_0800149c verifies (FUN_080012c0 + 1) & 0xffff == *(u16 *)(0x0e)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "game_stage_flag",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary game progression/status byte serialized from EWRAM 0x02006a98.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_080011f0 (0x02006a98) at logical offset 0x10; FUN_0800149c restores it via FUN_080018a0."
+    },
+    {
+      "name": "player_name_table",
+      "offset": 17,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte player name/profile array serialized from EWRAM 0x0201b670.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x8B from DAT_080011f4 (0x0201b670) at logical offset 0x11; FUN_0800149c restores it."
+    },
+    {
+      "name": "unlocked_items_bitmask",
+      "offset": 25,
+      "size": 14,
+      "type": "bytes",
+      "description": "14-byte unlocked catalog/event bitmask serialized from EWRAM 0x02004450.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x14B from DAT_080011f8 (0x02004450) at logical offset 0x19; FUN_0800149c restores it."
+    },
+    {
+      "name": "story_flags_bitmask",
+      "offset": 39,
+      "size": 14,
+      "type": "bytes",
+      "description": "14-byte story/event flag bitmask serialized from EWRAM 0x02019190.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x14B from DAT_080011fc (0x02019190) at logical offset 0x27; FUN_0800149c restores it."
+    },
+    {
+      "name": "flower_catalog_counts",
+      "offset": 53,
+      "size": 56,
+      "type": "bytes",
+      "description": "56-byte flower/item inventory array serialized from EWRAM 0x0201b5f0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x56B from DAT_08001200 (0x0201b5f0) at logical offset 0x35; FUN_0800149c restores it."
+    },
+    {
+      "name": "shop_inventory_table",
+      "offset": 109,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte shop/bouquet table serialized from EWRAM 0x0200f0b0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x64B from DAT_08001204 (0x0200f0b0) at logical offset 0x6d; FUN_0800149c restores it."
+    },
+    {
+      "name": "calendar_month",
+      "offset": 173,
+      "size": 1,
+      "type": "u8",
+      "description": "Calendar/month byte serialized from EWRAM 0x02000088.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_08001208 (0x02000088) at logical offset 0xad; FUN_0800149c restores it."
+    },
+    {
+      "name": "calendar_day",
+      "offset": 174,
+      "size": 1,
+      "type": "u8",
+      "description": "Calendar/day byte serialized from EWRAM 0x02006b90.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_0800120c (0x02006b90) at logical offset 0xae; FUN_0800149c restores it."
+    },
+    {
+      "name": "shop_money",
+      "offset": 175,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit currency/score counter serialized from EWRAM 0x020003e4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 4x1B (u32 LE) from DAT_08001210 (0x020003e4) at logical offset 0xaf; FUN_0800149c restores it."
+    },
+    {
+      "name": "reputation_points",
+      "offset": 179,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit reputation/points counter serialized from EWRAM 0x0201b298.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 2x1B (u16 LE) from DAT_08001214 (0x0201b298) at logical offset 0xb3; FUN_0800149c restores it."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "shop_rank",
+      "offset": 181,
+      "size": 1,
+      "type": "u8",
+      "description": "Shop rank/level byte serialized from EWRAM 0x02000074.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_08001218 (0x02000074) at logical offset 0xb5; FUN_0800149c restores it."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "weather_state",
+      "offset": 182,
+      "size": 1,
+      "type": "u8",
+      "description": "Weather/time-of-day byte serialized from EWRAM 0x02006f44.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_0800121c (0x02006f44) at logical offset 0xb6; FUN_0800149c restores it."
+    },
+    {
+      "name": "active_quest_id",
+      "offset": 183,
+      "size": 1,
+      "type": "u8",
+      "description": "Active quest/order byte serialized from EWRAM 0x02006f24.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_08001220 (0x02006f24) at logical offset 0xb7; FUN_0800149c restores it."
+    },
+    {
+      "name": "npc_affinity_index",
+      "offset": 184,
+      "size": 1,
+      "type": "u8",
+      "description": "NPC affinity/selection byte serialized from EWRAM 0x02007088.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x1B from DAT_08001224 (0x02007088) at logical offset 0xb8; FUN_0800149c restores it."
+    },
+    {
+      "name": "total_sales_count",
+      "offset": 185,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit cumulative sales/activity counter serialized from EWRAM 0x0201916c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 2x1B (u16 LE) from DAT_08001228 (0x0201916c) at logical offset 0xb9; FUN_0800149c restores it."
+    },
+    {
+      "name": "display_slot_ids",
+      "offset": 187,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte display shelf/slot ID table serialized from EWRAM 0x0201b2b0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 1x8B from DAT_0800122c (0x0201b2b0) at logical offset 0xbb; FUN_0800149c restores it."
+    },
+    {
+      "name": "stat_counter_0",
+      "offset": 222,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit gameplay statistic counter 0 serialized from EWRAM 0x02005cc8.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 2x1B from DAT_08001240 (0x02005cc8) at logical offset 0xde; FUN_0800149c restores it."
+    },
+    {
+      "name": "stat_counter_1",
+      "offset": 224,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit gameplay statistic counter 1 serialized from EWRAM 0x020002c4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 2x1B from DAT_08001244 (0x020002c4) at logical offset 0xe0; FUN_0800149c restores it."
+    },
+    {
+      "name": "trailing_state_u16",
+      "offset": 462,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Final 16-bit state/sentinel value serialized from EWRAM 0x0201b20c at the end of the checksummed block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ee4 serializes 2x1B from DAT_08001290 (0x0201b20c) at logical offset 0x1ce..0x1d0; FUN_0800149c restores it."
     }
   ]
 }

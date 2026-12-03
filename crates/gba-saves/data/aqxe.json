@@ -4,26 +4,132 @@
   "title": "Blackthorne (USA)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "magic_signatures": [],
-  "checksums": [],
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [239, 190, 0, 0],
+      "description": "EEPROM initialized marker 0x0000BEEF checked by FUN_08000c30 (DAT_08000c9c)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 8,
+      "covered_end": 40,
+      "stored_offset": 6
+    },
+    {
+      "name": "slot_1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 44,
+      "covered_end": 76,
+      "stored_offset": 42
+    },
+    {
+      "name": "slot_2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 80,
+      "covered_end": 112,
+      "stored_offset": 78
+    },
+    {
+      "name": "slot_3_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 116,
+      "covered_end": 148,
+      "stored_offset": 114
+    },
+    {
+      "name": "slot_4_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 152,
+      "covered_end": 184,
+      "stored_offset": 150
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "eeprom_init_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "EEPROM initialization signature (0x0000BEEF).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000c30 reads 27 EEPROM blocks into 0x0202537c via FUN_080017fc and checks *piVar1 == DAT_08000c9c (0x0000BEEF); if mismatched, clears 0xdc bytes and writes 0x0000BEEF via FUN_0800184c."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_status",
       "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 header/status word (stride 0x24).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080014b2 indexes slot records at base 0x02025380 + slot * 0x24 (offset 4 in EEPROM buffer 0x0202537c) and passes slot_base to FUN_08001758."
+    },
+    {
+      "name": "slot_0_checksum_value",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum over slot 0 level name and password bytes (0x08..0x28).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001758 sums all 32 bytes at slot_base+4..slot_base+0x23 into u16; FUN_080014b2 stores the result at *(undefined2 *)(slot_base + 2)."
+    },
+    {
+      "name": "slot_0_level_name",
+      "offset": 8,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "Null-terminated level name string for save slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080014b2 copies level name string via FUN_0803ea50 into 0x02025384 + slot * 0x24 (offset 0x08)."
+    },
+    {
+      "name": "slot_0_password",
+      "offset": 24,
+      "size": 16,
+      "type": "ascii",
+      "description": "Null-terminated 4-character level password string for save slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080014b2 copies 4-byte level password string via FUN_0803ea50 into 0x02025384 + slot * 0x24 + 0x10 (offset 0x18)."
+    },
+    {
+      "name": "slot_1_status",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 header/status word (offset 0x28).",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 at 0x0202537c + 0x28 uses the same 0x24-byte layout written by FUN_080014b2 and checksummed by FUN_08001758."
+    },
+    {
+      "name": "slot_1_checksum_value",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum over slot 1 payload (0x2C..0x4C).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001758 computes 16-bit byte sum over slot_base+4..slot_base+0x23 stored at slot_base+2."
+    },
+    {
+      "name": "slot_2_status",
+      "offset": 76,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 header/status word (offset 0x4C).",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 at 0x0202537c + 0x4c uses the same 0x24-byte layout written by FUN_080014b2 and checksummed by FUN_08001758."
+    },
+    {
+      "name": "slot_2_checksum_value",
+      "offset": 78,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte sum over slot 2 payload (0x50..0x70).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001758 computes 16-bit byte sum over slot_base+4..slot_base+0x23 stored at slot_base+2."
     }
   ]
 }

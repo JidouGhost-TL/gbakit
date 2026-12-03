@@ -1,36 +1,152 @@
 {
-  "id": "ahej",
-  "game_code": "AHEJ",
-  "title": "Bakuten Shoot Beyblade - Gekitou! Saikyou Blader (Japan)",
-  "media": "sram",
-  "size_bytes": 32768,
+  "checksums": [
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 1024,
+      "covered_start": 16,
+      "name": "save_checksum",
+      "stored_offset": 8
+    }
+  ],
+  "copy_groups": [],
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "confidence": "confirmed",
+      "description": "8-byte ASCII save signature ('BEYB904s') validated on load by FUN_08005730 and written on save by FUN_0800575c.",
+      "evidence": "FUN_08005730 compares save bytes 0..7 against ROM string at DAT_08005748 (0x0803fa6c = 'BEYB904s'); FUN_0800575c copies the same 8 bytes from _DAT_08005778.",
+      "name": "beyblade_save_signature",
       "offset": 0,
+      "size": 8,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "16-bit byte-sum checksum covering save offsets 0x10..0x3FF (0x3F0 bytes), computed by FUN_080056f8.",
+      "evidence": "FUN_080056f8 sums bytes from param_2+0x10 for (0x400 - 0x10) bytes masked to 16 bits; FUN_08005728 reads and FUN_0800572c writes *(u16 *)(param_2 + 8).",
+      "name": "save_checksum",
+      "offset": 8,
       "size": 2,
       "type": "u16_le"
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "confidence": "confirmed",
+      "description": "Non-zero write-completion commit byte set to 0 before the first SRAM pass and updated to 1 on the second pass.",
+      "evidence": "FUN_080057cc sets puVar3[10] = 0, writes SRAM, then sets puVar3[10] = 1 and writes again; FUN_08005850 and FUN_080058b4 reject the save if *(char *)(buf + 10) == 0.",
+      "name": "write_commit_flag",
+      "offset": 10,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Active save-data flag written as 1 when saving a game and 0 when clearing.",
+      "evidence": "FUN_080057cc sets *(u32 *)(puVar3 + 0x10) = 1 when param_2 == 0 else 0; FUN_080058b4 returns status 1 (empty) if *(int *)(buf + 0x10) == 0.",
+      "name": "save_data_active",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Currently selected blader character index (struct offset +0x00 in IWRAM 0x030035e0), used to index per-blader progress tables.",
+      "evidence": "FUN_0800c100 copies 0x3e0 bytes from DAT_0800c11c (0x030035e0) to save offset 0x14; FUN_0800b3d2 writes and FUN_0800b3de/FUN_0800b3e0 read *(i16 *)0x030035e0.",
+      "name": "active_blader_index",
+      "offset": 20,
       "size": 2,
       "type": "u16_le"
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "confidence": "confirmed",
+      "description": "Currently equipped custom Beyblade slot index (struct offset +0x02).",
+      "evidence": "FUN_0800bdd8 writes *(u16 *)(0x030035e0 + 2) via DAT_0800bde0; initialized to 0 in FUN_0800b37c/FUN_0800b37e.",
+      "name": "equipped_beyblade_slot",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "confidence": "confirmed",
+      "description": "Attack Ring part ID equipped on custom Beyblade slot 0 (struct offset +0x68, entry stride 0x1C).",
+      "evidence": "FUN_0800bd3c(slot, part_id) writes *(u16 *)(slot * 0x1c + 0x030035e0 + 0x68); FUN_0800b34e initializes slot 0 to 0x1d.",
+      "name": "beyblade_0_attack_ring_id",
+      "offset": 124,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Weight Disk part ID equipped on custom Beyblade slot 0 (struct offset +0x6A, entry stride 0x1C).",
+      "evidence": "FUN_0800bd70(slot, part_id) writes *(u16 *)(slot * 0x1c + 0x030035e0 + 0x6a); FUN_0800b34e initializes slot 0 to 0x12 or 0x1b.",
+      "name": "beyblade_0_weight_disk_id",
+      "offset": 126,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Blade Base part ID equipped on custom Beyblade slot 0 (struct offset +0x6C, entry stride 0x1C).",
+      "evidence": "FUN_0800bda4(slot, part_id) writes *(u16 *)(slot * 0x1c + 0x030035e0 + 0x6c); FUN_0800b34e initializes slot 0 to 0x1c or 0x15.",
+      "name": "beyblade_0_blade_base_id",
+      "offset": 128,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Blader 0 story progress value (struct offset +0x314, short array indexed by active_blader_index).",
+      "evidence": "FUN_0800b448 reads and FUN_0800b464 writes ((i16 *)0x030035e0)[*0x030035e0 + 0x18a] (byte offset 0x314, save offset 0x328).",
+      "name": "blader_0_story_stage",
+      "offset": 808,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Blader 0 tournament rank value (struct offset +0x328, short array indexed by active_blader_index).",
+      "evidence": "FUN_0800b4b2 reads and FUN_0800b4d0 writes ((i16 *)0x030035e0)[*0x030035e0 + 0x194] (byte offset 0x328, save offset 0x33c).",
+      "name": "blader_0_tournament_rank",
+      "offset": 828,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global game options word (struct offset +0x3C8).",
+      "evidence": "FUN_0800b6f0 writes *(u16 *)(0x030035e0 + 0x3c8) via DAT_0800b6fc (save offset 0x3dc).",
+      "name": "global_options_word",
+      "offset": 988,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Total battles played counter incremented after matches (struct offset +0x3CC).",
+      "evidence": "FUN_0800b73c increments *(i16 *)(0x030035e0 + 0x3cc) by 1 via DAT_0800b74c (save offset 0x3e0).",
+      "name": "total_battles_counter",
+      "offset": 992,
+      "size": 2,
+      "type": "u16_le"
     }
-  ]
+  ],
+  "game_code": "AHEJ",
+  "id": "ahej",
+  "magic_signatures": [
+    {
+      "bytes": [
+        66,
+        69,
+        89,
+        66,
+        57,
+        48,
+        52,
+        115
+      ],
+      "offset": 0
+    }
+  ],
+  "media": "sram",
+  "size_bytes": 32768,
+  "title": "Bakuten Shoot Beyblade - Gekitou! Saikyou Blader (Japan)"
 }

@@ -6,90 +6,352 @@
   "size_bytes": 32768,
   "magic_signatures": [
     {
-      "offset": 0,
+      "offset": 12,
       "bytes": [
+        65,
+        71,
+        66,
+        87,
         97,
-        46,
+        114,
+        105,
+        111,
+        76,
+        97,
+        110,
+        100,
+        45,
+        85,
+        83,
+        118,
+        101,
+        114,
         48,
+        48
+      ],
+      "description": "AGBWarioLand-USver00"
+    },
+    {
+      "offset": 256,
+      "bytes": [
+        65,
+        117,
+        116,
+        111,
+        83,
+        65,
+        86,
+        69,
+        87,
+        97,
+        114,
+        52,
+        107,
+        101,
+        121,
         49
-      ]
+      ],
+      "description": "AutoSAVEWar4key1"
+    },
+    {
+      "offset": 608,
+      "bytes": [
+        107,
+        101,
+        121,
+        50,
+        65,
+        117,
+        116,
+        111,
+        83,
+        65,
+        86,
+        69,
+        87,
+        97,
+        114,
+        52
+      ],
+      "description": "key2AutoSAVEWar4"
     }
   ],
   "checksums": [
     {
-      "name": "file_sum16",
-      "algorithm": "sum16_le",
-      "covered_start": 0,
-      "covered_end": 2302,
-      "stored_offset": 2302
+      "name": "header_primary_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 64,
+      "stored_offset": 0,
+      "seed": 4294967295
+    },
+    {
+      "name": "header_primary_sum32_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 64,
+      "stored_offset": 4,
+      "seed": 4294967295,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "header_backup_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 2312,
+      "covered_end": 2368,
+      "stored_offset": 2304,
+      "seed": 4294967295
+    },
+    {
+      "name": "header_backup_sum32_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 2312,
+      "covered_end": 2368,
+      "stored_offset": 2308,
+      "seed": 4294967295,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "autosave_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 280,
+      "covered_end": 736,
+      "stored_offset": 272,
+      "seed": 448167253
+    },
+    {
+      "name": "autosave_sum32_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 280,
+      "covered_end": 736,
+      "stored_offset": 276,
+      "seed": 448167253,
+      "xor_out": 4294967295
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "sound_output_mode",
+      "fields": [
+        "sound_output_mode",
+        "backup_sound_output_mode"
+      ]
     }
   ],
   "fields": [
     {
-      "name": "magic_tag",
+      "name": "header_checksum",
       "offset": 0,
       "size": 4,
-      "type": "ascii"
+      "type": "u32_le",
+      "description": "Primary header sum32_le_words checksum (seed 0xffffffff)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08072ca0 sums 16 u32 words of 0x02038000 with word[0]=0, word[1]=0xffffffff; FUN_08072e8c verifies sum == word[0]."
     },
     {
-      "name": "game_difficulty",
+      "name": "header_checksum_complement",
       "offset": 4,
-      "size": 1,
-      "type": "u8"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Primary header bitwise-inverted sum32_le_words checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08072ca0 stores ~uVar4 at 0x02038004; FUN_08072e8c verifies word[0] == ~word[1]."
     },
     {
-      "name": "passage_cleared_flags",
-      "offset": 6,
-      "size": 2,
-      "type": "bitfield_array",
-      "description": "Packed 16 1-bit flags for cleared passages and bosses",
-      "bitfield_array": {
-        "bit_width": 1,
-        "count": 16,
-        "labels": []
-      }
-    },
-    {
-      "name": "total_score",
+      "name": "header_format_version",
       "offset": 8,
-      "size": 4,
-      "type": "u32_le"
-    },
-    {
-      "name": "total_medals",
-      "offset": 12,
       "size": 2,
-      "type": "u16_le"
+      "type": "ascii",
+      "description": "2-byte ASCII header version tag ('01')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08072ca0 writes 0x30, 0x31 ('01') to 0x02038008 (DAT_08072d10)."
     },
     {
-      "name": "total_coins",
-      "offset": 14,
-      "size": 4,
-      "type": "u32_le"
-    },
-    {
-      "name": "cd_collection_flags",
-      "offset": 18,
-      "size": 4,
-      "type": "bitfield_array",
-      "description": "Packed 32 1-bit flags for sound room music CDs",
-      "bitfield_array": {
-        "bit_width": 1,
-        "count": 32,
-        "labels": []
-      }
-    },
-    {
-      "name": "boss_jewel_count",
-      "offset": 22,
+      "name": "sound_output_mode",
+      "offset": 10,
       "size": 1,
-      "type": "u8"
+      "type": "u8",
+      "description": "Audio output mode flag (0=Stereo, 1=Mono)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08072ca0 stores *0x03000015 (DAT_08072d14) at 0x0203800a; FUN_08072d24 loads 0x0203800a (DAT_08072e50) into 0x03000015 (DAT_08072e54)."
     },
     {
-      "name": "slot_checksum",
-      "offset": 2302,
+      "name": "header_title_signature",
+      "offset": 12,
+      "size": 20,
+      "type": "ascii",
+      "description": "20-byte ASCII title signature ('AGBWarioLand-USver00')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08072ca0 copies 0x14 bytes from DAT_08072d18 (0x08400994) to 0x0203800c; FUN_08072e8c validates all 20 bytes."
+    },
+    {
+      "name": "autosave_key1_signature",
+      "offset": 256,
+      "size": 16,
+      "type": "ascii",
+      "description": "AutoSave leading 16-byte signature ('AutoSAVEWar4key1')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08073880 copies DAT_080738ec (0x08400954 'AutoSAVEWar4key1') to 0x02038100 (SRAM 0x0100)."
+    },
+    {
+      "name": "autosave_checksum",
+      "offset": 272,
+      "size": 4,
+      "type": "u32_le",
+      "description": "AutoSave sum32_le_words checksum over 0x0100..0x02e0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08073880 sums 120 u32 words (0x1e0 bytes) of 0x02038100 with +0x10=0 and +0x14=0xffffffff, storing sum at +0x10."
+    },
+    {
+      "name": "autosave_checksum_complement",
+      "offset": 276,
+      "size": 4,
+      "type": "u32_le",
+      "description": "AutoSave bitwise-inverted checksum complement",
+      "confidence": "confirmed",
+      "evidence": "FUN_08073880 stores ~uVar2 at 0x02038114 (SRAM 0x0114)."
+    },
+    {
+      "name": "autosave_difficulty_mode",
+      "offset": 280,
+      "size": 1,
+      "type": "u8",
+      "description": "Active difficulty setting (0=Normal, 1=Hard, 2=S-Hard)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc packs byte from 0x03000017 (DAT_080739f0) to 0x02038118 (DAT_080739ec, SRAM 0x0118)."
+    },
+    {
+      "name": "autosave_passage_index",
+      "offset": 281,
+      "size": 1,
+      "type": "u8",
+      "description": "Current passage selection index",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 6
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc packs byte from 0x03000002 (DAT_080739f4) to 0x02038119 (SRAM 0x0119)."
+    },
+    {
+      "name": "autosave_stage_index",
+      "offset": 282,
+      "size": 1,
+      "type": "u8",
+      "description": "Current stage/entry index within passage",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 6
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc packs byte from 0x03000003 (DAT_080739f8) to 0x0203811a (SRAM 0x011a)."
+    },
+    {
+      "name": "autosave_unlock_flags",
+      "offset": 284,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "AutoSave global progression and unlock bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc packs u16 from 0x03000008 (DAT_080739fc) to 0x0203811c (SRAM 0x011c)."
+    },
+    {
+      "name": "autosave_total_coins",
+      "offset": 288,
+      "size": 4,
+      "type": "u32_le",
+      "description": "AutoSave total medal/coin score counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc packs u32 from 0x03000bf4 (DAT_08073a00) to 0x02038120 (SRAM 0x0120)."
+    },
+    {
+      "name": "autosave_passage_records",
+      "offset": 292,
+      "size": 168,
+      "type": "bytes",
+      "description": "7 passages x 24 bytes stage score and completion records",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc copies 7 x 0x18 bytes from 0x03000a68 (DAT_08073a0c) to SRAM 0x0124..0x01cb."
+    },
+    {
+      "name": "autosave_treasure_table",
+      "offset": 460,
+      "size": 112,
+      "type": "bytes",
+      "description": "7 passages x 16 bytes treasure and CD collection records",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc copies 7 x 0x10 bytes from 0x03000b10 (DAT_08073a10) to SRAM 0x01cc..0x023b."
+    },
+    {
+      "name": "autosave_minigame1_highscore",
+      "offset": 572,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 1 high score",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc copies 3 u16 high scores from 0x0300000a (DAT_08073a14) starting at SRAM 0x023c."
+    },
+    {
+      "name": "autosave_minigame2_highscore",
+      "offset": 574,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 2 high score",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc copies second u16 from 0x0300000c (DAT_08073a14+2) to SRAM 0x023e."
+    },
+    {
+      "name": "autosave_minigame3_highscore",
+      "offset": 576,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Minigame 3 high score",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc copies third u16 from 0x0300000e (DAT_08073a14+4) to SRAM 0x0240."
+    },
+    {
+      "name": "autosave_end_marker",
+      "offset": 580,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte AutoSave end marker ('SAVE_END')",
+      "confidence": "confirmed",
+      "evidence": "FUN_080738fc calls FUN_08073b24 with DAT_08073a08 (0x0840094c 'SAVE_END') at SRAM 0x0244."
+    },
+    {
+      "name": "autosave_key2_signature",
+      "offset": 608,
+      "size": 16,
+      "type": "ascii",
+      "description": "AutoSave trailing 16-byte signature ('key2AutoSAVEWar4')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08073880 copies DAT_080738f4 (0x08400964 'key2AutoSAVEWar4') to 0x02038260 (SRAM 0x0260)."
+    },
+    {
+      "name": "backup_sound_output_mode",
+      "offset": 2314,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup header audio output mode flag",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e54 mirrors the 0x40-byte header at 0x0e000000 to DAT_08000e90 (0x0e000900)."
     }
   ]
 }

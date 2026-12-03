@@ -4,6 +4,7 @@
   "title": "007 - NightFire (USA, Europe) (En,Fr,De)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
@@ -17,7 +18,7 @@
   ],
   "checksums": [
     {
-      "name": "slot_0_checksum",
+      "name": "global_slot_checksum",
       "algorithm": "sum16_le_words",
       "covered_start": 0,
       "covered_end": 126,
@@ -26,28 +27,118 @@
   ],
   "fields": [
     {
-      "name": "slot_0_magic",
+      "name": "global_slot_magic",
       "offset": 0,
       "size": 4,
-      "type": "u32_le"
+      "type": "u32_le",
+      "description": "Magic signature 0x23456789 validating the global configuration slot (slot 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009654 validates *(u32 *)0x0201f080 == 0x23456789 (DAT_08009720); FUN_08010f7a writes 0x23456789 (DAT_08010ff0) before saving each dirty 0x80-byte slot."
     },
     {
-      "name": "slot_0_payload",
+      "name": "language_index",
       "offset": 4,
-      "size": 122,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Selected language index (0=English, 1=French, 2=German).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08009654 loads *(u8 *)(0x0201f080 + 4) + 0x18 into 0x02000010; FUN_0800a5c0 presents 3 language options (0..2) and writes the selection to slot+4."
     },
     {
-      "name": "slot_0_checksum",
+      "name": "control_scheme",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected controller button layout preset index.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08009654 passes *(u8 *)(0x0201f080 + 5) to FUN_080110cc, which copies a 0x20-byte keymap from DAT_0801e130 and a 0x10-byte table from DAT_0801e17c into 0x020232d0 and 0x020276d0."
+    },
+    {
+      "name": "display_and_audio_flags",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed options byte: bits 0..1 hold brightness/gamma level (copied to 0x0200074c), bits 4..7 hold audio/options flag (copied to 0x0201cdec).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08009654 unpacks *(u8 *)(0x0201f080 + 6): (b & 3) -> 0x0200074c (used in FUN_08002f24) and (b >> 4) -> 0x0201cdec; defaults to 1 on blank EEPROM."
+    },
+    {
+      "name": "global_slot_checksum",
       "offset": 126,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit little-endian word sum of bytes 0x00..0x7E in slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003038 computes sum16_le_words over 0x7e bytes; FUN_08009654 verifies *(u16 *)(0x0201f080 + 0x7e) and FUN_08010f7a writes it before EEPROM commit."
     },
     {
-      "name": "remaining_slots",
+      "name": "profile_1_magic",
       "offset": 128,
-      "size": 384,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Magic signature 0x23456789 for player profile slot 1 (0xFFFFFFFF when empty).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010f7a writes 0x23456789 (DAT_08010ff0) at base + slot*0x80 for dirty slots 0..3."
+    },
+    {
+      "name": "profile_1_name_length",
+      "offset": 135,
+      "size": 1,
+      "type": "u8",
+      "description": "Length in characters of the player name in profile slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a9b8 writes the entered name length to *(u8 *)(0x0201f080 + slot*0x80 + 7) when creating a profile."
+    },
+    {
+      "name": "profile_1_player_name",
+      "offset": 136,
+      "size": 12,
+      "type": "ascii",
+      "description": "Null-terminated ASCII player name for profile slot 1 (up to 10 characters).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a9b8 copies 12 bytes from the name entry buffer into 0x0201f080 + slot*0x80 + 8."
+    },
+    {
+      "name": "profile_1_missions_unlocked",
+      "offset": 247,
+      "size": 1,
+      "type": "u8",
+      "description": "Highest unlocked mission index for profile slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009654 reads *(u8 *)(0x0201f080 + slot*0x80 + 0x77) into 0x0201cde8; FUN_0800a9b8 initializes it to 0 on new profile."
+    },
+    {
+      "name": "profile_1_difficulty",
+      "offset": 248,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected difficulty setting for profile slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a9b8 loads *(u8 *)(slot_base + 0x78) into 0x020276f8 and stores difficulty selection back to slot_base + 0x78."
+    },
+    {
+      "name": "profile_1_checksum",
+      "offset": 254,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit little-endian word sum of bytes 0x80..0xFE in profile slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010f7a computes FUN_08003038(slot_base, 0x7e) and stores it at slot_base + 0x7e."
     }
   ]
 }

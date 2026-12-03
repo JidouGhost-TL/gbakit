@@ -5,32 +5,100 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        97,
+        111,
+        48,
+        50
+      ],
+      "description": "4-byte ASCII slot 0 header magic \"ao02\" verified by FUN_080036bc and FUN_08003a84"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 4,
+      "covered_end": 256,
+      "stored_offset": 6,
+      "seed": 256
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "description": "4-byte ASCII save slot magic \"ao02\" stored at the start of each 0x100-byte slot.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080036bc and FUN_08003a84 compare the first u32 of the 0x100-byte slot against the ROM magic word \"ao02\"; FUN_08003a40 writes it on save."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "packed_name_head_u16",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "First 16 bits of the MSB-first packed bitstream (first player name 9-bit characters).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ae0 initializes puStack_2c = param_1 + 1 with uStack_24 = 0x10 and packs 4 x 9-bit characters from DAT_08003c70 into the lower 16 bits at offset 0x04."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_checksum",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit wrapping sum of LE u16 words over 0x004..0x100 seeded with slot length 0x0100.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003a40 zeroes param_2[0..1] and param_2[3], sums all 0x80 u16 words, adds 0x100, and stores at param_2[3] (offset 0x06); FUN_08003a84 verifies it."
+    },
+    {
+      "name": "packed_name_and_hp_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed bitstream word 2: remaining player name bits, 3-bit max-HP tier, and start of 9x5-bit stat array.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ae0 writes word 2 at offset 0x08 containing the tail of 4x9-bit DAT_08003c70, 3-bit HP from *DAT_08003c68+DAT_08003c74, and start of 9x5-bit DAT_08003c78."
+    },
+    {
+      "name": "packed_stats_word",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed bitstream word 3: continuation of the 9 x 5-bit player/world state array.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ae0 packs 9 x 5-bit values from DAT_08003c78 across words 2..4 (offsets 0x08..0x10)."
+    },
+    {
+      "name": "packed_playtime_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed bitstream word 4: 19-bit play time (frames/60), 7-bit progress byte, and 2 flag bits.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ae0 divides *DAT_08004004 by 0x3c via FUN_080d8d34, clamps to DAT_08004008, and packs 19 bits + 7 bits (*DAT_08003c6c) + 2 flags (*DAT_0800400c) into word 4 (0x10..0x14)."
+    },
+    {
+      "name": "packed_area_flags_region",
+      "offset": 20,
+      "size": 100,
+      "type": "bytes",
+      "description": "Packed bitstream region containing 32 area/stage entries and the 100 rescued-slime 3-bit status entries.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ae0 packs 0x20 entries from DAT_08004010 followed by 100 x 3-bit slime rescue states from DAT_08004014/DAT_08004018 starting at offset 0x14."
+    },
+    {
+      "name": "packed_records_and_tail_region",
+      "offset": 120,
+      "size": 136,
+      "type": "bytes",
+      "description": "Packed bitstream tail containing 5 minigame/records structs, 18 collection entries, and 13 trailing entries.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ae0 packs 5 multi-field records from _DAT_08004020, 0x12 entries from DAT_080041e0, and 0x0d entries from _DAT_080041e4 up to offset 0x100."
     }
   ]
 }

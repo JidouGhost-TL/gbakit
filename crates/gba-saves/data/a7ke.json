@@ -4,94 +4,343 @@
   "title": "Kirby - Nightmare in Dream Land (USA)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        71,
+        66,
+        32,
+        32,
+        75,
+        73,
+        82,
+        66,
+        89
+      ],
+      "description": "AGB  KIRBY"
+    }
+  ],
   "checksums": [
     {
-      "name": "file_sum16",
-      "algorithm": "sum16_le",
+      "name": "slot0_primary_sum32",
+      "algorithm": "sum32_le_words",
       "covered_start": 512,
-      "covered_end": 626,
-      "stored_offset": 626
+      "covered_end": 624,
+      "stored_offset": 624,
+      "seed": 2538833474
+    },
+    {
+      "name": "slot0_backup_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 768,
+      "covered_end": 880,
+      "stored_offset": 880,
+      "seed": 2538833474
+    },
+    {
+      "name": "slot1_primary_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1024,
+      "covered_end": 1136,
+      "stored_offset": 1136,
+      "seed": 2538833474
+    },
+    {
+      "name": "slot1_backup_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1280,
+      "covered_end": 1392,
+      "stored_offset": 1392,
+      "seed": 2538833474
+    },
+    {
+      "name": "slot2_primary_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1536,
+      "covered_end": 1648,
+      "stored_offset": 1648,
+      "seed": 2538833474
+    },
+    {
+      "name": "slot2_backup_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1792,
+      "covered_end": 1904,
+      "stored_offset": 1904,
+      "seed": 2538833474
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "slot0_save_sequence",
+      "fields": [
+        "slot0_save_sequence",
+        "slot0_backup_save_sequence"
+      ]
+    },
+    {
+      "name": "slot0_write_count",
+      "fields": [
+        "slot0_write_count",
+        "slot0_backup_write_count"
+      ]
+    },
+    {
+      "name": "slot0_mode_unlock_flags",
+      "fields": [
+        "slot0_mode_unlock_flags",
+        "slot0_backup_mode_unlock_flags"
+      ]
+    },
+    {
+      "name": "slot0_normal_completion_pct",
+      "fields": [
+        "slot0_normal_completion_pct",
+        "slot0_backup_normal_completion_pct"
+      ]
+    },
+    {
+      "name": "slot0_extra_completion_pct",
+      "fields": [
+        "slot0_extra_completion_pct",
+        "slot0_backup_extra_completion_pct"
+      ]
     }
   ],
   "fields": [
     {
-      "name": "file_occupied",
+      "name": "sram_title_signature",
+      "offset": 0,
+      "size": 10,
+      "type": "ascii",
+      "description": "10-byte ASCII SRAM signature ('AGB  KIRBY')",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7af8 calls FUN_080cfbf8(DAT_080b7b14=0x080cfe20 'AGB  KIRBY', 0x0e000000, 10)."
+    },
+    {
+      "name": "slot0_init_sentinel",
       "offset": 512,
-      "size": 1,
-      "type": "u8"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 initialization sentinel (0x99999999)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7800 and FUN_080b7d94 fill/check +0x00 of each 0x100-byte slot at 0x0e000200 with DAT_080b78dc (0x99999999)."
     },
     {
-      "name": "completion_percent",
-      "offset": 513,
-      "size": 1,
-      "type": "u8"
-    },
-    {
-      "name": "lives_count",
-      "offset": 514,
-      "size": 1,
-      "type": "u8"
-    },
-    {
-      "name": "health_units",
-      "offset": 515,
-      "size": 1,
-      "type": "u8"
-    },
-    {
-      "name": "current_world",
-      "offset": 516,
-      "size": 1,
-      "type": "u8"
-    },
-    {
-      "name": "current_level",
-      "offset": 517,
-      "size": 1,
-      "type": "u8"
-    },
-    {
-      "name": "current_ability",
-      "offset": 518,
-      "size": 1,
-      "type": "u8"
-    },
-    {
-      "name": "switch_unlocked_flags",
+      "name": "slot0_save_sequence",
       "offset": 520,
-      "size": 8,
-      "type": "bitfield_array",
-      "description": "Packed 64 1-bit flags for big switches in worlds 1-7",
-      "bitfield_array": {
-        "bit_width": 1,
-        "count": 64,
-        "labels": []
-      }
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 monotonic save recency sequence number",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b78e4 selects active slot by max u32 at 0x0200e608 (+0x08); FUN_080b7b20 writes max+1 to +0x08."
     },
     {
-      "name": "extra_mode_unlocked",
+      "name": "slot0_write_count",
+      "offset": 524,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 cumulative save write counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7b20 increments u32 at 0x0200e60c (+0x0c) on each save commit."
+    },
+    {
+      "name": "slot0_mode_unlock_flags",
       "offset": 528,
-      "size": 1,
-      "type": "u8"
+      "size": 2,
+      "type": "bitflags",
+      "description": "Slot 0 mode completion and unlock bitflags (bits 2-3 = Normal/Extra 100%)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 and FUN_080b7f58 pack u16 from 0x03002364 (DAT_080b7f54) to slot +0x10; FUN_080b79b8 tests bits via DAT_080b79d4."
     },
     {
-      "name": "meta_knight_mode_unlocked",
-      "offset": 529,
+      "name": "slot0_normal_completion_pct",
+      "offset": 530,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 Normal mode completion percentage (0..100)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b79b8 computes 0..100 into 0x0300235c (DAT_080b79d8); FUN_080b7e14/FUN_080b7f58 store it at slot +0x12."
+    },
+    {
+      "name": "slot0_extra_completion_pct",
+      "offset": 532,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 Extra mode completion percentage (0..100)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7f58 runs FUN_080b79b8(1) and stores Extra mode completion percentage (0x0300235c) at slot +0x14."
+    },
+    {
+      "name": "slot0_normal_world_cursor",
+      "offset": 534,
       "size": 1,
       "type": "u8",
-      "description": "Meta Knightmare mode unlocked after Extra Game completion",
-      "condition": {
-        "field": "extra_mode_unlocked",
-        "op": "eq",
-        "value": 1
-      }
+      "description": "Slot 0 Normal mode current world index",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 7
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 writes byte from 0x030023b8 (DAT_080b7f2c) to slot +0x16."
     },
     {
-      "name": "slot_checksum",
-      "offset": 626,
+      "name": "slot0_normal_stage_cursor",
+      "offset": 536,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 Normal mode current stage/room index",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 writes byte from 0x03001f20 (DAT_080b7f30) to slot +0x18."
+    },
+    {
+      "name": "slot0_normal_worlds_unlocked",
+      "offset": 538,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 Normal mode unlocked worlds count",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 writes byte from 0x030023e0 (DAT_080b7f34) to slot +0x1a; FUN_080b79b8 reads 0x030023e0 via DAT_080b7a18."
+    },
+    {
+      "name": "slot0_normal_stages_cleared",
+      "offset": 540,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 Normal mode cleared stages counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 writes byte from 0x03002384 (DAT_080b7f38) to slot +0x1c; FUN_080b79b8 reads 0x03002384 via DAT_080b7a20."
+    },
+    {
+      "name": "slot0_normal_switch_flags",
+      "offset": 544,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot 0 Normal mode 17-bit Big Switch activation bitmask",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 131071
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 writes u32 from 0x030023c8 (DAT_080b7f3c) to slot +0x20; FUN_080b79b8 counts 17 set bits via DAT_080b7a98."
+    },
+    {
+      "name": "slot0_stage_state_nibbles",
+      "offset": 552,
+      "size": 56,
+      "type": "bytes",
+      "description": "Slot 0 8x7 stage completion nibbles (low nibble=Normal, high nibble=Extra)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 packs 8x7 bytes from 0x03002400 (DAT_080b7f40) into nibble-packed 0x0200e628 (+0x28..+0x5f)."
+    },
+    {
+      "name": "slot0_subgame_scores_a",
+      "offset": 608,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 sub-game high score table A (4 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 copies 4 u16 values from 0x03001f18 (DAT_080b7f4c) to slot +0x60..+0x67."
+    },
+    {
+      "name": "slot0_subgame_scores_b",
+      "offset": 616,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 sub-game high score table B (4 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7e14 copies 4 u16 values from 0x03002378 (DAT_080b7f48) to slot +0x68..+0x6f."
+    },
+    {
+      "name": "slot0_primary_checksum",
+      "offset": 624,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 primary sum32_le_words checksum (seed 0x97538642)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7dd0 sums 28 u32 words over +0x00..+0x70 seeded with DAT_080b7df0 (0x97538642); FUN_080b7df4 stores at +0x70."
+    },
+    {
+      "name": "slot0_backup_save_sequence",
+      "offset": 776,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 backup mirror save recency sequence number",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7918 loads mirror copy at (slot*2+1)*0x100 + 0x0e000200 (0x0300) if primary fails checksum."
+    },
+    {
+      "name": "slot0_backup_write_count",
+      "offset": 780,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 backup mirror cumulative save write counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7918 and FUN_080b7800 mirror each 0x100-byte slot at +0x100 (0x0300 for slot 0)."
+    },
+    {
+      "name": "slot0_backup_mode_unlock_flags",
+      "offset": 784,
       "size": 2,
-      "type": "u16_le"
+      "type": "bitflags",
+      "description": "Slot 0 backup mirror mode unlock bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7918 mirrors slot 0 +0x10 at SRAM 0x0310."
+    },
+    {
+      "name": "slot0_backup_normal_completion_pct",
+      "offset": 786,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 backup mirror Normal mode completion percentage",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7918 mirrors slot 0 +0x12 at SRAM 0x0312."
+    },
+    {
+      "name": "slot0_backup_extra_completion_pct",
+      "offset": 788,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 backup mirror Extra mode completion percentage",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7918 mirrors slot 0 +0x14 at SRAM 0x0314."
+    },
+    {
+      "name": "slot0_backup_checksum",
+      "offset": 880,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 backup mirror sum32_le_words checksum (seed 0x97538642)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b7918 validates mirror copy at 0x0300 with FUN_080b7dd0 against u32 at 0x0370."
     }
   ]
 }

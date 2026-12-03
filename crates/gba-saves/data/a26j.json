@@ -4,33 +4,188 @@
   "title": "EZ-Talk - Shokyuu Hen 5 (Japan)",
   "media": "sram",
   "size_bytes": 32768,
-  "eeprom_rev8": false,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        80,
+        79,
+        75,
+        69,
+        77,
+        79,
+        78,
+        95,
+        84,
+        65,
+        75,
+        65,
+        83,
+        72,
+        73,
+        50
+      ],
+      "description": "16-byte ASCII header magic 'POKEMON_TAKASHI2' verified via strcmp (FUN_08019f1c) against ROM 0x0803fbfc in FUN_08015154."
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_identifier",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "description": "16-byte ASCII save signature 'POKEMON_TAKASHI2'; FUN_08015154 re-initializes the 0x2000-byte RAM buffer if it does not match.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015154 loads SRAM 0x0e000000..0x0e002000 into 0x02011200 via FUN_0801520c/FUN_0801cb44, compares against ROM 0x0803fbfc (DAT_080151c0) via FUN_08019f1c, and copies it via FUN_08019ee8 on init."
     },
     {
-      "name": "slot_0_payload",
+      "name": "voice_audio_enable",
       "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/voice playback setting word (1 = enabled by default; checked against 0 before audio dispatch).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015154 initializes puVar1[0xc] (0x020111f0 + 0x30 = 0x02011220, save offset 0x20) to 1; FUN_0801097c and FUN_08010a7c test *(int *)(DAT_080109d4 + 0x30) == 0.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "subtitle_display_enable",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Secondary display/caption toggle word initialized to 1 alongside voice_audio_enable.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015154 initializes puVar1[0xd] (0x020111f0 + 0x34 = 0x02011224, save offset 0x24) to 1 when initializing a fresh save.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lesson_clear_flag_0",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Unit/lesson 0 completion flag byte (0 = incomplete, 1 = cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006220 loops 0..4 over bytes at DAT_08006234 (0x02011248, save offset 0x48..0x4c) and returns 1 only when all five bytes are non-zero.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lesson_clear_flag_1",
+      "offset": 73,
+      "size": 1,
+      "type": "u8",
+      "description": "Unit/lesson 1 completion flag byte (0 = incomplete, 1 = cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006220 loops 0..4 over bytes at DAT_08006234 (0x02011248, save offset 0x48..0x4c) and returns 1 only when all five bytes are non-zero.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lesson_clear_flag_2",
+      "offset": 74,
+      "size": 1,
+      "type": "u8",
+      "description": "Unit/lesson 2 completion flag byte (0 = incomplete, 1 = cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006220 loops 0..4 over bytes at DAT_08006234 (0x02011248, save offset 0x48..0x4c) and returns 1 only when all five bytes are non-zero.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lesson_clear_flag_3",
+      "offset": 75,
+      "size": 1,
+      "type": "u8",
+      "description": "Unit/lesson 3 completion flag byte (0 = incomplete, 1 = cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006220 loops 0..4 over bytes at DAT_08006234 (0x02011248, save offset 0x48..0x4c) and returns 1 only when all five bytes are non-zero.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "lesson_clear_flag_4",
+      "offset": 76,
+      "size": 1,
+      "type": "u8",
+      "description": "Unit/lesson 4 completion flag byte (0 = incomplete, 1 = cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006220 loops 0..4 over bytes at DAT_08006234 (0x02011248, save offset 0x48..0x4c) and returns 1 only when all five bytes are non-zero.",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "phrase_mastery_bitmap",
+      "offset": 80,
+      "size": 64,
+      "type": "bytes",
+      "description": "Bit-packed phrase/question completion bitmap (stride 40 bits per volume across 6 volumes, 0x02011250..0x0201128f).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080189d8 sets bits at (param_1 * 0x28 + i) in DAT_08018a2c (0x02011250, save offset 0x50); FUN_08016698 reads the same bitmap via DAT_080166e8 (0x02011250)."
+    },
+    {
+      "name": "volume_clear_flags",
+      "offset": 144,
+      "size": 1,
+      "type": "bitflags",
+      "description": "6-bit completion bitmask for volumes 1..6 (bits 0..5); encoded into the series password.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015bd8 sets bit (vol & 0xf) at DAT_08015c94 + 0xa0 (0x02011290, save offset 0x90) and masks with 0x3f; FUN_08015c9c updates DAT_08015d7c (0x02011290) for bits 0..5.",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 63
+      }
+    },
+    {
+      "name": "volume_grade_ranks",
+      "offset": 146,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Six 2-bit grade/rank fields (bits 0..11, 2 bits per volume 1..6) checked for completion and encoded into the password.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801524c writes and FUN_080152bc reads 2-bit fields at DAT_08015288 + 0xa2 (0x02011292, save offset 0x92); FUN_080061e8 checks all six 2-bit pairs at DAT_08006208 (0x02011292).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 4095
+      }
     }
-  ]
+  ],
+  "copy_groups": []
 }

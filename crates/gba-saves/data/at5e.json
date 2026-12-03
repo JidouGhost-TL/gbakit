@@ -5,32 +5,179 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        76,
+        71,
+        87,
+        84
+      ],
+      "description": "4-byte little-endian save magic 0x5457474c (LGWT) checked by FUN_08003e4c and written by FUN_08004048."
+    }
+  ],
+  "checksums": [
+    {
+      "name": "block0_checksum",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 8,
+      "stored_offset": 1
+    },
+    {
+      "name": "hole1_checksum",
+      "algorithm": "sum8",
+      "covered_start": 8,
+      "covered_end": 16,
+      "stored_offset": 9
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "tournament_session_id",
+      "fields": [
+        "block0_session_id",
+        "hole1_session_id"
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "block0_session_id",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Tournament session sequence byte (0xc0 | seq & 0x3f) written to EEPROM block 0 byte 0 by FUN_08004048.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004048 sets local_18 = 0xc0 or (local_18 + 1 & 0x3f | 0xc0) and writes block 0 via FUN_080166cc; FUN_08003f3c matches block 1..36 byte 0 against block 0 byte 0.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 192,
+        "maximum": 255
+      }
     },
     {
-      "name": "game_progress_flags",
+      "name": "block0_checksum",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit byte-sum checksum of EEPROM block 0 bytes 0..7 excluding byte 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003e28 sums bytes 0..7 skipping index 1; FUN_08003e4c verifies *(char *)(param_1 + 1) == FUN_08003e28(param_1)."
+    },
+    {
+      "name": "tournament_course_mode",
       "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Saved tournament parameter 1 from *DAT_08010704 written to block 0 byte 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080106e8 passes *DAT_08010704 as param_1 to FUN_08004048 (stored at block0+2); FUN_08003f3c loads block0+2 into *param_2."
     },
     {
-      "name": "player_status_payload",
+      "name": "tournament_round_flags",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved tournament parameter 2 from *DAT_08010708 written to block 0 byte 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080106e8 passes *DAT_08010708 as param_2 to FUN_08004048 (stored at block0+3); FUN_08003f3c loads block0+3 into *param_3."
+    },
+    {
+      "name": "tiger_save_signature",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "bytes",
+      "description": "4-byte save signature 0x5457474c (ASCII LGWT) stored at block 0 bytes 4..7.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003e4c compares *(int *)(param_1 + 4) against _DAT_08003e7c (0x5457474c); FUN_08004048 writes DAT_080040ac (0x5457474c)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "hole1_session_id",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Session sequence byte copied from block 0 byte 0 into hole 1 score block (EEPROM block 1 byte 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 calls FUN_08003e88 to copy block 0 byte 0 into block N byte 0; FUN_08003f3c checks local_30[0] == local_28[0].",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 192,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "hole1_checksum",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit byte-sum checksum of EEPROM block 1 (hole 1 scores) excluding byte 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003e9c reads block 1..36 via FUN_080164e8 and verifies *(char *)(param_2 + 1) == FUN_08003e28(param_2)."
+    },
+    {
+      "name": "hole1_players_0_1_scores",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 4-bit stroke scores (score-1, clamped 0..15) for players 0 (high nibble) and 1 (low nibble) on hole 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 packs 12 player scores into 6 bytes (local_12[0..5]) as ((s0-1)<<4)|(s1-1) via FUN_0801070c; FUN_08003fbc unpacks high/low nibbles + 1."
+    },
+    {
+      "name": "hole1_players_2_3_scores",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 4-bit stroke scores (score-1) for players 2 (high nibble) and 3 (low nibble) on hole 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 packs local_12[1] at block 1 offset +3; FUN_08003fbc unpacks nibbles 2..3."
+    },
+    {
+      "name": "hole1_players_4_5_scores",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 4-bit stroke scores (score-1) for players 4 (high nibble) and 5 (low nibble) on hole 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 packs local_12[2] at block 1 offset +4; FUN_08003fbc unpacks nibbles 4..5."
+    },
+    {
+      "name": "hole1_players_6_7_scores",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 4-bit stroke scores (score-1) for players 6 (high nibble) and 7 (low nibble) on hole 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 packs local_12[3] at block 1 offset +5; FUN_08003fbc unpacks nibbles 6..7."
+    },
+    {
+      "name": "hole1_players_8_9_scores",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 4-bit stroke scores (score-1) for players 8 (high nibble) and 9 (low nibble) on hole 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 packs local_12[4] at block 1 offset +6; FUN_08003fbc unpacks nibbles 8..9."
+    },
+    {
+      "name": "hole1_players_10_11_scores",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed 4-bit stroke scores (score-1) for players 10 (high nibble) and 11 (low nibble) on hole 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080040b0 packs local_12[5] at block 1 offset +7; FUN_08003fbc unpacks nibbles 10..11."
+    },
+    {
+      "name": "unlock_slot_1_tag",
+      "offset": 296,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte unlock tag (DONE IT!) for unlockable slot 1 at EEPROM block 37 (0x25 * 8 = 296).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003ed4 reads block (param_1 + 0x24) for 1<=param_1<=10 and compares 8 bytes against DAT_08003f14 (0x08019b50 = DONE IT!); FUN_08004144 writes the same 8 bytes."
     }
   ]
 }

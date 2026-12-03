@@ -5,32 +5,123 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [173, 0],
+      "description": "Save header magic 0x00AD checked by FUN_0802ae60 and FUN_0802af0c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 8,
+      "covered_end": 436,
+      "stored_offset": 2,
+      "seed": 428,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Save validity magic constant (0x00AD).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ae60 and FUN_0802af0c require *save_buf == 0xad; FUN_0802afb0 initializes *param_1 = 0xad."
     },
     {
-      "name": "game_progress_flags",
+      "name": "save_checksum_inv",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Bitwise-inverted 16-bit word sum over bytes 0x08..0x1B4 seeded with 0x01AC.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ae60, FUN_0802af0c, and FUN_0802afb0 sum 214 u16_le words from offset 8 with initial accumulator 0x1ac and store/compare ~sum at offset 2."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "config_param_0",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Primary audio/game configuration parameter 0 (default 80).",
+      "confidence": "confirmed",
+      "evidence": "Located at offset 8 inside the 0x1b4-byte save block loaded by FUN_0802ad7c (FUN_0801aee4) and saved by FUN_0802ae60 (FUN_0801ade4)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "config_param_1",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Primary audio/game configuration parameter 1 (default 76).",
+      "confidence": "confirmed",
+      "evidence": "Located at offset 0x0c inside the 0x1b4-byte save block verified by FUN_0802af0c."
+    },
+    {
+      "name": "config_param_2",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Game configuration parameter 2 (default 32).",
+      "confidence": "confirmed",
+      "evidence": "Located at offset 0x10 inside the 0x1b4-byte save block verified by FUN_0802af0c."
+    },
+    {
+      "name": "config_param_3",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Game configuration parameter 3 (default 49).",
+      "confidence": "confirmed",
+      "evidence": "Located at offset 0x14 inside the 0x1b4-byte save block verified by FUN_0802af0c."
+    },
+    {
+      "name": "highscore_0_score",
+      "offset": 184,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score table entry 0 score (default 1800).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802afb0 copies 0x78 halfwords (0xf0 bytes = 15 x 16-byte entries) from _FUN_0802b06c into param_1 + 0x5c (byte offset 0xb8)."
+    },
+    {
+      "name": "highscore_0_name_len",
+      "offset": 188,
+      "size": 1,
+      "type": "u8",
+      "description": "Length of high score entry 0 player name.",
+      "confidence": "confirmed",
+      "evidence": "High score entry 0 at offset 0xb8 initialized by FUN_0802afb0 stores name length byte at 0xbc followed by ASCII name."
+    },
+    {
+      "name": "highscore_0_name",
+      "offset": 189,
+      "size": 9,
+      "type": "ascii",
+      "description": "Null-terminated ASCII player name for high score entry 0 (default 'AL').",
+      "confidence": "confirmed",
+      "evidence": "High score entry 0 at offset 0xb8 initialized by FUN_0802afb0 from ROM table at _FUN_0802b06c."
+    },
+    {
+      "name": "unlock_episode_flags",
+      "offset": 424,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Unlocked episodes / progression bitmask.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011b0 sets bit 0 of *DAT_08001200 (save offset 0x1a8) during default save initialization called from FUN_0802afb0."
+    },
+    {
+      "name": "unlock_feature_flags",
+      "offset": 432,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Unlocked bonus features / TV mode bitmask (default 0x21).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080011b0 sets *(byte *)(DAT_08001200 + 8) |= 0x21 (save offset 0x1b0) during default save initialization called from FUN_0802afb0."
     }
   ]
 }

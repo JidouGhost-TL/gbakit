@@ -5,32 +5,127 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [97, 208, 13, 96],
+      "description": "Global EEPROM initialized marker 0x600DD061 verified by FUN_08015094 (DAT_080150a8)"
+    },
+    {
+      "offset": 8,
+      "bytes": [97, 208, 13, 96],
+      "description": "Slot 0 active marker 0x600DD061 verified by FUN_080150ac (DAT_080150bc)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "eeprom_init_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global EEPROM initialization signature (0x600DD061).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015094 compares *DAT_080150a4 against DAT_080150a8 (0x600DD061); FUN_08015060 writes DAT_08015088 (0x600DD061)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "global_options_flags",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "bitflags",
+      "description": "Global audio/options bitflags (bits 0-6).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014f78 writes bits 0-6 of *param_1 into *(byte *)(DAT_08014fd8 + 1); FUN_08014fe0 restores them; FUN_08015060 initializes with |= 0x0c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_active_magic",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 active marker (0x600DD061).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080150ac compares *param_1 against DAT_080150bc (0x600DD061); FUN_080150c0 clears it with DAT_080150c8."
+    },
+    {
+      "name": "slot_0_score_value",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 cumulative score/progress u32 value.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(undefined4 *)(param_1 + 4) into *(undefined4 *)(param_2 + 0x2c)."
+    },
+    {
+      "name": "slot_0_chapter_index",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current chapter/act index.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(byte *)(param_1 + 8) into *(uint *)(param_2 + 8)."
+    },
+    {
+      "name": "slot_0_stage_index",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current stage index.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(byte *)(param_1 + 9) into *(uint *)(param_2 + 0xc)."
+    },
+    {
+      "name": "slot_0_substage_index",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current sub-stage index.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(byte *)(param_1 + 10) into *(uint *)(param_2 + 0x10)."
+    },
+    {
+      "name": "slot_0_lives_count",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 lives/continues counter.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(byte *)(param_1 + 0xb) into *(uint *)(param_2 + 0x38)."
+    },
+    {
+      "name": "slot_0_health_max",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 maximum health or difficulty parameter.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(byte *)(param_1 + 0xc) into *(uint *)(param_2 + 0x34)."
+    },
+    {
+      "name": "slot_0_stat_a",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit player stat A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(ushort *)(param_1 + 0x12) into *(uint *)(param_2 + 0x1c)."
+    },
+    {
+      "name": "slot_0_stat_b",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit player stat B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 loads *(ushort *)(param_1 + 0x14) into *(uint *)(param_2 + 0x20)."
+    },
+    {
+      "name": "slot_0_dogtags_mask",
+      "offset": 38,
+      "size": 80,
+      "type": "bytes",
+      "description": "Slot 0 level/collectible state buffer.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014e58 copies param_1 + 0x1e via FUN_08025948 into *(undefined4 *)(param_2 + 0x30) using length from FUN_0800d5d0."
     }
   ]
 }

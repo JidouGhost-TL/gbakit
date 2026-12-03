@@ -4,26 +4,161 @@
   "title": "Spyro Advance (Japan)",
   "media": "eeprom512",
   "size_bytes": 512,
+  "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_save_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 484,
+      "stored_offset": 484,
+      "seed": 37
+    },
+    {
+      "name": "options_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 496,
+      "covered_end": 504,
+      "stored_offset": 504,
+      "seed": 37
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "total_gems_counter",
+      "offset": 463,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit main save progress counter loaded into 0x030014b0 (0x03001450 + 0x60) immediately after the 24-level packed bitfield/stats stream.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 unpacks 24 levels (total 0x1cf bytes via ROM tables DAT_081b0454 and DAT_081b04b4), then reads 2 bytes at offset 0x1cf into 0x030014b0 (0x03001450 + 0x60)."
+    },
+    {
+      "name": "total_fairies_counter",
+      "offset": 465,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit main save progress counter loaded into 0x030014b2 (0x03001450 + 0x62).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 2 bytes at offset 0x1d1 into 0x030014b2 (0x03001450 + 0x62) while accumulating the 0x25-seeded byte sum in 0x03001148."
+    },
+    {
+      "name": "speedway_best_time_0",
+      "offset": 467,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x030014b4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 2 bytes at offset 0x1d3 into 0x030014b4 (DAT_080093d4)."
+    },
+    {
+      "name": "speedway_best_time_1",
+      "offset": 469,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x030014b6.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 2 bytes at offset 0x1d5 into 0x030014b6 (DAT_080093d8)."
+    },
+    {
+      "name": "speedway_best_time_2",
+      "offset": 471,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x030014b8.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 2 bytes at offset 0x1d7 into 0x030014b8 (DAT_080093dc)."
+    },
+    {
+      "name": "speedway_best_time_3",
+      "offset": 473,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit record/counter loaded into 0x030014ba.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 2 bytes at offset 0x1d9 into 0x030014ba (DAT_080093e0)."
+    },
+    {
+      "name": "current_homeworld_flag",
+      "offset": 481,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit progress state loaded into 0x030014c2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 1 byte at offset 0x1e1 into 0x030014c2 (DAT_080093f0)."
+    },
+    {
+      "name": "boss_unlock_flag",
+      "offset": 482,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit progress state loaded into 0x030014c3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 1 byte at offset 0x1e2 into 0x030014c3 (DAT_080093f4)."
+    },
+    {
+      "name": "epilogue_flag",
       "offset": 483,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit progress state loaded into 0x030014c4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 reads 1 byte at offset 0x1e3 into 0x030014c4 (DAT_080093f8)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 485,
+      "name": "main_save_checksum",
+      "offset": 484,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over offsets 0x000..0x1E4 with seed 0x25.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 initializes *0x03001148 = 0x25, sums 0x1e4 serialized bytes, and compares against the u16_le stored at 0x1e4."
     },
     {
-      "name": "player_status_payload",
-      "offset": 487,
-      "size": 16,
-      "type": "bytes"
+      "name": "language_index",
+      "offset": 496,
+      "size": 1,
+      "type": "u8",
+      "description": "Global language/system option byte stored at the start of EEPROM block 0x3E (RAM 0x03001140).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a190 serializes 8 bytes from 0x03001140 (DAT_0800a27c) into EEPROM block 0x3e (offset 0x1f0)."
+    },
+    {
+      "name": "minigame_high_score",
+      "offset": 497,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global minigame high score/record (default 1000 = 0x03E8, stored in upper bits of *0x03001140).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009000 initializes 0x03001140 with 0x3e800 (1000 at bytes +1..+2) on checksum mismatch and commits via FUN_0800a190."
+    },
+    {
+      "name": "audio_and_option_flags",
+      "offset": 500,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Global options bitmask at 0x03001144 (bit 0 = option/cheat flag, bit 1 = music mute, bit 2 = sfx mute).",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 7
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a190 serializes 8 bytes from 0x03001140..0x03001147 to EEPROM offset 0x1f0..0x1f7."
+    },
+    {
+      "name": "options_checksum",
+      "offset": 504,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over offsets 0x1F0..0x1F8 with seed 0x25.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a190 seeds *0x03001148 = 0x25, sums 8 bytes from 0x03001140, and writes the 16-bit sum to offset 0x1f8 (block 0x3f)."
     }
   ]
 }

@@ -5,32 +5,153 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [13, 96, 222, 192],
+      "description": "Global EEPROM initialized marker 0xC0DE600D verified against DAT_08012650"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 4,
+      "covered_end": 112,
+      "stored_offset": 112
+    },
+    {
+      "name": "slot_1_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 116,
+      "covered_end": 224,
+      "stored_offset": 224
+    },
+    {
+      "name": "slot_2_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 228,
+      "covered_end": 336,
+      "stored_offset": 336
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "eeprom_init_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global EEPROM initialization signature (0xC0DE600D).",
+      "confidence": "confirmed",
+      "evidence": "Global init check compares *(uint *)0x00 against DAT_08012650 (0xC0DE600D)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_active_magic",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 active/empty marker (0xC0DE602D active, 0x3F219FD2 cleared).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 writes DAT_08012510 (0xC0DE602D) to *param_1; FUN_080125c0 validates *param_1 == DAT_080125ec; FUN_08012610 writes DAT_0801263c (0x3F219FD2) when clearing."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_profile_initials",
+      "offset": 8,
+      "size": 3,
+      "type": "ascii",
+      "description": "3-byte player profile initials for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 writes param_2[0..2] to param_1+4..param_1+6; FUN_08012514 restores them on load."
+    },
+    {
+      "name": "slot_0_chapter_index",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Current chapter index for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 reads via FUN_08007bd8(param_2) and writes to param_1 + 7; FUN_08012514 restores via FUN_08007b8c."
+    },
+    {
+      "name": "slot_0_level_index",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Current level index within the active chapter for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 reads via FUN_08007bd4(param_2) and writes to param_1 + 8; FUN_08012514 restores via FUN_08007b88."
+    },
+    {
+      "name": "slot_0_sfx_volume",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound effects volume setting for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 reads via FUN_08007ac4(param_2) and writes to param_1 + 9; FUN_08012514 restores via FUN_08007ac8."
+    },
+    {
+      "name": "slot_0_music_volume",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Music volume setting for slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 reads via FUN_08007a9c(param_2) and writes to param_1 + 10; FUN_08012514 restores via FUN_08007aa0."
+    },
+    {
+      "name": "slot_0_level_0_progress",
+      "offset": 16,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Level 0 score/progress value (bits 0-30) and completion flag (bit 31 = 0x80000000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012446 packs completion flag from FUN_08009d00 into bit 31 and value from FUN_08009d10 into bits 0-30 at param_1 + 0xc; FUN_08012514 unpacks via FUN_08007bfc."
+    },
+    {
+      "name": "slot_0_crc16_value",
+      "offset": 112,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC-16/XMODEM checksum over slot 0 bytes 0x04..0x70.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080125fc computes FUN_0801b104(0, param_1, 0x6c) and stores at param_1 + 0x6c; FUN_080125c0 validates it."
+    },
+    {
+      "name": "slot_1_active_magic",
+      "offset": 116,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 active/empty marker (0xC0DE602D active, 0x3F219FD2 cleared).",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 starts at offset 0x74 (stride 0x70) and uses the same FUN_080125c0 / FUN_08012610 format."
+    },
+    {
+      "name": "slot_1_crc16_value",
+      "offset": 224,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC-16/XMODEM checksum over slot 1 bytes 0x74..0xE0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080125fc computes FUN_0801b104(0, slot_ptr, 0x6c) and stores at slot_ptr + 0x6c."
+    },
+    {
+      "name": "slot_2_active_magic",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 active/empty marker (0xC0DE602D active, 0x3F219FD2 cleared).",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 starts at offset 0xE4 (stride 0x70) and uses the same FUN_080125c0 / FUN_08012610 format."
+    },
+    {
+      "name": "slot_2_crc16_value",
+      "offset": 336,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC-16/XMODEM checksum over slot 2 bytes 0xE4..0x150.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080125fc computes FUN_0801b104(0, slot_ptr, 0x6c) and stores at slot_ptr + 0x6c."
     }
   ]
 }

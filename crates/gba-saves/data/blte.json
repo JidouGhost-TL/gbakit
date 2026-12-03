@@ -5,32 +5,91 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [119, 38, 191, 53],
+      "description": "32-bit LE save validity magic 0x35BF2677 from _DAT_08017f48 verified in FUN_08017f1c and written in FUN_08017f54"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_validity_tag",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit save slot 0 validity constant (0x35BF2677).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017f1c reads 8 EEPROM blocks (0x40 bytes) into _DAT_08017f38 (0x03004fd0) and checks *piVar1 == _DAT_08017f48 (0x35bf2677); FUN_08017f54 writes DAT_08017f68 to 0x03005030."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_0_stage_progress_0",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "First byte of the per-stage progress array starting at slot+0x08.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801935e initializes *(undefined1 *)(0x03005030 + 8) = 0; FUN_08017ece sums *(byte *)(0x03005030 + 8 + i) for i < *(byte *)(0x03005030 + 0x3f)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_character_state",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Character/world state byte at slot+0x13 (value 2 in baseline).",
+      "confidence": "confirmed",
+      "evidence": "Referenced directly at 0x03005043 (0x03005030 + 0x13) via literal pool 0x08019840 in FUN_08019278/FUN_0801935e."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_unlock_flags",
+      "offset": 30,
+      "size": 1,
+      "type": "u8",
+      "description": "Stage/ability unlock flags at slot+0x1E (value 3 in baseline).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801935e clears *(undefined1 *)(0x03005030 + 0x1e) = 0 on new game; written to EEPROM by FUN_08018044 via FUN_08017ffc."
+    },
+    {
+      "name": "slot_0_collectible_state",
+      "offset": 41,
+      "size": 1,
+      "type": "u8",
+      "description": "Collectible/bonus progress byte at slot+0x29.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080193be initializes *(undefined1 *)(0x03005030 + 0x29) = 0 on new game."
+    },
+    {
+      "name": "slot_0_selected_level",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Currently selected level/mission index at slot+0x2F.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801935e reads *(byte *)(DAT_080193b4 + 0x2f) and FUN_080195e0 writes *(char *)(_DAT_080199f8 + 0x2f) inside the 0x03005030 save struct."
+    },
+    {
+      "name": "slot_0_stage_counters",
+      "offset": 52,
+      "size": 11,
+      "type": "bytes",
+      "description": "Per-stage collectible/objective counter table indexed by active_stage_count (slot+0x34..0x3E).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080067a6 indexes (char *)(DAT_08006844 + 0x34 + *(byte *)(DAT_08006844 + 0x3f)) where DAT_08006844 = 0x03005030."
+    },
+    {
+      "name": "slot_0_active_stage_count",
+      "offset": 63,
+      "size": 1,
+      "type": "u8",
+      "description": "Active stage/completion counter at slot+0x3F (valid range 0..11).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 11
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_08017f54 writes param_1 to *(undefined1 *)(DAT_08017f64 + 0x3f); FUN_08017fa8 checks *(byte *)(_DAT_08017fcc + 0x3f) < 0xc; FUN_08017ece uses it as the loop bound."
     }
   ]
 }
