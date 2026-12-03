@@ -5,32 +5,109 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        48,
+        48,
+        49,
+        32,
+        67,
+        65,
+        80,
+        67,
+        79,
+        77,
+        32,
+        71,
+        66,
+        65,
+        32,
+        71,
+        89,
+        65,
+        75,
+        85,
+        84,
+        69,
+        78,
+        45,
+        83,
+        65,
+        73,
+        66,
+        65,
+        78,
+        32,
+        48,
+        54,
+        47,
+        49,
+        53,
+        32,
+        86,
+        101,
+        114,
+        32,
+        49,
+        46,
+        48,
+        48,
+        48,
+        45
+      ],
+      "description": "48-byte SRAM header signature at 0x08018a3c verified by FUN_080080f6"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sram_stride4_checksum",
+      "algorithm": "sum32_le_stride4_bytes",
+      "covered_start": 52,
+      "covered_end": 10704,
+      "stored_offset": 48,
+      "seed": 2343
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "process_state",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved main process state word at gMain+0x00 (SRAM 0x0034)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080080f6 loads 0x29d0 bytes from 0x0e000000 to 0x02000000; FUN_080081a4 checksums from 0x02000034 (gMain snapshot start)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "prev_process_state",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Previous main process state word at gMain+0x04 (SRAM 0x0038)",
+      "confidence": "confirmed",
+      "evidence": "Part of gMain snapshot copied to 0x02000034 and verified by stride-4 byte sum FUN_080081a4."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "save_status_flags",
+      "offset": 75,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Save-slot presence/continue bitflags at gMain+0x17 (SRAM 0x004b, bit 0x10 = valid continue)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080080f6 sets *(u8 *)(gMain+0x17) = 0x10 when FUN_080081a4 checksum succeeds and 0 otherwise."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "unlocked_episodes",
+      "offset": 194,
+      "size": 1,
+      "type": "u8",
+      "description": "Unlocked episode progress byte at gMain+0x8e (SRAM 0x00c2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080080f6 copies SRAM[0xc2] directly into *(u8 *)(gMain+0x8e) after verifying the 48-byte magic header."
     }
-  ]
+  ],
+  "copy_groups": []
 }

@@ -6,31 +6,87 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 0,
+      "covered_end": 22,
+      "stored_offset": 22
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_team_roster_flags",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 initial team/roster configuration word",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005460 initializes *param_1 (0x03004100+0x00, saved to EEPROM slot 0 offset 0x00 via FUN_08005380/FUN_08005158) from DAT_080054f4 or DAT_080054a4"
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot0_tournament_progress",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 tournament progress and stat bitfield",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005460 masks param_1[1] (0x03004100+0x02, EEPROM 0x02) with _DAT_08005500 and clears upper bits of byte +0x03"
     },
     {
-      "name": "player_status_payload",
+      "name": "slot0_unlock_bitfield",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 unlocked characters/courts bitfield",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005460 initializes param_1[2] (0x03004100+0x04, EEPROM 0x04) using DAT_080054f8/DAT_080054fc and sets bits 6-7 of byte +0x05"
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot0_status_and_team",
+      "offset": 6,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 status flags (bit 0 = checksum valid) and selected team/mode in upper nibble",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005394 sets bit 0 of param_1+6 on valid read; FUN_080069d8 extracts *(byte*)(0x03004100+6) >> 4"
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 7,
+      "size": 9,
+      "type": "ascii",
+      "description": "Slot 0 NUL-terminated ASCII player profile name (up to 8 characters)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005460 copies NUL-terminated profile name string into param_1+7 (EEPROM 0x07..0x0f)"
+    },
+    {
+      "name": "slot0_cash_points",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 cash/street-cred points (initialized to 0, or 1000 via cheat code 5)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005460 initializes param_1[8] (0x03004100+0x10, EEPROM 0x10) to 0 or 1000 when *DAT_080054a0 == 5"
+    },
+    {
+      "name": "slot0_active_flags",
+      "offset": 18,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 active/in-use flag byte (bit 0 set on profile creation)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005460 sets bit 0 of *(byte*)(param_1+0x12) and FUN_08005940 checks bit 0 at slot+0x12"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 inverted 16-bit byte sum checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800504c computes ~sum16 over 0x16 bytes; FUN_08005158 stores at +0x16 and FUN_08005280 verifies"
     }
   ]
 }

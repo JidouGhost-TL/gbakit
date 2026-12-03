@@ -5,32 +5,92 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        172,
+        7,
+        5,
+        0
+      ],
+      "description": "4-byte slot-0 header magic (0x07AC) and format version (0x0005) checked by FUN_08047484"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot0_active_flag",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 active/state byte loaded into *DAT_08047710",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 reads EEPROM block slot*0x15 via FUN_080486dc and stores byte +4 into *DAT_08047710."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot0_progress_byte_1",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 progress byte loaded into *DAT_0804771c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 loads EEPROM block 0 byte +5 into *DAT_0804771c."
+    },
+    {
+      "name": "slot0_progress_byte_2",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 progress byte loaded into *DAT_08047720",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 loads EEPROM block 0 byte +6 into *DAT_08047720."
+    },
+    {
+      "name": "slot0_progress_byte_3",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 progress byte loaded into *DAT_08047724",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 loads EEPROM block 0 byte +7 into *DAT_08047724."
+    },
+    {
+      "name": "slot0_unlock_flags_lo",
+      "offset": 8,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot 0 lower 32-bit unlock flags loaded into *DAT_08047728",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 reads EEPROM block slot*0x15+1 into DAT_08047728[0..1]."
+    },
+    {
+      "name": "slot0_unlock_flags_hi",
+      "offset": 12,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot 0 upper 32-bit unlock flags loaded into DAT_08047728[1]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 reads EEPROM block slot*0x15+1 upper word into DAT_08047728[1]."
+    },
+    {
+      "name": "slot0_collectible_flags_lo",
+      "offset": 16,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot 0 lower 32-bit collectible flags loaded into *DAT_0804772c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 reads EEPROM block slot*0x15+2 into DAT_0804772c[0..1]."
+    },
+    {
+      "name": "slot0_stat_word_0",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit stat word loaded into *DAT_08047730",
+      "confidence": "confirmed",
+      "evidence": "FUN_08047484 reads EEPROM block slot*0x15+3 into *DAT_08047730 and *DAT_08047734."
     }
-  ]
+  ],
+  "copy_groups": []
 }

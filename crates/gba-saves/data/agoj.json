@@ -5,32 +5,107 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [73, 78, 84, 73],
+      "description": "Slot 0 ASCII magic 'INTI' from 0x080a89a8 (FUN_08001930, FUN_08001a90, FUN_08001bec)"
+    },
+    {
+      "offset": 8,
+      "bytes": [16, 0, 0, 0, 1, 6, 0, 1],
+      "description": "Slot 0 header: payload_size=0x10, flags [1, 6, slot=0, 1] (FUN_08001a90, FUN_080756fc)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_byte_sum",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 32,
+      "stored_offset": 4
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic_inti",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001930 and FUN_08001bec verify 'INTI' from 0x080a89a8 at slot*0x0aaa + 0x00; FUN_08001a90 writes it."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001a90 sums payload bytes into header+0x04; FUN_08001bec subtracts each payload byte and checks for 0."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_payload_size",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc passes payload size 0x10 to FUN_08001a30; FUN_08001a90 stores it at header+0x08."
+    },
+    {
+      "name": "slot_0_header_meta",
+      "offset": 12,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001a90 writes fixed slot descriptor bytes [0x01, 0x06, slot_idx, 0x01] at header+0x0c..0x10."
+    },
+    {
+      "name": "golf_record_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc loads slot 0 payload (0x10 bytes) to EWRAM 0x020007e0+0x534 and copies +0x00 (u32_le) to 0x020007e0+0x518."
+    },
+    {
+      "name": "golf_record_word_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc copies payload+0x04 (u32_le, SRAM 0x14) from 0x020007e0+0x538 to 0x020007e0+0x51c."
+    },
+    {
+      "name": "golf_option_byte_0",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc copies payload+0x08 (u8, SRAM 0x18) from 0x020007e0+0x53c to 0x020007e0+0x520."
+    },
+    {
+      "name": "golf_option_byte_1",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc copies payload+0x09 (u8, SRAM 0x19) from 0x020007e0+0x53d to 0x020007e0+0x521."
+    },
+    {
+      "name": "golf_option_byte_2",
+      "offset": 26,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc copies payload+0x0a (u8, SRAM 0x1a) from 0x020007e0+0x53e to 0x020007e0+0x522."
+    },
+    {
+      "name": "golf_record_word_2",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080756fc copies payload+0x0c (u32_le, SRAM 0x1c) from 0x020007e0+0x540 to 0x020007e0+0x524."
     }
   ]
 }

@@ -5,32 +5,153 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 32768,
+      "bytes": [
+        80,
+        73,
+        82,
+        79
+      ],
+      "description": "PIRO (Sonic Advance sector 8 save header)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sonic_advance_sector8_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 32768,
+      "covered_end": 33836,
+      "stored_offset": 33836
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "sonic_advance_magic",
+      "offset": 32768,
+      "size": 4,
+      "type": "ascii",
+      "description": "Sonic Advance sector 8 save signature ('PIRO')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08812dcc reads 0x430 bytes from Flash sector 8 (0x8000) into 0x03005150 and checks *piVar2 == DAT_08812e28 (0x4f524950 'PIRO')."
+    },
+    {
+      "name": "player_profile_id",
+      "offset": 32772,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sonic Advance player profile 32-bit identifier",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u32 at 0x03005150 + 0x04 to 0 during default save creation."
+    },
+    {
+      "name": "sonic_stage_unlocks",
+      "offset": 32776,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Character 0 (Sonic) unlocked stage progression word",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 clears 4 consecutive u16 words starting at 0x03005150 + 0x08."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "tails_stage_unlocks",
+      "offset": 32778,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Character 1 (Tails) unlocked stage progression word",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 clears 4 consecutive u16 words starting at 0x03005150 + 0x08 (entry 1 at +0x0a)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "knuckles_stage_unlocks",
+      "offset": 32780,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Character 2 (Knuckles) unlocked stage progression word",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 clears 4 consecutive u16 words starting at 0x03005150 + 0x08 (entry 2 at +0x0c)."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "amy_stage_unlocks",
+      "offset": 32782,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Character 3 (Amy) unlocked stage progression word",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 clears 4 consecutive u16 words starting at 0x03005150 + 0x08 (entry 3 at +0x0e)."
+    },
+    {
+      "name": "chaos_emeralds_flags",
+      "offset": 32792,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Collected Chaos Emeralds bitmask",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u8 at 0x03005150 + 0x18 to 0."
+    },
+    {
+      "name": "difficulty_setting",
+      "offset": 32793,
+      "size": 1,
+      "type": "u8",
+      "description": "Game difficulty option byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u8 at 0x03005150 + 0x19 to 0."
+    },
+    {
+      "name": "language_setting",
+      "offset": 32794,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected display language option byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u8 at 0x03005150 + 0x1a to 0; FUN_0886a908 reads 0x03005150 + 0x1a into the language select UI."
+    },
+    {
+      "name": "time_limit_setting",
+      "offset": 32795,
+      "size": 1,
+      "type": "u8",
+      "description": "Stage time limit option byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u8 at 0x03005150 + 0x1b to 0."
+    },
+    {
+      "name": "sound_test_unlocked",
+      "offset": 32796,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound test unlock flag",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u8 at 0x03005150 + 0x1c to 0."
+    },
+    {
+      "name": "high_score",
+      "offset": 33824,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved high score (default 50000 / 0xc350)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u32 at 0x03005150 + 0x420 to DAT_0883cf5c (0x0000c350)."
+    },
+    {
+      "name": "chao_garden_rings",
+      "offset": 33832,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Tiny Chao Garden ring bank count",
+      "confidence": "confirmed",
+      "evidence": "FUN_0883cea0 initializes u32 at 0x03005150 + 0x428 to 0."
+    },
+    {
+      "name": "sonic_advance_checksum",
+      "offset": 33836,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sonic Advance sector 8 sum32_le_words checksum over 0x8000..0x842c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08812dcc verifies *(u32*)(0x03005150 + 0x42c) (DAT_08812e90) against sum32_le_words computed by 0x088130f8."
     }
   ]
 }

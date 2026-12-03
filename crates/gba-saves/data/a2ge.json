@@ -6,31 +6,88 @@
   "size_bytes": 8192,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 4,
+      "covered_end": 448,
+      "stored_offset": 0,
+      "seed": 1313688903
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_checksum",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005860 sums 0x1bc bytes (111 u32_le words, allocated at block 0 by FUN_0800580c(0x1bc) in FUN_08024568) starting from seed 0x4e4d4d47 (_DAT_08005880); FUN_08005988/FUN_080059f0 verify/store at offset 0."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "career_header_word_0",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024b24 loads 0x1bc-byte payload from EEPROM+0x04 into IWRAM 0x030013d0; FUN_08024a18 copies 11 u32 words + 1 u16 starting at +0x00."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "career_header_word_1",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024a18 copies u32_le word 1 at IWRAM 0x030013d0+0x04 (EEPROM+0x08)."
+    },
+    {
+      "name": "career_header_word_2",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024a18 copies u32_le word 2 at IWRAM 0x030013d0+0x08 (EEPROM+0x0c)."
+    },
+    {
+      "name": "unlocked_parts_flags",
+      "offset": 50,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024740, FUN_0802476c, FUN_08024794, and FUN_0802488c pack/unpack bitflags at IWRAM 0x030013d0+0x2e (EEPROM+0x32)."
+    },
+    {
+      "name": "course_00_best_time",
+      "offset": 168,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802494c and FUN_080249ac pack/unpack 35 (0x23) 8-byte course records starting at IWRAM 0x030013d0+0xa4 (EEPROM+0xa8); +0x00 is u32_le best time."
+    },
+    {
+      "name": "course_00_trophy_rank",
+      "offset": 172,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802494c and FUN_080249ac pack/unpack course 0 rank byte at IWRAM 0x030013d0+0xa8 (EEPROM+0xac)."
+    },
+    {
+      "name": "course_00_driver_initials",
+      "offset": 173,
+      "size": 3,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802494c and FUN_080249ac pack/unpack 3 initials bytes at IWRAM 0x030013d0+0xa9..+0xab (EEPROM+0xad..+0xaf)."
+    },
+    {
+      "name": "course_01_best_time",
+      "offset": 176,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802494c and FUN_080249ac iterate 35 records at stride 8; course 1 best time is at EEPROM+0xb0."
     }
   ]
 }

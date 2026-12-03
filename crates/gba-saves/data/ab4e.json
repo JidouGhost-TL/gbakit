@@ -5,32 +5,145 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [83, 78, 67, 83, 83, 95, 95, 95, 70, 73, 76, 69, 49, 95, 95, 95],
+      "description": "Slot 0 16-byte magic 'SNCSS___FILE1___' at ROM 0x08072908 checked in FUN_0803fe56"
+    },
+    {
+      "offset": 16,
+      "bytes": [83, 78, 67, 83, 83, 95, 95, 95, 70, 73, 76, 69, 50, 95, 95, 95],
+      "description": "Slot 1 16-byte magic 'SNCSS___FILE2___' at ROM 0x080728f4 checked in FUN_0803fe56"
+    },
+    {
+      "offset": 8160,
+      "bytes": [83, 78, 67, 83, 83, 95, 67, 76, 69, 65, 82, 71, 65, 77, 69, 95],
+      "description": "Clear-game 16-byte flag 'SNCSS_CLEARGAME_' at ROM 0x08072930 checked in FUN_0803ff8a"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sec0_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 48,
+      "covered_end": 120,
+      "stored_offset": 2548
+    },
+    {
+      "name": "slot_0_sec1_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 168,
+      "covered_end": 968,
+      "stored_offset": 2552
+    },
+    {
+      "name": "slot_0_sec2_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1036,
+      "covered_end": 1164,
+      "stored_offset": 2556
+    },
+    {
+      "name": "slot_0_sec3_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1164,
+      "covered_end": 1556,
+      "stored_offset": 2560
+    },
+    {
+      "name": "slot_0_sec4_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1556,
+      "covered_end": 1844,
+      "stored_offset": 2564
+    },
+    {
+      "name": "slot_0_sec5_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1844,
+      "covered_end": 1908,
+      "stored_offset": 2568
+    },
+    {
+      "name": "slot_0_sec6_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 1908,
+      "covered_end": 2164,
+      "stored_offset": 2572
+    },
+    {
+      "name": "slot_0_sec7_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 2164,
+      "covered_end": 2548,
+      "stored_offset": 2576
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fdde reads 0x10 bytes at EEPROM+0x00 and FUN_0803fe56 compares against ROM 0x08072908 ('SNCSS___FILE1___')."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_1_magic",
+      "offset": 16,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fdde reads 0x10 bytes at EEPROM+0x10 and FUN_0803fe56 compares against ROM 0x080728f4 ('SNCSS___FILE2___')."
+    },
+    {
+      "name": "slot_0_summary_word_0",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Code at 0x0803ec1e calls FUN_08001cdc(slot*0xa80 + 0x30, 0x02002600, 0x9e8); 0x080410d8 checksums 0x12 u32 words at +0x00 (EEPROM+0x30)."
+    },
+    {
+      "name": "slot_0_summary_word_1",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 section 0 word 1 at EEPROM+0x34, loaded into 0x02002604 via FUN_08001cdc at 0x0803ec1e and verified by 0x08040f90."
+    },
+    {
+      "name": "slot_0_player_state_word_0",
+      "offset": 168,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080410d8 copies section 1 at slot+0x78 (EEPROM+0xa8) and checksums 0xc8 u32 words via 0x08040f90."
+    },
+    {
+      "name": "slot_0_sec2_word_0",
+      "offset": 1036,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080410d8 copies section 2 at slot+0x3dc (EEPROM+0x40c) and checksums 0x20 u32 words via 0x08040f90."
+    },
+    {
+      "name": "slot_0_sec0_checksum",
+      "offset": 2548,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080410d8 compares 8 section sum32_le_words values (from 0x08040f90) against 8 u32_le entries at slot+0x9c4..+0x9e4 (EEPROM+0x9f4..0xa14)."
+    },
+    {
+      "name": "clear_game_magic",
+      "offset": 8160,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ff0e reads 0x10 bytes at EEPROM+0x1fe0 and FUN_0803ff8a compares against ROM 0x08072930 ('SNCSS_CLEARGAME_')."
     }
   ]
 }

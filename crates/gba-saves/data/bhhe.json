@@ -5,32 +5,79 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87
+      ],
+      "description": "1-byte 'W' (0x57) save-valid signature checked by FUN_0806f25c and FUN_0806f454"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 265,
+      "stored_offset": 266
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "stage_flag_5c",
+      "offset": 93,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved stage/mode byte at 0x03002080+0x5c (EEPROM+0x5d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806f454 copies 0x108 bytes from EEPROM+0x01 to 0x03002080; FUN_08000c3e reads *(u8*)(0x03002080+0x5c)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "status_flag_72",
+      "offset": 115,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved status byte at 0x03002080+0x72 (EEPROM+0x73)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ce6 reads *(u8*)(0x03002080+0x72); covered by sum8 in FUN_0806f454."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "progress_word_78",
+      "offset": 121,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progression word at 0x03002080+0x78 (EEPROM+0x79)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000cd2 reads *(u32*)(0x03002080+0x78); covered by sum8 in FUN_0806f454."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "score_word_a0",
+      "offset": 161,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit score/record word at 0x03002080+0xa0 (EEPROM+0xa1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000caa reads *(u32*)(0x03002080+0xa0); covered by sum8 in FUN_0806f454."
+    },
+    {
+      "name": "score_word_a4",
+      "offset": 165,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit secondary record word at 0x03002080+0xa4 (EEPROM+0xa5)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000caa reads *(u32*)(0x03002080+0xa4); covered by sum8 in FUN_0806f454."
+    },
+    {
+      "name": "save_version_flag",
+      "offset": 265,
+      "size": 1,
+      "type": "u8",
+      "description": "Save format/active flag byte at EEPROM+0x109",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806f454 copies EEPROM[0x109] into *(u8*)(DAT_0806f4b8+_DAT_0806f4c0) when magic byte 0 == 'W'."
     }
-  ]
+  ],
+  "copy_groups": []
 }

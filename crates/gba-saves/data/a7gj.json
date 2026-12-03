@@ -5,32 +5,78 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [177, 80, 149, 12],
+      "description": "Slot 0 magic u32 0x0c9550b1 at +0x04 (FUN_08007650)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 1052,
+      "stored_offset": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_checksum",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080076b0 zeroes +0x00..0x04, sums 0x41c bytes via FUN_08004abc, masks to u16, and FUN_08007674 compares against u32 at slot+0x00."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_magic",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007650 checks *(int *)(slot + 4) == 0x0c9550b1 (DAT_08007668)."
     },
     {
-      "name": "slot_0_payload",
+      "name": "slot_0_campaign_stage",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008b48 reads *(int *)(slot + 8) via FUN_0800497c (slot base + 0x08, SRAM 0x08)."
+    },
+    {
+      "name": "party_slot_0_status",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008b48 reads/writes u32 at slot+0x18 + party_idx*4 (party 0 at SRAM 0x18)."
+    },
+    {
+      "name": "party_slot_1_status",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008b48 reads/writes u32 at slot+0x18 + party_idx*4 (party 1 at SRAM 0x1c)."
+    },
+    {
+      "name": "party_slot_2_status",
       "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008b48 reads/writes u32 at slot+0x18 + party_idx*4 (party 2 at SRAM 0x20)."
+    },
+    {
+      "name": "party_roster_records",
+      "offset": 448,
+      "size": 168,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008b48 copies 6 x 0x1c-byte unit records at slot+0x1c0 (SRAM 0x1c0..0x268) from ROM table 0x0804d49c."
     }
   ]
 }

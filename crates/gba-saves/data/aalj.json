@@ -6,31 +6,80 @@
   "size_bytes": 8192,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_block_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 1024,
+      "stored_offset": 6,
+      "seed": 26
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_slot_state_0",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003814 loads 0x400 bytes from EEPROM block 0 into IWRAM 0x03001a20 (DAT_08003854); halfword 0 is included in sum16_le_words."
     },
     {
-      "name": "game_progress_flags",
+      "name": "save_slot_state_1",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003814 loads IWRAM 0x03001a20+0x02 from EEPROM+0x02; included in FUN_08003814/FUN_0800385c checksum."
     },
     {
-      "name": "player_status_payload",
+      "name": "save_slot_state_2",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003814 loads IWRAM 0x03001a20+0x04 from EEPROM+0x04; included in FUN_08003814/FUN_0800385c checksum."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
+      "name": "main_block_checksum",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800385c clears halfword 3 (+0x06), sums 0x200 u16_le halfwords (0..1024) starting from seed 0x1a, and stores at +0x06; FUN_08003814 verifies it."
+    },
+    {
+      "name": "angel_progress_word_0",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003814 loads IWRAM 0x03001a20+0x0c from EEPROM+0x0c inside the 0x400-byte main save block."
+    },
+    {
+      "name": "angel_progress_word_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003814 loads IWRAM 0x03001a20+0x10 from EEPROM+0x10 inside the 0x400-byte main save block."
+    },
+    {
+      "name": "secondary_block_data",
+      "offset": 1024,
+      "size": 68,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800625c reads 0x44 bytes from EEPROM block 0x80 (offset 0x400) into IWRAM 0x030054a0; FUN_08006270 writes it back."
+    },
+    {
+      "name": "extra_table_block",
+      "offset": 1280,
       "size": 512,
-      "type": "bytes"
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029dc reads 0x200 bytes from EEPROM block 0xa0 (offset 0x500) into IWRAM 0x03003ad0; FUN_080029f4 writes it back."
     }
   ]
 }

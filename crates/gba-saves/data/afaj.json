@@ -5,32 +5,70 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [65, 78, 71, 69],
+      "description": "Slot 0 ASCII magic 'ANGE' from 0x08304974 (FUN_0801ff08, FUN_08020144)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 4,
+      "covered_end": 228,
+      "stored_offset": 228
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic_ange",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ff08 writes 'ANGE' (0x08304974) at slot*0x100 + 0x00 via FUN_0801fba0."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "story_state_word_0",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801fe54 serializes 0xb4 bytes from EWRAM 0x02000450 to slot+0x04..0xb8 via FUN_0801fe30."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "story_state_word_1",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801fe54 serializes 0xb4 bytes from EWRAM 0x02000450 to slot+0x04..0xb8 (word 1 at SRAM 0x08)."
+    },
+    {
+      "name": "calendar_state_word_0",
+      "offset": 184,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801fe54 serializes 0x0c bytes from EWRAM 0x02000000 to slot+0xb8..0xc4 (SRAM 0xb8)."
+    },
+    {
+      "name": "guardian_affinity_word_0",
+      "offset": 196,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801fe54 serializes 4 x 8 (0x20) bytes from EWRAM 0x02000430 to slot+0xc4..0xe4 (SRAM 0xc4)."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801fe54 resets *0x03001460=0, FUN_0801fba0 accumulates unsigned byte sum over 0xe0 bytes (SRAM 0x04..0xe4), and FUN_0801fc6c writes u32_le at SRAM 0xe4."
     }
   ]
 }

@@ -5,32 +5,73 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [13, 96, 222, 192]
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic_code_good",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ae14 compares *(u32*)0x020030b8 against 0xc0de600d (_DAT_0801ae28); FUN_0801adb8 writes 0xc0de600d on init; FUN_0801a424 loads 512 bytes via FUN_08029080 (eeprom_rev8=true)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "global_option_flags",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "bitflags",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0801adb8 initializes *(u8*)(0x020030b8 + 4) &= 0xf0; copied from EEPROM[0x00..0x18) by FUN_0801ada0 (CpuSet 0x4000006 = 6 u32 words)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_progress_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801adb8 initializes *(u32*)(0x020030b8 + 8) from FUN_08005d4c(*_DAT_0801ae0c, 0)."
+    },
+    {
+      "name": "slot_1_progress_word",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801adb8 initializes *(u32*)(0x020030b8 + 12) from FUN_08005d4c(*_DAT_0801ae0c, 1)."
+    },
+    {
+      "name": "slot_2_progress_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801adb8 initializes *(u32*)(0x020030b8 + 16) from FUN_08005d4c(*_DAT_0801ae0c, 2)."
+    },
+    {
+      "name": "header_extra_word",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801ada0 copies 6 u32 words (24 bytes, offsets 0x00..0x18) into 0x020030b8 via CpuSet 0x4000006."
+    },
+    {
+      "name": "campaign_slots_buffer",
+      "offset": 24,
+      "size": 488,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a984 loads all 0x200 bytes via FUN_0801a424 and mirrors all 128 u32 words (CpuSet 0x4000080) for game slot storage."
     }
   ]
 }

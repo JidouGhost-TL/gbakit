@@ -6,31 +6,114 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_byte_sum",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 504,
+      "stored_offset": 508
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_status_flags",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "bitflags",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 254
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x00 to 0; FUN_08010298 clears bit 0 (*pbVar5 &= 0xfe) after loading 64 EEPROM blocks via FUN_08032228 (eeprom_rev8=true)."
     },
     {
-      "name": "game_progress_flags",
+      "name": "music_volume",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 64
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x01 to 0x20 (32); FUN_08010298 copies it to *_DAT_08010488 on load."
+    },
+    {
+      "name": "sfx_volume",
       "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 64
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x02 to 0x40 (64); FUN_08010298 copies it to *_DAT_08010484 on load."
     },
     {
-      "name": "player_status_payload",
+      "name": "options_byte",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x03 to 0x44."
+    },
+    {
+      "name": "difficulty_mode",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x04 to 0; FUN_08010298 passes *(u8*)(0x02001eb0+0x04) to FUN_08027110."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "time_limit_setting",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x05 to 0x32 (50)."
+    },
+    {
+      "name": "crazy_box_and_progress_data",
+      "offset": 8,
+      "size": 416,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 zeroes 0x1a0 (416) bytes at 0x02001eb0+0x08..0x1a8 via FUN_0801e784."
+    },
+    {
+      "name": "high_score_table",
+      "offset": 424,
+      "size": 80,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 and FUN_08010298 reference 0x02001eb0+0x1a8 (80 bytes = ten 8-byte high score records) for leaderboard storage."
+    },
+    {
+      "name": "traffic_setting",
+      "offset": 504,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ffe0 initializes 0x02001eb0+0x1f8 to 2 (outside the [0x00..0x1f8) checksum range)."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 508,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010a80 computes 32-bit byte sum over 0x02001eb0[0x00..0x1f8) (uVar1 <= 0x1f7); FUN_08010298 validates *(u32*)(0x02001eb0+0x1fc) == FUN_08010a80()."
     }
   ]
 }

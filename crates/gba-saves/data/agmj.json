@@ -5,32 +5,187 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [71, 79, 76, 70, 66, 85, 80, 0]
+    },
+    {
+      "offset": 16388,
+      "bytes": [71, 79, 76, 70, 80, 82, 79, 0]
+    },
+    {
+      "offset": 32772,
+      "bytes": [71, 79, 76, 70, 82, 69, 70, 0]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "golfbup_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 8192,
+      "stored_offset": 0
+    },
+    {
+      "name": "golfpro_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 16392,
+      "covered_end": 20480,
+      "stored_offset": 16384
+    },
+    {
+      "name": "golfref_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 32776,
+      "covered_end": 65536,
+      "stored_offset": 32768
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "golfbup_checksum",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080212f8 reads Sectors 0..1 (0x2000 bytes), calls FUN_08021900(buf, 0x2000) which sums u32_le words over [buf+8..buf+0x2000), and compares against *(u32 *)buf."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "magic_GOLFBUP",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021a50 reads 0x0c bytes from Sector 0 and compares bytes [4..12) against 'GOLFBUP\\0' at DAT_08021a90 (0x08446084)."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "play_time_frames",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080212f8 copies 0x244 bytes from Sector 0 +0x0c to param_1; FUN_08021ae4 divides *(u32 *)param_1 by 0x34bc0 (hours), 0xe10 (minutes), and 0x3c (seconds)."
+    },
+    {
+      "name": "mid_round_resume_flag",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 checks *(s8 *)(param_2 + 1) (Flash 0x000c + 0x04 = 0x0010) to determine whether mid-round resume info is active."
+    },
+    {
+      "name": "active_course_index",
+      "offset": 28,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 reads *(u8 *)(param_2 + 4) (Flash 0x000c + 0x10 = 0x001c) when mid-round resume flag is set."
+    },
+    {
+      "name": "active_round_number",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 reads *(u8 *)((int)param_2 + 0x22) (Flash 0x000c + 0x22 = 0x002e) as round number when mid-round resume flag is set."
+    },
+    {
+      "name": "active_hole_index",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 computes (*(u8 *)((int)param_2 + 0x23) + 1) % 18 (Flash 0x000c + 0x23 = 0x002f) as the active hole number."
+    },
+    {
+      "name": "active_tournament_mode",
+      "offset": 58,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 reads *(u8 *)((int)param_2 + 0x2e) (Flash 0x000c + 0x2e = 0x003a) when mid-round resume flag is set."
+    },
+    {
+      "name": "cleared_event_count_a",
+      "offset": 59,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 sums *(s8 *)(param_2 + 0xc) and *(s8 *)((int)param_2 + 0x2f) (Flash 0x003b) for summary display."
+    },
+    {
+      "name": "cleared_event_count_b",
+      "offset": 60,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 sums *(s8 *)(param_2 + 0xc) (Flash 0x003c) and *(s8 *)((int)param_2 + 0x2f) for summary display."
+    },
+    {
+      "name": "tour_rank_progress",
+      "offset": 61,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021ae4 copies *(u8 *)((int)param_2 + 0x31) (Flash 0x003d) to summary slot byte +9."
+    },
+    {
+      "name": "tour_records_payload",
+      "offset": 592,
+      "size": 3468,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080212f8 copies 0x363 u32 words (0xd8c = 3468 bytes) from Sector 0 +0x250 (local_20 + 0x94) into param_2."
+    },
+    {
+      "name": "golfpro_checksum",
+      "offset": 16384,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021924 writes and FUN_080219bc verifies FUN_08021900(buf, 0x1000) sum32_le_words over Sector 4 [0x4008..0x5000) at offset 0x4000."
+    },
+    {
+      "name": "magic_GOLFPRO",
+      "offset": 16388,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021924 writes and FUN_080219bc verifies 'GOLFPRO\\0' from DAT_080219b4 (0x08446094) at Sector 4 +0x04 (0x4004)."
+    },
+    {
+      "name": "golfpro_profile_payload",
+      "offset": 16396,
+      "size": 340,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021924 and FUN_080219bc copy 0x154 bytes at Sector 4 +0x0c (0x400c)."
+    },
+    {
+      "name": "golfref_checksum",
+      "offset": 32768,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021870 reads Sectors 8..15 (0x8000 bytes) and verifies FUN_08021900(buf, 0x8000) sum32_le_words over [0x8008..0x10000) against *(u32 *)0x8000."
+    },
+    {
+      "name": "magic_GOLFREF",
+      "offset": 32772,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021870 compares Sector 8 +0x04 (0x8004) against 'GOLFREF\\0' at DAT_080218f8 (0x0844608c)."
+    },
+    {
+      "name": "golfref_replay_payload",
+      "offset": 32780,
+      "size": 16800,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021870 copies DAT_080218fc (0x41a0 = 16800 bytes) from Sector 8 +0x0c (0x800c)."
     }
   ]
 }

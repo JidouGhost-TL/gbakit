@@ -5,32 +5,123 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [50, 48, 48, 50, 48, 55, 49, 54, 75, 49, 80, 79, 67, 75, 69, 50],
+      "description": "16-byte header '20020716K1POCKE2' at ROM 0x081c8adc checked in FUN_080012f8 and written in FUN_080013ec"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_block_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16,
+      "covered_end": 52,
+      "stored_offset": 52
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_080012f8 compares EEPROM bytes 0..16 against 16-byte ROM string '20020716K1POCKE2' at 0x081c8adc (DAT_080013d0); FUN_080013ec writes it on save."
     },
     {
-      "name": "save_block_payload",
+      "name": "system_option_flags_0",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800027c loads 0x24-byte system block from EEPROM+0x10 into IWRAM 0x03004610; FUN_08002858 initializes +0x00 to 0x24."
+    },
+    {
+      "name": "system_option_flags_1",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 initializes IWRAM 0x03004610+0x01 (EEPROM+0x11) to 0x10."
+    },
+    {
+      "name": "difficulty_and_rules",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 initializes IWRAM 0x03004610+0x02 (EEPROM+0x12) to 0x04; FUN_0800027c clamps low nibble to <= 6 on load.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 6
+      }
+    },
+    {
+      "name": "system_option_flags_3",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 initializes IWRAM 0x03004610+0x03 (EEPROM+0x13) to 0x00."
+    },
+    {
+      "name": "control_config_p1",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 initializes IWRAM 0x03004610+0x04..+0x05 (EEPROM+0x14) to 0x20, 0x02."
+    },
+    {
+      "name": "control_config_p2",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 initializes IWRAM 0x03004610+0x08..+0x09 (EEPROM+0x18) to 0x20, 0x02."
+    },
+    {
+      "name": "unlocked_modes_mask",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 clears IWRAM 0x03004610+0x0c (EEPROM+0x1c) to 0; FUN_080028d4 sets it to 7."
+    },
+    {
+      "name": "unlocked_fighters_flags",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 18,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 clears 0x12 bytes at IWRAM 0x03004620..0x03004631 (EEPROM+0x20..+0x31); FUN_080028d4 fills them with 0xff."
+    },
+    {
+      "name": "extra_unlock_byte_0",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 sets IWRAM 0x03004610+0x22 (EEPROM+0x32) to 0x32; FUN_080028d4 sets it to 0xff."
+    },
+    {
+      "name": "extra_unlock_byte_1",
+      "offset": 51,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002858 clears IWRAM 0x03004610+0x23 (EEPROM+0x33) to 0; FUN_080028d4 sets it to 0xff."
+    },
+    {
+      "name": "system_block_checksum",
+      "offset": 52,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080012f8 and FUN_080013ec compute 8-bit wrapping sum over 0x24 payload bytes at EEPROM+0x10..+0x34 and store at EEPROM+0x34."
     }
   ]
 }

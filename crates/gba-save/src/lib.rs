@@ -275,6 +275,9 @@ pub enum ChecksumAlgorithm {
     /// Standard IEEE 802.3 reflected CRC-32 (`poly=0xEDB88320`, init `0xFFFFFFFF`,
     /// xorout `0xFFFFFFFF`), stored little-endian.
     Crc32Ieee,
+    /// 32-bit wrapping sum of every 4th byte (`bytes[0], bytes[4], ...`), with optional
+    /// `seed` and `xor_out`, stored little-endian.
+    Sum32LeStride4Bytes,
 }
 
 impl ChecksumAlgorithm {
@@ -307,7 +310,8 @@ impl ChecksumAlgorithm {
             | Self::Sum32LeNeg
             | Self::Xor32Le
             | Self::Rol32AddLe
-            | Self::Crc32Ieee => 4,
+            | Self::Crc32Ieee
+            | Self::Sum32LeStride4Bytes => 4,
         }
     }
 
@@ -540,6 +544,13 @@ impl ChecksumAlgorithm {
                 }
                 crc ^ xor_out.unwrap_or(0xFFFF_FFFF)
             }
+            Self::Sum32LeStride4Bytes => {
+                let mut acc: u32 = seed.unwrap_or(0);
+                for chunk in bytes.chunks(4) {
+                    acc = acc.wrapping_add(u32::from(chunk[0]));
+                }
+                acc ^ xor_out.unwrap_or(0)
+            }
         }
     }
 
@@ -584,7 +595,10 @@ impl ChecksumAlgorithm {
             | Self::Sum32LeNeg
             | Self::Xor32Le
             | Self::Rol32AddLe
-            | Self::Crc32Ieee => u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]),
+            | Self::Crc32Ieee
+            | Self::Sum32LeStride4Bytes => {
+                u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]])
+            }
         })
     }
 
@@ -635,7 +649,8 @@ impl ChecksumAlgorithm {
             | Self::Sum32LeNeg
             | Self::Xor32Le
             | Self::Rol32AddLe
-            | Self::Crc32Ieee => {
+            | Self::Crc32Ieee
+            | Self::Sum32LeStride4Bytes => {
                 slice.copy_from_slice(&value.to_le_bytes());
             }
         }
@@ -3184,6 +3199,17 @@ mod tests {
             ChecksumAlgorithm::Crc16Xmodem.compute(b"21436587", None, None)
         );
         assert_eq!(ChecksumAlgorithm::Crc16XmodemSwap16.width(), 2);
+
+        // Stride-4 byte sum: sums bytes[0], bytes[4], bytes[8], ... plus optional seed
+        assert_eq!(
+            ChecksumAlgorithm::Sum32LeStride4Bytes.compute(
+                &[0x10, 0xFF, 0xFF, 0xFF, 0x25, 0xAA, 0xBB, 0xCC, 0x05],
+                Some(0x1000),
+                None,
+            ),
+            0x103A
+        );
+        assert_eq!(ChecksumAlgorithm::Sum32LeStride4Bytes.width(), 4);
     }
 
     fn sample_definition() -> SaveDefinition {

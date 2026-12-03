@@ -5,32 +5,65 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [13, 96, 222, 192]
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic_code_good",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801e428 compares *(u32*)0x020056b4 against 0xc0de600d (_DAT_0801e43c); FUN_0801e3f4 writes 0xc0de600d on init; FUN_0801e068 loads 512 bytes via FUN_08024c3c (eeprom_rev8=true)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "audio_and_option_flags",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "bitflags",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      },
+      "confidence": "confirmed",
+      "evidence": "FUN_0801e3e4 copies 8 bytes from EEPROM[0x00..0x08) into 0x020056b4; FUN_0801e3f4 sets bits 2 and 3 (*(u8*)(0x020056b4+4) |= 0x0c) on default initialization."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "global_option_byte_1",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801e3e4 unpacks EEPROM[0x04..0x08) as the second u32 word of 0x020056b4 (byte at 0x020056b4+5)."
+    },
+    {
+      "name": "global_option_byte_2",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801e3e4 unpacks EEPROM[0x04..0x08) as the second u32 word of 0x020056b4 (byte at 0x020056b4+6)."
+    },
+    {
+      "name": "global_option_byte_3",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801e3e4 unpacks EEPROM[0x04..0x08) as the second u32 word of 0x020056b4 (byte at 0x020056b4+7)."
+    },
+    {
+      "name": "campaign_slots_buffer",
+      "offset": 8,
+      "size": 504,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801e198 reads all 0x200 bytes via FUN_0801e068 and mirrors all 128 u32 words (CpuSet 0x4000080) for game slot storage."
     }
   ]
 }

@@ -6,31 +6,123 @@
   "size_bytes": 8192,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 3504,
+      "stored_offset": 3504
+    },
+    {
+      "name": "slot_1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 4096,
+      "covered_end": 7600,
+      "stored_offset": 7600
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_section_0_header",
       "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 loads section 0 (0x708 bytes from EEPROM block 0) into *DAT_080c2734; FUN_080c1788 includes all 0x708 bytes in slot sum16."
+    },
+    {
+      "name": "slot_0_section_1_header",
+      "offset": 1800,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 loads section 1 (0x1d0 bytes from FUN_0807d2d4) at EEPROM+0x708; FUN_080c1788 includes it in slot sum16."
+    },
+    {
+      "name": "slot_0_section_2_header",
+      "offset": 2264,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 loads section 2 (0x480 bytes from DAT_080c2738) at EEPROM+0x8d8; FUN_080c1788 includes it in slot sum16."
+    },
+    {
+      "name": "slot_0_section_3_header",
+      "offset": 3416,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 loads section 3 (0x58 bytes from FUN_080a9378) at EEPROM+0xd58; FUN_080c1788 includes it in slot sum16."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 3504,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c1788 sums 0xdb0 bytes across the 4 save sections and FUN_080c2638/FUN_080c1904 verify/store it at footer+0x00 (EEPROM+0xdb0)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_play_hours",
+      "offset": 3506,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 reads u16_le local_36 at footer+0x02 (EEPROM+0xdb2) into slot summary +0x06; FUN_080c1904 increments it when minutes roll over 60."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_play_minutes",
+      "offset": 3508,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 reads local_34 at footer+0x04 (EEPROM+0xdb4) into slot summary +0x08; FUN_080c1904 wraps at 0x3b (59).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 59
+      }
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_0_stage_id",
+      "offset": 3509,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 reads local_33 at footer+0x05 (EEPROM+0xdb5) into slot summary +0x01."
+    },
+    {
+      "name": "slot_0_mode_flag",
+      "offset": 3510,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 reads local_32 at footer+0x06 (EEPROM+0xdb6) into slot summary +0x03."
+    },
+    {
+      "name": "slot_0_save_count",
+      "offset": 3511,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 reads local_31 at footer+0x07 (EEPROM+0xdb7) into slot summary +0x02; FUN_080c1904 increments capped at 0xff."
+    },
+    {
+      "name": "slot_0_clear_flag",
+      "offset": 3512,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 reads local_30 at footer+0x08 (EEPROM+0xdb8) into slot summary +0x04."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 7600,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080c2638 indexes slot 1 at block 0x200 (offset 0x1000); footer checksum is at 0x1db0 (7600)."
     }
   ]
 }

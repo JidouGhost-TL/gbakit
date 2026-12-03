@@ -5,32 +5,71 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87
+      ],
+      "description": "1-byte 'W' (0x57) save-valid signature written by FUN_08043308 and checked by FUN_080430f0"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "profile_flag_0",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Save state byte at 0x03001fb0+0x00 (EEPROM+0x01)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08043388 copies 0x1ac bytes from EEPROM+0x01 to 0x03001fb0; FUN_0800099e initializes offset +0x00."
     },
     {
-      "name": "game_progress_flags",
+      "name": "profile_flag_1",
       "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Save state byte at 0x03001fb0+0x01 (EEPROM+0x02)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800099e and FUN_08009b1a initialize 0x03001fb0+0x01; persisted by FUN_08043308."
+    },
+    {
+      "name": "progress_slot_a",
+      "offset": 9,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit progress/selection value at 0x03001fb0+0x08 (EEPROM+0x09)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800099e initializes *(u16*)(0x03001fb0+0x08) = 0xff; copied by FUN_08043388."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "progress_slot_b",
+      "offset": 11,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit progress/selection value at 0x03001fb0+0x0a (EEPROM+0x0b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800099e initializes *(u16*)(0x03001fb0+0x0a) = 0xff; copied by FUN_08043388."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "unlock_state_dword",
+      "offset": 13,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit unlock/state word at 0x03001fb0+0x0c (EEPROM+0x0d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800099e initializes *(u32*)(0x03001fb0+0x0c) = 0xff; copied by FUN_08043388."
+    },
+    {
+      "name": "character_progress_0",
+      "offset": 349,
+      "size": 1,
+      "type": "u8",
+      "description": "First entry of 7-byte character progress array at 0x03001fb0+0x15c (EEPROM+0x15d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800099e zeroes 7 entries at 0x03001fb0+0x15c..0x162; copied by FUN_08043388."
     }
-  ]
+  ],
+  "copy_groups": []
 }

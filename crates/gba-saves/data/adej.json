@@ -5,32 +5,107 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [88, 0, 0, 0, 4, 8, 68, 45, 83, 69, 65, 32],
+      "description": "Slot 0 header: payload_size=0x58, version=0x0804, magic='D-SEA ' (FUN_08021674, FUN_08021a44)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_byte_sum",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 104,
+      "stored_offset": 0
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_checksum",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021b10 computes 32-bit unsigned byte sum over 0x58-byte payload at SRAM+0x10..0x68; stored at header+0x00 in FUN_08021a44 and verified in FUN_0802199c."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_payload_size",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021a44 writes param_1[1] (0x58 from FUN_0802187c/FUN_08021990) to header+0x04; verified against 0x58 in FUN_0802199c."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_format_version",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021674 sets 0x03002160 to 0x0804 via FUN_08021984; written to header+0x08 in FUN_08021a44 and checked in FUN_0802199c."
+    },
+    {
+      "name": "slot_0_magic",
+      "offset": 10,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021674 registers ROM string 'D-SEA ' at 0x0822f878 (capped to 6 bytes by FUN_0802196c); written to header+0x0A..0x0F in FUN_08021a44 and checked in FUN_0802199c."
+    },
+    {
+      "name": "slot_0_event_flags",
+      "offset": 16,
+      "size": 32,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080218c4 transfers 0x20 bytes between IWRAM 0x03004d40 and payload+0x00 (SRAM 0x10..0x30) during save/load."
+    },
+    {
+      "name": "slot_0_progress_state",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080218c4 transfers 2 bytes between IWRAM 0x03004d94 and payload+0x20 (SRAM 0x30..0x32)."
+    },
+    {
+      "name": "slot_0_status_block",
+      "offset": 50,
+      "size": 12,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080218c4 transfers 0x0c bytes between IWRAM 0x03004d70 and payload+0x22 (SRAM 0x32..0x3e)."
+    },
+    {
+      "name": "slot_0_active_area_id",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080218c4 transfers 2 bytes between IWRAM 0x03004d7c and payload+0x2e (SRAM 0x3e..0x40); FUN_08021828 copies 0x03004d7c to 0x03004d30 on load."
+    },
+    {
+      "name": "slot_0_player_name",
+      "offset": 64,
+      "size": 14,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080218c4 transfers 0x28 bytes between IWRAM 0x03003130 and payload+0x30 (SRAM 0x40); FUN_080216c8 reads the first 0x0e bytes (7 u16 glyphs, 0x00FF-terminated in FUN_08020bb0)."
+    },
+    {
+      "name": "slot_0_play_time_frames",
+      "offset": 96,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021718 reads u32_le at payload+0x50 (SRAM 0x60); FUN_08020bb0 clamps to 0x014996ff (99h59m59s at 60fps) and divides by 0x20f580/0x34bc0/0x8ca0/0xe10 for HH:MM display.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 21599999
+      }
     }
   ]
 }

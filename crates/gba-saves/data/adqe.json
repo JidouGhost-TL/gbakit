@@ -5,32 +5,86 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [68, 79, 75, 65, 80, 79, 78, 45, 81, 0, 100, 98],
+      "description": "ASCII magic 'DOKAPON-Q\\0' (0x0807c680) + u16 0x6264 (FUN_08006574)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 32,
+      "covered_end": 13776,
+      "stored_offset": 28
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_dokapon_q",
       "offset": 0,
+      "size": 10,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006574 reads 0x20-byte header from SRAM 0x00 to IWRAM 0x03004c60 and compares bytes 0..9 against 'DOKAPON-Q\\0' at 0x0807c680."
+    },
+    {
+      "name": "header_version_tag",
+      "offset": 10,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006574 checks *(ushort *)(0x03004c60 + 10) == 0x6264 (DAT_080065f0)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "last_saved_slot",
+      "offset": 22,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080068b4 writes active slot index param_1 to header+0x16 (0x03004c60+0x16, SRAM 0x16)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_valid_flag",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080068b4 writes 1 to header+0x18 + slot*2 (SRAM 0x18) when saving slot 0."
     },
     {
-      "name": "slot_0_payload",
+      "name": "slot_0_checksum",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080068b4 accumulates 16-bit unsigned byte sum via FUN_08006b10 over 18 contiguous blocks (0x35b0 bytes at SRAM 0x0020..0x35d0) into header+0x1c + slot*2 (SRAM 0x1c)."
+    },
+    {
+      "name": "player_core_word_0",
       "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080068b4 writes 0x90 bytes from IWRAM 0x030049b4 to SRAM 0x0020 (first block of slot 0)."
+    },
+    {
+      "name": "player_core_word_1",
+      "offset": 176,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080068b4 writes 0x24 bytes from IWRAM 0x03004cfc to SRAM 0x00b0 (second block of slot 0)."
+    },
+    {
+      "name": "world_state_word_0",
+      "offset": 212,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080068b4 writes 0x50 bytes from IWRAM 0x03004d30 to SRAM 0x00d4 (third block of slot 0)."
     }
   ]
 }

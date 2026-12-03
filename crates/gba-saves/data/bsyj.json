@@ -5,32 +5,111 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [220, 200, 37, 80],
+      "description": "Slot 0 magic u32 0x5025c8dc (FUN_08003050, FUN_08003184)"
+    },
+    {
+      "offset": 16192,
+      "bytes": [221, 200, 37, 80],
+      "description": "Slot 1 magic u32 0x5025c8dd at SRAM 0x3f40 (FUN_08003050, FUN_08003184)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 140,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot_1_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 16192,
+      "covered_end": 16336,
+      "stored_offset": 16196
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003050 writes 0x5025c8dc at EWRAM 0x02000cd4 (SRAM 0x00); FUN_08003184 checks it."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002fd4 computes RFC 1071 16-bit one's-complement checksum over 0x8c bytes and stores at +0x04; FUN_0800300c verifies folded sum == 0xFFFF in FUN_08003184."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "system_title_string",
+      "offset": 8,
+      "size": 36,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f448 copies 18 halfwords (36 bytes) from ROM 0x081aaf48 into 0x02000cd4+0x08 (SRAM 0x08..0x2c)."
+    },
+    {
+      "name": "option_flag_bit2",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f448 writes (*(ushort *)(0x02003e84+0x1a) >> 2) & 1 to 0x02000cd4+0x2c (SRAM 0x2c).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "option_flags_hi",
+      "offset": 48,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f448 writes *(ushort *)(0x02003e84+0x1a) & 0xfff8 to 0x02000cd4+0x30 (SRAM 0x30)."
+    },
+    {
+      "name": "system_marker_word",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f448 writes 0x97f5df83 (DAT_0802f4ac) to 0x02000cd4+0x34 (SRAM 0x34)."
+    },
+    {
+      "name": "system_record_word_0",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802f448 copies 4 halfwords (8 bytes) from 0x02003e84+0x74 to 0x02000cd4+0x38 (SRAM 0x38)."
+    },
+    {
+      "name": "slot_1_magic",
+      "offset": 16192,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003050 writes 0x5025c8dc + 1 = 0x5025c8dd at SRAM 0x3f40; FUN_08003184 checks it."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 16196,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002fd4 computes RFC 1071 16-bit one's-complement checksum over 0x90 bytes (0x3f40..0x3fd0) stored at 0x3f44."
     }
   ]
 }

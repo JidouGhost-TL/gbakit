@@ -5,32 +5,102 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [101, 115, 116, 112, 111, 108, 105, 115, 95, 103, 97, 105, 100, 101, 110, 95, 97, 103, 98, 0],
+      "description": "Slot 0 ASCII magic 'estpolis_gaiden_agb\\0' from 0x080c0754 (FUN_08000e34, FUN_08000ea4)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_byte_sum",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 11580,
+      "stored_offset": 11580
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_estpolis",
       "offset": 0,
+      "size": 20,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000ea4 copies 20 bytes ('estpolis_gaiden_agb\\0') from 0x080c0754 to EWRAM 0x0203bc80 (SRAM 0x0000); FUN_08000e34 verifies via FUN_080bc62c."
+    },
+    {
+      "name": "map_pos_x",
+      "offset": 48,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 writes puVar5[0x48] to 0x0203bc80+0x30 (returned by FUN_0805e264, SRAM 0x0030)."
+    },
+    {
+      "name": "map_pos_y",
+      "offset": 49,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 writes puVar5[0x49] to 0x0203bc80+0x31 (SRAM 0x0031)."
+    },
+    {
+      "name": "map_id_lo",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 writes puVar5[0x00] to 0x0203bc80+0x32 (SRAM 0x0032)."
+    },
+    {
+      "name": "map_id_hi",
+      "offset": 51,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 writes puVar5[0x01] to 0x0203bc80+0x33 (SRAM 0x0033)."
+    },
+    {
+      "name": "facing_direction",
+      "offset": 52,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 writes puVar5[0x04] to 0x0203bc80+0x34 (SRAM 0x0034)."
+    },
+    {
+      "name": "play_time_lo",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 copies u32 from FUN_08030324()+0x20 to 0x0203bc80+0x38 (SRAM 0x0038)."
+    },
+    {
+      "name": "play_time_hi",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 copies u32 from FUN_08030324()+0x24 to 0x0203bc80+0x3c (SRAM 0x003c)."
+    },
+    {
+      "name": "party_state_u16",
+      "offset": 70,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031da8 writes return value of FUN_08034680() to 0x0203bc80+0x46 (SRAM 0x0046)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_checksum",
+      "offset": 11580,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e10 sums 0x2d3c unsigned bytes at 0x0203bc80..0x0203e9bc (SRAM 0x0000..0x2d3c); stored at +0x2d3c in FUN_08000ea4 and verified in FUN_08000e34."
     }
   ]
 }

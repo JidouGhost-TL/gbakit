@@ -5,32 +5,93 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8032,
+      "bytes": [84, 101, 116, 65, 100, 118, 48, 48],
+      "description": "ASCII magic 'TetAdv00' at SRAM 0x1f60 (0x0802fb74, FUN_08003514, FUN_08003b04)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 0,
+      "covered_end": 1099,
+      "stored_offset": 1099
+    },
+    {
+      "name": "system_block_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 7936,
+      "covered_end": 7983,
+      "stored_offset": 7983
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_0_write_counter",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 increments u8 at EWRAM 0x0200c000 + slot*0x7c0 + 7 (SRAM 0x07) on each save."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_0_mahjong_word_0",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 copies 0x43c bytes from IWRAM 0x030039d0 to EWRAM 0x0200c008 (SRAM 0x08..0x444)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_mahjong_word_1",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 copies 0x43c bytes from IWRAM 0x030039d0 to EWRAM 0x0200c008 (word 1 at SRAM 0x0c)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_checksum",
+      "offset": 1099,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 computes ~sum8 over SRAM 0x0000..0x044b and stores at SRAM 0x044b."
+    },
+    {
+      "name": "system_write_counter",
+      "offset": 7943,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 increments u8 at EWRAM 0x0200c000 + 0x1f07 (SRAM 0x1f07)."
+    },
+    {
+      "name": "system_config_word_0",
+      "offset": 7944,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 copies system settings from IWRAM 0x03001ee0 into EWRAM 0x0200df08 (SRAM 0x1f08)."
+    },
+    {
+      "name": "system_block_checksum",
+      "offset": 7983,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003b04 computes ~sum8 over SRAM 0x1f00..0x1f2f (EWRAM 0x0200df00..0x0200df2f) and stores at SRAM 0x1f2f."
+    },
+    {
+      "name": "magic_tetadv00",
+      "offset": 8032,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003514 and FUN_08003b04 verify/write 8-byte ASCII 'TetAdv00' from 0x0802fb74 at EWRAM 0x0200df60 (SRAM 0x1f60)."
     }
   ]
 }

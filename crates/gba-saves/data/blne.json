@@ -5,32 +5,93 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        35,
+        225,
+        255,
+        218,
+        3,
+        0,
+        0,
+        0
+      ],
+      "description": "8-byte EEPROM block-0 magic (0xDAFFE123, 0x00000003) checked by FUN_08019420"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "block1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 8,
+      "covered_end": 15,
+      "stored_offset": 15
+    },
+    {
+      "name": "block2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16,
+      "covered_end": 23,
+      "stored_offset": 23
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "options_setting_a",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved option byte A loaded into *DAT_080194ac from EEPROM block 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019460 reads EEPROM block 1 via FUN_080266d0(1, buf), verifies sum8 via FUN_08019550, and loads buf[0] into *DAT_080194ac."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "options_setting_b",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved option byte B loaded into *DAT_080194b0 from EEPROM block 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019460 loads EEPROM block 1 byte 1 into *DAT_080194b0 after sum8 check FUN_08019550."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "progress_flags_dword",
+      "offset": 16,
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit progression/unlock bitflags loaded into *DAT_08019514 from EEPROM block 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080194bc reads EEPROM block 2 via FUN_080266d0(2, buf), verifies sum8 via FUN_08019550, and loads *(u32*)(buf+0) into *DAT_08019514."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "stage_index",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved stage/level index loaded into *DAT_08019518 from EEPROM block 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080194bc loads EEPROM block 2 byte 4 into *DAT_08019518 after FUN_08019550."
+    },
+    {
+      "name": "lives_or_substage",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved substage/status byte loaded into *DAT_0801951c from EEPROM block 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080194bc loads EEPROM block 2 byte 5 into *DAT_0801951c after FUN_08019550."
+    },
+    {
+      "name": "mode_or_difficulty",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved mode/difficulty byte loaded into *DAT_08019520 from EEPROM block 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080194bc loads EEPROM block 2 byte 6 into *DAT_08019520 after FUN_08019550."
     }
-  ]
+  ],
+  "copy_groups": []
 }

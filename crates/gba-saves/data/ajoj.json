@@ -6,31 +6,211 @@
   "size_bytes": 65536,
   "eeprom_rev8": false,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_checksum_low_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 4,
+      "covered_end": 4096,
+      "stored_offset": 0,
+      "seed": 63478
+    },
+    {
+      "name": "slot0_checksum_high",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 4096,
+      "stored_offset": 2,
+      "seed": 63485
+    },
+    {
+      "name": "sys_config_checksum_low_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 49156,
+      "covered_end": 53248,
+      "stored_offset": 49152,
+      "seed": 63478
+    },
+    {
+      "name": "sys_config_checksum_high",
+      "algorithm": "sum16_le",
+      "covered_start": 49156,
+      "covered_end": 53248,
+      "stored_offset": 49154,
+      "seed": 63485
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_checksum_low",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Low 16-bit sector checksum: (3 - sum_{i=4..0xfff}(buf[i] + i)) & 0xffff = sum16_le_inv(seed=0xf7f6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080086cc computes uVar3 = seed - sum(buf[i]+i) for i=4..0xfff (DAT_08008700); FUN_0800a5ea sets seed=3 via FUN_0800869c(3)."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot0_checksum_high",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "High 16-bit sector checksum: (3 + sum_{i=4..0xfff}(buf[i] + i)) & 0xffff = sum16_le(seed=0xf7fd)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080086cc computes uVar4 = seed + sum(buf[i]+i) for i=4..0xfff and returns (uVar4 << 16) | (uVar3 & 0xffff); FUN_080088a4 stores at sector +0x00."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_map_group_id",
+      "offset": 2598,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map/world group ID (payload +0xa22, Flash +0xa26)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes *_DAT_0801c098 (0x03006080) to payload +0xa22 (DAT_0801c09c) before FUN_080088a4 copies payload to sector +0x04."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "slot0_map_subarea_id",
+      "offset": 2599,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map sub-area ID (payload +0xa23, Flash +0xa27)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes _DAT_0801c098[1] (0x03006081) to payload +0xa23 (DAT_0801c0a0)."
+    },
+    {
+      "name": "slot0_player_pos_x",
+      "offset": 2600,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player X coordinate on current map (payload +0xa24, Flash +0xa28)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes *(u16*)(*(int*)(0x03006190 + 0x14) + 0x18) to payload +0xa24 (DAT_0801c0a8)."
+    },
+    {
+      "name": "slot0_player_pos_y",
+      "offset": 2602,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Player Y coordinate on current map (payload +0xa26, Flash +0xa2a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes *(u16*)(*(int*)(0x03006190 + 0x14) + 0x1a) to payload +0xa26 (DAT_0801c0ac)."
+    },
+    {
+      "name": "slot0_camera_state_0",
+      "offset": 2604,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved scene/camera parameter 0 (payload +0xa28, Flash +0xa2c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 copies puVar2[0] from FUN_080035cc(FUN_08003ac4()) to payload +0xa28 (DAT_0801c0b0)."
+    },
+    {
+      "name": "slot0_camera_state_1",
+      "offset": 2606,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved scene/camera parameter 1 (payload +0xa2a, Flash +0xa2e)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 copies puVar2[1] from FUN_080035cc(FUN_08003ac4()) to payload +0xa2a (DAT_0801c0b4)."
+    },
+    {
+      "name": "slot0_camera_state_2",
+      "offset": 2608,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved scene/camera parameter 2 (payload +0xa2c, Flash +0xa30)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 copies puVar2[2] from FUN_080035cc(FUN_08003ac4()) to payload +0xa2c (DAT_0801c0b8)."
+    },
+    {
+      "name": "slot0_camera_state_3",
+      "offset": 2610,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Saved scene/camera parameter 3 (payload +0xa2e, Flash +0xa32)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 copies puVar2[3] from FUN_080035cc(FUN_08003ac4()) to payload +0xa2e (DAT_0801c0bc)."
+    },
+    {
+      "name": "slot0_player_name_raw",
+      "offset": 2704,
+      "size": 12,
+      "type": "bytes",
+      "description": "12-byte encoded save slot player/location label (payload +0xa8c, Flash +0xa90)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c480 copies 0xc bytes from payload +0xa8c (DAT_0801c61c) via FUN_0800655c for file-select display."
+    },
+    {
+      "name": "slot0_play_time_ticks",
+      "offset": 2980,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit accumulated play time counter (payload +0xba0, Flash +0xba4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 stores return value of FUN_08000550() at payload +0xba0."
+    },
+    {
+      "name": "slot0_sector_tag",
+      "offset": 2984,
+      "size": 1,
+      "type": "u8",
+      "description": "Expected Flash sector index tag (0..11; must equal 0 for sector 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c2b4 verifies *(u8*)(payload + 0xba4) (DAT_0801c32c) == param_2 * 4 + local_10."
+    },
+    {
+      "name": "slot0_save_generation",
+      "offset": 2992,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic save write counter used to select the most recent slot (payload +0xbac, Flash +0xbb0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes *_DAT_0801c0c4 + 1 to payload +0xbac (DAT_0801c0c0); FUN_0801c480 compares payload +0xbac (DAT_0801c610)."
+    },
+    {
+      "name": "slot0_clear_rank",
+      "offset": 2996,
+      "size": 1,
+      "type": "u8",
+      "description": "Story clear/rank indicator byte (payload +0xbb0, Flash +0xbb4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c802 checks *(u8*)(*_DAT_0801c60c + 0xbb0) < 2 to select file-select status string."
+    },
+    {
+      "name": "sys_config_checksum_low",
+      "offset": 49152,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System config sector 12 low 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes 0xc-byte system config to sectors 0xc..0xf via FUN_080088a4 using FUN_080086cc."
+    },
+    {
+      "name": "sys_config_checksum_high",
+      "offset": 49154,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System config sector 12 high 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes 0xc-byte system config to sectors 0xc..0xf via FUN_080088a4 using FUN_080086cc."
+    },
+    {
+      "name": "sys_config_copy_index",
+      "offset": 49156,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System config sector copy index (0..3) at sector 12 +0x04",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf08 writes local_18 (0..3) to *(u32*)*_DAT_0801c200 before FUN_080088a4(local_18 + 0xc, ..., 0xc)."
+    },
+    {
+      "name": "sys_config_flags",
+      "offset": 49162,
+      "size": 2,
+      "type": "bitflags",
+      "description": "System configuration bitflags at sector 12 payload +0x06 (Flash 0xc00a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c2b4 loads 0xc bytes from sectors 0xf..0xc into *_DAT_0801c388 and sets bit 0 at +0x06 (*_DAT_0801c3bc + 6)."
     }
   ]
 }

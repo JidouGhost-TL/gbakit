@@ -5,32 +5,95 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [50, 48, 48, 51, 48, 49, 51, 49, 75, 66, 48, 48],
+      "description": "12-byte save header '20030131KB00' at ROM 0x08066a58 checked in FUN_08001dd8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum16_plus1",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 2888,
+      "stored_offset": 14,
+      "seed": 1
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_header_magic",
       "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001dd8 compares EEPROM bytes 0..12 against null-terminated ROM string '20030131KB00' at 0x08066a58 (*DAT_08001d98)."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 14,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001b40 sums 0xb38 payload bytes (offsets 0x10..0xb48) and FUN_08001d48 adds 1 before verifying against u16_le at offset 0x0e."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "profile_state_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001d48 DMA-copies 0xb38 bytes from EEPROM staging buffer 0x0203c010 (EEPROM+0x10) to EWRAM 0x0203a010 (DAT_08001d90)."
+    },
+    {
+      "name": "bento_progress_0",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a024 (EEPROM+0x24) is referenced by literal pools at 0x0801cd70, 0x0801cff8, 0x0801d4c0, and 0x0801d6d8."
+    },
+    {
+      "name": "kitchen_progress_0",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a030 (EEPROM+0x30) is referenced by literal pools at 0x08004f48, 0x08005048, 0x08005088, and 0x08005160."
+    },
+    {
+      "name": "recipe_unlock_0",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a044 (EEPROM+0x44) is referenced by literal pools at 0x0801e75c, 0x0801f59c, 0x0801f5f0, and 0x0801f644."
+    },
+    {
+      "name": "bento_rank_0",
+      "offset": 72,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a048 (EEPROM+0x48) is referenced by literal pools at 0x0804bac6, 0x0804bd4a, 0x0804bed2, and 0x0804bf56."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "bento_rank_1",
+      "offset": 74,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a04a (EEPROM+0x4a) is referenced by literal pools at 0x0804f842, 0x0804fd66, and 0x0804fe02."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "menu_unlock_flags",
+      "offset": 80,
+      "size": 12,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0203a050 (EEPROM+0x50) is referenced by literal pools at 0x08042250, 0x080422c8, 0x08042988, and 0x08047e88."
     }
   ]
 }

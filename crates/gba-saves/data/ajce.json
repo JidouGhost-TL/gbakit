@@ -5,32 +5,86 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 344,
+      "bytes": [52, 18, 205, 171],
+      "description": "Save trailer magic 0xABCD1234 at offset 0x158 (FUN_08001cd0, default table 0x080221c4+0x158)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "level_0_entry_0_initials",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 3,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008964 reads 3 initial bytes at 0x03003c90 + level*0x18 + entry*8 + 0..2 for 14 levels (0x00..0x150); FUN_08001cd0 persists 0x15c bytes at 0x03003c90."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "level_0_entry_0_score",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008964 indexes 8-byte high-score entries (stride 0x18 per level) at 0x03003c90; default table 0x080221c4 (copied by FUN_08001ed8) stores u32_le scores at entry+4."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "level_0_entry_1_score",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008964 reads level 0 rank 1 entry at 0x03003c90 + 0x08; u32_le score at +0x0c."
+    },
+    {
+      "name": "level_1_entry_0_score",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008964 indexes level 1 rank 0 at 0x03003c90 + 0x18; ROM default table 0x080221c4+0x1c initializes u32_le score to 120000 (0x0001d4c0)."
+    },
+    {
+      "name": "level_1_entry_1_score",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM default table 0x080221c4+0x24 (loaded by FUN_08001ed8) initializes level 1 rank 1 u32_le score to 110000 (0x0001adb0)."
+    },
+    {
+      "name": "level_1_entry_2_score",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM default table 0x080221c4+0x2c (loaded by FUN_08001ed8) initializes level 1 rank 2 u32_le score to 95000 (0x00017318)."
+    },
+    {
+      "name": "remaining_level_scores",
+      "offset": 48,
+      "size": 288,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008964 indexes levels 2..13 (12 * 0x18 = 288 bytes) at 0x03003c90 + 0x30..0x150."
+    },
+    {
+      "name": "options_and_progress_tail",
+      "offset": 336,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001ed8 copies default 8-byte tail at 0x080221c4+0x150 (0x08022314) into 0x03003c90+0x150..0x158; persisted by FUN_08001cd0."
+    },
+    {
+      "name": "save_trailer_magic",
+      "offset": 344,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001cd0 writes 0xABCD1234 (0x08001d58) to 0x03003c90+0x158 (0x03003de8) on save and verifies *(u32*)(0x03003c90+0x158) == 0xABCD1234 on load."
     }
   ]
 }

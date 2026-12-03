@@ -5,32 +5,181 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 6,
+      "bytes": [
+        16,
+        0,
+        7,
+        0
+      ],
+      "description": "Main save sector type ID 0x0010 (+0x06) and format version 0x0007 (+0x08)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sector0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 2,
+      "covered_end": 3060,
+      "stored_offset": 0,
+      "xor_out": 11444
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "sector0_checksum",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit word-sum checksum over 0x0002..0x0bf4 XORed with 0x2cb4",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805e9bc sums (0x0bf4-2)/2 u16_le words from +0x02..+0x0bf4 and compares (sum ^ DAT_0805e9f4) (0x2cb4) against *(u16*)sector."
     },
     {
-      "name": "game_progress_flags",
+      "name": "sector0_sequence_sub",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Sector header sub-sequence value copied to manager +0x20 on scan",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805f088 reads 8-byte sector header and stores *(u16*)(sector + 0x02) to *(u16*)(param_1 + 0x20)."
     },
     {
-      "name": "player_status_payload",
+      "name": "sector0_generation_counter",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "Sector write generation counter used to select the newest valid sector",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805f088 compares *(u16*)(sector + 0x04) across all 16 sectors and selects the highest value."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "sector0_type_and_version",
+      "offset": 6,
+      "size": 4,
+      "type": "bytes",
+      "description": "Sector type ID 0x0010 (+0x06) and main save version 0x0007 (+0x08)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805da18 loads type 0x10/0x11 via FUN_0805ef10; FUN_0805f04c returns 0x0bf4 (DAT_0805f078); FUN_0805f198 enforces *(u16*)(buf+8)=7."
+    },
+    {
+      "name": "player_profile_name",
+      "offset": 12,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte player profile name buffer at +0x0c",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805df40 reads 16 bytes from DAT_0805df6c + 0x0c (0x02032b80 + 0x0c) and returns 1 if non-empty."
+    },
+    {
+      "name": "unlock_status_bytes",
+      "offset": 28,
+      "size": 5,
+      "type": "bytes",
+      "description": "5-byte unlock/progression array cleared on save reset",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dd08 zeroes 5 bytes at DAT_0805dd34 + 0x1c (0x02032b80 + 0x1c)."
+    },
+    {
+      "name": "cup0_50cc_trophy_rank",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "description": "Mushroom Cup 50cc best trophy/rank entry (table A base +0x28)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d30c initializes 5x3 cup/class entries at DAT_0805d424 + 0x28 (0x02032b80 + 0x28) to 0xff."
+    },
+    {
+      "name": "cup_trophy_table_a_tail",
+      "offset": 41,
+      "size": 14,
+      "type": "bytes",
+      "description": "Remaining 14 bytes of 5x3 cup trophy table A (+0x29..+0x36)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d30c initializes 15 bytes (5 cups x 3 classes) at 0x02032b80 + 0x28."
+    },
+    {
+      "name": "cup_trophy_table_b",
+      "offset": 55,
+      "size": 15,
+      "type": "bytes",
+      "description": "5x3 cup trophy table B (+0x37..+0x45)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d30c initializes 15 bytes (5 cups x 3 classes) at 0x02032b80 + 0x37 to 0xff."
+    },
+    {
+      "name": "cup_class_rank_table_a",
+      "offset": 70,
+      "size": 15,
+      "type": "bytes",
+      "description": "5x3 cup best rank table A (+0x46..+0x54), initialized to 8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d30c initializes 15 bytes (5 cups x 3 classes) at 0x02032b80 + 0x46 to 8."
+    },
+    {
+      "name": "cup_class_rank_table_b",
+      "offset": 85,
+      "size": 15,
+      "type": "bytes",
+      "description": "5x3 cup best rank table B (+0x55..+0x63), initialized to 8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d30c initializes 15 bytes (5 cups x 3 classes) at 0x02032b80 + 0x55 to 8."
+    },
+    {
+      "name": "course_records_table",
+      "offset": 100,
+      "size": 640,
+      "type": "bytes",
+      "description": "20-course time trial record entries (5 cups x 4 tracks x 0x20 bytes) at +0x64",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d30c populates default track records at 0x02032b80 + 100 + cup*0x80 + track*0x20."
+    },
+    {
+      "name": "ghost_summary_table",
+      "offset": 1424,
+      "size": 480,
+      "type": "bytes",
+      "description": "24-entry x 0x14-byte record summary table at +0x590",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dd88 zeroes 0x18 entries of 0x14 bytes starting at DAT_0805ddb8 + 0x590 (0x02032b80 + 0x590)."
+    },
+    {
+      "name": "cup_progress_flag",
+      "offset": 2772,
+      "size": 1,
+      "type": "u8",
+      "description": "Grand Prix / extra mode progress byte at +0x0ad4",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dd08 zeroes *(u8*)(0x02032b80 + DAT_0805dd38) (+0x0ad4) on save reset."
+    },
+    {
+      "name": "extra_mode_flag",
+      "offset": 2789,
+      "size": 1,
+      "type": "u8",
+      "description": "Secondary mode/unlock flag byte at +0x0ae5",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dd08 zeroes *(u8*)(0x02032b80 + DAT_0805dd3c) (+0x0ae5) on save reset."
+    },
+    {
+      "name": "save_dirty_flags",
+      "offset": 3056,
+      "size": 2,
+      "type": "bitflags",
+      "description": "16-bit save state/dirty flags at +0x0bf0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805da18 clears *(u16*)(0x02032b80 + 0xbf0) = 0; FUN_0805da68 sets bit 14 (0x4000)."
+    },
+    {
+      "name": "inner_struct_checksum",
+      "offset": 3058,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Inner 16-bit byte-sum XOR 0x2cb4 computed by FUN_0805da68 at +0x0bf2",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805da68 sums 0xbf0 bytes from 0x02032b80, XORs with DAT_0805dab4 (0x2cb4), and stores at +0x0bf2 (DAT_0805dab8)."
     }
   ]
 }

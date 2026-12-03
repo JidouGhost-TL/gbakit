@@ -5,32 +5,94 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 20,
+      "bytes": [
+        120,
+        86,
+        52,
+        18
+      ],
+      "description": "4-byte 0x12345678 slot-0 sentinel (_DAT_08028020) verified by FUN_08027f32"
+    },
+    {
+      "offset": 188,
+      "bytes": [
+        120,
+        86,
+        52,
+        18
+      ],
+      "description": "4-byte 0x12345678 slot-1 sentinel (_DAT_08028020) verified by FUN_08027f32"
+    },
+    {
+      "offset": 356,
+      "bytes": [
+        120,
+        86,
+        52,
+        18
+      ],
+      "description": "4-byte 0x12345678 slot-2 sentinel (_DAT_08028020) verified by FUN_08027f32"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot0_active_flag",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 occupied/valid flag cleared to 0 if slot index or sentinel fails",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027f32 loads 3 slots of 0x15 EEPROM dwords (0xa8 bytes each) via FUN_080313a4 and clears slot[0] to 0 if slot[0x0d] != slot_id or *(u32*)(slot+0x14) != 0x12345678."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot0_index",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 self-identifying index byte (expected 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027f32 and FUN_08028022 check slot[0x0d] == slot_index (0, 1, 2)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot1_active_flag",
+      "offset": 168,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 occupied/valid flag at EEPROM+0x0a8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027f32 loads slot 1 from EEPROM blocks 0x15..0x29 (offset 0xa8) and copies to output via FUN_080317c0."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot1_index",
+      "offset": 181,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 self-identifying index byte (expected 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027f32 checks slot1[0x0d] == 1 before accepting slot 1."
+    },
+    {
+      "name": "slot2_active_flag",
+      "offset": 336,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 occupied/valid flag at EEPROM+0x150",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027f32 loads slot 2 from EEPROM blocks 0x2a..0x3e (offset 0x150) and copies to output via FUN_080317c0."
+    },
+    {
+      "name": "slot2_index",
+      "offset": 349,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 self-identifying index byte (expected 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027f32 checks slot2[0x0d] == 2 before accepting slot 2."
     }
-  ]
+  ],
+  "copy_groups": []
 }

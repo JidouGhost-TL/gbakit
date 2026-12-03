@@ -4,33 +4,183 @@
   "title": "Guilty Gear X - Advance Edition (USA)",
   "media": "flash512",
   "size_bytes": 65536,
-  "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        71,
+        71,
+        88,
+        65,
+        69,
+        48,
+        48,
+        49
+      ],
+      "description": "GGXAE001 (8-byte Flash save header signature)"
+    },
+    {
+      "offset": 1428,
+      "bytes": [
+        144,
+        5
+      ],
+      "description": "0x0590 u16_le payload size trailer verified by FUN_0802c480"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 10,
+      "covered_end": 1428,
+      "stored_offset": 8
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_magic",
       "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte save signature ('GGXAE001')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c480 compares flash +0x00..+0x08 against DAT_0802c57c (0x0806a244, 'GGXAE001'); FUN_0802c5a8 copies DAT_0802c630 to +0x00."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "16-bit wrapping byte sum over 0x000a..0x0594 (0x058a bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c5a8 sums DAT_0802c628 (0x58a) bytes starting at param_1+2 (+0x0a) and stores at *param_1 (+0x08); FUN_0802c480 verifies against DAT_0802c584 (0x58a)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "difficulty_level",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Game difficulty setting (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined1 *)(param_1 + 0xc) = 1 (flash offset 0x08 + 0x0c = 0x14)."
+    },
+    {
+      "name": "match_rounds",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Rounds per match setting (default 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined1 *)(param_1 + 0xd) = 2 (flash offset 0x15)."
+    },
+    {
+      "name": "time_limit_mode",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Match timer / audio option byte (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined1 *)(param_1 + 0xe) = 1 (flash offset 0x16)."
+    },
+    {
+      "name": "option_flag_a",
+      "offset": 23,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option byte +0x0f (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined1 *)(param_1 + 0xf) = 0 (flash offset 0x17)."
+    },
+    {
+      "name": "option_flag_b",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option byte +0x10 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined1 *)(param_1 + 0x10) = 0 (flash offset 0x18)."
+    },
+    {
+      "name": "save_active_flag",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Save populated/commit flag checked on load in FUN_0802c8c4",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined1 *)(param_1 + 0x11) = 0; FUN_0802c8c4 checks offset +0x11 == 1 before copying loaded data."
+    },
+    {
+      "name": "button_config_punch",
+      "offset": 30,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "GBA key mask for Punch action (default 0x0001 = A)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined2 *)(param_1 + 0x16) = 1 (flash offset 0x1e)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "sector_0_payload",
+      "name": "button_config_kick",
       "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "description": "GBA key mask for Kick action (default 0x0002 = B)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined2 *)(param_1 + 0x18) = 2 (flash offset 0x20)."
+    },
+    {
+      "name": "button_config_slash",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "GBA key mask for Slash action (default 0x0200 = L)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined2 *)(param_1 + 0x1a) = 0x200 (flash offset 0x22)."
+    },
+    {
+      "name": "button_config_heavy_slash",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "GBA key mask for Heavy Slash action (default 0x0100 = R)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes *(undefined2 *)(param_1 + 0x1c) = 0x100 (flash offset 0x24)."
+    },
+    {
+      "name": "character_unlock_table",
+      "offset": 40,
+      "size": 1024,
+      "type": "bytes",
+      "description": "16-character x 64-byte profile/unlock table",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes 16 entries of 0x40 bytes starting at param_1 + 0x20 (flash offset 0x28) from DAT_0802c45c."
+    },
+    {
+      "name": "ranking_high_scores",
+      "offset": 1064,
+      "size": 160,
+      "type": "bytes",
+      "description": "5-entry single/tag/3on3 arcade ranking tables (default scores 900..500)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes 5 ranking entries starting at param_1 + 0x420 (flash offset 0x428) with scores (4-i)*100 + 500."
+    },
+    {
+      "name": "survival_records_table",
+      "offset": 1224,
+      "size": 192,
+      "type": "bytes",
+      "description": "16-character x 12-byte survival/time-attack best records",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c2cc initializes 16 records at param_1 + 0x4c0 (flash offset 0x4c8) with DAT_0802c470 (0x014996c4); FUN_0802c904 updates records."
+    },
+    {
+      "name": "payload_size_trailer",
+      "offset": 1428,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Trailer payload size marker (must equal 0x0590)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c5a8 writes 0x590 at param_1 + DAT_0802c62c (0x58c -> flash 0x594); FUN_0802c480 checks == 0x590."
     }
   ]
 }

@@ -5,32 +5,138 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [83, 89, 76, 86, 65, 78, 73, 65],
+      "description": "Slot 0 8-byte magic 'SYLVANIA' at ROM 0x08042304 checked in FUN_0802dfe8 and written in FUN_0802df74"
+    },
+    {
+      "offset": 4104,
+      "bytes": [83, 89, 76, 86, 65, 78, 73, 65],
+      "description": "Slot 1 8-byte magic 'SYLVANIA' at EEPROM+0x1008 checked in FUN_0802dfe8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 4096,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot_1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 4112,
+      "covered_end": 8192,
+      "stored_offset": 4096
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_checksum",
       "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802df74 sums 0xff0 payload bytes (+0x10..+0x1000, slot size 0x1000 set by FUN_0802df2e) and stores u32_le at +0x00; FUN_0802dfe8 verifies it."
+    },
+    {
+      "name": "slot_0_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802df74 copies 8-byte magic 'SYLVANIA' from ROM 0x08042304 to +0x08; FUN_0802dfe8 verifies all 8 bytes."
+    },
+    {
+      "name": "slot_0_summary_stat_0",
+      "offset": 20,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022830 reads u16_le at EWRAM 0x02000010+0x04 (EEPROM+0x14) into slot 0 preview entry +0x0c."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_player_x",
+      "offset": 22,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022778 copies u16_le from player state +0x0a into save payload +0x06 (EEPROM+0x16)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_player_y",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022778 copies u16_le from player state +0x0c into save payload +0x08 (EEPROM+0x18)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_0_map_id",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022778 copies u16_le from player state +0x02 into save payload +0x0a (EEPROM+0x1a)."
+    },
+    {
+      "name": "slot_0_season_or_month",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022830 reads u16_le at EWRAM 0x02000010+0x18 (EEPROM+0x28) into slot 0 preview entry +0x08."
+    },
+    {
+      "name": "slot_0_day_of_month",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022830 reads u16_le at EWRAM 0x02000010+0x1a (EEPROM+0x2a) into slot 0 preview entry +0x0a."
+    },
+    {
+      "name": "slot_0_play_hours",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022830 reads u16_le at EWRAM 0x02000010+0x2c (EEPROM+0x3c) into slot 0 preview entry +0x02."
+    },
+    {
+      "name": "slot_0_play_minutes",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022830 reads u16_le at EWRAM 0x02000010+0x2e (EEPROM+0x3e) into slot 0 preview entry +0x04."
+    },
+    {
+      "name": "slot_0_summary_stat_5",
+      "offset": 66,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08022830 reads u16_le at EWRAM 0x02000010+0x32 (EEPROM+0x42) into slot 0 preview entry +0x06."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 4096,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e2dc loads slot 1 starting at EEPROM block 512 (offset 0x1000); FUN_0802dfe8 verifies sum32_le at +0x00."
+    },
+    {
+      "name": "slot_1_magic",
+      "offset": 4104,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802dfe8 verifies 8-byte magic 'SYLVANIA' at slot 1 +0x08 (offset 0x1008)."
     }
   ]
 }

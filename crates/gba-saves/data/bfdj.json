@@ -5,32 +5,148 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 16,
+      "bytes": [
+        70,
+        82,
+        85,
+        73,
+        84,
+        95,
+        77,
+        85,
+        82,
+        65
+      ],
+      "description": "10-byte 'FRUIT_MURA' slot-0 signature at 0x08075318 checked by FUN_08002534"
+    },
+    {
+      "offset": 2056,
+      "bytes": [
+        70,
+        82,
+        85,
+        73,
+        84,
+        95,
+        77,
+        85,
+        82,
+        65
+      ],
+      "description": "10-byte 'FRUIT_MURA' slot-1 signature at 0x08075318 checked by FUN_08002534"
+    },
+    {
+      "offset": 4132,
+      "bytes": [
+        70,
+        82,
+        85,
+        73,
+        84,
+        95,
+        77,
+        85,
+        82,
+        65
+      ],
+      "description": "10-byte 'FRUIT_MURA' slot-2 signature at 0x08075318 checked by FUN_08002534"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 1994,
+      "stored_offset": 1994
+    },
+    {
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 2056,
+      "covered_end": 4034,
+      "stored_offset": 4034
+    },
+    {
+      "name": "slot2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 4132,
+      "covered_end": 6110,
+      "stored_offset": 6110
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "active_slot_index",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Last active save slot index (0..2) read from EEPROM block 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002436 reads EEPROM block 0 via FUN_08072994 into 0x030039d0 and clamps *DAT_08002528 to 0 if > 2.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      }
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot0_state_word_lo",
+      "offset": 920,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 saved state/timestamp word 0 at slot+0x388 (EEPROM 0x0398)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025ec copies 8 bytes from DAT_08002894+DAT_080028b4 to slot+0x388..0x38f; covered by sum16_le in FUN_08002534."
+    },
+    {
+      "name": "slot0_state_word_hi",
+      "offset": 924,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 saved state/timestamp word 1 at slot+0x38c (EEPROM 0x039c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025ec stores upper 32-bit state word at slot+0x38c; covered by sum16_le in FUN_08002534."
+    },
+    {
+      "name": "slot0_map_state",
+      "offset": 928,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "description": "Slot 0 saved map/player state halfword at slot+0x390 (EEPROM 0x03a0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025ec stores *(u16*)(DAT_080028b8+0x50) at slot+0x390."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot0_actor0_x",
+      "offset": 932,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 first actor X coordinate (default 0x78) at slot+0x394 (EEPROM 0x03a4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025ec writes 5 actor records starting at slot+0x394 with X=0x78, Y=0x80, active=1, type=*(u8*)(actor+0xc4)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot0_actor0_y",
+      "offset": 934,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 first actor Y coordinate (default 0x80) at slot+0x396 (EEPROM 0x03a6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025ec stores actor 0 Y coordinate at slot+0x396; verified by FUN_08002534."
+    },
+    {
+      "name": "slot0_actor0_type",
+      "offset": 938,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 first actor species/type ID at slot+0x39a (EEPROM 0x03aa)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025ec stores *(u8*)(*piVar1+0xc4) as u16 at slot+0x39a; verified by FUN_08002534."
     }
-  ]
+  ],
+  "copy_groups": []
 }

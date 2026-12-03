@@ -5,32 +5,105 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 24576,
+      "bytes": [77, 66, 49, 51]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_block_sum8",
+      "algorithm": "sum8",
+      "covered_start": 24576,
+      "covered_end": 43792,
+      "stored_offset": 24581
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "magic_MB13",
+      "offset": 24576,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005774 initializes Flash config at 0x0203e084 with start_sector=6 (0x6000), sector_count=10, and 4-byte magic 'MB13' from DAT_080057cc (0x081a5b60); FUN_08018ae8 verifies *buf == magic."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "active_flash_sector",
+      "offset": 24580,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08018a1c reads and updates *(u8 *)(buf + 4) as the wear-leveling Flash sector index (6 or 11); FUN_08005dac initializes offset +4 of 0x0200b5a4 to 0x10."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "save_block_checksum",
+      "offset": 24581,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08018a1c zeroes *(u8 *)(buf + 5), calls FUN_080189f4(buf, 0x4b10) to compute sum8 over 19216 bytes, and stores the byte at offset +5; FUN_08018ae8 verifies it on load."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "active_team_index",
+      "offset": 24584,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005dac and FUN_08005de6 initialize *(u8 *)(0x0200b5a4 + 8) to 0xff; FUN_080034f0 and FUN_08003f10 read *(s8 *)(0x0200b5a4 + 8) as the active team slot index."
+    },
+    {
+      "name": "team_roster_table",
+      "offset": 24710,
+      "size": 128,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005de6 preserves 128 bytes (DMA count 0x40 halfwords) at 0x0200b62a (0x0200b5a4 + 0x86, Flash 0x6086) across season reset."
+    },
+    {
+      "name": "league_standings_table",
+      "offset": 27730,
+      "size": 134,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005de6 preserves 134 bytes (DMA count 0x43 halfwords) at 0x0200c1f6 (0x0200b5a4 + 0xc52, Flash 0x6c52) across season reset."
+    },
+    {
+      "name": "mobile_download_flag",
+      "offset": 33409,
+      "size": 1,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005824 checks *(s8 *)(0x0200b5a4 + 0x2281): when 0 it loads ROM default data at 0x081ac5ac, when nonzero it loads and decompresses Flash sectors 0..5."
+    },
+    {
+      "name": "season_state_flag",
+      "offset": 33410,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005de6 clears *(u8 *)(0x0200b62a + 0x21fc) (0x0200b5a4 + 0x2282, Flash 0x8282) during save block reset."
+    },
+    {
+      "name": "league_progress_flag",
+      "offset": 33433,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005de6 clears *(u8 *)(0x0200b62a + 0x2213) (0x0200b5a4 + 0x2299, Flash 0x8299) during save block reset."
+    },
+    {
+      "name": "option_flags",
+      "offset": 33441,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 127
+      },
+      "evidence": "FUN_080057d4 extracts bit 0 of *(u8 *)(0x0200b5a4 + 0x22a1) (Flash 0x82a1) to 0x020100c4; FUN_080058e6 and FUN_08005944 unpack/pack bits 1..6 to/from 0x02008000."
     }
   ]
 }

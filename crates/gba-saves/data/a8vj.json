@@ -5,32 +5,122 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [9, 5, 81, 0],
+      "description": "Slot 0 magic u32 0x00510509 (FUN_08029100)"
+    },
+    {
+      "offset": 3372,
+      "bytes": [9, 5, 81, 0],
+      "description": "System block magic u32 0x00510509 at SRAM 0x0d2c (FUN_08029100)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 1124,
+      "stored_offset": 4
+    },
+    {
+      "name": "system_block_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 3372,
+      "covered_end": 3532,
+      "stored_offset": 3376
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029100 verifies u32 at slot*0x0464 + 0x00 equals 0x00510509 (DAT_080291cc)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012cac computes RFC 1071 16-bit one's-complement checksum over 0x119 u32 words (0x464 bytes) and stores at +0x04; FUN_08029100 verifies folded sum equals 0xFFFF."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "chapter_stage_id",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks u32 at slot+0x08 into EWRAM 0x020000d4+0x14 (s16)."
+    },
+    {
+      "name": "play_time_word_0",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks u32 at slot+0x0c into EWRAM 0x020000d4+0x20."
+    },
+    {
+      "name": "play_time_word_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks u32 at slot+0x10 into EWRAM 0x020000d4+0x24."
+    },
+    {
+      "name": "map_area_id",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks low byte of u32 at slot+0x14 into EWRAM 0x020000d4+0x28."
+    },
+    {
+      "name": "map_pos_x",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks low byte of u32 at slot+0x18 into EWRAM 0x020000d4+0x29."
+    },
+    {
+      "name": "map_pos_y",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks low byte of u32 at slot+0x1c into EWRAM 0x020000d4+0x2a."
+    },
+    {
+      "name": "party_member_stats",
+      "offset": 40,
+      "size": 360,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029450 unpacks 6 x 15 u32 words from slot+0x28..0x190 into party table at EWRAM 0x02000624 (stride 0x20)."
+    },
+    {
+      "name": "system_block_magic",
+      "offset": 3372,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029100 verifies u32 at SRAM 0x0d2c equals 0x00510509 (DAT_08029164)."
+    },
+    {
+      "name": "system_block_checksum",
+      "offset": 3376,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012cac computes RFC 1071 16-bit one's-complement checksum over 0x28 u32 words (0xa0 bytes at 0x0d2c..0x0dcc) and stores at 0x0d30."
     }
   ]
 }
