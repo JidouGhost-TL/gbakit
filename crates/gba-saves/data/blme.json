@@ -5,32 +5,75 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        33,
+        111,
+        55
+      ]
+    },
+    {
+      "offset": 8188,
+      "bytes": [
+        55,
+        111,
+        33,
+        75
+      ]
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08013e2a..0x08013e60 checks bytes [0..4] == 'K!o7' (0x4b, 0x21, 0x6f, 0x37) mirrored against [0x1fff..0x1ffc]."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "header_meta_bytes",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08013e62..0x08013e98 verifies bytes [4..8] mirror bytes [0x1ffb..0x1ff8] in reverse order."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_progress_word0",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Leading 4-byte save data word at logical offset 0x0008 immediately following the mirrored 8-byte header."
+    },
+    {
+      "name": "slot_progress_word1",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Second 4-byte save data word at logical offset 0x000c in the 8KB EEPROM save buffer."
+    },
+    {
+      "name": "footer_meta_bytes",
+      "offset": 8184,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08013e62..0x08013e98 verifies bytes [0x1ff8..0x1ffc] are the byte-reversed mirror of header_meta_bytes [4..8]."
+    },
+    {
+      "name": "footer_magic",
+      "offset": 8188,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08013e2a..0x08013e60 verifies reversed footer magic '7o!K' at logical offset 0x1ffc..0x2000."
     }
   ]
 }

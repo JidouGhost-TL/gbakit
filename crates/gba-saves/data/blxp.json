@@ -5,32 +5,74 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        65,
+        86,
+        49
+      ]
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Retail ROM BLXP-r0-559331d2398113a5 literal pool at 0x08050fe8 defines 'SAV1'/'SAV2'/'SAV3' slot headers; live libmgba retail save writes 'SAV1' at logical offset 0x00 (eeprom_rev8)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "profile_name",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Live libmgba retail save writes space-padded 8-byte ASCII player profile name ('A       ') at logical offset 0x04 immediately after 'SAV1'."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "progress_flags",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "4-byte progress/level word at logical offset 0x0c immediately following the 8-byte profile name in the retail 'SAV1' slot record."
+    },
+    {
+      "name": "settings_flags",
+      "offset": 79,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "Live libmgba retail save initializes settings byte at logical offset 0x4f to 0x02 (followed by four 0x01 option bytes and two 0x06 volume bytes)."
+    },
+    {
+      "name": "music_volume",
+      "offset": 84,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "Live libmgba retail save initializes audio volume byte at logical offset 0x54 to 0x06."
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 85,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "Live libmgba retail save initializes paired audio volume byte at logical offset 0x55 to 0x06."
+    },
+    {
+      "name": "slot_records_payload",
+      "offset": 86,
+      "size": 72,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "Live libmgba retail save initializes twelve 6-byte records (0xFF + 5 zero bytes) across logical offsets 0x56..0x9e."
     }
   ]
 }

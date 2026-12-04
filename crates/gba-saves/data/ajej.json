@@ -6,31 +6,85 @@
   "size_bytes": 32768,
   "eeprom_rev8": false,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "sram_sum16_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 19290,
+      "covered_end": 32768,
+      "stored_offset": 5810,
+      "extra_ranges": [
+        [
+          0,
+          5810
+        ]
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "calendar_month",
+      "offset": 928,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_080005a4 initializes EWRAM 0x02020020+0x3846 to 3; FUN_0800276c writes EWRAM 0x02020020 (0x4a18 bytes) to SRAM 0x4b5a wrapping modulo 0x8000 ((0x4b5a+0x3846)&0x7fff = 0x03a0)."
+    },
+    {
+      "name": "calendar_day",
+      "offset": 929,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_080005a4 initializes EWRAM 0x02020020+0x3847 to 31 (0x1f), mapped to SRAM offset (0x4b5a+0x3847)&0x7fff = 0x03a1."
+    },
+    {
+      "name": "calendar_weekday",
+      "offset": 930,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_080005a4 initializes EWRAM 0x02020020+0x3848 to 6, mapped to SRAM offset (0x4b5a+0x3848)&0x7fff = 0x03a2."
+    },
+    {
+      "name": "shop_state_a",
+      "offset": 943,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_080005a4 initializes EWRAM 0x02020020+0x3855 to 2, mapped to SRAM offset (0x4b5a+0x3855)&0x7fff = 0x03af."
+    },
+    {
+      "name": "shop_state_b",
+      "offset": 944,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_080005a4 initializes EWRAM 0x02020020+0x3856 to 1, mapped to SRAM offset (0x4b5a+0x3856)&0x7fff = 0x03b0."
+    },
+    {
+      "name": "progress_counter",
+      "offset": 956,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_080005a4 initializes u16_le at EWRAM 0x02020020+0x3862 to 0, mapped to SRAM offset (0x4b5a+0x3862)&0x7fff = 0x03bc."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "money_funds",
+      "offset": 990,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080005a4 initializes u32_le at EWRAM 0x02020020+0x3884 to 100000 (0x000186a0, DAT_08000678), mapped to SRAM offset (0x4b5a+0x3884)&0x7fff = 0x03de."
+    },
+    {
+      "name": "sram_checksum",
+      "offset": 5810,
       "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002664/FUN_0800276c computes 0xffff - sum_u8 over EWRAM 0x02020020 (0x4a18 B) + IWRAM 0x030063c0 (0x140 B) and stores/verifies u16_le at wrapped SRAM offset 0x16b2."
     }
   ]
 }

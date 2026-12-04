@@ -6,31 +6,47 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 156,
+      "stored_offset": 156
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "profile_state_word0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Leading 4-byte save state word at logical offset 0x00 inside the 0x9c-byte EEPROM payload covered by sum32_le at 0x9c."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "profile_state_word1",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Second 4-byte save state word at logical offset 0x04 inside the 0x9c-byte EEPROM payload covered by sum32_le at 0x9c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "level_records_payload",
+      "offset": 8,
+      "size": 148,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "148-byte level/progress payload across logical offsets 0x08..0x9c covered by sum32_le at 0x9c."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 156,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "32-bit wrapping byte sum over logical offsets [0x00..0x9c) stored little-endian at 0x9c (EEPROM 512B rev8)."
     }
   ]
 }

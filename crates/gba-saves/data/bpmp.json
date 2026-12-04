@@ -5,32 +5,86 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        14,
+        0,
+        8,
+        0,
+        13,
+        240,
+        21,
+        16
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "chunk1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 24,
+      "stored_offset": 12
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "chunk0_header_magic",
       "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08227c6c reads 0x100 bytes from Flash sector 0 via FUN_082275c0 and verifies u16_le words [0x000e, 0x0008, 0xf00d, 0x1015] at offsets 0x00..0x08."
+    },
+    {
+      "name": "chunk1_id",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08227d0c writes 0x0010 to chunk1[0] (+0x08) and FUN_08227c6c checks it == 0x0010 before calling FUN_08227d54."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "chunk1_size",
+      "offset": 10,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08227d0c writes chunk size 0x0010 to chunk1[1] (+0x0a)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "chunk1_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08227d0c computes wrapping u16_le word sum over chunk1[4..8] (offsets 0x10..0x18) and stores it at chunk1[2] (+0x0c)."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "chunk1_payload_word0",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "First u16_le word of the 8-byte Chunk 1 payload at +0x10 covered by FUN_08227d0c sum16_le_words."
+    },
+    {
+      "name": "selected_team_id",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08227d0c stores active team ID (*(DAT_08227d4c+0x26)) at chunk1[5] (+0x12) and FUN_08227d54 restores it from chunk1+10."
+    },
+    {
+      "name": "season_date_timestamp",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08227d0c stores u32_le *(DAT_08227d50+0x0c) at chunk1+0x0c (+0x14) and FUN_08227d54 restores it on load."
     }
   ]
 }

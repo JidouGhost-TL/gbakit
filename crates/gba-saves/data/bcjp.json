@@ -5,32 +5,74 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        65,
+        132,
+        65,
+        66
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 508,
+      "stored_offset": 508
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_nonce",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08048d88..0x08048db2 generates a 32-bit nonce at save buffer 0x0200d4a0+0x000 and stores its XOR with 0xa5a5a5a5 at +0x1f8."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "header_magic",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08048db4 writes constant 0x42418441 (bytes 41 84 41 42, literal pool 0x08048e60) at save buffer +0x004."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "progress_word0",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "First 4-byte save data word at logical offset 0x008 following the header magic, covered by the 0x08048dd4 sum32_le checksum."
+    },
+    {
+      "name": "progress_word1",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Second 4-byte save data word at logical offset 0x00c covered by the 0x08048dd4 sum32_le checksum."
+    },
+    {
+      "name": "save_nonce_check",
+      "offset": 504,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08048db8..0x08048dc2 stores (save_nonce ^ 0xa5a5a5a5) at save buffer +0x1f8 (0xfc << 1)."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 508,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08048dc4..0x08048de8 zeroes +0x1fc, sums all 512 bytes (equivalent to [0x000..0x1fc)), and writes u32_le to +0x1fc before 64-block EEPROM write."
     }
   ]
 }

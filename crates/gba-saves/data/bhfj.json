@@ -2,35 +2,81 @@
   "id": "bhfj",
   "game_code": "BHFJ",
   "title": "Twin Series 4 - Hamu Hamu Monster EX - Hamster Monogatari RPG + Fantasy Puzzle - Hamster Monogatari - Mahou no Meikyuu 1.2.3 (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        72,
+        77,
+        67,
+        38,
+        80,
+        65,
+        90
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 40,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024648 reads 0x28 bytes (5 EEPROM blocks) via FUN_080247ec into 0x0200ec30 and compares bytes 0..7 against 'HMC&PAZ' at 0x083d8374."
+    },
+    {
+      "name": "format_version",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024648 verifies u16_le at 0x0200ec38 (offset +0x08) == 0x0033 before validating the header checksum."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "header_flags_a",
+      "offset": 10,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "2-byte header field at logical offset 0x0a covered by the FUN_08024648 20-word inverted sum16 checksum."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "header_flags_b",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "2-byte header field at logical offset 0x0c covered by the FUN_08024648 20-word inverted sum16 checksum."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024648 zeroes u16_le at +0x0e, sums all 20 u16_le words in [0x00..0x28), and compares against bitwise-inverted stored checksum (xor_out 0xffff)."
+    },
+    {
+      "name": "header_meta_word0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "4-byte header metadata word at logical offset 0x10 inside the 40-byte checksummed header block."
     }
   ]
 }
