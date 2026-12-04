@@ -2,35 +2,37 @@
   "id": "buuj",
   "game_code": "BUUJ",
   "title": "Pokemon - Aura Mew Distribution (Europe) (Kiosk)",
-  "media": "flash512",
-  "size_bytes": 65536,
+  "media": "flash1m",
+  "size_bytes": 131072,
   "eeprom_rev8": false,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        32,
+        244,
+        215,
+        126
+      ]
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800035c reads 8 bytes from Flash1M sector 0 via FUN_0800208c and verifies u32_le at +0x00 == 0x7ed7f420 (DAT_08000358); FUN_08000348 initializes it on mismatch."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "distribution_count",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000348 zeroes u32_le at +0x04 alongside magic 0x7ed7f420; FUN_0800035c loads the 8-byte Flash1M record and FUN_08000464 renders the count as decimal digits."
     }
   ]
 }

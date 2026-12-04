@@ -5,32 +5,157 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "transforms": [
+    {
+      "kind": "xor_key_mask",
+      "key_offset": 4452,
+      "key_width": 4,
+      "range_start": 256,
+      "range_end": 26640,
+      "skip_key": true
+    }
+  ],
+  "magic_signatures": [
+    {
+      "offset": 7536,
+      "bytes": [
+        82,
+        69,
+        88,
+        69,
+        54,
+        32,
+        70,
+        32,
+        50,
+        48,
+        48,
+        54,
+        48,
+        49,
+        49,
+        48,
+        97,
+        32,
+        85,
+        83
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 256,
+      "covered_end": 26640,
+      "stored_offset": 7532,
+      "seed": 24
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "xor_key_mask",
+      "offset": 4452,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006df6/FUN_08006e0e XOR-masks EWRAM [0x02000000..0x02006710) (stored at SRAM 0x0100..0x6810) with low byte of plaintext key at EWRAM 0x02001064 (SRAM 0x1164)."
+    },
+    {
+      "name": "map_id",
+      "offset": 7300,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Main game state *(r10+0x3c)+0x04 (SRAM 0x1c84) stores map group (byte +0x04) and sub-area ID (byte +0x05)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "saved_x",
+      "offset": 7332,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f798 copies player X coordinate into *(r10+0x3c)+0x24 (SRAM 0x1ca4) before checksum and SRAM write."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "saved_y",
+      "offset": 7336,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f798 copies player Y coordinate into *(r10+0x3c)+0x28 (SRAM 0x1ca8) before SRAM write."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "saved_z",
+      "offset": 7340,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f798 copies player Z coordinate into *(r10+0x3c)+0x2c (SRAM 0x1cac) before SRAM write."
+    },
+    {
+      "name": "saved_facing",
+      "offset": 7344,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f798 stores player facing direction byte zero-extended into *(r10+0x3c)+0x30 (SRAM 0x1cb0)."
+    },
+    {
+      "name": "zenny",
+      "offset": 7388,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006f54/FUN_08006f78 reads and anti-cheat verifies Zenny currency at *(r10+0x3c)+0x5c (SRAM 0x1cdc) against its bitwise complement at +0x6c."
+    },
+    {
+      "name": "bugfrags",
+      "offset": 7392,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006fac/FUN_08006fd0 reads and anti-cheat verifies BugFrag count at *(r10+0x3c)+0x60 (SRAM 0x1ce0) against its bitwise complement at +0x70."
+    },
+    {
+      "name": "zenny_complement",
+      "offset": 7404,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006f54/FUN_08006f78 stores/checks bitwise NOT of Zenny at *(r10+0x3c)+0x6c (SRAM 0x1cec)."
+    },
+    {
+      "name": "bugfrags_complement",
+      "offset": 7408,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006fac/FUN_08006fd0 stores/checks bitwise NOT of BugFrags at *(r10+0x3c)+0x70 (SRAM 0x1cf0)."
+    },
+    {
+      "name": "play_time_frames",
+      "offset": 7452,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e10 increments the per-frame play-time counter at *(r10+0x40)+0x18 (SRAM 0x1d1c)."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 7532,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f894 zeroes *(r10+0x40)+0x68 (SRAM 0x1d6c), sums all 0x6710 plaintext bytes plus seed 0x18, and stores the u32_le result."
+    },
+    {
+      "name": "build_tag",
+      "offset": 7536,
+      "size": 20,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803f8b2 writes/verifies the 20-byte ASCII build signature 'REXE6 F 20060110a US' at *(r10+0x40)+0x6c (SRAM 0x1d70)."
     }
   ]
 }

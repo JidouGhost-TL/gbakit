@@ -2,35 +2,141 @@
   "id": "bcme",
   "game_code": "BCME",
   "title": "CIMA - The Enemy (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "system_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 52,
+      "stored_offset": 52
+    },
+    {
+      "name": "slot1_header_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 60,
+      "covered_end": 68,
+      "stored_offset": 56
+    },
+    {
+      "name": "slot1_main_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 76,
+      "covered_end": 3708,
+      "stored_offset": 72
+    },
+    {
+      "name": "slot1_tail_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 3712,
+      "covered_end": 4096,
+      "stored_offset": 3708
+    },
+    {
+      "name": "slot2_header_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4100,
+      "covered_end": 4108,
+      "stored_offset": 4096
+    },
+    {
+      "name": "slot2_main_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4116,
+      "covered_end": 7748,
+      "stored_offset": 4112
+    },
+    {
+      "name": "slot2_tail_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 7752,
+      "covered_end": 8136,
+      "stored_offset": 7748
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "system_config_word",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Slot 0 system record (ROM 0x080c2bf0 size 0x38 at block 0, byte 0x0000) covered by IEEE CRC-32 at +0x34."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "system_crc32",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08059754..0x080597dc computes reflected IEEE CRC-32 (poly 0xedb88320) over Slot 0 [0x0000..0x0034) and compares against u32_le at 0x0034."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot1_header_crc32",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08059834..0x0805985e verifies Slot 1 (block 7 = 0x0038) header CRC-32 over [0x003c..0x0044) against u32_le at 0x0038."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot1_meta_word0",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "First 4-byte metadata word of Slot 1 header [0x003c..0x0044) covered by slot1_header_crc32."
+    },
+    {
+      "name": "slot1_main_crc32",
+      "offset": 72,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08059874..0x0805989e verifies Slot 1 main body CRC-32 over 0x0e30 bytes [0x004c..0x0e7c) against u32_le at 0x0048."
+    },
+    {
+      "name": "slot1_main_word0",
+      "offset": 76,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Leading 4-byte state word of Slot 1 main payload [0x004c..0x0e7c) covered by slot1_main_crc32."
+    },
+    {
+      "name": "slot1_tail_crc32",
+      "offset": 3708,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x080598a6..0x080598d6 verifies Slot 1 tail CRC-32 over 0x0180 bytes [0x0e80..0x1000) against u32_le at 0x0e7c."
+    },
+    {
+      "name": "slot2_header_crc32",
+      "offset": 4096,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08059cf8 maps Slot 2 to block 512 (0x1000); ROM 0x08059834..0x0805985e verifies header CRC-32 over [0x1004..0x100c)."
+    },
+    {
+      "name": "slot2_main_crc32",
+      "offset": 4112,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x08059874..0x0805989e verifies Slot 2 main body CRC-32 over 0x0e30 bytes [0x1014..0x1e44) against u32_le at 0x1010."
+    },
+    {
+      "name": "slot2_tail_crc32",
+      "offset": 7748,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x080598a6..0x080598d6 verifies Slot 2 tail CRC-32 over 0x0180 bytes [0x1e48..0x1fc8) against u32_le at 0x1e44."
     }
   ]
 }

@@ -5,32 +5,140 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "transforms": [
+    {
+      "kind": "xor_key_mask",
+      "key_offset": 5460,
+      "key_width": 4,
+      "range_start": 0,
+      "range_end": 29650,
+      "skip_key": true
+    },
+    {
+      "kind": "dynamic_rotate",
+      "shift_offset": 5456,
+      "shift_mask": 508,
+      "range_start": 8496,
+      "range_end": 29650
+    }
+  ],
+  "magic_signatures": [
+    {
+      "offset": 8712,
+      "bytes": [
+        82,
+        79,
+        67,
+        75,
+        77,
+        65,
+        78,
+        69,
+        88,
+        69,
+        52,
+        32,
+        50,
+        48,
+        48,
+        51,
+        49,
+        48,
+        50,
+        50
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 29650,
+      "stored_offset": 8680,
+      "seed": 34
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "layout_shift_seed",
+      "offset": 5456,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Dynamic struct base shift seed at EWRAM 0x02001550; low bits (& 0x1fc) offset the pointer table base from 0x02002130 during save load (FUN_080488f4)."
+    },
+    {
+      "name": "xor_key_mask",
+      "offset": 5460,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Plaintext 32-bit XOR key at EWRAM 0x02001554; its low byte masks SRAM [0x0000..0x73d2) while leaving the key itself unmasked (FUN_08048860/FUN_080488f4)."
+    },
+    {
+      "name": "map_id",
+      "offset": 8500,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Main game state *(r10+0x40)+0x04 stores map group (byte +0x04, <0x80 real world / >=0x80 cyberworld) and sub-area ID (byte +0x05)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "saved_x",
+      "offset": 8552,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08048860 copies player X coordinate into *(r10+0x40)+0x38 (logical offset 0x2168) immediately before checksum and SRAM write."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "saved_y",
+      "offset": 8556,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08048860 copies player Y coordinate into *(r10+0x40)+0x3c (logical offset 0x216c) before SRAM write."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "saved_z",
+      "offset": 8560,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08048860 copies player Z coordinate into *(r10+0x40)+0x40 (logical offset 0x2170) before SRAM write."
+    },
+    {
+      "name": "saved_facing",
+      "offset": 8564,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08048860 stores player facing direction byte zero-extended into *(r10+0x40)+0x44 (logical offset 0x2174)."
+    },
+    {
+      "name": "play_time_frames",
+      "offset": 8672,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Per-frame play-time counter at *(r10+0x44)+0x2c (logical offset 0x21e0), incremented by 1 each gameplay frame."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 8680,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08048968 zeroes *(r10+0x44)+0x34 (logical offset 0x21e8), sums all 0x73d2 plaintext bytes plus seed 0x22, and stores the u32_le result."
+    },
+    {
+      "name": "build_tag",
+      "offset": 8712,
+      "size": 20,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08048984 writes/verifies the 20-byte ASCII build signature 'ROCKMANEXE4 20031022' at *(r10+0x44)+0x54 (logical offset 0x2208)."
     }
   ]
 }
