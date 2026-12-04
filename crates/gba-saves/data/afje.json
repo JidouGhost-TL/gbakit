@@ -6,31 +6,64 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "options_a_sum8_desc",
+      "algorithm": "sum8_desc_weighted_bytes",
+      "covered_start": 0,
+      "covered_end": 15,
+      "stored_offset": 15,
+      "seed": 17
+    },
+    {
+      "name": "options_b_sum8_desc",
+      "algorithm": "sum8_desc_weighted_bytes",
+      "covered_start": 16,
+      "covered_end": 19,
+      "stored_offset": 19,
+      "seed": 17
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "options_a_setting_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025078 writes 16-byte options block A to EEPROM 0x00..0x0f via FUN_080137ec; FUN_080250e0 validates bytes 0x00..0x0e via FUN_080147a4."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "options_a_setting_1",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Byte 0x01 of options block A saved by FUN_08025078 and verified by FUN_080250e0 using FUN_080147a4(buf, 0xf)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "options_b_setting_0",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025118 writes 4-byte options block B to EEPROM 0x10..0x13 via FUN_080137ec; FUN_08025180 validates bytes 0x10..0x12 via FUN_080147a4(buf, 3)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "options_a_checksum",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080147a4 computes (0x11 + sum((len-i)*bytes[i])) & 0xff over 0x00..0x0e and stores at 0x0f; FUN_080250e0 compares signed byte."
+    },
+    {
+      "name": "options_b_checksum",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080147a4 computes (0x11 + sum((len-i)*bytes[i])) & 0xff over 0x10..0x12 and stores at 0x13; FUN_08025180 verifies."
     }
   ]
 }

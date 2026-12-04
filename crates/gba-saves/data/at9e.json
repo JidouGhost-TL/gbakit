@@ -5,32 +5,82 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        71,
+        218,
+        125,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8,
+      "covered_end": 504,
+      "stored_offset": 4
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801af88 reads 0x1f8 bytes from EEPROM via FUN_08005428 into 0x0203cbb0 and checks u32_le at +0x00 == 0x007dda47 (DAT_0801b12c); writes 0x007dda47 on fresh init."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "save_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801b19c calls FUN_080057cc(0x0203cbb8, 0x1f0) to compute 32-bit wrapping byte sum over +0x08..+0x1f8 and stores it at +0x04 before calling FUN_0800545c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "rider_0_record",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801af88 initializes 6x 4-byte rider entries starting at save struct +0x08 (piVar2 + 2) from DAT_0801b134."
+    },
+    {
+      "name": "rider_0_stat",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801af88 initializes 6x 2-byte entries starting at save struct +0x26 (uVar10 * 2 + 0x26) to zero."
+    },
+    {
+      "name": "rider_0_stage_0_rank",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801af88 initializes 6x 15-byte stage rank arrays starting at save struct +0x32 (iVar11 + 0x32) to 5."
+    },
+    {
+      "name": "audio_volume",
+      "offset": 500,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801af88 loads byte at save struct +0x1f4 (piVar2 + 0x7d, default 0x40) into game audio state DAT_0801b18c+0x2d."
+    },
+    {
+      "name": "audio_mode",
+      "offset": 501,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801af88 loads byte at save struct +0x1f5 (DAT_0801b190, default 0) into game audio state DAT_0801b18c+0x2f."
     }
   ]
 }

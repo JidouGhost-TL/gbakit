@@ -5,32 +5,67 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        61,
+        73,
+        50,
+        61
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_weighted_sum32",
+      "algorithm": "weighted_sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 512,
+      "stored_offset": 4,
+      "seed": 2
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_080017a4 checks u32_le at 0x03000050+0x00 == DAT_08001860 (0x3d32493d = '=I2='); FUN_080018a8 writes '=I2=' before saving 64 EEPROM blocks."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "main_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001564 computes sum_{i=2..127} (u32_le[i] * i) over 0x03000050+0x08..0x200 and FUN_080017a4/FUN_080018a8 verifies/stores it at +0x04."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "session_flag_byte",
+      "offset": 36,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005b1a accesses byte at save buffer 0x03000050+0x24 (36) immediately after FUN_080017a4 loads EEPROM."
+    },
+    {
+      "name": "option_flags_byte",
+      "offset": 45,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005b1a masks/sets low 2 bits at save buffer 0x03000050+0x2d (45) after FUN_080017a4 loads EEPROM."
+    },
+    {
+      "name": "progress_payload",
+      "offset": 48,
+      "size": 464,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080017a4 reads and FUN_080018a8 writes full 512-byte save buffer (0x03000050, 64 EEPROM blocks) covered by FUN_08001564 weighted u32 sum."
     }
   ]
 }

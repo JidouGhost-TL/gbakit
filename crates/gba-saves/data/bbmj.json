@@ -2,35 +2,140 @@
   "id": "bbmj",
   "game_code": "BBMJ",
   "title": "B-Densetsu! Battle B-Daman - Fire Spirits! (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        65,
+        84,
+        84,
+        76,
+        69,
+        32,
+        66,
+        45,
+        68,
+        65,
+        77,
+        65,
+        78,
+        32,
+        0
+      ]
+    },
+    {
+      "offset": 24,
+      "bytes": [
+        48,
+        52,
+        47,
+        48,
+        54,
+        47,
+        50,
+        51,
+        32,
+        49,
+        56,
+        58,
+        48,
+        48,
+        32,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "section_1_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 52,
+      "covered_end": 464,
+      "stored_offset": 48
+    },
+    {
+      "name": "section_2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 468,
+      "covered_end": 1980,
+      "stored_offset": 1980
+    },
+    {
+      "name": "section_3_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1984,
+      "covered_end": 5324,
+      "stored_offset": 5324
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "magic_title",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080363bc reads EEPROM blocks 0..1 (0x0000..0x0010) via FUN_080c5550 and compares against 16-byte ASCII \"BATTLE B-DAMAN \u0000\" (BBMJ ROM 0x083b7278 via literal pool 0x080362b0)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "magic_timestamp",
+      "offset": 24,
+      "size": 16,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080363bc reads EEPROM blocks 3..4 (0x0018..0x0028) and compares against 16-byte ASCII \"04/06/23 18:00 \u0000\" (BBMJ ROM 0x083b728c via literal pool 0x080362f8)."
+    },
+    {
+      "name": "section_1_checksum",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bfb8 verifies sum32_le_words over 0x67 words (0x19c bytes at +0x04..+0x1a0 of section 1 loaded from EEPROM block 6 = 0x0030) against u32_le at 0x0030; FUN_080365a4 writes it."
+    },
+    {
+      "name": "section_1_data_0",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08036454 loads section 1 from EEPROM block 6 (0x0030) into RAM 0x0203a174; FUN_080365a4/FUN_0803bfb8 checksum u32_le words starting at +0x04 (0x0034)."
+    },
+    {
+      "name": "section_2_data_0",
+      "offset": 468,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08036454 loads section 2 (0x5e8 bytes in BBMJ, RAM 0x0203a318, EEPROM 0x01d4..0x07bc); FUN_08071220 verifies sum32_le and FUN_080366c8 writes it."
+    },
+    {
+      "name": "section_2_checksum",
+      "offset": 1980,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071220 computes sum32_le over 0x5e8 bytes (BBMJ literal pool 0x08036630 = 0x5e7) and verifies against u32_le at +0x78c from RAM base (EEPROM 0x07bc); FUN_080366c8 writes it."
+    },
+    {
+      "name": "section_3_data_0",
+      "offset": 1984,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08036454 loads section 3 (0xd0c bytes in BBMJ, RAM 0x0203a904, EEPROM 0x07c0..0x14cc); FUN_08071288 verifies sum32_le and FUN_080367b0 writes it."
+    },
+    {
+      "name": "section_3_checksum",
+      "offset": 5324,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071288 computes sum32_le over 0xd0c bytes (BBMJ literal pool 0x08036744 = 0xd0b) and verifies against u32_le at +0x149c from RAM base (EEPROM 0x14cc); FUN_080367b0 writes it."
     }
   ]
 }

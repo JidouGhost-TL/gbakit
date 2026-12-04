@@ -5,32 +5,80 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 510,
+      "bytes": [
+        120,
+        86
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_xor16",
+      "algorithm": "sum16_xor16_le",
+      "covered_start": 0,
+      "covered_end": 500,
+      "stored_offset": 508
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "packed_mode_nibbles",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011100 unpacks bits 0..3 into state+0x0b and bits 4..7 into state+0x0c via FUN_08010cec after FUN_08011614 reads 0x200 EEPROM bytes."
     },
     {
-      "name": "game_progress_flags",
+      "name": "packed_match_settings",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011100 unpacks bits 8..10 and 11..13 from byte 0x01 via FUN_08010cec into match config fields."
+    },
+    {
+      "name": "packed_tournament_bits",
       "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011100 unpacks 10-bit field starting at bit 14 (spanning bytes 0x01..0x02) via FUN_08010cec."
+    },
+    {
+      "name": "audio_settings_bits",
+      "offset": 135,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080114ac unpacks bit 0x438 (byte 0x87) settings flags when byte 0x1fe == 'x'."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 508,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080114fc sums bytes 0x000..0x1f3 (500 bytes) into u16 then XORs 250 u16_le words (0x000..0x1f4); FUN_08011538 stores at 0x1fc..0x1fd and FUN_08011614 verifies."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "settings_magic_tag",
+      "offset": 510,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011614 checks byte at 0x1fe == 'x' (0x78) before calling FUN_080114ac."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "save_valid_magic_tag",
+      "offset": 511,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011614 clears byte 0x1ff to 0 on checksum mismatch and checks byte 0x1ff == 'V' (0x56) before calling FUN_08011100."
     }
   ]
 }

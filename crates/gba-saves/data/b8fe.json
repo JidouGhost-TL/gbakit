@@ -5,32 +5,104 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        254,
+        202
+      ]
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        237,
+        254
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_block_0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 6,
+      "stored_offset": 6,
+      "xor_out": 47806
+    },
+    {
+      "name": "slot_0_block_1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 8,
+      "covered_end": 14,
+      "stored_offset": 14,
+      "xor_out": 47806
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_block_0_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013878 reads 2 EEPROM blocks for record param_1 via FUN_08013924 and checks u16_le at +0x00 == 0xcafe (DAT_080138e4)."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot_0_progress_word",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013878 extracts (local_22 >> 0xc) from u16_le at +0x02 into param_2[1]; FUN_08013810 selects the record with highest counter and stores it into *_DAT_08013848."
     },
     {
-      "name": "player_status_payload",
+      "name": "slot_0_extra_word",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801390c includes u16_le at +0x04 in block 0 xor16_le checksum over +0x00..+0x06."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_block_0_checksum",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801390c computes (w[0]^w[1]^w[2]) ^ 0xbabe (_DAT_08013920); FUN_080138ec verifies it against +0x06."
+    },
+    {
+      "name": "slot_0_block_1_magic",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013878 checks block 1 u16_le at +0x08 == 0xfeed (_DAT_080138e8)."
+    },
+    {
+      "name": "slot_0_counter_hi",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013878 combines u16_le at +0x0a (local_1a) and +0x0c (local_18) into 32-bit record sequence counter *param_2."
+    },
+    {
+      "name": "slot_0_counter_lo",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013878 loads u16_le at +0x0c (local_18) as low 16 bits of 32-bit record sequence counter."
+    },
+    {
+      "name": "slot_0_block_1_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080138ec/FUN_0801390c verify block 1 xor16_le ^ 0xbabe over +0x08..+0x0e stored at +0x0e."
     }
   ]
 }

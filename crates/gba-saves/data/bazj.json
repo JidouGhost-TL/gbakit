@@ -2,35 +2,61 @@
   "id": "bazj",
   "game_code": "BAZJ",
   "title": "Aka-chan Doubutsuen (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        68,
+        75
+      ],
+      "description": "ASCII header magic 'TDK' verified in FUN_08003044, FUN_080199d0, and FUN_08019b7c"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 3,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003044 calls FUN_0805cddc(0x40) (8KB EEPROM) and reads block 0 via FUN_0805cea4(0, 0x030015b0), verifying bytes 0..3 == 'TDK'."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "block0_meta_byte_3",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003044 reads EEPROM block 0 (8 bytes) into 0x030015b0; bytes +3..+7 follow the 3-byte 'TDK' signature."
     },
     {
-      "name": "player_status_payload",
+      "name": "block0_meta_word_4",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003044 reads EEPROM block 0 (8 bytes) into 0x030015b0; u16_le at +4..+6 is part of the 8-byte block 0 record."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "block0_meta_word_6",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003044 reads EEPROM block 0 (8 bytes) into 0x030015b0; u16_le at +6..+8 completes the 8-byte block 0 record."
+    },
+    {
+      "name": "save_data_payload",
+      "offset": 8,
+      "size": 1280,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Save routines at 0x08002dc4 and 0x08002f74 call FUN_0805cddc(0x40) and FUN_0805cea4 to load EEPROM blocks starting at block 1 (offset 8) into 0x030015b0."
     }
   ]
 }

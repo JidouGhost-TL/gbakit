@@ -2,35 +2,100 @@
   "id": "bypp",
   "game_code": "BYPP",
   "title": "Pferd & Pony - Lass Uns Reiten 2 (Germany) (En,De)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        173,
+        222
+      ],
+      "description": "Global EEPROM header magic u16_le 0xDEAD checked by FUN_080069e0 (DAT_08006a84)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 580,
+      "stored_offset": 10
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080069e0 reads EEPROM block 0 via FUN_0800e854 and checks u16_le at +0x00 == 0xDEAD (DAT_08006a84)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_valid_flag",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080069e0 reads block 1 via FUN_080078ac(local_14, 4, DAT_08006a88) and checks *pcVar3 == 1 before loading slot 0."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 10,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007a9c sums 0x234/2 (282) u16_le halfwords over blocks 2..72 (offsets 0x10..0x244); FUN_080069e0 compares against u16_le at block 1 +0x02 (offset 0x0a)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_horse_0_type",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080069e0 initializes 3 horse records (stride 0xbc) via FUN_0800701c, which sets u16_le at record+0x00 (offset 0x10) to 0x11."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_horse_0_stat_04",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800701c initializes byte at horse_record+0x04 (offset 0x14) to 5."
+    },
+    {
+      "name": "slot_0_horse_0_stat_05",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800701c initializes byte at horse_record+0x05 (offset 0x15) to 5."
+    },
+    {
+      "name": "slot_0_horse_0_stat_06",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800701c initializes byte at horse_record+0x06 (offset 0x16) to 5."
+    },
+    {
+      "name": "slot_0_horse_0_stat_07",
+      "offset": 23,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800701c initializes byte at horse_record+0x07 (offset 0x17) to 1."
+    },
+    {
+      "name": "slot_0_horse_0_stat_08",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800701c initializes byte at horse_record+0x08 (offset 0x18) to 2."
     }
   ]
 }

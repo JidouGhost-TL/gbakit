@@ -2,35 +2,136 @@
   "id": "akge",
   "game_code": "AKGE",
   "title": "Mech Platoon (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 1232,
+      "bytes": [
+        75,
+        73,
+        75,
+        65,
+        73,
+        75,
+        65,
+        95,
+        73,
+        78,
+        73,
+        84,
+        0
+      ],
+      "description": "Slot 0 footer magic 'KIKAIKA_INIT\\0' at 0x04d0 verified in FUN_08009e68"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 14,
+      "seed": 120
+    },
+    {
+      "name": "header_xor8",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 15,
+      "seed": 86
+    },
+    {
+      "name": "slot_0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16,
+      "covered_end": 1232,
+      "stored_offset": 1246,
+      "seed": 120
+    },
+    {
+      "name": "slot_0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 16,
+      "covered_end": 1232,
+      "stored_offset": 1247,
+      "seed": 86
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_backup_slot_index",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a094 reads 0x10-byte header at EEPROM offset 0 (8KB EEPROM via FUN_0800a03a -> FUN_0806c228(0x40)) via FUN_0800a058; FUN_0800a194 writes 0xFFFFFFFF at +0x00."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "header_slot_data_size",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a094 validates u32_le at +0x04 against slot_data_size 0x04bc (allocated in FUN_08019634/FUN_08019708/FUN_08019788)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a058 calls FUN_08009e38(buf, 0xe, 0x5678), storing sum8(seed=0x78) at +0x0e and xor8(seed=0x56) at +0x0f."
+    },
+    {
+      "name": "slot_0_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a094 loads 0x04bc-byte slot 0 payload starting at EEPROM offset 0x10 (stride 0x04d0)."
+    },
+    {
+      "name": "slot_0_word_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a094 loads slot 0 payload starting at offset 0x10; +0x04 is u32_le word 1 of the 0x04bc-byte save struct."
+    },
+    {
+      "name": "slot_0_word_2",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a094 loads slot 0 payload starting at offset 0x10; +0x08 is u32_le word 2 of the 0x04bc-byte save struct."
+    },
+    {
+      "name": "slot_0_payload",
+      "offset": 28,
+      "size": 1204,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a094 loads remaining bytes of the 0x04c0-byte aligned slot 0 body before the 16-byte footer verified by FUN_08009e68 at 0x04d0."
+    },
+    {
+      "name": "slot_0_footer_magic",
+      "offset": 1232,
+      "size": 13,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009e68 compares the footer string at slot+0x04c0 (offset 1232) against 'KIKAIKA_INIT' at 0x08072454."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 1246,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009e68 verifies FUN_08009e38(slot, 0x04c0, 0x5678) at slot+0x04ce (offset 1246): sum8(seed=0x78) + xor8(seed=0x56)."
     }
   ]
 }

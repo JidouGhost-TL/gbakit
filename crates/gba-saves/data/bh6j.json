@@ -5,32 +5,107 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        79,
+        82,
+        65,
+        72
+      ]
+    },
+    {
+      "offset": 300,
+      "bytes": [
+        79,
+        82,
+        65,
+        72
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 298,
+      "stored_offset": 298
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800024a verifies *(u32*)(0x03001050) == 0x4841524f (DAT_08000318) after reading 0x130 bytes from EEPROM via FUN_080027d0."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "progress_flag_04",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bb6 clears byte at 0x03001050+0x04 alongside game state pointer DAT_08002be4."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "progress_flag_05",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bb6 clears byte at 0x03001050+0x05 when resetting save data."
+    },
+    {
+      "name": "progress_stat_06",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bb6 clears u16_le at 0x03001050+0x06 alongside game state pointer DAT_08002be8."
+    },
+    {
+      "name": "score_or_record_08",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bb6 clears u32_le at 0x03001050+0x08 alongside game state pointer DAT_08002bec."
+    },
+    {
+      "name": "options_bitflags",
+      "offset": 14,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002aa0 and FUN_08002b2e unpack u16_le at 0x03001050+0x0e into three settings fields (bits 0..2, bits 3..5, bits 6..15); FUN_08002b60 tests bits 0 and 1."
+    },
+    {
+      "name": "completion_flag_128",
+      "offset": 296,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bb6 clears byte at 0x03001050+0x128 when resetting save progress."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 298,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800024a computes 8-bit wrapping byte sum over 0x03001050+0x00..+0x12a and compares against *(u16*)(0x03001050+0x12a) (high byte 0)."
+    },
+    {
+      "name": "footer_magic",
+      "offset": 300,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800024a verifies *(u32*)(0x03001050+0x12c) == *(u32*)(0x03001050) (0x4841524f)."
     }
   ]
 }

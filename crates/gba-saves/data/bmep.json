@@ -5,32 +5,127 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        77,
+        65,
+        88,
+        80,
+        65,
+        89,
+        78,
+        69,
+        58,
+        32,
+        50,
+        48,
+        58,
+        48,
+        51,
+        58,
+        48,
+        54,
+        68,
+        101,
+        99,
+        32,
+        49,
+        50,
+        32,
+        50,
+        48,
+        48,
+        51,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 504,
+      "stored_offset": 504,
+      "seed": 844659883
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "build_magic",
+      "offset": 8,
+      "size": 32,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ba68 compares 32 bytes at save buffer +0x08..+0x28 against the 32-byte build signature constructed by FUN_0803b9b0 ('MAXPAYNE: ' + build time + build date)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "setting_28",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bb5a initializes byte at save buffer +0x28 to 0xff when creating a fresh save."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "setting_29",
+      "offset": 41,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bb5a initializes byte at save buffer +0x29 to 0xff when creating a fresh save."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "setting_2a",
+      "offset": 42,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bb5a initializes byte at save buffer +0x2a to 0 when creating a fresh save."
+    },
+    {
+      "name": "setting_2d",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bb5a initializes bytes at save buffer +0x2d, +0x2e, +0x2f to 1 when creating a fresh save."
+    },
+    {
+      "name": "mode_or_difficulty_32",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bf34 writes byte at save buffer +0x32; FUN_0803bb5a initializes it to 0."
+    },
+    {
+      "name": "unlock_flags_38",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bb5a initializes u32_le at save buffer +0x38 to 0 when creating a fresh save."
+    },
+    {
+      "name": "chapter_progress_48",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803bb5a initializes byte at save buffer +0x48 to 1 when creating a fresh save."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 504,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080467cc computes 32-bit word sum over 0x00..0x1f8 (504 bytes) starting from seed 0x32587cab; FUN_08046882 verifies it against u32_le at 0x020001f8 (offset 504)."
     }
   ]
 }

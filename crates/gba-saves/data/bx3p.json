@@ -6,31 +6,71 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "sm2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 160,
+      "covered_end": 344,
+      "stored_offset": 344
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "sm2_salt",
+      "offset": 160,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_09033b24 reads 0x2c EEPROM blocks starting at block 0x14 (offset 0xa0); FUN_09033be8 stores salt u32_le at +0x00 and salt ^ 0x5A5A5A5A at +0xb4."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "sm2_slot_0_state",
+      "offset": 164,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_090331ba and FUN_0903327a access 3 x 0x34-byte slots at save_base + slot*0x34 + 4 (slot 0 at EEPROM+0xa4)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "sm2_slot_1_state",
+      "offset": 216,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_090331ba accesses slot 1 state u32_le at save_base + 0x38 (EEPROM+0xd8)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "sm2_slot_2_state",
+      "offset": 268,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_090331ba accesses slot 2 state u32_le at save_base + 0x6c (EEPROM+0x10c)."
+    },
+    {
+      "name": "sm2_active_slot",
+      "offset": 320,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_09032c28, FUN_09032cba, and FUN_090331ba read/write active slot index u8 at save_base + 0xa0 (EEPROM+0x140)."
+    },
+    {
+      "name": "sm2_magic_xor",
+      "offset": 340,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_09033be8 writes salt ^ 0x5A5A5A5A (DAT_09033ce8) to save_base + 0xb4 (EEPROM+0x154)."
+    },
+    {
+      "name": "sm2_checksum",
+      "offset": 344,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_09033be8 zeroes save_base + 0xb8, sums 0xbc bytes (effectively 0xa0..0x158), and stores u32_le sum at save_base + 0xb8 (EEPROM+0x158)."
     }
   ]
 }

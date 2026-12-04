@@ -6,31 +6,80 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 504,
+      "stored_offset": 504,
+      "seed": 305432421
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
+      "name": "tournament_state_word",
+      "offset": 164,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c unpacks u32 at save buffer +0xa4 into *DAT_0800f508 after FUN_080118b4 reads 64 EEPROM blocks and FUN_0800ed98 validates the checksum."
+    },
+    {
+      "name": "match_setting_a",
+      "offset": 420,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c loads u16_le at save buffer +0x1a4 into *DAT_0800f504."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "match_setting_b",
+      "offset": 458,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c loads u16_le at save buffer +0x1ca into *DAT_0800f50c."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "career_stat_a",
+      "offset": 494,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c loads u16_le at save buffer +0x1ee into *DAT_0800f524."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "career_stat_b",
+      "offset": 496,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c loads u16_le at save buffer +0x1f0 into *DAT_0800f520."
+    },
+    {
+      "name": "career_stat_c",
+      "offset": 498,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c loads u16_le at save buffer +0x1f2 into *DAT_0800f51c."
+    },
+    {
+      "name": "career_stat_d",
+      "offset": 500,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f18c loads u16_le at save buffer +0x1f4 (500) into *DAT_0800f518."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 504,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ed98 sums bytes 0x000..0x1f8 (uVar1 <= 0x1f7), adds seed DAT_0800edd4 (0x12348765), and compares against u32_le at +0x1f8."
     }
   ]
 }

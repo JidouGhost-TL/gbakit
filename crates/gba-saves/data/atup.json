@@ -5,32 +5,75 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        83,
+        65,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_weighted_sum16",
+      "algorithm": "sum16_desc_weighted_bytes",
+      "covered_start": 0,
+      "covered_end": 499,
+      "stored_offset": 510,
+      "seed": 129
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fe98 copies \"TSA\u0000\" from DAT_0800ff38 (0x0808d384) to +0x00 of save buffer before writing 0x200 bytes via FUN_08010ed0."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "settings_block_0",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd58 copies 8 bytes from +0x04..+0x0b to DAT_0800fe0c; FUN_0800fe98 writes them back; FUN_0800fe2c initializes defaults."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "settings_block_1",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd58 copies 8 bytes from +0x04..+0x0b to DAT_0800fe0c; FUN_0800fe2c initializes byte +1 to 5."
+    },
+    {
+      "name": "match_config_0",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd58 copies 2 bytes from +0x0c..+0x0d to DAT_0800fe14; FUN_0800fe2c initializes defaults (4, 2)."
+    },
+    {
+      "name": "match_config_1",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd58 copies 2 bytes from +0x0c..+0x0d to DAT_0800fe14; FUN_0800fe98 writes them back."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 510,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd38 computes (0x81 + sum((n-i)*buf[i])) & 0xffff over +0x00..+0x1f3 (499 bytes); FUN_0800fd58 verifies it against +0x1fe and FUN_0800fe98 writes it."
     }
   ]
 }

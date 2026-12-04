@@ -5,32 +5,104 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 82,
+      "bytes": [
+        13,
+        240
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_mask15",
+      "algorithm": "sum16_le_words_mask15",
+      "covered_start": 0,
+      "covered_end": 80,
+      "stored_offset": 80
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "unlocked_stage_level",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a9b8 loads u16_le at save+0x00 into game state +0x04 and +0x06 after FUN_0864e748 validates 0x50-byte EEPROM payload."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "sfx_enabled",
+      "offset": 70,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a9b8 loads u16_le at save+0x46 (halfword index 0x23) into state+0x12 and calls FUN_0864ce80(0x50 if non-zero else 0)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "music_enabled",
+      "offset": 72,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a9b8 loads u16_le at save+0x48 (halfword index 0x24) into state+0x14 and calls FUN_0864ce9c(100 if non-zero else 0)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "option_a",
+      "offset": 74,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a9b8 loads u16_le at save+0x4a (halfword index 0x25) into game state +0x16."
+    },
+    {
+      "name": "option_b",
+      "offset": 76,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a9b8 loads u16_le at save+0x4c (halfword index 0x26) into game state +0x18."
+    },
+    {
+      "name": "high_score_1",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a824 initializes default high scores at save+0x2c..+0x3f (5 x u32_le: 5000..1000)."
+    },
+    {
+      "name": "high_score_2",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a824 initializes 2nd high score u32_le at save+0x30 to 4000."
+    },
+    {
+      "name": "high_score_initials",
+      "offset": 28,
+      "size": 15,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_0865a824 initializes 5 x 3-byte ASCII high-score initials at save+0x1c..+0x2a ('EXSA.CK.DN.GS.D')."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 80,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0864e748 sums 40 u16_le words (0x00..0x50), masks with 0x7fff (DAT_0864e8a4), and verifies against u16_le at +0x50."
+    },
+    {
+      "name": "magic_tag",
+      "offset": 82,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0864e748 verifies u16_le at +0x52 equals 0xf00d (DAT_0864e8bc)."
     }
   ]
 }

@@ -5,32 +5,87 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 372,
+      "bytes": [
+        102
+      ]
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_header_tag",
       "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014b20 seeks to slot*0x0d via FUN_080169f8, reads byte via FUN_08016a9c, validates (b & 0xe0) == 0x60, and stores low 5 bits into profile +0x12; FUN_08014bc8 writes (profile[0x12] | 0x60)."
+    },
+    {
+      "name": "slot_0_name_packed",
+      "offset": 1,
+      "size": 6,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014bc8 writes 8-character 6-bit-packed name (48 bits = 6 bytes) via FUN_08016f70; FUN_08014b20 unpacks it via FUN_08017044."
+    },
+    {
+      "name": "slot_0_score",
+      "offset": 7,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014bc8 writes u32_le from profile +0x0c via FUN_0801720c; FUN_08014b20 reads it via FUN_080175d8."
+    },
+    {
+      "name": "slot_0_level",
+      "offset": 11,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014bc8 writes u16_le from profile +0x10 via FUN_08017198; FUN_08014b20 reads it via FUN_08017250."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_1_score",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014b20 and FUN_08014bc8 iterate 3 profile slots with stride 0x0d (13 bytes); slot 1 score lies at 0x0d + 7 = 20."
+    },
+    {
+      "name": "slot_1_level",
+      "offset": 24,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014b20 and FUN_08014bc8 iterate 3 profile slots with stride 0x0d; slot 1 level lies at 0x0d + 11 = 24."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_2_score",
+      "offset": 33,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014b20 and FUN_08014bc8 iterate 3 profile slots with stride 0x0d; slot 2 score lies at 0x1a + 7 = 33."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "hall_of_fame_magic",
+      "offset": 372,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013da4 seeks to EEPROM offset 0x174 (372) via FUN_080169f8 and checks byte == 0x66 ('f') before loading 5 Hall of Fame records; FUN_08013f38 writes 0x66."
+    },
+    {
+      "name": "hall_of_fame_0_score",
+      "offset": 379,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013f38 writes 0x66 at 0x174, then 6-byte packed name via FUN_08016f70, then u32_le score at 0x174 + 1 + 6 = 379 via FUN_0801720c."
     }
   ]
 }

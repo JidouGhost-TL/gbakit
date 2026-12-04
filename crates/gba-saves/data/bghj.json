@@ -5,32 +5,144 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 2016,
+      "bytes": [
+        34,
+        17,
+        68,
+        51,
+        102,
+        85,
+        136,
+        119
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "section_0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 256,
+      "stored_offset": 2033
+    },
+    {
+      "name": "section_1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 256,
+      "covered_end": 512,
+      "stored_offset": 2032
+    },
+    {
+      "name": "section_2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 512,
+      "covered_end": 768,
+      "stored_offset": 2035
+    },
+    {
+      "name": "section_3_sum8",
+      "algorithm": "sum8",
+      "covered_start": 768,
+      "covered_end": 1024,
+      "stored_offset": 2034
+    },
+    {
+      "name": "section_4_sum8",
+      "algorithm": "sum8",
+      "covered_start": 1024,
+      "covered_end": 1280,
+      "stored_offset": 2037
+    },
+    {
+      "name": "section_5_sum8",
+      "algorithm": "sum8",
+      "covered_start": 1280,
+      "covered_end": 1344,
+      "stored_offset": 2036
+    },
+    {
+      "name": "checksum_table_sum8",
+      "algorithm": "sum8",
+      "covered_start": 2032,
+      "covered_end": 2046,
+      "stored_offset": 2046
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "section_0_data_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 0x100 bytes starting at EEPROM block 0 (offset 0x000) into DAT_08011980 via FUN_08011dc0 (which byte-swaps each 16-bit halfword) and verifies sum8 against acStack_2c[0]."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "section_0_data_1",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 loads 0x100-byte save section 0 (offsets 0x000..0x100) into DAT_08011980."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "section_1_data_0",
+      "offset": 256,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 0x100 bytes starting at EEPROM block 0x20 (offset 0x100 = 256) into DAT_08011984 via FUN_08011dc0 and verifies sum8 against acStack_2c[1]."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "section_2_data_0",
+      "offset": 512,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 0x100 bytes starting at EEPROM block 0x40 (offset 0x200 = 512) into DAT_08011988 via FUN_08011dc0 and verifies sum8 against acStack_2c[2]."
+    },
+    {
+      "name": "section_3_data_0",
+      "offset": 768,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 0x100 bytes starting at EEPROM block 0x60 (offset 0x300 = 768) into DAT_0801198c via FUN_08011dc0."
+    },
+    {
+      "name": "section_4_data_0",
+      "offset": 1024,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 0x100 bytes starting at EEPROM block 0x80 (offset 0x400 = 1024) into DAT_08011990 via FUN_08011dc0."
+    },
+    {
+      "name": "section_5_data_0",
+      "offset": 1280,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 0x40 bytes starting at EEPROM block 0xa0 (offset 0x500 = 1280) into DAT_08011994 via FUN_08011dc0."
+    },
+    {
+      "name": "header_magic",
+      "offset": 2016,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 8 bytes at EEPROM block 0xfc (offset 0x7e0 = 2016) via FUN_08011dc0 (halfword byte-swapped) and compares against DAT_080115fc (11 22 33 44 55 66 77 88)."
+    },
+    {
+      "name": "checksum_table_checksum",
+      "offset": 2046,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08011516 reads 16 bytes at EEPROM block 0xfe (offset 0x7f0 = 2032) via FUN_08011dc0 and verifies byte 15 (stored at 0x7fe = 2046 before halfword swap) equals sum8 of bytes 0..14."
     }
   ]
 }

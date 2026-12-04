@@ -2,35 +2,86 @@
   "id": "bxfp",
   "game_code": "BXFP",
   "title": "Bratz - Forever Diamondz (Europe) (En,Fr,Es,It)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 12,
+      "bytes": [
+        32,
+        0,
+        52,
+        18
+      ],
+      "description": "Block 1 header magic 0x00201234 stored halfword-swapped (hi16=0x0020 at +0x0c, lo16=0x1234 at +0x0e), checked by FUN_08001438"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc32_ieee_swap16",
+      "algorithm": "crc32_ieee_swap16",
+      "covered_start": 8,
+      "covered_end": 4880,
+      "stored_offset": 4
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "save_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802d0b8 finalizes IEEE CRC-32 (FUN_0802eba8, init 0xFFFFFFFF via FUN_0802d130, ~crc finalize) over 609 EEPROM blocks (0x0008..0x1310) and writes hi16 at +0x04 and lo16 at +0x06; FUN_0802d0f0 verifies it."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "header_magic_hi16",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802d06c unpacks CONCAT22(local_14, local_12) from block 1 (+0x0c..+0x10); FUN_08001438 checks value == 0x00201234."
+    },
+    {
+      "name": "header_magic_lo16",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001438 checks low 16 bits of block 1 header word == 0x1234."
+    },
+    {
+      "name": "save_valid_flag",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001438 reads block 2 into DAT_08001598[1] via FUN_0802d06c and requires it to be non-zero."
+    },
+    {
+      "name": "profile_var_2",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001438 reads 32 profile words (blocks 1..32) into DAT_08001598[0..31] via FUN_0802d06c; block 3 lo16 is at +0x1e."
+    },
+    {
+      "name": "profile_var_3",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001438 reads block 4 into DAT_08001598[3] via FUN_0802d06c; lo16 is at +0x26."
+    },
+    {
+      "name": "profile_var_4",
+      "offset": 46,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001438 reads block 5 into DAT_08001598[4] via FUN_0802d06c; lo16 is at +0x2e."
     }
   ]
 }

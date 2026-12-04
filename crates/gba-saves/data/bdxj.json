@@ -2,35 +2,156 @@
   "id": "bdxj",
   "game_code": "BDXJ",
   "title": "B-Densetsu! Battle B-Daman - Moero! B-Damashii!! (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        65,
+        84,
+        84,
+        76,
+        69,
+        32,
+        66,
+        45,
+        68,
+        65,
+        77,
+        65,
+        78,
+        32,
+        0
+      ]
+    },
+    {
+      "offset": 24,
+      "bytes": [
+        48,
+        52,
+        47,
+        48,
+        54,
+        47,
+        50,
+        51,
+        32,
+        49,
+        56,
+        58,
+        48,
+        48,
+        32,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "section_1_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 52,
+      "covered_end": 320,
+      "stored_offset": 48
+    },
+    {
+      "name": "section_2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 324,
+      "covered_end": 1624,
+      "stored_offset": 1624
+    },
+    {
+      "name": "section_3_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1628,
+      "covered_end": 4968,
+      "stored_offset": 4968
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic_title",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802aeee reads EEPROM blocks 0..1 (offsets 0..16) via FUN_080a8e6c and compares all 16 bytes against 'BATTLE B-DAMAN \\0'."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "header_magic_build_date",
+      "offset": 24,
+      "size": 16,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802aeee reads EEPROM blocks 3..4 (offsets 24..40) via FUN_080a8e6c and compares all 16 bytes against '04/06/23 18:00 \\0'."
+    },
+    {
+      "name": "section_1_checksum",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802af88 loads section 1 starting at EEPROM block 6 (offset 0x30 = 48) into 0x0203a1f8; FUN_0802d02c sums 67 u32_le words (0x34..0x140) and compares against u32_le at 0x30."
+    },
+    {
+      "name": "section_1_word_1",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802af88 loads section 1 from EEPROM blocks 6..40 into 0x0203a1f8; word 1 (+0x04, EEPROM offset 52) is the first payload word covered by FUN_0802d02c."
+    },
+    {
+      "name": "section_1_word_2",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802af88 loads section 1 word 2 (+0x08, EEPROM offset 56) into 0x0203a200, validated by FUN_0802d02c."
+    },
+    {
+      "name": "section_1_word_3",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802af88 loads section 1 word 3 (+0x0c, EEPROM offset 60) into 0x0203a204, validated by FUN_0802d02c."
+    },
+    {
+      "name": "section_2_data_0",
+      "offset": 324,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802afb8 loads section 2 at 0x0203a30c (EEPROM offset 0x144 = 324, length 0x514 bytes) and FUN_0805ac0c validates its 32-bit byte sum."
+    },
+    {
+      "name": "section_2_checksum",
+      "offset": 1624,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805ac0c sums 0x514 bytes at 0x0203a30c (EEPROM 324..1624) and compares against u32_le at 0x0203a820 (EEPROM offset 1624)."
+    },
+    {
+      "name": "section_3_data_0",
+      "offset": 1628,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802aff0 loads section 3 at 0x0203a824 (EEPROM offset 0x65c = 1628, length 0xd0c bytes) and FUN_0805acd0 validates its 32-bit byte sum."
+    },
+    {
+      "name": "section_3_checksum",
+      "offset": 4968,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805acd0 sums 0xd0c bytes at 0x0203a824 (EEPROM 1628..4968) and compares against u32_le at 0x0203a1f8 + 0x1338 (EEPROM offset 4968)."
     }
   ]
 }

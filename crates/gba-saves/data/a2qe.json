@@ -5,32 +5,126 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        111,
+        110,
+        115,
+        116,
+        101,
+        114,
+        32,
+        70,
+        97,
+        114,
+        109,
+        32,
+        65,
+        100,
+        118,
+        97,
+        110,
+        99,
+        101,
+        50,
+        32,
+        83,
+        97,
+        118,
+        101,
+        32,
+        68,
+        97,
+        116,
+        97,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 30700,
+      "stored_offset": 30700
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_080730fc compares 32 bytes at SRAM 0x0e000000 against DAT_08073110 (0x081caca8: 'Monster Farm Advance2 Save Data\\0')."
+    },
+    {
+      "name": "save_counter_or_gold",
+      "offset": 72,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table DAT_08002294 (0x083ee428) entry 0xac defines u32 (type 8) at save-struct +0x0028 (SRAM 0x0020+0x0028 = 0x0048), accessed via FUN_080035bc."
+    },
+    {
+      "name": "ranch_season_or_rank",
+      "offset": 80,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table 0x083ee428 entry 0xb0 defines u8 (type 6, max 4) at save-struct +0x0030 (SRAM 0x0020+0x0030 = 0x0050), written by FUN_0800cfac."
+    },
+    {
+      "name": "active_monster_stat_0",
+      "offset": 136,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table 0x083ee428 entry 0x00 defines u16 (type 10, max 999) at save-struct +0x0068 (SRAM 0x0020+0x0068 = 0x0088)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "active_monster_stat_1",
+      "offset": 138,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table 0x083ee428 entry 0x01 defines u16 (type 10, max 999) at save-struct +0x006a (SRAM 0x0020+0x006a = 0x008a)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "active_monster_stat_2",
+      "offset": 140,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table 0x083ee428 entry 0x02 defines u16 (type 10, max 999) at save-struct +0x006c (SRAM 0x0020+0x006c = 0x008c)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "active_monster_stat_3",
+      "offset": 142,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table 0x083ee428 entry 0x03 defines u16 (type 10, max 999) at save-struct +0x006e (SRAM 0x0020+0x006e = 0x008e)."
+    },
+    {
+      "name": "active_monster_stat_4",
+      "offset": 144,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002240 field table 0x083ee428 entry 0x04 defines u16 (type 10, max 999) at save-struct +0x0070 (SRAM 0x0020+0x0070 = 0x0090)."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 30700,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807308c computes 32-bit byte sum over 0x0000..0x0020 plus 0x0020..0x77ec (0x77cc bytes); FUN_08073140 compares it against u32_le at 0x77ec (30700)."
     }
   ]
 }

@@ -5,32 +5,64 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8660,
+      "bytes": [
+        193,
+        251
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 8668,
+      "stored_offset": 8670
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_data_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080897f0 loads SRAM 0x0e000000 into EWRAM save struct (0x02011c20) and validates via FUN_0808aa4c; FUN_08088eb8 writes it back via FUN_080947d0 after calling FUN_0808aaac."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "save_data_1",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080897f0/FUN_08088eb8 persist EWRAM save struct 0x02011c20 at SRAM 0x0000..0x21e0 covered by sum16_le_neg."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "save_data_2",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0808aa4c/FUN_0808aaac sum u16_le words across +0x0000..+0x21dc (0x10ee halfwords) of SRAM save struct."
+    },
+    {
+      "name": "save_magic",
+      "offset": 8660,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0808aa4c verifies u16_le magic 0xfbc1 at +0x21d4 (DAT_0808aa94/DAT_0808aa98; Europe literal pool 0x0808aac0); FUN_0808aaac writes 0xfbc1 on save."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 8670,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0808aaac computes two-s complement (~sum + 1) of u16_le word sum over +0x0000..+0x21dc (0x10ee halfwords) and stores at +0x21de; FUN_0808aa4c verifies it on load."
     }
   ]
 }

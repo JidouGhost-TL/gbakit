@@ -5,32 +5,83 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        206,
+        250,
+        237,
+        254
+      ],
+      "description": "Slot 0 header magic u32_le 0xFEEDFACE verified by FUN_0804ffc8, FUN_08051008, and FUN_08051fdc"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804fbe0 reads 9 EEPROM blocks (0x48 bytes = 3 x 0x18 headers) via FUN_08085b80; FUN_0804ffc8 and FUN_08051008 check header+0x00 == 0xFEEDFACE."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_header_tag",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804fbe0 verifies header[slot]+0x04 equals slot_data[slot]+0x00 after loading 3 x 0x80 data blocks via FUN_0804ff0c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_score",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08051008 retrieves slot header via FUN_08050028 and formats u32_le at header+0x0c (piVar5[3]) via FUN_08091928 for file-select display."
+    },
+    {
+      "name": "slot_0_lives",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08051008 formats byte at header+0x10 ((char)piVar5[4]) via FUN_08091928 with singular/plural check (== 1)."
+    },
+    {
+      "name": "slot_0_progress_count",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08051008 formats byte at header+0x11 via FUN_08091928 for file-select display."
+    },
+    {
+      "name": "slot_1_magic",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08050028 indexes 0x18-byte headers by slot*0x18; FUN_08051fdc checks header+0x00 == 0xFEEDFACE across slots 0..2."
+    },
+    {
+      "name": "slot_1_score",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08051008 displays u32_le at slot_1 header+0x0c (offset 0x24)."
+    },
+    {
+      "name": "slot_2_magic",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08051fdc checks slot_2 header+0x00 (offset 0x30) == 0xFEEDFACE."
     }
   ]
 }

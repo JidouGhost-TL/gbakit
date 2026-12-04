@@ -2,35 +2,98 @@
   "id": "abgj",
   "game_code": "ABGJ",
   "title": "Sweet Cookie Pie (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        87,
+        67,
+        75,
+        80,
+        73,
+        69,
+        49
+      ],
+      "description": "8-byte ASCII header magic 'SWCKPIE1' verified in FUN_08014978 and written in FUN_08014a0c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 1440,
+      "stored_offset": 1440
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014978 reads EEPROM block 0 (8KB EEPROM, max 0x2000 bytes in FUN_08014704/FUN_0801483c) and compares two u32_le words against 'SWCK' (0x08062a94) and 'PIE1' (0x08062a9c)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "header_version",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014978 verifies u32_le at block 1 +0x00 (offset 8) == 1; FUN_08014a0c writes 1."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "header_data_size",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014978 verifies u32_le at block 1 +0x04 (offset 12) == param_1 (0x590 passed from FUN_08023874); FUN_08014a0c writes 0x590."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "save_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014704 writes 0x590-byte save buffer (*DAT_080238b8) starting at EEPROM block 2 (offset 16); FUN_080145ec reads it back."
+    },
+    {
+      "name": "save_word_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014704 writes u32_le at payload +0x04 (offset 20); FUN_080145ec reads it back."
+    },
+    {
+      "name": "save_word_2",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014704 writes u32_le at payload +0x08 (offset 24); FUN_080145ec reads it back."
+    },
+    {
+      "name": "save_payload_body",
+      "offset": 28,
+      "size": 1412,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Remaining bytes of the 0x590-byte save buffer written by FUN_08014704 and read by FUN_080145ec."
+    },
+    {
+      "name": "payload_checksum",
+      "offset": 1440,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014704 accumulates 32-bit byte sum over all 0x590 payload bytes (offset 16..1440) and writes it at block 180 (offset 1440)."
     }
   ]
 }

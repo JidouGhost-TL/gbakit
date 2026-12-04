@@ -2,35 +2,219 @@
   "id": "a8zj",
   "game_code": "A8ZJ",
   "title": "Shin Megami Tensei - Devil Children - Puzzle de Call! (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        80,
+        90,
+        67,
+        68,
+        83,
+        86
+      ],
+      "description": "6-byte ASCII header magic 'PZCDSV' (from 'PZCDSVDT' at 0x081b67f0) verified in FUN_08002b14 and FUN_08002b88"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 344,
+      "covered_end": 568,
+      "stored_offset": 564
+    },
+    {
+      "name": "backup_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 568,
+      "covered_end": 792,
+      "stored_offset": 788
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "state_word_0",
+      "fields": [
+        "primary_state_word_0",
+        "backup_state_word_0"
+      ]
+    },
+    {
+      "name": "state_byte_6a",
+      "fields": [
+        "primary_state_byte_6a",
+        "backup_state_byte_6a"
+      ]
+    },
+    {
+      "name": "state_byte_6b",
+      "fields": [
+        "primary_state_byte_6b",
+        "backup_state_byte_6b"
+      ]
+    },
+    {
+      "name": "state_byte_6c",
+      "fields": [
+        "primary_state_byte_6c",
+        "backup_state_byte_6c"
+      ]
+    },
+    {
+      "name": "state_byte_6d",
+      "fields": [
+        "primary_state_byte_6d",
+        "backup_state_byte_6d"
+      ]
+    },
+    {
+      "name": "state_word_da",
+      "fields": [
+        "primary_state_word_da",
+        "backup_state_word_da"
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002ac4 calls FUN_08024900(0x40) (8KB EEPROM); FUN_08002b14 reads block 0 via FUN_08002ae8 and compares 6 bytes against 'PZCDSVDT' at 0x081b67f0."
+    },
+    {
+      "name": "header_flags",
+      "offset": 6,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002b88 checks bit 7 (0x80) of u16_le at block 0 +0x06 before validating the primary/backup save block via FUN_08002d94."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "primary_state_word_0",
+      "offset": 344,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 reads 0x1c blocks (224 bytes) at offset 0x158 (344); FUN_0800fa14 loads u32_le at +0x00 into *(state + 0xec)."
+    },
+    {
+      "name": "primary_progress_table",
+      "offset": 348,
+      "size": 102,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fa14 copies 0x66 bytes from save block +0x04 (offset 348) into state + 0x0c."
+    },
+    {
+      "name": "primary_state_byte_6a",
+      "offset": 450,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fa14 loads u8 at save block +0x6a (offset 450) into *(state + 0x01)."
+    },
+    {
+      "name": "primary_state_byte_6b",
+      "offset": 451,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fa14 loads u8 at save block +0x6b (offset 451) into *(state + 0x02)."
+    },
+    {
+      "name": "primary_state_byte_6c",
+      "offset": 452,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fa14 loads u8 at save block +0x6c (offset 452) into *(state + 0xe8)."
+    },
+    {
+      "name": "primary_state_byte_6d",
+      "offset": 453,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fa14 loads u8 at save block +0x6d (offset 453) into *(state + 0xe9)."
+    },
+    {
+      "name": "primary_state_word_da",
+      "offset": 562,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fa14 loads u16_le at save block +0xda (offset 562) into *(state + 0x148)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "primary_checksum",
+      "offset": 564,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d74 computes 16-bit byte sum over 0xe0 bytes (with +0xdc zeroed) and FUN_08002d94 verifies it against +0xdc (offset 564)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "backup_state_word_0",
+      "offset": 568,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 reads backup copy at offset 0x238 (568) if primary block checksum fails."
+    },
+    {
+      "name": "backup_state_byte_6a",
+      "offset": 674,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 backup mirror of primary_state_byte_6a (FUN_0800fa14) at 0x238 + 0x6a (offset 674)."
+    },
+    {
+      "name": "backup_state_byte_6b",
+      "offset": 675,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 backup mirror of primary_state_byte_6b (FUN_0800fa14) at 0x238 + 0x6b (offset 675)."
+    },
+    {
+      "name": "backup_state_byte_6c",
+      "offset": 676,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 backup mirror of primary_state_byte_6c (FUN_0800fa14) at 0x238 + 0x6c (offset 676)."
+    },
+    {
+      "name": "backup_state_byte_6d",
+      "offset": 677,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 backup mirror of primary_state_byte_6d (FUN_0800fa14) at 0x238 + 0x6d (offset 677)."
+    },
+    {
+      "name": "backup_state_word_da",
+      "offset": 786,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 backup mirror of primary_state_word_da (FUN_0800fa14) at 0x238 + 0xda (offset 786)."
+    },
+    {
+      "name": "backup_checksum",
+      "offset": 788,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002d94 verifies 16-bit byte sum over backup block 0x238..0x318 stored at 0x314 (788)."
     }
   ]
 }

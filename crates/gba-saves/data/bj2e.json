@@ -6,31 +6,125 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 78,
+      "stored_offset": 78
+    },
+    {
+      "name": "slot_1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 80,
+      "covered_end": 158,
+      "stored_offset": 158
+    },
+    {
+      "name": "slot_2_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 160,
+      "covered_end": 238,
+      "stored_offset": 238
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_song_score_1",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014b5c and FUN_08014b80 get/set u16_le at (param_1 + 1) * 2 (param_1 in 1..7, offset +0x04..+0x10) in the active 0x50-byte slot returned by FUN_08014efc."
     },
     {
-      "name": "save_block_payload",
+      "name": "slot_0_song_score_2",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014b5c and FUN_08014b80 index u16_le at (param_1 + 1) * 2 for param_1=2 (offset +0x06)."
+    },
+    {
+      "name": "slot_0_song_rating_1",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014ba0 and FUN_08014bc4 get/set u16_le at (param_1 + 8) * 2 (param_1 in 1..7, offset +0x12..+0x1e) in the active slot."
+    },
+    {
+      "name": "slot_0_collectible_bits_1",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014c28 and FUN_08014c64 test/set bits 0..15 in u16_le at param_1 * 2 + 0x1e (param_1 in 1..14, offset +0x20..+0x3a)."
+    },
+    {
+      "name": "slot_0_character_0_state",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014c98, FUN_08014cc0, and FUN_08014ce8 access 5 u16_le entries at +0x3c..+0x44 with bit 15 as unlock flag; FUN_08014ae8 initializes all 5 to 0x8001."
+    },
+    {
+      "name": "slot_0_completion_flag",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014be8 reads u16_le at slot +0x46 and FUN_08014bf8 sets it to 1."
+    },
+    {
+      "name": "slot_0_option_48",
+      "offset": 72,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014c08 reads u16_le at slot +0x48."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 78,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014f54 verifies *(u16*)(slot + 0x4e) == FUN_08014f18(slot, 0x28), which sums 39 u16_le words (0x00..0x4e)."
+    },
+    {
+      "name": "slot_1_song_score_1",
+      "offset": 84,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014efc computes slot base as param_1 * 0x50; slot 1 starts at 0x50 (80), placing song_score_1 at 84."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 158,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014dee validates slot 1 (0x50..0x9e) via FUN_08014f54 against u16_le at 0x9e (158)."
+    },
+    {
+      "name": "slot_2_song_score_1",
+      "offset": 164,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014efc computes slot 2 base as 2 * 0x50 = 0xa0 (160), placing song_score_1 at 164."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 238,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014dee validates slot 2 (0xa0..0xee) via FUN_08014f54 against u16_le at 0xee (238)."
     }
   ]
 }
