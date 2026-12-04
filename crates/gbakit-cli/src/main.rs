@@ -21,7 +21,7 @@ use gbakit::rom::{
     scan_embedded_multiboot, scan_pointer_tables, scan_sdk_save_tags, AgbHeader,
 };
 use gbakit::save::{
-    decode_save, fix_checksums, probe_loose_save, reverse_eeprom_blocks_8,
+    decode_save, fix_checksums, probe_loose_save,
     trim_to_canonical_with_force, verify_save, SaveBuffer, SaveDefinition, SaveGeometry,
     SaveMediaKind,
 };
@@ -3334,13 +3334,8 @@ fn cmd_save_info(sav_path: &Path, as_json: bool) -> Result<(), String> {
         let slots: Vec<serde_json::Value> = match best_match {
             Some(m) => {
                 let canonical_len = m.def.size_bytes.min(bytes.len());
-                let probe_bytes = if m.def.eeprom_rev8 {
-                    let mut b = bytes[..canonical_len].to_vec();
-                    reverse_eeprom_blocks_8(&mut b);
-                    b
-                } else {
-                    bytes[..canonical_len].to_vec()
-                };
+                let mut probe_bytes = bytes[..canonical_len].to_vec();
+                m.def.decode_to_logical(&mut probe_bytes);
                 m.def
                     .checksums
                     .iter()
@@ -3415,13 +3410,8 @@ fn cmd_save_info(sav_path: &Path, as_json: bool) -> Result<(), String> {
             } else {
                 println!("Slot Layout ({} checksum blocks):", m.def.checksums.len());
                 let canonical_len = m.def.size_bytes.min(bytes.len());
-                let probe_bytes = if m.def.eeprom_rev8 {
-                    let mut b = bytes[..canonical_len].to_vec();
-                    reverse_eeprom_blocks_8(&mut b);
-                    b
-                } else {
-                    bytes[..canonical_len].to_vec()
-                };
+                let mut probe_bytes = bytes[..canonical_len].to_vec();
+                m.def.decode_to_logical(&mut probe_bytes);
                 for cs in &m.def.checksums {
                     let valid_str = if cs.covered_end <= probe_bytes.len()
                         && cs.stored_offset + cs.algorithm.width() <= probe_bytes.len()
@@ -4779,9 +4769,7 @@ mod tests {
         for sig in &sample.magic_signatures {
             buf[sig.offset..sig.offset + sig.bytes.len()].copy_from_slice(&sig.bytes);
         }
-        if sample.eeprom_rev8 {
-            gbakit::save::reverse_eeprom_blocks_8(&mut buf);
-        }
+        sample.encode_from_logical(&mut buf);
         gbakit::save::fix_checksums(sample, &mut buf).expect("fix checksums");
 
         // Pad to larger size with 0xFF

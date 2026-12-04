@@ -315,6 +315,57 @@ pub enum ChecksumAlgorithm {
     /// Standard IEEE 802.3 reflected CRC-32 with its high and low 16-bit halfwords
     /// swapped (`crc.rotate_left(16)`), stored little-endian.
     Crc32IeeeSwap16,
+    /// Standard Adler-32 (`s1 = 1, s2 = 0, mod 65521`, `(s2 << 16) | s1`, plus
+    /// optional `seed` added wrapping at the end), stored little-endian.
+    Adler32Le,
+    /// 16-bit wrapping sum of little-endian `u16` words in `[0..8)` plus `u8` bytes
+    /// in `[8..len)`, stored little-endian.
+    Sum16LeHeader8U8Body,
+    /// 32-bit wrapping byte sum after XORing each byte with a repeating key
+    /// (`sum_i (buf[i] ^ key[i % key.len()])`), stored little-endian.
+    Sum32LeXorKey,
+    /// Non-feedback CRC-16/CCITT table fold over inverted input bytes with
+    /// inverted output (`acc = ((acc & 0xFF) << 8) ^ T[!b]`, returning `!acc`),
+    /// stored little-endian.
+    Crc16CcittNoFeedbackInv,
+    /// 32-bit rotate-left-3 additive XOR accumulator seeded from the first byte
+    /// (`s = rol3(s) + (b0 + 1); h ^= s`), stored little-endian.
+    Rol3Xor32Le,
+    /// 8-bit options XOR hash over the first three bytes
+    /// (`(b[0] ^ ((b[1] ^ 3) << 2) ^ ((b[2] ^ 3) << 6) ^ 1) & 0xFF`).
+    OptionsXorByte8,
+    /// 32-bit count of non-zero little-endian `u32` words, stored little-endian.
+    #[serde(rename = "count_nonzero_u32_le", alias = "count_non_zero_u32_le")]
+    CountNonZeroU32Le,
+    /// 16-bit wrapping sum of bytes shifted left by their index mod 4
+    /// (`sum_i ((buf[i] as u16) << (i & 3))`), stored little-endian.
+    Sum16LeShiftMod4,
+    /// 8-bit XOR of bytes rotated left by their descending position mod 8
+    /// (`xor ^= b.rotate_left(((len - i) & 7) as u32)`).
+    Xor8DescRolMod8,
+    /// MSB-first CRC-32 (`poly = 0x488781ED`, `init = 0`, `xorout = 0`) over
+    /// byte-pair-swapped 16-bit halfwords, returned with 16-bit halfwords swapped
+    /// (`crc.rotate_left(16)`), stored little-endian.
+    #[serde(rename = "crc32_msb_488781ed_swap16", alias = "crc32_msb488781ed_swap16")]
+    Crc32Msb488781edSwap16,
+    /// 16-bit wrapping sum of little-endian `u16` words with bitwise NOT applied
+    /// after each addition step (`acc = acc.wrapping_add(w) ^ 0xFFFF`), stored
+    /// little-endian.
+    Sum16LeWordsInvStep,
+}
+
+const fn crc16_ccitt_1021_entry(byte: u8) -> u16 {
+    let mut crc = (byte as u16) << 8;
+    let mut i = 0;
+    while i < 8 {
+        if (crc & 0x8000) != 0 {
+            crc = (crc << 1) ^ 0x1021;
+        } else {
+            crc <<= 1;
+        }
+        i += 1;
+    }
+    crc
 }
 
 impl ChecksumAlgorithm {
@@ -327,7 +378,9 @@ impl ChecksumAlgorithm {
             | Self::Xor8
             | Self::Sum8PosXor
             | Self::Sum8DescWeightedBytes
-            | Self::Sum8Stride16 => 1,
+            | Self::Sum8Stride16
+            | Self::OptionsXorByte8
+            | Self::Xor8DescRolMod8 => 1,
             Self::Sum16Le
             | Self::Sum16Be
             | Self::Sum16LeInv
@@ -351,7 +404,11 @@ impl ChecksumAlgorithm {
             | Self::Sum16Xor16Le
             | Self::Sum16DescWeightedBytes
             | Self::Sum16OddWordDoubled
-            | Self::Crc16MsbA001 => 2,
+            | Self::Crc16MsbA001
+            | Self::Sum16LeHeader8U8Body
+            | Self::Crc16CcittNoFeedbackInv
+            | Self::Sum16LeShiftMod4
+            | Self::Sum16LeWordsInvStep => 2,
             Self::Sum32Le
             | Self::Sum32Be
             | Self::Sum32LeWords
@@ -364,12 +421,28 @@ impl ChecksumAlgorithm {
             | Self::Fletcher32Inc1Le
             | Self::WeightedSum32LeWords
             | Self::Crc32Bzip2
-            | Self::Crc32IeeeSwap16 => 4,
+            | Self::Crc32IeeeSwap16
+            | Self::Adler32Le
+            | Self::Sum32LeXorKey
+            | Self::Rol3Xor32Le
+            | Self::CountNonZeroU32Le
+            | Self::Crc32Msb488781edSwap16 => 4,
         }
     }
 
     /// Compute the checksum over `bytes` with optional `seed` and `xor_out`.
     pub fn compute(self, bytes: &[u8], seed: Option<u32>, xor_out: Option<u32>) -> u32 {
+        self.compute_with_key(bytes, seed, xor_out, None)
+    }
+
+    /// Compute the checksum over `bytes` with optional `seed`, `xor_out`, and repeating `xor_key`.
+    pub fn compute_with_key(
+        self,
+        bytes: &[u8],
+        seed: Option<u32>,
+        xor_out: Option<u32>,
+        xor_key: Option<&[u8]>,
+    ) -> u32 {
         match self {
             Self::Sum8 => {
                 let acc = formatkit_core::checksum::sum_bytes_u8(bytes, seed.unwrap_or(0) as u8);
@@ -748,6 +821,143 @@ impl ChecksumAlgorithm {
                 let crc = Self::Crc32Ieee.compute(bytes, seed, xor_out);
                 crc.rotate_left(16)
             }
+            Self::Adler32Le => {
+                const MOD_ADLER: u32 = 65_521;
+                let mut s1: u32 = 1;
+                let mut s2: u32 = 0;
+                for &b in bytes {
+                    s1 = (s1 + u32::from(b)) % MOD_ADLER;
+                    s2 = (s2 + s1) % MOD_ADLER;
+                }
+                let base = (s2 << 16) | s1;
+                base.wrapping_add(seed.unwrap_or(0)) ^ xor_out.unwrap_or(0)
+            }
+            Self::Sum16LeHeader8U8Body => {
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                let hdr_len = bytes.len().min(8);
+                let (chunks, rem) = bytes[..hdr_len].as_chunks::<2>();
+                for chunk in chunks {
+                    acc = acc.wrapping_add(u16::from_le_bytes(*chunk));
+                }
+                if let Some(&last) = rem.first() {
+                    acc = acc.wrapping_add(u16::from(last));
+                }
+                if bytes.len() > 8 {
+                    for &b in &bytes[8..] {
+                        acc = acc.wrapping_add(u16::from(b));
+                    }
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Sum32LeXorKey => {
+                let mut acc: u32 = seed.unwrap_or(0);
+                if let Some(key) = xor_key.filter(|k| !k.is_empty()) {
+                    for (i, &b) in bytes.iter().enumerate() {
+                        acc = acc.wrapping_add(u32::from(b ^ key[i % key.len()]));
+                    }
+                } else {
+                    for &b in bytes {
+                        acc = acc.wrapping_add(u32::from(b));
+                    }
+                }
+                acc ^ xor_out.unwrap_or(0)
+            }
+            Self::Crc16CcittNoFeedbackInv => {
+                let mut acc: u16 = seed.unwrap_or(0xFFFF) as u16;
+                for &b in bytes {
+                    acc = ((acc & 0xFF) << 8) ^ crc16_ccitt_1021_entry(!b);
+                }
+                u32::from((!acc) ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Rol3Xor32Le => {
+                let mut s: u32 = 0;
+                let mut h: u32 = seed.unwrap_or(0);
+                let b0 = u32::from(bytes.first().copied().unwrap_or(0));
+                for _ in 0..bytes.len() {
+                    s = s.rotate_left(3).wrapping_add(b0.wrapping_add(1));
+                    h ^= s;
+                }
+                h ^ xor_out.unwrap_or(0)
+            }
+            Self::OptionsXorByte8 => {
+                let b0 = bytes.first().copied().unwrap_or(0);
+                let b1 = bytes.get(1).copied().unwrap_or(0);
+                let b2 = bytes.get(2).copied().unwrap_or(0);
+                let val = b0
+                    ^ (b1 ^ 3).wrapping_shl(2)
+                    ^ (b2 ^ 3).wrapping_shl(6)
+                    ^ 1
+                    ^ (seed.unwrap_or(0) as u8)
+                    ^ (xor_out.unwrap_or(0) as u8);
+                u32::from(val)
+            }
+            Self::CountNonZeroU32Le => {
+                let mut count: u32 = seed.unwrap_or(0);
+                let (chunks, rem) = bytes.as_chunks::<4>();
+                for chunk in chunks {
+                    if u32::from_le_bytes(*chunk) != 0 {
+                        count = count.wrapping_add(1);
+                    }
+                }
+                if !rem.is_empty() && rem.iter().any(|&b| b != 0) {
+                    count = count.wrapping_add(1);
+                }
+                count ^ xor_out.unwrap_or(0)
+            }
+            Self::Sum16LeShiftMod4 => {
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                for (i, &b) in bytes.iter().enumerate() {
+                    acc = acc.wrapping_add(u16::from(b) << (i & 3));
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Xor8DescRolMod8 => {
+                let n = bytes.len();
+                let mut xor: u8 = seed.unwrap_or(0) as u8;
+                for (idx, &b) in bytes.iter().enumerate() {
+                    let k = n - idx;
+                    xor ^= b.rotate_left((k & 7) as u32);
+                }
+                u32::from(xor ^ (xor_out.unwrap_or(0) as u8))
+            }
+            Self::Crc32Msb488781edSwap16 => {
+                let mut crc: u32 = seed.unwrap_or(0);
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for &[lo, hi] in chunks {
+                    for b in [hi, lo] {
+                        crc ^= u32::from(b) << 24;
+                        for _ in 0..8 {
+                            if (crc & 0x8000_0000) != 0 {
+                                crc = (crc << 1) ^ 0x4887_81ED;
+                            } else {
+                                crc <<= 1;
+                            }
+                        }
+                    }
+                }
+                if let Some(&last) = rem.first() {
+                    crc ^= u32::from(last) << 24;
+                    for _ in 0..8 {
+                        if (crc & 0x8000_0000) != 0 {
+                            crc = (crc << 1) ^ 0x4887_81ED;
+                        } else {
+                            crc <<= 1;
+                        }
+                    }
+                }
+                (crc ^ xor_out.unwrap_or(0)).rotate_left(16)
+            }
+            Self::Sum16LeWordsInvStep => {
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for chunk in chunks {
+                    acc = acc.wrapping_add(u16::from_le_bytes(*chunk)) ^ 0xFFFF;
+                }
+                if let Some(&last) = rem.first() {
+                    acc = acc.wrapping_add(u16::from(last)) ^ 0xFFFF;
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+            }
         }
     }
 
@@ -773,7 +983,9 @@ impl ChecksumAlgorithm {
             | Self::Xor8
             | Self::Sum8PosXor
             | Self::Sum8DescWeightedBytes
-            | Self::Sum8Stride16 => u32::from(slice[0]),
+            | Self::Sum8Stride16
+            | Self::OptionsXorByte8
+            | Self::Xor8DescRolMod8 => u32::from(slice[0]),
             Self::Sum16Be | Self::Sum16BeWords | Self::Sum16BeNeg | Self::Sum16BeInv => {
                 u32::from(u16::from_be_bytes([slice[0], slice[1]]))
             }
@@ -796,7 +1008,11 @@ impl ChecksumAlgorithm {
             | Self::Sum16Xor16Le
             | Self::Sum16DescWeightedBytes
             | Self::Sum16OddWordDoubled
-            | Self::Crc16MsbA001 => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
+            | Self::Crc16MsbA001
+            | Self::Sum16LeHeader8U8Body
+            | Self::Crc16CcittNoFeedbackInv
+            | Self::Sum16LeShiftMod4
+            | Self::Sum16LeWordsInvStep => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
             Self::Sum32Be => u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]),
             Self::Sum32Le
             | Self::Sum32LeWords
@@ -809,7 +1025,12 @@ impl ChecksumAlgorithm {
             | Self::Fletcher32Inc1Le
             | Self::WeightedSum32LeWords
             | Self::Crc32Bzip2
-            | Self::Crc32IeeeSwap16 => {
+            | Self::Crc32IeeeSwap16
+            | Self::Adler32Le
+            | Self::Sum32LeXorKey
+            | Self::Rol3Xor32Le
+            | Self::CountNonZeroU32Le
+            | Self::Crc32Msb488781edSwap16 => {
                 u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]])
             }
         })
@@ -837,7 +1058,9 @@ impl ChecksumAlgorithm {
             | Self::Xor8
             | Self::Sum8PosXor
             | Self::Sum8DescWeightedBytes
-            | Self::Sum8Stride16 => {
+            | Self::Sum8Stride16
+            | Self::OptionsXorByte8
+            | Self::Xor8DescRolMod8 => {
                 slice[0] = value as u8;
             }
             Self::Sum16Be | Self::Sum16BeWords | Self::Sum16BeNeg | Self::Sum16BeInv => {
@@ -862,7 +1085,11 @@ impl ChecksumAlgorithm {
             | Self::Sum16Xor16Le
             | Self::Sum16DescWeightedBytes
             | Self::Sum16OddWordDoubled
-            | Self::Crc16MsbA001 => {
+            | Self::Crc16MsbA001
+            | Self::Sum16LeHeader8U8Body
+            | Self::Crc16CcittNoFeedbackInv
+            | Self::Sum16LeShiftMod4
+            | Self::Sum16LeWordsInvStep => {
                 slice.copy_from_slice(&(value as u16).to_le_bytes());
             }
             Self::Sum32Be => {
@@ -879,7 +1106,12 @@ impl ChecksumAlgorithm {
             | Self::Fletcher32Inc1Le
             | Self::WeightedSum32LeWords
             | Self::Crc32Bzip2
-            | Self::Crc32IeeeSwap16 => {
+            | Self::Crc32IeeeSwap16
+            | Self::Adler32Le
+            | Self::Sum32LeXorKey
+            | Self::Rol3Xor32Le
+            | Self::CountNonZeroU32Le
+            | Self::Crc32Msb488781edSwap16 => {
                 slice.copy_from_slice(&value.to_le_bytes());
             }
         }
@@ -908,14 +1140,21 @@ pub struct ChecksumSpec {
     pub seed: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub xor_out: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exclude_ranges: Vec<(usize, usize)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extra_ranges: Vec<(usize, usize)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub xor_key: Option<Vec<u8>>,
 }
 
 impl ChecksumSpec {
     /// Compute this checksum over `data`.
     ///
     /// If the stored checksum field `[stored_offset .. stored_offset + width)`
-    /// overlaps `[covered_start .. covered_end)`, the overlapping stored bytes
-    /// are treated as `0x00` during computation.
+    /// or any entry in `exclude_ranges` overlaps a covered byte range, the
+    /// overlapping bytes are treated as `0x00` during computation. Any slices in
+    /// `extra_ranges` are concatenated in order after `[covered_start .. covered_end)`.
     pub fn compute_over(&self, data: &[u8]) -> Result<u32> {
         if self.covered_start > self.covered_end {
             return Err(Error::InvalidField {
@@ -938,20 +1177,84 @@ impl ChecksumSpec {
                 what: "checksum_stored_offset",
                 value: self.stored_offset as u64,
             })?;
-        let slice = &data[self.covered_start..self.covered_end];
-        let zero_range = if self.stored_offset < self.covered_end && stored_end > self.covered_start
-        {
-            let zero_start = self.stored_offset.saturating_sub(self.covered_start);
-            let zero_end = stored_end
-                .min(self.covered_end)
-                .saturating_sub(self.covered_start);
-            zero_start..zero_end
-        } else {
-            0..0
-        };
-        formatkit_core::checksum::compute_with_zeroed_range(slice, zero_range, |buf| {
-            Ok(self.algorithm.compute(buf, self.seed, self.xor_out))
-        })
+
+        for &(s, e) in &self.exclude_ranges {
+            if s > e {
+                return Err(Error::InvalidField {
+                    what: "checksum_exclude_range",
+                    value: s as u64,
+                });
+            }
+        }
+        for &(s, e) in &self.extra_ranges {
+            if s > e {
+                return Err(Error::InvalidField {
+                    what: "checksum_extra_range",
+                    value: s as u64,
+                });
+            }
+            if e > data.len() {
+                return Err(Error::Truncated {
+                    offset: s,
+                    needed: e - s,
+                    available: data.len().saturating_sub(s),
+                });
+            }
+        }
+
+        if self.exclude_ranges.is_empty() && self.extra_ranges.is_empty() {
+            let slice = &data[self.covered_start..self.covered_end];
+            let zero_range =
+                if self.stored_offset < self.covered_end && stored_end > self.covered_start {
+                    let zero_start = self.stored_offset.saturating_sub(self.covered_start);
+                    let zero_end = stored_end
+                        .min(self.covered_end)
+                        .saturating_sub(self.covered_start);
+                    zero_start..zero_end
+                } else {
+                    0..0
+                };
+            return formatkit_core::checksum::compute_with_zeroed_range(slice, zero_range, |buf| {
+                Ok(self.algorithm.compute_with_key(
+                    buf,
+                    self.seed,
+                    self.xor_out,
+                    self.xor_key.as_deref(),
+                ))
+            });
+        }
+
+        let total_len: usize = (self.covered_end - self.covered_start)
+            + self
+                .extra_ranges
+                .iter()
+                .map(|&(s, e)| e - s)
+                .sum::<usize>();
+        let mut buf = Vec::with_capacity(total_len);
+        let segments = std::iter::once((self.covered_start, self.covered_end))
+            .chain(self.extra_ranges.iter().copied());
+        for (seg_start, seg_end) in segments {
+            let out_base = buf.len();
+            buf.extend_from_slice(&data[seg_start..seg_end]);
+            if self.stored_offset < seg_end && stored_end > seg_start {
+                let z_start = self.stored_offset.max(seg_start) - seg_start;
+                let z_end = stored_end.min(seg_end) - seg_start;
+                buf[out_base + z_start..out_base + z_end].fill(0);
+            }
+            for &(excl_start, excl_end) in &self.exclude_ranges {
+                if excl_start < seg_end && excl_end > seg_start {
+                    let z_start = excl_start.max(seg_start) - seg_start;
+                    let z_end = excl_end.min(seg_end) - seg_start;
+                    buf[out_base + z_start..out_base + z_end].fill(0);
+                }
+            }
+        }
+        Ok(self.algorithm.compute_with_key(
+            &buf,
+            self.seed,
+            self.xor_out,
+            self.xor_key.as_deref(),
+        ))
     }
 }
 
@@ -1126,6 +1429,119 @@ fn to_rev8(data: &[u8]) -> Vec<u8> {
     buf
 }
 
+/// Reversible byte-level transform applied between raw on-disk save bytes and
+/// the logical save layout (decoded in forward order after `eeprom_rev8`,
+/// encoded in reverse order before `eeprom_rev8`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SaveTransform {
+    /// Self-inverse XOR of `[range_start..range_end)` with `bytes[key_offset]`
+    /// (low byte of the plaintext key), leaving `[key_offset..key_offset + key_width)`
+    /// untouched when `skip_key` is `true`.
+    #[serde(alias = "xor-key-mask")]
+    XorKeyMask {
+        key_offset: usize,
+        key_width: usize,
+        range_start: usize,
+        range_end: usize,
+        #[serde(default)]
+        skip_key: bool,
+    },
+    /// Circularly rotate `[range_start..range_end)` left by
+    /// `(u32_le(shift_offset) & shift_mask) as usize % len` on decode,
+    /// and right by the same amount on encode.
+    #[serde(alias = "dynamic-rotate")]
+    DynamicRotate {
+        shift_offset: usize,
+        shift_mask: u32,
+        range_start: usize,
+        range_end: usize,
+    },
+}
+
+impl SaveTransform {
+    /// Apply the forward (raw -> logical) transform to `data` in place.
+    pub fn decode(&self, data: &mut [u8]) {
+        match *self {
+            Self::XorKeyMask {
+                key_offset,
+                key_width,
+                range_start,
+                range_end,
+                skip_key,
+            } => {
+                if key_offset >= data.len() || range_start >= range_end || range_end > data.len() {
+                    return;
+                }
+                let key_byte = data[key_offset];
+                let key_end = key_offset.saturating_add(key_width);
+                for (i, b) in data[range_start..range_end].iter_mut().enumerate() {
+                    let abs_idx = range_start + i;
+                    if skip_key && abs_idx >= key_offset && abs_idx < key_end {
+                        continue;
+                    }
+                    *b ^= key_byte;
+                }
+            }
+            Self::DynamicRotate {
+                shift_offset,
+                shift_mask,
+                range_start,
+                range_end,
+            } => {
+                let Some(shift_end) = shift_offset.checked_add(4) else {
+                    return;
+                };
+                if shift_end > data.len() || range_start >= range_end || range_end > data.len() {
+                    return;
+                }
+                let shift_word = u32::from_le_bytes([
+                    data[shift_offset],
+                    data[shift_offset + 1],
+                    data[shift_offset + 2],
+                    data[shift_offset + 3],
+                ]);
+                let slice_len = range_end - range_start;
+                let shift = ((shift_word & shift_mask) as usize) % slice_len;
+                if shift != 0 {
+                    data[range_start..range_end].rotate_left(shift);
+                }
+            }
+        }
+    }
+
+    /// Apply the inverse (logical -> raw) transform to `data` in place.
+    pub fn encode(&self, data: &mut [u8]) {
+        match *self {
+            Self::XorKeyMask { .. } => self.decode(data),
+            Self::DynamicRotate {
+                shift_offset,
+                shift_mask,
+                range_start,
+                range_end,
+            } => {
+                let Some(shift_end) = shift_offset.checked_add(4) else {
+                    return;
+                };
+                if shift_end > data.len() || range_start >= range_end || range_end > data.len() {
+                    return;
+                }
+                let shift_word = u32::from_le_bytes([
+                    data[shift_offset],
+                    data[shift_offset + 1],
+                    data[shift_offset + 2],
+                    data[shift_offset + 3],
+                ]);
+                let slice_len = range_end - range_start;
+                let shift = ((shift_word & shift_mask) as usize) % slice_len;
+                if shift != 0 {
+                    data[range_start..range_end].rotate_right(shift);
+                }
+            }
+        }
+    }
+}
+
 /// Declarative GBA save-format definition.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SaveDefinition {
@@ -1136,6 +1552,8 @@ pub struct SaveDefinition {
     pub size_bytes: usize,
     #[serde(default, skip_serializing_if = "is_false")]
     pub eeprom_rev8: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub transforms: Vec<SaveTransform>,
     #[serde(default)]
     pub magic_signatures: Vec<MagicSignature>,
     #[serde(default)]
@@ -1147,6 +1565,32 @@ pub struct SaveDefinition {
 }
 
 impl SaveDefinition {
+    /// Returns `true` if this definition requires a raw <-> logical buffer
+    /// transformation (`eeprom_rev8` or one or more `transforms`).
+    pub fn has_logical_transform(&self) -> bool {
+        self.eeprom_rev8 || !self.transforms.is_empty()
+    }
+
+    /// Decode raw on-disk save bytes into the logical layout in place.
+    pub fn decode_to_logical(&self, data: &mut [u8]) {
+        if self.eeprom_rev8 {
+            reverse_eeprom_blocks_8(data);
+        }
+        for transform in &self.transforms {
+            transform.decode(data);
+        }
+    }
+
+    /// Encode logical-layout save bytes back into the raw on-disk layout in place.
+    pub fn encode_from_logical(&self, data: &mut [u8]) {
+        for transform in self.transforms.iter().rev() {
+            transform.encode(data);
+        }
+        if self.eeprom_rev8 {
+            reverse_eeprom_blocks_8(data);
+        }
+    }
+
     /// Parse and validate a `SaveDefinition` from JSON text.
     pub fn from_json(json: &str) -> Result<Self> {
         let def: Self = serde_json::from_str(json)
@@ -1171,6 +1615,64 @@ impl SaveDefinition {
                 what: "size_bytes",
                 value: self.size_bytes as u64,
             });
+        }
+
+        for transform in &self.transforms {
+            match *transform {
+                SaveTransform::XorKeyMask {
+                    key_offset,
+                    key_width,
+                    range_start,
+                    range_end,
+                    ..
+                } => {
+                    if key_width == 0 {
+                        return Err(Error::InvalidField {
+                            what: "transform_key_width",
+                            value: 0,
+                        });
+                    }
+                    let key_end = key_offset.checked_add(key_width).ok_or(Error::InvalidField {
+                        what: "transform_key_offset",
+                        value: key_offset as u64,
+                    })?;
+                    if key_end > self.size_bytes {
+                        return Err(Error::InvalidField {
+                            what: "transform_key_end",
+                            value: key_end as u64,
+                        });
+                    }
+                    if range_start > range_end || range_end > self.size_bytes {
+                        return Err(Error::InvalidField {
+                            what: "transform_range",
+                            value: range_end as u64,
+                        });
+                    }
+                }
+                SaveTransform::DynamicRotate {
+                    shift_offset,
+                    range_start,
+                    range_end,
+                    ..
+                } => {
+                    let shift_end = shift_offset.checked_add(4).ok_or(Error::InvalidField {
+                        what: "transform_shift_offset",
+                        value: shift_offset as u64,
+                    })?;
+                    if shift_end > self.size_bytes {
+                        return Err(Error::InvalidField {
+                            what: "transform_shift_end",
+                            value: shift_end as u64,
+                        });
+                    }
+                    if range_start > range_end || range_end > self.size_bytes {
+                        return Err(Error::InvalidField {
+                            what: "transform_range",
+                            value: range_end as u64,
+                        });
+                    }
+                }
+            }
         }
 
         for sig in &self.magic_signatures {
@@ -1201,6 +1703,27 @@ impl SaveDefinition {
                     what: "checksum_covered_range",
                     value: cs.covered_end as u64,
                 });
+            }
+            for &(s, e) in &cs.exclude_ranges {
+                if s > e || e > self.size_bytes {
+                    return Err(Error::InvalidField {
+                        what: "checksum_exclude_range",
+                        value: e as u64,
+                    });
+                }
+            }
+            for &(s, e) in &cs.extra_ranges {
+                if s > e || e > self.size_bytes {
+                    return Err(Error::InvalidField {
+                        what: "checksum_extra_range",
+                        value: e as u64,
+                    });
+                }
+            }
+            if let Some(ref key) = cs.xor_key {
+                if key.is_empty() {
+                    return Err(Error::Malformed("checksum xor_key must not be empty".into()));
+                }
             }
             let stored_end = cs
                 .stored_offset
@@ -1847,8 +2370,9 @@ fn verify_save_logical(def: &SaveDefinition, data: &[u8]) -> Result<Verification
 /// Verify all magic signatures and checksums of `data` against `def`.
 pub fn verify_save(def: &SaveDefinition, data: &[u8]) -> Result<VerificationReport> {
     def.validate()?;
-    if def.eeprom_rev8 {
-        let logical = to_rev8(data);
+    if def.has_logical_transform() {
+        let mut logical = data.to_vec();
+        def.decode_to_logical(&mut logical);
         verify_save_logical(def, &logical)
     } else {
         verify_save_logical(def, data)
@@ -2009,8 +2533,9 @@ fn decode_save_logical(def: &SaveDefinition, data: &[u8]) -> Result<DecodedSave>
 /// Verify and decode all declared fields of `data` using `def`.
 pub fn decode_save(def: &SaveDefinition, data: &[u8]) -> Result<DecodedSave> {
     def.validate()?;
-    if def.eeprom_rev8 {
-        let logical = to_rev8(data);
+    if def.has_logical_transform() {
+        let mut logical = data.to_vec();
+        def.decode_to_logical(&mut logical);
         decode_save_logical(def, &logical)
     } else {
         decode_save_logical(def, data)
@@ -2042,10 +2567,11 @@ fn fix_checksums_logical(def: &SaveDefinition, data: &mut [u8]) -> Result<Vec<Ch
 /// value).
 pub fn fix_checksums(def: &SaveDefinition, data: &mut [u8]) -> Result<Vec<ChecksumResult>> {
     def.validate()?;
-    if def.eeprom_rev8 {
-        let mut logical = to_rev8(data);
+    if def.has_logical_transform() {
+        let mut logical = data.to_vec();
+        def.decode_to_logical(&mut logical);
         let results = fix_checksums_logical(def, &mut logical)?;
-        reverse_eeprom_blocks_8(&mut logical);
+        def.encode_from_logical(&mut logical);
         data.copy_from_slice(&logical);
         Ok(results)
     } else {
@@ -2163,10 +2689,11 @@ pub fn set_field(
     repair: bool,
 ) -> Result<()> {
     def.validate()?;
-    if def.eeprom_rev8 {
-        let mut logical = to_rev8(data);
+    if def.has_logical_transform() {
+        let mut logical = data.to_vec();
+        def.decode_to_logical(&mut logical);
         set_field_logical(def, &mut logical, field_name, value, repair, true)?;
-        reverse_eeprom_blocks_8(&mut logical);
+        def.encode_from_logical(&mut logical);
         data.copy_from_slice(&logical);
         Ok(())
     } else {
@@ -2231,7 +2758,7 @@ pub fn probe_loose_save<'a>(
 
     for def in definitions {
         let probe_len = def.size_bytes.min(bytes.len());
-        let probe_data: Cow<'_, [u8]> = if def.eeprom_rev8 {
+        let mut probe_data: Cow<'_, [u8]> = if def.eeprom_rev8 {
             if probe_len.is_multiple_of(8) || probe_len == bytes.len() {
                 let cached = rev8_full.get_or_insert_with(|| to_rev8(bytes));
                 Cow::Borrowed(&cached[..probe_len])
@@ -2241,6 +2768,12 @@ pub fn probe_loose_save<'a>(
         } else {
             Cow::Borrowed(&bytes[..probe_len])
         };
+        if !def.transforms.is_empty() {
+            let owned = probe_data.to_mut();
+            for transform in &def.transforms {
+                transform.decode(owned);
+            }
+        }
 
         let magic_matched = !def.magic_signatures.is_empty()
             && def.magic_signatures.iter().any(|sig| {
@@ -2905,8 +3438,9 @@ impl SaveBuffer {
             .find(|f| f.name == field_name)
             .ok_or_else(|| Error::Malformed(format!("unknown field {field_name:?}")))?;
         let slice = self.canonical_slice(def)?;
-        if def.eeprom_rev8 {
-            let logical = to_rev8(slice);
+        if def.has_logical_transform() {
+            let mut logical = slice.to_vec();
+            def.decode_to_logical(&mut logical);
             read_field(spec, &logical)
         } else {
             read_field(spec, slice)
@@ -2964,11 +3498,8 @@ impl SaveBuffer {
         }
 
         let canonical = self.canonical_slice(def)?;
-        let mut staged = if def.eeprom_rev8 {
-            to_rev8(canonical)
-        } else {
-            canonical.to_vec()
-        };
+        let mut staged = canonical.to_vec();
+        def.decode_to_logical(&mut staged);
 
         for &target in &targets {
             set_field_logical(def, &mut staged, target, value.clone(), false, true)?;
@@ -2980,9 +3511,7 @@ impl SaveBuffer {
                 "checksum verification failed after synced modification: covering checksums do not match".into(),
             ));
         }
-        if def.eeprom_rev8 {
-            reverse_eeprom_blocks_8(&mut staged);
-        }
+        def.encode_from_logical(&mut staged);
         let slice = self.canonical_slice_mut(def)?;
         slice.copy_from_slice(&staged);
         Ok(results)
@@ -3001,11 +3530,8 @@ impl SaveBuffer {
     ) -> Result<Vec<ChecksumResult>> {
         def.validate()?;
         let canonical = self.canonical_slice(def)?;
-        let mut staged = if def.eeprom_rev8 {
-            to_rev8(canonical)
-        } else {
-            canonical.to_vec()
-        };
+        let mut staged = canonical.to_vec();
+        def.decode_to_logical(&mut staged);
         set_field_logical(def, &mut staged, field_name, value, false, false)?;
         let results = fix_checksums_logical(def, &mut staged)?;
         let report = verify_save_logical(def, &staged)?;
@@ -3014,9 +3540,7 @@ impl SaveBuffer {
                 "checksum verification failed after unchecked modification: covering checksums do not match".into(),
             ));
         }
-        if def.eeprom_rev8 {
-            reverse_eeprom_blocks_8(&mut staged);
-        }
+        def.encode_from_logical(&mut staged);
         let slice = self.canonical_slice_mut(def)?;
         slice.copy_from_slice(&staged);
         Ok(results)
@@ -3064,11 +3588,8 @@ impl SaveBuffer {
         }
 
         let slice = self.canonical_slice(def)?;
-        let canonical_bytes = if def.eeprom_rev8 {
-            to_rev8(slice)
-        } else {
-            slice.to_vec()
-        };
+        let mut canonical_bytes = slice.to_vec();
+        def.decode_to_logical(&mut canonical_bytes);
 
         let fields_detail: Vec<serde_json::Value> = decoded
             .fields
@@ -3236,9 +3757,7 @@ impl SaveBuffer {
                 buf[sig.offset..end].copy_from_slice(&sig.bytes);
             }
         }
-        if def.eeprom_rev8 {
-            reverse_eeprom_blocks_8(&mut buf);
-        }
+        def.encode_from_logical(&mut buf);
         let mut save_buf = SaveBuffer::new(buf);
         save_buf.import_json(def, json)?;
         Ok(save_buf)
@@ -3372,6 +3891,9 @@ mod tests {
             stored_offset: 14,
             seed: None,
             xor_out: None,
+            exclude_ranges: Vec::new(),
+            extra_ranges: Vec::new(),
+            xor_key: None,
         };
         assert_eq!(fnmj_spec.compute_over(&fnmj_slot).unwrap(), 0x7154);
 
@@ -3389,6 +3911,9 @@ mod tests {
             stored_offset: 14,
             seed: None,
             xor_out: None,
+            exclude_ranges: Vec::new(),
+            extra_ranges: Vec::new(),
+            xor_key: None,
         };
         assert_eq!(v1_spec.compute_over(&v1_slot).unwrap(), 0x47D6);
 
@@ -3686,6 +4211,7 @@ mod tests {
             media: SaveMediaKind::Eeprom512,
             size_bytes: 512,
             eeprom_rev8: false,
+            transforms: vec![],
             magic_signatures: vec![],
             checksums: vec![ChecksumSpec {
                 name: "hdr_be".into(),
@@ -3695,6 +4221,9 @@ mod tests {
                 stored_offset: 6,
                 seed: None,
                 xor_out: None,
+                exclude_ranges: Vec::new(),
+                extra_ranges: Vec::new(),
+                xor_key: None,
             }],
             fields: vec![],
             copy_groups: vec![],
@@ -3771,6 +4300,7 @@ mod tests {
             media: SaveMediaKind::Eeprom512,
             size_bytes: 512,
             eeprom_rev8: false,
+            transforms: vec![],
             magic_signatures: vec![],
             checksums: vec![ChecksumSpec {
                 name: "hdr_neg".into(),
@@ -3780,6 +4310,9 @@ mod tests {
                 stored_offset: 14,
                 seed: None,
                 xor_out: None,
+                exclude_ranges: Vec::new(),
+                extra_ranges: Vec::new(),
+                xor_key: None,
             }],
             fields: vec![],
             copy_groups: vec![],
@@ -4229,6 +4762,7 @@ mod tests {
             media: SaveMediaKind::Sram,
             size_bytes: 64,
             eeprom_rev8: false,
+            transforms: vec![],
             magic_signatures: vec![MagicSignature {
                 offset: 0,
                 bytes: b"BCT1".to_vec(),
@@ -4242,6 +4776,9 @@ mod tests {
                 stored_offset: 62,
                 seed: None,
                 xor_out: None,
+                exclude_ranges: Vec::new(),
+                extra_ranges: Vec::new(),
+                xor_key: None,
             }],
             fields: vec![
                 FieldSpec {
@@ -4379,6 +4916,7 @@ mod tests {
             media: SaveMediaKind::Sram,
             size_bytes: 16,
             eeprom_rev8: false,
+            transforms: vec![],
             magic_signatures: vec![],
             checksums: vec![],
             fields: vec![
@@ -4457,6 +4995,7 @@ mod tests {
             media: SaveMediaKind::Eeprom512,
             size_bytes: 512,
             eeprom_rev8: true,
+            transforms: vec![],
             magic_signatures: vec![MagicSignature {
                 offset: 0,
                 bytes: b"EEP8".to_vec(),
@@ -4470,6 +5009,9 @@ mod tests {
                 stored_offset: 510,
                 seed: None,
                 xor_out: None,
+                exclude_ranges: Vec::new(),
+                extra_ranges: Vec::new(),
+                xor_key: None,
             }],
             fields: vec![
                 FieldSpec {
@@ -4766,5 +5308,400 @@ mod tests {
         assert_eq!(buf.get_field(&def, "level").unwrap(), FieldValue::U8(200));
         assert_eq!(buf.get_field(&def, "level_mirror").unwrap(), FieldValue::U8(42));
         assert!(buf.validate_checksums(&def).unwrap().valid);
+    }
+
+    #[test]
+    fn wave6_checksum_algorithms_vectors_serde_and_edge_cases() {
+        // Serde snake_case names and widths
+        let cases: &[(ChecksumAlgorithm, &str, usize)] = &[
+            (ChecksumAlgorithm::Adler32Le, "\"adler32_le\"", 4),
+            (
+                ChecksumAlgorithm::Sum16LeHeader8U8Body,
+                "\"sum16_le_header8_u8_body\"",
+                2,
+            ),
+            (ChecksumAlgorithm::Sum32LeXorKey, "\"sum32_le_xor_key\"", 4),
+            (
+                ChecksumAlgorithm::Crc16CcittNoFeedbackInv,
+                "\"crc16_ccitt_no_feedback_inv\"",
+                2,
+            ),
+            (ChecksumAlgorithm::Rol3Xor32Le, "\"rol3_xor32_le\"", 4),
+            (ChecksumAlgorithm::OptionsXorByte8, "\"options_xor_byte8\"", 1),
+            (
+                ChecksumAlgorithm::CountNonZeroU32Le,
+                "\"count_nonzero_u32_le\"",
+                4,
+            ),
+            (ChecksumAlgorithm::Sum16LeShiftMod4, "\"sum16_le_shift_mod4\"", 2),
+            (ChecksumAlgorithm::Xor8DescRolMod8, "\"xor8_desc_rol_mod8\"", 1),
+            (
+                ChecksumAlgorithm::Crc32Msb488781edSwap16,
+                "\"crc32_msb_488781ed_swap16\"",
+                4,
+            ),
+            (
+                ChecksumAlgorithm::Sum16LeWordsInvStep,
+                "\"sum16_le_words_inv_step\"",
+                2,
+            ),
+        ];
+
+        for &(alg, expected_json, expected_width) in cases {
+            assert_eq!(alg.width(), expected_width);
+            let encoded = serde_json::to_string(&alg).unwrap();
+            assert_eq!(encoded, expected_json);
+            let decoded: ChecksumAlgorithm = serde_json::from_str(&encoded).unwrap();
+            assert_eq!(decoded, alg);
+
+            // Empty and odd-length buffers must never panic
+            let _ = alg.compute(&[], None, None);
+            let _ = alg.compute(&[0x42], None, None);
+            let _ = alg.compute(&[0x01, 0x02, 0x03], None, None);
+
+            // read_stored / write_stored round-trip
+            let mut storage = [0u8; 4];
+            let test_val = match expected_width {
+                1 => 0xA5,
+                2 => 0xBEEF,
+                4 => 0x1234_5678,
+                _ => unreachable!(),
+            };
+            alg.write_stored(&mut storage, 0, test_val).unwrap();
+            assert_eq!(alg.read_stored(&storage, 0).unwrap(), test_val);
+        }
+
+        // 1. Adler32Le: standard vector "Wikipedia" -> 0x11E6_0398, plus wrapping seed
+        assert_eq!(
+            ChecksumAlgorithm::Adler32Le.compute(b"Wikipedia", None, None),
+            0x11E6_0398
+        );
+        assert_eq!(
+            ChecksumAlgorithm::Adler32Le.compute(b"Wikipedia", Some(0x10), None),
+            0x11E6_03A8
+        );
+
+        // 2. Sum16LeHeader8U8Body: 4 u16_le words in [0..8) + u8 bytes in [8..len)
+        let hdr_body = [
+            0x01u8, 0x02, // 0x0201
+            0x03, 0x04, // 0x0403
+            0x05, 0x06, // 0x0605
+            0x07, 0x08, // 0x0807 -> header sum = 0x1410
+            0x10, 0x20, // body bytes = 0x30 -> total = 0x1440
+        ];
+        assert_eq!(
+            ChecksumAlgorithm::Sum16LeHeader8U8Body.compute(&hdr_body, None, None),
+            0x1440
+        );
+
+        // 3. Sum32LeXorKey: repeating XOR key
+        let xor_data = [0x10u8, 0x20, 0x30, 0x40];
+        let key = [0x01u8, 0x02];
+        let expected_xor_sum = u32::from(0x10u8 ^ 0x01)
+            + u32::from(0x20u8 ^ 0x02)
+            + u32::from(0x30u8 ^ 0x01)
+            + u32::from(0x40u8 ^ 0x02);
+        assert_eq!(
+            ChecksumAlgorithm::Sum32LeXorKey.compute_with_key(&xor_data, None, None, Some(&key)),
+            expected_xor_sum
+        );
+
+        // 4. Crc16CcittNoFeedbackInv
+        let ccitt_in = [0x12u8, 0x34, 0x56];
+        let mut expected_ccitt: u16 = 0xFFFF;
+        for &b in &ccitt_in {
+            expected_ccitt = ((expected_ccitt & 0xFF) << 8) ^ crc16_ccitt_1021_entry(!b);
+        }
+        assert_eq!(
+            ChecksumAlgorithm::Crc16CcittNoFeedbackInv.compute(&ccitt_in, None, None),
+            u32::from(!expected_ccitt)
+        );
+
+        // 5. Rol3Xor32Le
+        let rol3_in = [0x05u8, 0xAA, 0xBB, 0xCC];
+        let mut s: u32 = 0;
+        let mut h: u32 = 0;
+        for _ in 0..rol3_in.len() {
+            s = s.rotate_left(3).wrapping_add(u32::from(rol3_in[0]) + 1);
+            h ^= s;
+        }
+        assert_eq!(
+            ChecksumAlgorithm::Rol3Xor32Le.compute(&rol3_in, None, None),
+            h
+        );
+
+        // 6. OptionsXorByte8
+        let opts = [0x02u8, 0x01, 0x02];
+        let expected_opt = (opts[0] ^ ((opts[1] ^ 3) << 2) ^ ((opts[2] ^ 3) << 6) ^ 1) as u32;
+        assert_eq!(
+            ChecksumAlgorithm::OptionsXorByte8.compute(&opts, None, None),
+            expected_opt
+        );
+
+        // 7. CountNonZeroU32Le (2 non-zero words + 1 zero word + 1 non-zero trailing byte = 3)
+        let cnz = [
+            0x01u8, 0, 0, 0, // non-zero
+            0, 0, 0, 0, // zero
+            0, 0, 0, 0x80, // non-zero
+            0x05, // non-zero tail
+        ];
+        assert_eq!(
+            ChecksumAlgorithm::CountNonZeroU32Le.compute(&cnz, None, None),
+            3
+        );
+
+        // 8. Sum16LeShiftMod4: b0<<0 + b1<<1 + b2<<2 + b3<<3 + b4<<0
+        let sm4 = [1u8, 2, 3, 4, 5];
+        assert_eq!(
+            ChecksumAlgorithm::Sum16LeShiftMod4.compute(&sm4, None, None),
+            1 + (2 << 1) + (3 << 2) + (4 << 3) + 5
+        );
+
+        // 9. Xor8DescRolMod8
+        let xdr = [0x11u8, 0x22, 0x33];
+        let expected_xdr = 0x11u8.rotate_left(3) ^ 0x22u8.rotate_left(2) ^ 0x33u8.rotate_left(1);
+        assert_eq!(
+            ChecksumAlgorithm::Xor8DescRolMod8.compute(&xdr, None, None),
+            u32::from(expected_xdr)
+        );
+
+        // 10. Crc32Msb488781edSwap16
+        let c32_in = [0x34u8, 0x12, 0x78, 0x56];
+        let mut expected_c32: u32 = 0;
+        for b in [0x12u8, 0x34, 0x56, 0x78] {
+            expected_c32 ^= u32::from(b) << 24;
+            for _ in 0..8 {
+                if (expected_c32 & 0x8000_0000) != 0 {
+                    expected_c32 = (expected_c32 << 1) ^ 0x4887_81ED;
+                } else {
+                    expected_c32 <<= 1;
+                }
+            }
+        }
+        assert_eq!(
+            ChecksumAlgorithm::Crc32Msb488781edSwap16.compute(&c32_in, None, None),
+            expected_c32.rotate_left(16)
+        );
+
+        // 11. Sum16LeWordsInvStep
+        let inv_in = [0x01u8, 0x00, 0x02, 0x00];
+        let step1 = 0u16.wrapping_add(1) ^ 0xFFFF;
+        let step2 = step1.wrapping_add(2) ^ 0xFFFF;
+        assert_eq!(
+            ChecksumAlgorithm::Sum16LeWordsInvStep.compute(&inv_in, None, None),
+            u32::from(step2)
+        );
+    }
+
+    #[test]
+    fn checksum_spec_exclude_ranges_extra_ranges_and_xor_key() {
+        // Test exclude_ranges: companion checksum at [4..6) zeroed alongside stored at [0..2)
+        let mut data = [0u8; 16];
+        data[0..2].copy_from_slice(&[0xFF, 0xFF]); // stored checksum
+        data[2..4].copy_from_slice(&[0x10, 0x20]); // payload
+        data[4..6].copy_from_slice(&[0xAA, 0xBB]); // companion checksum to exclude
+        data[6..8].copy_from_slice(&[0x01, 0x02]); // payload
+        data[8..16].copy_from_slice(&[0x05; 8]); // extra segment
+
+        let spec_excl = ChecksumSpec {
+            name: "excl_test".into(),
+            algorithm: ChecksumAlgorithm::Sum16Le,
+            covered_start: 0,
+            covered_end: 8,
+            stored_offset: 0,
+            seed: None,
+            xor_out: None,
+            exclude_ranges: vec![(4, 6)],
+            extra_ranges: vec![],
+            xor_key: None,
+        };
+        assert_eq!(
+            spec_excl.compute_over(&data).unwrap(),
+            0x10 + 0x20 + 0x01 + 0x02
+        );
+
+        // Test extra_ranges: wraparound concatenation [12..16) + [2..4)
+        let spec_extra = ChecksumSpec {
+            name: "extra_test".into(),
+            algorithm: ChecksumAlgorithm::Sum16Le,
+            covered_start: 12,
+            covered_end: 16,
+            stored_offset: 0,
+            seed: None,
+            xor_out: None,
+            exclude_ranges: vec![],
+            extra_ranges: vec![(2, 4)],
+            xor_key: None,
+        };
+        assert_eq!(
+            spec_extra.compute_over(&data).unwrap(),
+            (4 * 0x05) + 0x10 + 0x20
+        );
+
+        // Test xor_key via ChecksumSpec::compute_over
+        let spec_xor = ChecksumSpec {
+            name: "xor_key_test".into(),
+            algorithm: ChecksumAlgorithm::Sum32LeXorKey,
+            covered_start: 2,
+            covered_end: 4,
+            stored_offset: 8,
+            seed: None,
+            xor_out: None,
+            exclude_ranges: vec![],
+            extra_ranges: vec![(6, 8)],
+            xor_key: Some(vec![0x55, 0xAA]),
+        };
+        let expected_xk = u32::from(0x10u8 ^ 0x55)
+            + u32::from(0x20u8 ^ 0xAA)
+            + u32::from(0x01u8 ^ 0x55)
+            + u32::from(0x02u8 ^ 0xAA);
+        assert_eq!(spec_xor.compute_over(&data).unwrap(), expected_xk);
+    }
+
+    #[test]
+    fn save_transform_xor_key_mask_dynamic_rotate_and_combined_round_trip() {
+        // 1. Standalone XorKeyMask round-trip byte-identity
+        let xkm = SaveTransform::XorKeyMask {
+            key_offset: 4,
+            key_width: 4,
+            range_start: 0,
+            range_end: 32,
+            skip_key: true,
+        };
+        let orig_xkm: Vec<u8> = (0u8..32).map(|i| i.wrapping_mul(7).wrapping_add(3)).collect();
+        let mut buf = orig_xkm.clone();
+        xkm.decode(&mut buf);
+        assert_ne!(buf, orig_xkm);
+        // Key bytes [4..8) untouched
+        assert_eq!(&buf[4..8], &orig_xkm[4..8]);
+        xkm.encode(&mut buf);
+        assert_eq!(buf, orig_xkm);
+
+        // 2. Standalone DynamicRotate round-trip byte-identity
+        let drot = SaveTransform::DynamicRotate {
+            shift_offset: 0,
+            shift_mask: 0x0000_00FF,
+            range_start: 8,
+            range_end: 32,
+        };
+        let mut orig_rot: Vec<u8> = (0u8..32).collect();
+        orig_rot[0..4].copy_from_slice(&0x0000_001Du32.to_le_bytes()); // shift = 29 % 24 = 5
+        let mut buf_rot = orig_rot.clone();
+        drot.decode(&mut buf_rot);
+        assert_eq!(buf_rot[8], orig_rot[8 + 5]);
+        drot.encode(&mut buf_rot);
+        assert_eq!(buf_rot, orig_rot);
+
+        // 3. Combined XorKeyMask + DynamicRotate inside a full SaveDefinition,
+        //    proving round-trip byte-identity and sum32_le checksum invariance!
+        let def = SaveDefinition::from_json(
+            r#"{
+                "id": "synthetic_transform_combo",
+                "game_code": "TCMB",
+                "title": "Synthetic Transform Combo",
+                "media": "sram",
+                "size_bytes": 64,
+                "transforms": [
+                    {
+                        "kind": "xor_key_mask",
+                        "key_offset": 0,
+                        "key_width": 4,
+                        "range_start": 0,
+                        "range_end": 64,
+                        "skip_key": true
+                    },
+                    {
+                        "kind": "dynamic_rotate",
+                        "shift_offset": 0,
+                        "shift_mask": 255,
+                        "range_start": 16,
+                        "range_end": 64
+                    }
+                ],
+                "magic_signatures": [
+                    { "offset": 4, "bytes": [84, 67, 77, 66] }
+                ],
+                "checksums": [
+                    {
+                        "name": "payload_sum32",
+                        "algorithm": "sum32_le",
+                        "covered_start": 16,
+                        "covered_end": 64,
+                        "stored_offset": 8
+                    }
+                ],
+                "fields": [
+                    { "name": "key_seed", "offset": 0, "size": 4, "type": "u32_le" },
+                    { "name": "score", "offset": 16, "size": 4, "type": "u32_le" }
+                ]
+            }"#,
+        )
+        .unwrap();
+
+        // Build logical save buffer, encode to raw on-disk representation
+        let mut logical = vec![0u8; 64];
+        logical[0..4].copy_from_slice(&0x0000_0037u32.to_le_bytes()); // key_byte=0x37, shift=55 % 48 = 7
+        logical[4..8].copy_from_slice(b"TCMB");
+        logical[16..20].copy_from_slice(&123_456u32.to_le_bytes());
+        for (i, b) in logical[20..64].iter_mut().enumerate() {
+            *b = (i as u8).wrapping_mul(3).wrapping_add(1);
+        }
+        // Compute expected sum32_le over logical [16..64)
+        let logical_sum32 = ChecksumAlgorithm::Sum32Le.compute(&logical[16..64], None, None);
+        logical[8..12].copy_from_slice(&logical_sum32.to_le_bytes());
+
+        // Encode logical -> raw on-disk
+        let mut raw = logical.clone();
+        def.encode_from_logical(&mut raw);
+        assert_ne!(raw, logical);
+        // Key word [0..4) stays plaintext on disk
+        assert_eq!(&raw[0..4], &logical[0..4]);
+
+        // Round-trip raw -> logical -> raw must be byte-identical
+        let mut round_tripped = raw.clone();
+        def.decode_to_logical(&mut round_tripped);
+        assert_eq!(round_tripped, logical);
+        // Rotation preserves byte multiset -> sum32_le is invariant under rotation
+        let rotated_only = {
+            let mut tmp = logical.clone();
+            def.transforms[1].encode(&mut tmp);
+            ChecksumAlgorithm::Sum32Le.compute(&tmp[16..64], None, None)
+        };
+        assert_eq!(rotated_only, logical_sum32);
+        def.encode_from_logical(&mut round_tripped);
+        assert_eq!(round_tripped, raw);
+
+        // Verify all high-level SaveBuffer / free-function paths on raw bytes
+        let report = verify_save(&def, &raw).unwrap();
+        assert!(report.valid, "verify_save failed: {report:?}");
+
+        let decoded = decode_save(&def, &raw).unwrap();
+        assert!(decoded.verification.valid);
+        assert_eq!(decoded.fields[1].value, FieldValue::U32(123_456));
+
+        let matches = probe_loose_save(&raw, std::slice::from_ref(&def));
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].confidence, MatchConfidence::Exact);
+
+        let mut save_buf = SaveBuffer::from_bytes(&raw);
+        assert_eq!(
+            save_buf.get_field(&def, "score").unwrap(),
+            FieldValue::U32(123_456)
+        );
+        save_buf
+            .set_field(&def, "score", FieldValue::U32(999_999))
+            .unwrap();
+        assert!(save_buf.validate_checksums(&def).unwrap().valid);
+        assert_eq!(
+            save_buf.get_field(&def, "score").unwrap(),
+            FieldValue::U32(999_999)
+        );
+
+        // Corrupt a checksum byte in logical space, re-encode, then repair via fix_checksums
+        let mut corrupted = save_buf.into_bytes();
+        corrupted[8] ^= 0xFF;
+        assert!(!verify_save(&def, &corrupted).unwrap().valid);
+        fix_checksums(&def, &mut corrupted).unwrap();
+        assert!(verify_save(&def, &corrupted).unwrap().valid);
     }
 }

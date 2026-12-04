@@ -4356,9 +4356,7 @@ mod tests {
             for sig in &def.magic_signatures {
                 buf[sig.offset..sig.offset + sig.bytes.len()].copy_from_slice(&sig.bytes);
             }
-            if def.eeprom_rev8 {
-                gba_save::reverse_eeprom_blocks_8(&mut buf);
-            }
+            def.encode_from_logical(&mut buf);
             fix_checksums(&def, &mut buf)
                 .unwrap_or_else(|e| panic!("fix_checksums failed for {}: {e}", def.id));
             let report = verify_save(&def, &buf)
