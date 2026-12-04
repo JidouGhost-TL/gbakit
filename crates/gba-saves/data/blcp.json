@@ -6,31 +6,125 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 168,
+      "stored_offset": 504
+    },
+    {
+      "name": "slot_1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 168,
+      "covered_end": 336,
+      "stored_offset": 506
+    },
+    {
+      "name": "slot_2_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 336,
+      "covered_end": 504,
+      "stored_offset": 508
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_progress_00",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016910 and FUN_0801694c read/write the first 16-bit word at bit offset 0 (byte offset 0) of each 21-block (168-byte) slot via FUN_080168e4 into *DAT_08016a10."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot_0_flags_02",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801694c reads/writes the second 16-bit word (byte offset 2) of the active slot via FUN_080168e4 into *DAT_08016a1c."
     },
     {
-      "name": "player_status_payload",
+      "name": "slot_0_stat_04",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801694c reads/writes the third 16-bit word (byte offset 4) of the active slot via FUN_080168e4 into *DAT_08016a24."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_stat_06",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801694c reads/writes the fourth 16-bit word (byte offset 6) of the active slot via FUN_080168e4 into *DAT_08016a28."
+    },
+    {
+      "name": "slot_0_stat_08",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801694c reads/writes the fifth 16-bit word (byte offset 8) of the active slot via FUN_080168e4 into *DAT_08016a2c."
+    },
+    {
+      "name": "slot_0_stat_0a",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801694c reads/writes the sixth 16-bit word (byte offset 10) of the active slot via FUN_080168e4 into *DAT_08016a30."
+    },
+    {
+      "name": "slot_1_progress_00",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801625c divides 64 EEPROM blocks by 3 slots (21 blocks = 168 bytes per slot); slot 1 starts at offset 168."
+    },
+    {
+      "name": "slot_2_progress_00",
+      "offset": 336,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801625c assigns 21 blocks (168 bytes) per slot; slot 2 starts at offset 336."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 504,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801661a reads EEPROM block 0x3f (offset 504..512); FUN_0801669e verifies FUN_0801658c (16-bit word sum over 168 bytes) against u16_le at 504 + slot*2."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 506,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801669e verifies slot 1 sum16_le_words against u16_le at offset 506."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 508,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801669e verifies slot 2 sum16_le_words against u16_le at offset 508."
+    },
+    {
+      "name": "header_slot_flags",
+      "offset": 510,
+      "size": 2,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801661a validates bit 5 (0x20) of u16_le at offset 510 (block 0x3f + 6) and FUN_0801669e checks bits 0..2 as the active-slot bitmask."
     }
   ]
 }

@@ -5,32 +5,83 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        237,
+        161,
+        1,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 8,
+      "covered_end": 512,
+      "stored_offset": 4,
+      "seed": 41454
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "save_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080276a8 checks u16_le at +0x00 == 0xa1ed (DAT_080276c8) after FUN_08027820 reads 64 EEPROM blocks into 0x02008010; FUN_080276f4 writes 0xa1ed."
     },
     {
-      "name": "game_progress_flags",
+      "name": "save_version",
       "offset": 2,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080276a8 verifies u16_le at +0x02 == 1; FUN_080276f4 writes 1."
     },
     {
-      "name": "player_status_payload",
+      "name": "save_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027670 computes (0xa1ed + 1 + sum(bytes[8..512])) & 0xffff; FUN_080276a8 verifies it against +0x04 and FUN_080276f4 writes it."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "language_setting",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080276f4 stores (char)*DAT_08027740 at save struct +0x0a (puVar1 + 5)."
+    },
+    {
+      "name": "save_active_flag",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080276f4 stores param_1 at save struct +0x0b indicating whether game progress payload (+0x0c..+0x200) is populated."
+    },
+    {
+      "name": "progress_data_0",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080276f4 copies 0x7d u32_le words (500 bytes) from DAT_08027744 to save struct +0x0c..+0x200."
+    },
+    {
+      "name": "progress_data_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080276f4 copies 0x7d u32_le words from DAT_08027744 to save struct +0x0c..+0x200."
     }
   ]
 }

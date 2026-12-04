@@ -5,32 +5,66 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        146,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_msb_a001",
+      "algorithm": "crc16_msb_a001",
+      "covered_start": 0,
+      "covered_end": 128,
+      "stored_offset": 124
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_081e6776 and FUN_081e67ca read 64 EEPROM blocks, copy 0x80 bytes to DAT_081e6818, and verify *(u32*)(buf + 0x00) == 0x92."
+    },
+    {
+      "name": "audio_volume_mode",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_081e67ca tests byte at buf + 0x2d (45) == 3 to select mute (FUN_081e1be8(0)) vs default volume (FUN_081e1be8(0x46))."
+    },
+    {
+      "name": "language_or_region_setting",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_081e6776 and FUN_081e67ca preserve and restore byte at buf + 0x2e (46) across EEPROM load."
+    },
+    {
+      "name": "profile_flag_2f",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_081e6776 loads the 0x80-byte profile struct (0x00..0x80) into DAT_081e6818 and FUN_081e6868 saves it back after recomputing the CRC."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 124,
       "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_081e6734 zeroes u16_le at +0x7c (124) and verifies FUN_081e66fc(buf, 0x80) (MSB-first CRC-16, poly 0xA001, init 0x0000 via FUN_081e66b4) against the stored value."
     }
   ]
 }

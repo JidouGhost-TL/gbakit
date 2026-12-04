@@ -5,32 +5,91 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        70,
+        85,
+        85,
+        75,
+        73,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 3188,
+      "stored_offset": 3188
+    },
+    {
+      "name": "slot_1_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4096,
+      "covered_end": 7284,
+      "stored_offset": 7284
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08065c5c reads block 0 (0x0000) and block 0x200 (0x1000) via FUN_08077624 and compares against 'FUUKI\\0' at 0x080883c0 via FUN_080781b0."
+    },
+    {
+      "name": "slot_0_save_counter",
+      "offset": 6,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Slot selector at 0x08065cb0 (called at 0x08066292 with blocks 0 and 0x200, length 0x0c78) compares u16_le at header+0x06 between slot 0 and slot 1 at 0x08065d6a..0x08065d6e."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
+      "name": "slot_0_state_byte_a",
+      "offset": 91,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Save packer at 0x080661c8..0x080661e4 packs byte from game state into save payload +0x53 (slot+0x08+0x53 = 0x5b = 91) before CRC-32."
+    },
+    {
+      "name": "slot_0_state_byte_b",
+      "offset": 92,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Save packer at 0x080661e6..0x08066206 packs byte from game state +0x4a into save payload +0x54 (slot+0x08+0x54 = 0x5c = 92) before CRC-32."
+    },
+    {
+      "name": "slot_0_crc32",
+      "offset": 3188,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Verifier at 0x08065de0 reads 0x0c78 bytes (3192) into 0x02032004, runs IEEE 802.3 CRC-32 at 0x08066e38 with init 0xffffffff, and checks residue == 0xdebb20e3 (CRC-32 stored at +0x0c74 = 3188)."
+    },
+    {
+      "name": "slot_1_save_counter",
+      "offset": 4102,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Backup slot 1 at EEPROM block 0x200 (0x1000) stores u16_le save counter at 0x1006 (4102), compared against slot 0 at 0x08065d6a..0x08065d6e."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_1_crc32",
+      "offset": 7284,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Verifier at 0x08065de0 checks IEEE 802.3 CRC-32 residue 0xdebb20e3 over backup slot 1 (0x1000..0x1c78, CRC-32 stored at 0x1c74 = 7284)."
     }
   ]
 }

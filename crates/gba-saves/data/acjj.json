@@ -5,32 +5,133 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 96,
+      "bytes": [
+        65,
+        70,
+        70,
+        69,
+        67,
+        84,
+        32,
+        86,
+        101,
+        114,
+        48,
+        46,
+        57,
+        50,
+        32,
+        32
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 116,
+      "stored_offset": 116
+    },
+    {
+      "name": "save_sum16_odd_doubled",
+      "algorithm": "sum16_odd_word_doubled",
+      "covered_start": 0,
+      "covered_end": 116,
+      "stored_offset": 118
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_stage_id",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 (param_1==1) writes *DAT_08001c68 to slot*0x28+0x04 before saving 15 EEPROM blocks via FUN_0809c31c."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_lives",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 writes *DAT_08001c70 to slot*0x28+0x06 inside the 0x78-byte EEPROM save block."
+    },
+    {
+      "name": "slot_0_continues",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 writes *DAT_08001c74 to slot*0x28+0x07 inside the 0x78-byte EEPROM save block."
+    },
+    {
+      "name": "slot_0_save_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 increments byte at slot*0x28+0x00 on each save."
+    },
+    {
+      "name": "slot_0_substage_id",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 writes *DAT_08001c6c to slot*0x28+0x05."
+    },
+    {
+      "name": "slot_0_weapon",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 writes *DAT_08001c84 to slot*0x28+0x08."
+    },
+    {
+      "name": "slot_0_loop_count",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 writes *DAT_08001c88 to slot*0x28+0x09."
+    },
+    {
+      "name": "slot_0_difficulty",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 writes *DAT_08001c90 to slot*0x28+0x12."
+    },
+    {
+      "name": "magic_header",
+      "offset": 96,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001934 copies and verifies 16-byte ASCII signature 'AFFECT Ver0.92  ' at 0x60..0x6f."
+    },
+    {
+      "name": "checksum_primary",
+      "offset": 116,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002004(buf, 0) sums 58 u16_le words (0x00..0x74); FUN_08001934 stores and verifies at 0x74."
+    },
+    {
+      "name": "checksum_secondary",
+      "offset": 118,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002004(buf, 1) sums 58 u16_le words (0x00..0x74) doubling odd-indexed words (w<<1); FUN_08001934 stores and verifies at 0x76."
     }
   ]
 }

@@ -6,31 +6,125 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_0_complement",
+      "algorithm": "sum8_inv",
+      "covered_start": 0,
+      "covered_end": 1,
+      "stored_offset": 156
+    },
+    {
+      "name": "slot_1_complement",
+      "algorithm": "sum8_inv",
+      "covered_start": 160,
+      "covered_end": 161,
+      "stored_offset": 316
+    },
+    {
+      "name": "slot_2_complement",
+      "algorithm": "sum8_inv",
+      "covered_start": 320,
+      "covered_end": 321,
+      "stored_offset": 476
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_active_flag",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 sets byte +0x00 of save buffer 0x02000d50 to 1; FUN_08000caa and FUN_08000d20 verify slot[0] != 0 and slot[0] + slot[0x9c] == 0xff."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_money",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 writes u32_le from player state +0x0c into save buffer 0x02000d50+0x04."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_options_bitflags",
+      "offset": 10,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 packs 4 game settings bitfields into save buffer +0x0a and FUN_0802fc9a unpacks them back into game state (+1, +0x1a, +6, and *DAT_0802fd58)."
+    },
+    {
+      "name": "slot_0_health",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 checks *(short*)(0x02000d50+0x0e) and clamps it to 100 when < 1."
+    },
+    {
+      "name": "slot_0_island_id",
+      "offset": 56,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 copies byte from game state DAT_0802fc38+0x08 into save buffer +0x38."
+    },
+    {
+      "name": "slot_0_mission_progress",
+      "offset": 57,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 copies byte from game state DAT_0802fc38+0x09 into save buffer +0x39."
+    },
+    {
+      "name": "slot_0_time_packed",
+      "offset": 58,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802fa94 packs time (low 13 bits) and district (top 3 bits) into +0x3a..+0x3b; FUN_0802fc9a restores them via FUN_08055d94(*(u16*)(buf+0x3a) & 0x1fff) and buf[0x3b] >> 5."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 156,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000caa and FUN_08000d20 validate slot[0x00] + slot[0x9c] == 0xff (one's complement of slot[0x00]) for each 0xa0-byte slot."
+    },
+    {
+      "name": "slot_1_money",
+      "offset": 164,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d20 reads slot n at EEPROM byte offset n * 0xa0; slot 1 starts at 0xa0 (160), placing money at 164."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 316,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000caa validates slot 1 complement byte at 0xa0 + 0x9c = 316."
+    },
+    {
+      "name": "slot_2_money",
+      "offset": 324,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d20 reads slot 2 at EEPROM byte offset 2 * 0xa0 = 0x140 (320), placing money at 324."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 476,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000caa validates slot 2 complement byte at 0x140 + 0x9c = 476."
     }
   ]
 }

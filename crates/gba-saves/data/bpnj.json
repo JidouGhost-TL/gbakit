@@ -2,35 +2,107 @@
   "id": "bpnj",
   "game_code": "BPNJ",
   "title": "Pikapika Nurse Monogatari - Nurse Ikusei Game (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        68,
+        75
+      ],
+      "description": "ASCII header magic 'TDK' verified in FUN_08006de0 and FUN_08006fe8"
+    },
+    {
+      "offset": 1576,
+      "bytes": [
+        68,
+        0,
+        0,
+        0,
+        84,
+        0,
+        0,
+        0
+      ],
+      "description": "Album/extra block magic u32_le 0x44 ('D') and 0x54 ('T') at offset 0x628 verified in FUN_08006d5c"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 3,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006de0 calls FUN_0808739c(0x40) (8KB EEPROM) and reads block 0 via FUN_08087464(0, 0x03001640), verifying bytes 0..3 == 'TDK'."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "extra_block_word_0",
+      "offset": 1552,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c calls FUN_0808739c(0x40) and reads 4 blocks starting at block 0xc2 (offset 0x610) into 0x03005610, copying 8 u32 words to 0x030056a0."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "extra_block_word_1",
+      "offset": 1556,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c loads u32_le at 0x614 (block 0xc2+4) and copies it to 0x030056a4."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "extra_block_word_2",
+      "offset": 1560,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c loads u32_le at 0x618 (block 0xc3+0) and copies it to 0x030056a8."
+    },
+    {
+      "name": "extra_block_word_3",
+      "offset": 1564,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c loads u32_le at 0x61c (block 0xc3+4) and copies it to 0x030056ac."
+    },
+    {
+      "name": "extra_block_word_4",
+      "offset": 1568,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c loads u32_le at 0x620 (block 0xc4+0) and copies it to 0x030056b0."
+    },
+    {
+      "name": "extra_block_word_5",
+      "offset": 1572,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c loads u32_le at 0x624 (block 0xc4+4) and copies it to 0x030056b4."
+    },
+    {
+      "name": "extra_block_magic_0",
+      "offset": 1576,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c verifies u32_le at 0x628 (block 0xc5+0) == 0x44 ('D')."
+    },
+    {
+      "name": "extra_block_magic_1",
+      "offset": 1580,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d5c verifies u32_le at 0x62c (block 0xc5+4) == 0x54 ('T')."
     }
   ]
 }

@@ -278,13 +278,56 @@ pub enum ChecksumAlgorithm {
     /// 32-bit wrapping sum of every 4th byte (`bytes[0], bytes[4], ...`), with optional
     /// `seed` and `xor_out`, stored little-endian.
     Sum32LeStride4Bytes,
+    /// 32-bit wrapping sum of little-endian `u16` words (plus any trailing odd byte),
+    /// stored little-endian.
+    Sum32LeOfU16Le,
+    /// 15-bit masked wrapping sum of little-endian `u16` words (`sum & 0x7FFF`),
+    /// stored little-endian.
+    Sum16LeWordsMask15,
+    /// 16-bit wrapping byte sum subsequently XORed with each little-endian `u16` word,
+    /// stored little-endian.
+    Sum16Xor16Le,
+    /// 8-bit wrapping sum of each byte XORed with its low-8-bit byte index (`b ^ (i as u8)`).
+    Sum8PosXor,
+    /// 32-bit Fletcher-style sum with +1 per-byte increment (`s1 += 1 + b; s2 += s1`),
+    /// packed as `((s1 % 0xFFFF) << 16) | (s2 % 0xFFFF)`, stored little-endian.
+    Fletcher32Inc1Le,
+    /// 8-bit descending-position-weighted byte sum (`seed + sum((n - i) * b[i])`),
+    /// stored as 1 byte.
+    Sum8DescWeightedBytes,
+    /// 16-bit descending-position-weighted byte sum (`seed + sum((n - i) * b[i])`),
+    /// stored little-endian.
+    Sum16DescWeightedBytes,
+    /// 16-bit wrapping sum of little-endian `u16` words where odd-indexed words are
+    /// doubled (`w << 1`), stored little-endian.
+    Sum16OddWordDoubled,
+    /// 8-bit wrapping sum of every 16th byte (`bytes[0], bytes[16], ...`).
+    Sum8Stride16,
+    /// 32-bit ascending-weight sum of little-endian `u32` words
+    /// (`sum(word[k] * (seed + k))`, default `seed = 1`), stored little-endian.
+    WeightedSum32LeWords,
+    /// CRC-32/BZIP2 (MSB-first, `poly=0x04C11DB7`, init `0xFFFFFFFF`, xorout `0xFFFFFFFF`),
+    /// stored little-endian.
+    Crc32Bzip2,
+    /// MSB-first CRC-16 with polynomial `0xA001` (init `0x0000`, xorout `0x0000`),
+    /// stored little-endian.
+    Crc16MsbA001,
+    /// Standard IEEE 802.3 reflected CRC-32 with its high and low 16-bit halfwords
+    /// swapped (`crc.rotate_left(16)`), stored little-endian.
+    Crc32IeeeSwap16,
 }
 
 impl ChecksumAlgorithm {
     /// Width of the stored checksum field in bytes (1, 2, or 4).
     pub const fn width(self) -> usize {
         match self {
-            Self::Sum8 | Self::Sum8Inv | Self::Sum8Neg | Self::Xor8 => 1,
+            Self::Sum8
+            | Self::Sum8Inv
+            | Self::Sum8Neg
+            | Self::Xor8
+            | Self::Sum8PosXor
+            | Self::Sum8DescWeightedBytes
+            | Self::Sum8Stride16 => 1,
             Self::Sum16Le
             | Self::Sum16Be
             | Self::Sum16LeInv
@@ -303,7 +346,12 @@ impl ChecksumAlgorithm {
             | Self::Crc16NesGba
             | Self::Crc16NesGbaV1
             | Self::Sum16OnesCompLe
-            | Self::Crc16XmodemSwap16 => 2,
+            | Self::Crc16XmodemSwap16
+            | Self::Sum16LeWordsMask15
+            | Self::Sum16Xor16Le
+            | Self::Sum16DescWeightedBytes
+            | Self::Sum16OddWordDoubled
+            | Self::Crc16MsbA001 => 2,
             Self::Sum32Le
             | Self::Sum32Be
             | Self::Sum32LeWords
@@ -311,7 +359,12 @@ impl ChecksumAlgorithm {
             | Self::Xor32Le
             | Self::Rol32AddLe
             | Self::Crc32Ieee
-            | Self::Sum32LeStride4Bytes => 4,
+            | Self::Sum32LeStride4Bytes
+            | Self::Sum32LeOfU16Le
+            | Self::Fletcher32Inc1Le
+            | Self::WeightedSum32LeWords
+            | Self::Crc32Bzip2
+            | Self::Crc32IeeeSwap16 => 4,
         }
     }
 
@@ -501,16 +554,17 @@ impl ChecksumAlgorithm {
                 u32::from((crc as u16) ^ (xor_out.unwrap_or(0) as u16))
             }
             Self::Sum16OnesCompLe => {
-                let mut acc: u32 = seed.unwrap_or(0);
+                let mut acc: u64 = u64::from(seed.unwrap_or(0));
                 let (chunks, rem) = bytes.as_chunks::<2>();
                 for chunk in chunks {
-                    acc = acc.wrapping_add(u32::from(u16::from_le_bytes(*chunk)));
+                    acc = acc.wrapping_add(u64::from(u16::from_le_bytes(*chunk)));
                 }
                 if let Some(&last) = rem.first() {
-                    acc = acc.wrapping_add(u32::from(last) << 8);
+                    acc = acc.wrapping_add(u64::from(last));
                 }
-                acc = (acc & 0xFFFF).wrapping_add(acc >> 16);
-                acc = (acc & 0xFFFF).wrapping_add(acc >> 16);
+                while (acc >> 16) != 0 {
+                    acc = (acc & 0xFFFF) + (acc >> 16);
+                }
                 let val = (!(acc as u16)) ^ (xor_out.unwrap_or(0) as u16);
                 u32::from(val)
             }
@@ -551,6 +605,149 @@ impl ChecksumAlgorithm {
                 }
                 acc ^ xor_out.unwrap_or(0)
             }
+            Self::Sum32LeOfU16Le => {
+                let mut acc: u32 = seed.unwrap_or(0);
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for chunk in chunks {
+                    acc = acc.wrapping_add(u32::from(u16::from_le_bytes(*chunk)));
+                }
+                if let Some(&last) = rem.first() {
+                    acc = acc.wrapping_add(u32::from(last));
+                }
+                acc ^ xor_out.unwrap_or(0)
+            }
+            Self::Sum16LeWordsMask15 => {
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for chunk in chunks {
+                    acc = acc.wrapping_add(u16::from_le_bytes(*chunk));
+                }
+                if let Some(&last) = rem.first() {
+                    acc = acc.wrapping_add(u16::from(last));
+                }
+                u32::from((acc & 0x7FFF) ^ ((xor_out.unwrap_or(0) as u16) & 0x7FFF))
+            }
+            Self::Sum16Xor16Le => {
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                for &b in bytes {
+                    acc = acc.wrapping_add(u16::from(b));
+                }
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for chunk in chunks {
+                    acc ^= u16::from_le_bytes(*chunk);
+                }
+                if let Some(&last) = rem.first() {
+                    acc ^= u16::from(last);
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Sum8PosXor => {
+                let mut acc: u8 = seed.unwrap_or(0) as u8;
+                for (i, &b) in bytes.iter().enumerate() {
+                    acc = acc.wrapping_add(b ^ (i as u8));
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u8))
+            }
+            Self::Fletcher32Inc1Le => {
+                let mut s1: u32 = 0;
+                let mut s2: u32 = seed.unwrap_or(0);
+                for &b in bytes {
+                    s1 = s1.wrapping_add(1u32.wrapping_add(u32::from(b)));
+                    s2 = s2.wrapping_add(s1);
+                }
+                (((s1 % 0xFFFF) << 16) | (s2 % 0xFFFF)) ^ xor_out.unwrap_or(0)
+            }
+            Self::Sum8DescWeightedBytes => {
+                let n = bytes.len();
+                let mut acc: u8 = seed.unwrap_or(0) as u8;
+                for (i, &b) in bytes.iter().enumerate() {
+                    acc = acc.wrapping_add(((n - i) as u8).wrapping_mul(b));
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u8))
+            }
+            Self::Sum16DescWeightedBytes => {
+                let n = bytes.len();
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                for (i, &b) in bytes.iter().enumerate() {
+                    acc = acc.wrapping_add(((n - i) as u16).wrapping_mul(u16::from(b)));
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Sum16OddWordDoubled => {
+                let mut acc: u16 = seed.unwrap_or(0) as u16;
+                let (chunks, rem) = bytes.as_chunks::<2>();
+                for (idx, chunk) in chunks.iter().enumerate() {
+                    let w = u16::from_le_bytes(*chunk);
+                    acc = acc.wrapping_add(if (idx & 1) == 1 {
+                        w.wrapping_shl(1)
+                    } else {
+                        w
+                    });
+                }
+                if let Some(&last) = rem.first() {
+                    let w = u16::from(last);
+                    acc = acc.wrapping_add(if (chunks.len() & 1) == 1 {
+                        w.wrapping_shl(1)
+                    } else {
+                        w
+                    });
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Sum8Stride16 => {
+                let mut acc: u8 = seed.unwrap_or(0) as u8;
+                for chunk in bytes.chunks(16) {
+                    acc = acc.wrapping_add(chunk[0]);
+                }
+                u32::from(acc ^ (xor_out.unwrap_or(0) as u8))
+            }
+            Self::WeightedSum32LeWords => {
+                let mut weight: u32 = seed.unwrap_or(1);
+                let mut acc: u32 = 0;
+                let (chunks, rem) = bytes.as_chunks::<4>();
+                for chunk in chunks {
+                    acc = acc.wrapping_add(u32::from_le_bytes(*chunk).wrapping_mul(weight));
+                    weight = weight.wrapping_add(1);
+                }
+                if !rem.is_empty() {
+                    let mut tail = [0u8; 4];
+                    tail[..rem.len()].copy_from_slice(rem);
+                    acc = acc.wrapping_add(u32::from_le_bytes(tail).wrapping_mul(weight));
+                }
+                acc ^ xor_out.unwrap_or(0)
+            }
+            Self::Crc32Bzip2 => {
+                let mut crc: u32 = seed.unwrap_or(0xFFFF_FFFF);
+                for &b in bytes {
+                    crc ^= u32::from(b) << 24;
+                    for _ in 0..8 {
+                        if (crc & 0x8000_0000) != 0 {
+                            crc = (crc << 1) ^ 0x04C1_1DB7;
+                        } else {
+                            crc <<= 1;
+                        }
+                    }
+                }
+                crc ^ xor_out.unwrap_or(0xFFFF_FFFF)
+            }
+            Self::Crc16MsbA001 => {
+                let mut crc: u16 = seed.unwrap_or(0) as u16;
+                for &b in bytes {
+                    crc ^= u16::from(b) << 8;
+                    for _ in 0..8 {
+                        if (crc & 0x8000) != 0 {
+                            crc = (crc << 1) ^ 0xA001;
+                        } else {
+                            crc <<= 1;
+                        }
+                    }
+                }
+                u32::from(crc ^ (xor_out.unwrap_or(0) as u16))
+            }
+            Self::Crc32IeeeSwap16 => {
+                let crc = Self::Crc32Ieee.compute(bytes, seed, xor_out);
+                crc.rotate_left(16)
+            }
         }
     }
 
@@ -570,7 +767,13 @@ impl ChecksumAlgorithm {
         }
         let slice = &data[offset..end];
         Ok(match self {
-            Self::Sum8 | Self::Sum8Inv | Self::Sum8Neg | Self::Xor8 => u32::from(slice[0]),
+            Self::Sum8
+            | Self::Sum8Inv
+            | Self::Sum8Neg
+            | Self::Xor8
+            | Self::Sum8PosXor
+            | Self::Sum8DescWeightedBytes
+            | Self::Sum8Stride16 => u32::from(slice[0]),
             Self::Sum16Be | Self::Sum16BeWords | Self::Sum16BeNeg | Self::Sum16BeInv => {
                 u32::from(u16::from_be_bytes([slice[0], slice[1]]))
             }
@@ -588,7 +791,12 @@ impl ChecksumAlgorithm {
             | Self::Crc16NesGba
             | Self::Crc16NesGbaV1
             | Self::Sum16OnesCompLe
-            | Self::Crc16XmodemSwap16 => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
+            | Self::Crc16XmodemSwap16
+            | Self::Sum16LeWordsMask15
+            | Self::Sum16Xor16Le
+            | Self::Sum16DescWeightedBytes
+            | Self::Sum16OddWordDoubled
+            | Self::Crc16MsbA001 => u32::from(u16::from_le_bytes([slice[0], slice[1]])),
             Self::Sum32Be => u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]),
             Self::Sum32Le
             | Self::Sum32LeWords
@@ -596,7 +804,12 @@ impl ChecksumAlgorithm {
             | Self::Xor32Le
             | Self::Rol32AddLe
             | Self::Crc32Ieee
-            | Self::Sum32LeStride4Bytes => {
+            | Self::Sum32LeStride4Bytes
+            | Self::Sum32LeOfU16Le
+            | Self::Fletcher32Inc1Le
+            | Self::WeightedSum32LeWords
+            | Self::Crc32Bzip2
+            | Self::Crc32IeeeSwap16 => {
                 u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]])
             }
         })
@@ -618,7 +831,13 @@ impl ChecksumAlgorithm {
         }
         let slice = &mut data[offset..end];
         match self {
-            Self::Sum8 | Self::Sum8Inv | Self::Sum8Neg | Self::Xor8 => {
+            Self::Sum8
+            | Self::Sum8Inv
+            | Self::Sum8Neg
+            | Self::Xor8
+            | Self::Sum8PosXor
+            | Self::Sum8DescWeightedBytes
+            | Self::Sum8Stride16 => {
                 slice[0] = value as u8;
             }
             Self::Sum16Be | Self::Sum16BeWords | Self::Sum16BeNeg | Self::Sum16BeInv => {
@@ -638,7 +857,12 @@ impl ChecksumAlgorithm {
             | Self::Crc16NesGba
             | Self::Crc16NesGbaV1
             | Self::Sum16OnesCompLe
-            | Self::Crc16XmodemSwap16 => {
+            | Self::Crc16XmodemSwap16
+            | Self::Sum16LeWordsMask15
+            | Self::Sum16Xor16Le
+            | Self::Sum16DescWeightedBytes
+            | Self::Sum16OddWordDoubled
+            | Self::Crc16MsbA001 => {
                 slice.copy_from_slice(&(value as u16).to_le_bytes());
             }
             Self::Sum32Be => {
@@ -650,7 +874,12 @@ impl ChecksumAlgorithm {
             | Self::Xor32Le
             | Self::Rol32AddLe
             | Self::Crc32Ieee
-            | Self::Sum32LeStride4Bytes => {
+            | Self::Sum32LeStride4Bytes
+            | Self::Sum32LeOfU16Le
+            | Self::Fletcher32Inc1Le
+            | Self::WeightedSum32LeWords
+            | Self::Crc32Bzip2
+            | Self::Crc32IeeeSwap16 => {
                 slice.copy_from_slice(&value.to_le_bytes());
             }
         }
@@ -3186,10 +3415,10 @@ mod tests {
             ChecksumAlgorithm::Sum16OnesCompLe.compute(&[0xFF, 0xFF, 0x02, 0x00], None, None),
             0xFFFD
         );
-        // Odd trailing byte placed in high byte (0x1200) -> complement -> 0xEDFF
+        // Odd trailing byte placed in low byte (0x0012) -> complement -> 0xFFED
         assert_eq!(
             ChecksumAlgorithm::Sum16OnesCompLe.compute(&[0x12], None, None),
-            0xEDFF
+            0xFFED
         );
         assert_eq!(ChecksumAlgorithm::Sum16OnesCompLe.width(), 2);
 
@@ -3210,6 +3439,113 @@ mod tests {
             0x103A
         );
         assert_eq!(ChecksumAlgorithm::Sum32LeStride4Bytes.width(), 4);
+
+        // 32-bit sum of LE u16 words (plus odd trailing byte)
+        assert_eq!(
+            ChecksumAlgorithm::Sum32LeOfU16Le.compute(
+                &[0x01, 0x02, 0x03, 0x04, 0x10, 0x20, 0xFF, 0x80],
+                None,
+                None,
+            ),
+            0x0201 + 0x0403 + 0x2010 + 0x80FF
+        );
+        assert_eq!(
+            ChecksumAlgorithm::Sum32LeOfU16Le.compute(&[0x01, 0x02, 0x03], Some(0x1000), Some(0x55)),
+            (0x1000 + 0x0201 + 0x0003) ^ 0x55
+        );
+        assert_eq!(ChecksumAlgorithm::Sum32LeOfU16Le.width(), 4);
+
+        // 15-bit masked sum of LE u16 words
+        assert_eq!(
+            ChecksumAlgorithm::Sum16LeWordsMask15.compute(&[0xFF, 0x7F, 0x02, 0x00], None, None),
+            0x0001
+        );
+        assert_eq!(ChecksumAlgorithm::Sum16LeWordsMask15.width(), 2);
+
+        // 16-bit byte sum followed by XOR of LE u16 words
+        // byte sum = 1+2+3+4 = 10 (0x000A); XOR 0x0201 ^ 0x0403 = 0x0602 -> 0x0608
+        assert_eq!(
+            ChecksumAlgorithm::Sum16Xor16Le.compute(&[0x01, 0x02, 0x03, 0x04], None, None),
+            0x0608
+        );
+        assert_eq!(ChecksumAlgorithm::Sum16Xor16Le.width(), 2);
+
+        // 8-bit sum of (byte ^ index)
+        // (0x10^0) + (0x20^1) + (0x30^2) = 0x10 + 0x21 + 0x32 = 0x63
+        assert_eq!(
+            ChecksumAlgorithm::Sum8PosXor.compute(&[0x10, 0x20, 0x30], None, None),
+            0x63
+        );
+        assert_eq!(ChecksumAlgorithm::Sum8PosXor.width(), 1);
+
+        // Fletcher-32 with +1 per-byte increment: s1 += 1 + b; s2 += s1
+        // b=0x01: s1=2, s2=0x100+2=258; b=0x02: s1=5, s2=263 -> (5<<16)|263
+        assert_eq!(
+            ChecksumAlgorithm::Fletcher32Inc1Le.compute(&[0x01, 0x02], Some(0x100), None),
+            (5 << 16) | 263
+        );
+        assert_eq!(ChecksumAlgorithm::Fletcher32Inc1Le.width(), 4);
+
+        // Descending-weighted byte sums (8-bit and 16-bit): 3*10 + 2*20 + 1*30 = 100
+        assert_eq!(
+            ChecksumAlgorithm::Sum8DescWeightedBytes.compute(&[10, 20, 30], Some(5), None),
+            105
+        );
+        assert_eq!(ChecksumAlgorithm::Sum8DescWeightedBytes.width(), 1);
+        assert_eq!(
+            ChecksumAlgorithm::Sum16DescWeightedBytes.compute(&[10, 20, 30], Some(1000), None),
+            1100
+        );
+        assert_eq!(ChecksumAlgorithm::Sum16DescWeightedBytes.width(), 2);
+
+        // Sum of LE u16 words with odd-indexed words doubled: 0x0001 + (0x0002<<1) + 0x0003 = 8
+        assert_eq!(
+            ChecksumAlgorithm::Sum16OddWordDoubled.compute(&[1, 0, 2, 0, 3, 0], None, None),
+            8
+        );
+        assert_eq!(ChecksumAlgorithm::Sum16OddWordDoubled.width(), 2);
+
+        // Stride-16 8-bit sum: bytes[0] + bytes[16]
+        let mut s16_buf = [0xFFu8; 17];
+        s16_buf[0] = 0x10;
+        s16_buf[16] = 0x25;
+        assert_eq!(
+            ChecksumAlgorithm::Sum8Stride16.compute(&s16_buf, None, None),
+            0x35
+        );
+        assert_eq!(ChecksumAlgorithm::Sum8Stride16.width(), 1);
+
+        // Ascending-weight 32-bit LE word sum: 10*2 + 20*3 = 80
+        assert_eq!(
+            ChecksumAlgorithm::WeightedSum32LeWords.compute(
+                &[10, 0, 0, 0, 20, 0, 0, 0],
+                Some(2),
+                None,
+            ),
+            80
+        );
+        assert_eq!(ChecksumAlgorithm::WeightedSum32LeWords.width(), 4);
+
+        // Standard CRC-32/BZIP2 check value for "123456789" is 0xFC891918
+        assert_eq!(
+            ChecksumAlgorithm::Crc32Bzip2.compute(b"123456789", None, None),
+            0xFC89_1918
+        );
+        assert_eq!(ChecksumAlgorithm::Crc32Bzip2.width(), 4);
+
+        // MSB-first CRC-16 with poly 0xA001: "123456789" -> 0xA47B
+        assert_eq!(
+            ChecksumAlgorithm::Crc16MsbA001.compute(b"123456789", None, None),
+            0xA47B
+        );
+        assert_eq!(ChecksumAlgorithm::Crc16MsbA001.width(), 2);
+
+        // Halfword-swapped IEEE CRC-32: "123456789" -> 0xCBF43926 rotated by 16 -> 0x3926CBF4
+        assert_eq!(
+            ChecksumAlgorithm::Crc32IeeeSwap16.compute(b"123456789", None, None),
+            0x3926_CBF4
+        );
+        assert_eq!(ChecksumAlgorithm::Crc32IeeeSwap16.width(), 4);
     }
 
     fn sample_definition() -> SaveDefinition {

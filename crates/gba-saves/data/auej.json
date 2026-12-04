@@ -5,32 +5,159 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        78,
+        97,
+        114,
+        117,
+        116,
+        111,
+        45,
+        75,
+        79,
+        78,
+        79,
+        72,
+        65,
+        83,
+        69,
+        78,
+        75,
+        73,
+        0
+      ]
+    },
+    {
+      "offset": 4752,
+      "bytes": [
+        78,
+        97,
+        114,
+        117,
+        116,
+        111,
+        45,
+        75,
+        79,
+        78,
+        79,
+        72,
+        65,
+        83,
+        69,
+        78,
+        75,
+        73,
+        0
+      ]
+    },
+    {
+      "offset": 9504,
+      "bytes": [
+        78,
+        97,
+        114,
+        117,
+        116,
+        111,
+        45,
+        75,
+        79,
+        78,
+        79,
+        72,
+        65,
+        83,
+        69,
+        78,
+        75,
+        73,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 19,
+      "covered_end": 4751,
+      "stored_offset": 4751
+    },
+    {
+      "name": "slot_1_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 4771,
+      "covered_end": 9503,
+      "stored_offset": 9503
+    },
+    {
+      "name": "global_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 9523,
+      "covered_end": 9543,
+      "stored_offset": 9543
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 19,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068684 reads 0x13 bytes from SRAM slot offset (0x0000 for slot 0) and compares via FUN_0809c4a4 against \"Naruto-KONOHASENKI\u0000\" at DAT_08068728 (0x0853d858)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "slot_0_data_0",
+      "offset": 19,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068848/FUN_080688b8 copy 0x20 bytes between 0x02022e30-0x28..0x02022e30 and DAT_080688a8; FUN_08068684 persists 0x127c bytes at SRAM 0x0013..0x128f from table DAT_080686c8 (0x0853d86c)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_0_data_1",
+      "offset": 23,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068684 reads/writes 0x127c-byte slot 0 payload (0x02022e30) at SRAM 0x0013..0x128f protected by ~sum8 at 0x128f."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_checksum",
+      "offset": 4751,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068684 computes byte-wise ~sum8 over 0x127c payload bytes (0x0013..0x128f) and stores/verifies it at 0x128f."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 9503,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068684 computes/verifies ~sum8 over slot 1 payload (0x12a3..0x251f) stored at 0x251f."
+    },
+    {
+      "name": "global_flag_0",
+      "offset": 9523,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068684 reads/writes 0x14-byte slot 2 (0x020240ac) at SRAM 0x2533..0x2547 per table DAT_080686c8."
+    },
+    {
+      "name": "global_checksum",
+      "offset": 9543,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08068684 computes/verifies ~sum8 over slot 2 payload (0x2533..0x2547) stored at 0x2547."
     }
   ]
 }

@@ -5,32 +5,95 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        0,
+        240,
+        32,
+        208,
+        64,
+        176,
+        96,
+        144,
+        128,
+        112,
+        160,
+        80,
+        192,
+        48,
+        224,
+        16
+      ],
+      "description": "Slot 0 16-byte alternating pattern magic verified by FUN_08009588 (even i: (i<<4)|slot, odd i: (-(i<<4|slot))&0xff)"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009588 reads 5 EEPROM blocks at slot*0x100 via FUN_0801f390 and validates the 16-byte alternating header pattern at slot+0x00..+0x10."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 512,
-      "type": "bytes"
+      "name": "slot_0_player_name",
+      "offset": 16,
+      "size": 24,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009588 and FUN_08009a50 copy the 24-byte slot name string from slot+0x10..+0x28 into UI slot table and active profile."
+    },
+    {
+      "name": "slot_0_state_28",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a50 unpacks u16_le at slot+0x28 into *DAT_08009cc4."
+    },
+    {
+      "name": "slot_0_state_2a",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a50 unpacks u16_le at slot+0x2a into *DAT_08009cc8."
+    },
+    {
+      "name": "slot_0_state_2c",
+      "offset": 44,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a50 unpacks s16/u16_le at slot+0x2c into *DAT_08009ccc."
+    },
+    {
+      "name": "slot_0_state_2e",
+      "offset": 46,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a50 unpacks u16_le at slot+0x2e into *DAT_08009cd0."
+    },
+    {
+      "name": "slot_0_state_30",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a50 unpacks s16/u16_le at slot+0x30 into *DAT_08009cd4."
+    },
+    {
+      "name": "slot_0_state_32",
+      "offset": 50,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009a50 unpacks u16_le at slot+0x32 into *DAT_08009cd8."
     }
   ]
 }

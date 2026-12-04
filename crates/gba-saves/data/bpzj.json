@@ -5,32 +5,81 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 22,
+      "bytes": [
+        239,
+        254
+      ],
+      "description": "Slot 0 trailing sentinel u16_le 0xFEEF returned by FUN_08000550 and checked by FUN_08000694"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_flags",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_080007e8 reads 3 EEPROM blocks (0x18 bytes) via FUN_08000694 and checks bit 7 as valid flag; FUN_080193a4 extracts bits 2..3 and bit 6 into game state."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_progress_word",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006548 performs verified double-read via FUN_080007e8 comparing word +0x04 (local_48) and copies to active save struct at *DAT_080065d4+0x04."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_0_stats_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006548 verifies word +0x08 (local_44) across consecutive reads via FUN_080007e8 and copies to *DAT_080065d4+0x08."
+    },
+    {
+      "name": "slot_0_sentinel",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000694 compares u16_le at (size>>3)*8 - 2 (+0x16) against 0xFEEF returned by FUN_08000550 (DAT_08000554)."
+    },
+    {
+      "name": "global_record_0",
+      "offset": 320,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800089c reads 2 EEPROM blocks at block 0x144>>3 (byte 0x140); FUN_0800771c uses u32_le at +0x00 and clears it if +0x08 is zero."
+    },
+    {
+      "name": "global_record_1",
+      "offset": 324,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800771c loads u32_le at +0x04 (offset 0x144) from FUN_0800089c buffer and clears it if +0x08 is zero."
+    },
+    {
+      "name": "global_valid_flag",
+      "offset": 328,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800089c normalizes byte at +0x08 (offset 0x148) to 1 if non-zero and sentinel 0xFEEF matches."
+    },
+    {
+      "name": "global_sentinel",
+      "offset": 334,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000694 checks u16_le 0xFEEF at +0x0e (offset 0x14e) for the 2-block region loaded by FUN_0800089c."
     }
   ]
 }

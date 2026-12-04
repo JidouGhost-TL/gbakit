@@ -5,32 +5,97 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        56,
+        70
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8,
+      "covered_end": 3824,
+      "stored_offset": 4,
+      "seed": 50862449
+    },
+    {
+      "name": "slot_1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 3832,
+      "covered_end": 7648,
+      "stored_offset": 3828,
+      "seed": 50862449
+    },
+    {
+      "name": "slot_2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 7656,
+      "covered_end": 11472,
+      "stored_offset": 7652,
+      "seed": 50862449
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a46c reads 0xef0 bytes from SRAM 0x0e000000 + slot*0xef0 and checks u16_le at +0x00 == DAT_0801a4ac (0x4638)."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_checksum",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a46c verifies u32_le at +0x04 against FUN_0801a3c4(slot+8, 0xee8), a 32-bit byte sum seeded with DAT_0801a3e4 (0x03081971)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_team_id",
+      "offset": 2046,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a90c reads byte at slot_base + (DAT_0801a970 - DAT_0801a96c) = +0x7fe (2046) to index team name pointer table DAT_0801a964 (0x08169f20)."
+    },
+    {
+      "name": "slot_1_team_id",
+      "offset": 5870,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a90c/FUN_0801a9a0 iterates 3 slots at stride 0xef0; slot 1 team_id is at 0xef0 + 0x7fe = 0x16ee (5870)."
+    },
+    {
+      "name": "slot_2_team_id",
+      "offset": 9694,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a90c/FUN_0801a9a0 iterates 3 slots at stride 0xef0; slot 2 team_id is at 2*0xef0 + 0x7fe = 0x25de (9694)."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 3828,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a46c verifies slot 1 sum32_le (seed 0x03081971) over 0x0ef8..0x1de0 against u32_le at 0x0ef4."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 7652,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a46c verifies slot 2 sum32_le (seed 0x03081971) over 0x1de8..0x2cd0 against u32_le at 0x1de4."
     }
   ]
 }

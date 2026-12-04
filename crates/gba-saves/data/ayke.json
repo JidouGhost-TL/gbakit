@@ -7,67 +7,88 @@
   "eeprom_rev8": false,
   "magic_signatures": [
     {
-      "offset": 28832,
-      "bytes_hex": "4b41524e41414a0000000041594b45",
-      "ascii": "KARNAAJ\u0000\u0000\u0000\u0000\u0000AYKE",
-      "verified_in_code": false,
-      "verified_in_sav": true,
-      "function_addrs": [],
+      "offset": 20480,
       "bytes": [
-        75,
-        65,
-        82,
-        78,
-        65,
-        65,
-        74,
-        0,
-        0,
-        0,
-        0,
-        65,
-        89,
-        75,
-        69
+        101,
+        84,
+        161,
+        203
       ]
     }
   ],
   "checksums": [],
   "fields": [
     {
-      "name": "unidentified_fragment_0x5000",
+      "name": "options_magic",
       "offset": 20480,
-      "size": 19,
-      "type": "bytes",
-      "ram_addr": null,
-      "writers": [],
-      "readers": [],
-      "observed_values": {
-        "cap-00-future-0.sav": "6554a1cb0403010101008813000100000000 01"
-      },
-      "update_mechanism": "unknown; no traced writer/reader in ghidra/decompiled.c or ghidra/callgraph.json references any save-hardware address at all",
-      "confidence": "UNKNOWN",
-      "evidence": "saves/cap-00-future-0.sav offset 0x5000-0x5012; remainder of the 0x5000-0x5FFF window is zero padding, distinct from the file's 0xFF background fill."
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a6b8 reads 0x14 bytes from Flash sector 5 (0x5000) via FUN_0802b484 and checks u32_le at +0x00 == 0xcba15465 (DAT_0801a754); FUN_0801a6fc/FUN_0801a7e0 write it via FUN_0801a100."
     },
     {
-      "name": "rom_header_mirror_block",
-      "offset": 28672,
-      "size": 4096,
-      "type": "bytes",
-      "ram_addr": null,
-      "writers": [],
-      "readers": [],
-      "observed_values": {
-        "title_ascii_0x70a0": "KARNAAJ",
-        "game_code_ascii_0x70ac": "AYKE",
-        "maker_code_ascii_0x70b0": "0A",
-        "fixed_byte_0x70b2": "0x96",
-        "version_0x70bc": "0x00",
-        "header_complement_checksum_0x70bd": "0xbe"
-      },
-      "update_mechanism": "Not written by any traced game function. Byte-exact match to this cartridge's own GBA ROM header (entry branch + header fields), independently verified against the public GBA header-checksum formula. Interpreted as an open-bus/ROM-mirroring capture artifact rather than genuine save content.",
-      "confidence": "CONFIRMED_STATIC",
-      "evidence": "saves/cap-00-future-0.sav offset 0x7000-0x7FFF; Python verification: sum=-(bytes[0xA0:0xBD]) then (sum-0x19)&0xFF == 0xbe == stored byte at relative offset 0xbd (absolute 0x70bd)."
+      "name": "options_setting_0",
+      "offset": 20484,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a6fc initializes options struct +0x04 to 4 and saves 0x14 bytes to Flash sector 5 (0x5000) via FUN_0801a100; FUN_0801a6b8 loads it into *DAT_0801a758."
+    },
+    {
+      "name": "options_setting_1",
+      "offset": 20485,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a6fc initializes options struct +0x05 to 3 and persists to Flash sector 5 (0x5005) via FUN_0801a100; FUN_0801a6b8 restores it on boot."
+    },
+    {
+      "name": "options_setting_2",
+      "offset": 20486,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a6fc initializes options struct +0x06 to 1 and persists to Flash sector 5 (0x5006) via FUN_0801a100; FUN_0801a6b8 restores it on boot."
+    },
+    {
+      "name": "options_default_value",
+      "offset": 20490,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a6fc initializes options struct +0x0a to 5000 (0x1388, DAT_0801a75c) and persists to Flash sector 5 (0x500a) via FUN_0801a100."
+    },
+    {
+      "name": "options_save_counter",
+      "offset": 20498,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a7e0 increments u16_le at options struct +0x12 (Flash 0x5012) by 1 before calling FUN_0801a100(puVar1, 5, 0x14)."
+    },
+    {
+      "name": "slot_0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a1e4 writes 0x114-byte career save to Flash sector param_1 (0x0000 for slot 0) with header magic 0xcba15465 (DAT_0801a29c); FUN_0801a304 validates it against DAT_0801a34c."
+    },
+    {
+      "name": "slot_0_money",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a1e4 packs *DAT_0801a2a0 at +0x04 of career save struct; FUN_0801a304 restores u32_le at +0x04 into *DAT_0801a428."
+    },
+    {
+      "name": "slot_0_progress_0",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a1e4 packs *DAT_0801a2a4 at +0x08 of career save struct; FUN_0801a304 restores byte at +0x08 into *DAT_0801a42c."
     }
   ]
 }

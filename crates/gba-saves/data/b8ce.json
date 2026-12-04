@@ -5,7 +5,261 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
-  "fields": []
+  "magic_signatures": [
+    {
+      "offset": 16,
+      "bytes": [
+        75,
+        72,
+        67,
+        79,
+        77,
+        95,
+        66,
+        65,
+        67,
+        75,
+        85,
+        80,
+        95,
+        86,
+        69,
+        82,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        49,
+        50
+      ]
+    },
+    {
+      "offset": 80,
+      "bytes": [
+        75,
+        72,
+        67,
+        79,
+        77,
+        95,
+        66,
+        65,
+        67,
+        75,
+        85,
+        80,
+        95,
+        86,
+        69,
+        82,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        49,
+        50
+      ]
+    },
+    {
+      "offset": 144,
+      "bytes": [
+        75,
+        72,
+        67,
+        79,
+        77,
+        95,
+        66,
+        65,
+        67,
+        75,
+        85,
+        80,
+        95,
+        86,
+        69,
+        82,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        49,
+        50
+      ]
+    },
+    {
+      "offset": 4004,
+      "bytes": [
+        75,
+        72,
+        67,
+        79,
+        77,
+        95,
+        66,
+        65,
+        67,
+        75,
+        85,
+        80,
+        95,
+        86,
+        69,
+        82,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        49,
+        50
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_0_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 42,
+      "covered_end": 80,
+      "stored_offset": 40,
+      "seed": 16157
+    },
+    {
+      "name": "system_1_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 106,
+      "covered_end": 144,
+      "stored_offset": 104,
+      "seed": 16157
+    },
+    {
+      "name": "slot_0_copy_0_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 170,
+      "covered_end": 4004,
+      "stored_offset": 168,
+      "seed": 16157
+    },
+    {
+      "name": "slot_0_copy_1_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 4030,
+      "covered_end": 7864,
+      "stored_offset": 4028,
+      "seed": 16157
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "system_data_0_mirror",
+      "fields": [
+        "system_0_data_0",
+        "system_1_data_0"
+      ]
+    },
+    {
+      "name": "slot_0_data_0_mirror",
+      "fields": [
+        "slot_0_copy_0_data_0",
+        "slot_0_copy_1_data_0"
+      ]
+    },
+    {
+      "name": "slot_0_data_1_mirror",
+      "fields": [
+        "slot_0_copy_0_data_1",
+        "slot_0_copy_1_data_1"
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "system_0_magic",
+      "offset": 16,
+      "size": 24,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008ca8 copies 24-byte \"KHCOM_BACKUP_VER00000012\" (*DAT_08008d14 -> 0x0813fe20) to +0x00 of 0x40-byte system block written to SRAM 0x0010 and 0x0050 (DAT_08008d18)."
+    },
+    {
+      "name": "system_0_checksum",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008ca8 zeroes +0x18, calls FUN_08008a8c(buf, 0x40) (RFC 1071 16-bit one-s complement sum), and stores at +0x18 (SRAM 0x0028)."
+    },
+    {
+      "name": "system_0_data_0",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008ca8 calls FUN_08059ddc(buf+0x1c, param_1) to pack system settings at +0x1c..+0x3f (SRAM 0x002c..0x004f); FUN_08008bbc mirrors copies 0 and 1."
+    },
+    {
+      "name": "system_1_data_0",
+      "offset": 108,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008ca8 writes mirrored copy 1 of 0x40-byte system block to SRAM 0x0050..0x008f; +0x1c is at SRAM 0x006c."
+    },
+    {
+      "name": "slot_0_copy_0_magic",
+      "offset": 144,
+      "size": 24,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008e18/FUN_08008e58 validate 0xf14-byte save blocks at SRAM 0x0090 and 0x0fa4 (DAT_08008efc) with 24-byte header \"KHCOM_BACKUP_VER00000012\"."
+    },
+    {
+      "name": "slot_0_copy_0_checksum",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008a8c computes RFC 1071 one-s complement checksum over 0xf14-byte save block stored at +0x18 (SRAM 0x00a8)."
+    },
+    {
+      "name": "slot_0_copy_0_data_0",
+      "offset": 172,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008e58 loads/repairs 0xf14-byte save slot copy 0 at SRAM 0x0090..0x0fa4; payload begins after 0x1c-byte header at 0x00ac."
+    },
+    {
+      "name": "slot_0_copy_1_data_0",
+      "offset": 4032,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008e58 mirrors 0xf14-byte save slot copy 1 at SRAM 0x0fa4..0x1eb8; payload +0x1c is at 0x0fc0."
+    },
+    {
+      "name": "slot_0_copy_0_data_1",
+      "offset": 176,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008e58/FUN_08008ad8 verify and load payload bytes at +0x20 (SRAM 0x00b0) of save slot copy 0."
+    },
+    {
+      "name": "slot_0_copy_1_data_1",
+      "offset": 4036,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08008e58/FUN_08008ad8 mirror payload bytes at +0x20 (SRAM 0x0fc4) of save slot copy 1."
+    }
+  ]
 }

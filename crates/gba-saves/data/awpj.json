@@ -5,32 +5,106 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 45048,
+      "bytes": [
+        87,
+        80,
+        95,
+        65,
+        71,
+        66,
+        32,
+        0
+      ]
+    },
+    {
+      "offset": 49144,
+      "bytes": [
+        87,
+        80,
+        65,
+        71,
+        66,
+        69,
+        67,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_save_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 45044,
+      "stored_offset": 45044
+    },
+    {
+      "name": "system_save_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 45056,
+      "covered_end": 49140,
+      "stored_offset": 49140
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "main_data_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044ae0 loads 11 Flash sectors (0x0000..0xb000) via FUN_08044944 and copies them to 0x02000000 (FUN_080448e0(0,0)); FUN_08044c30 writes them back via FUN_08044954."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "main_data_1",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044ae0/FUN_08044c30 persist 0xb000-byte main game state at Flash 0x0000..0xb000 covered by sum32_le at 0xaff4."
     },
     {
-      "name": "sector_0_payload",
-      "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "name": "main_save_checksum",
+      "offset": 45044,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044a38 computes 32-bit wrapping byte sum over 0x0000..0xaff4 (FUN_080448f4() = sector 10 + 0xff4); FUN_08044ae0 verifies it and FUN_08044a90 writes it."
+    },
+    {
+      "name": "main_save_magic",
+      "offset": 45048,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044988 reads 8 bytes at sector 10 + 0xff8 (0xaff8) and checks first 7 bytes against \"WP_AGB \" at 0x0815e290 (DAT_080449b4); FUN_08044a90 writes it."
+    },
+    {
+      "name": "system_data_0",
+      "offset": 45056,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044be8 loads Flash sector 11 (0xb000..0xc000) into 0x0200b000 (FUN_080448e0(0xb,0)); FUN_08044d30 writes it back via FUN_08044954."
+    },
+    {
+      "name": "system_save_checksum",
+      "offset": 49140,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044a68 computes 32-bit wrapping byte sum over 0xb000..0xbff4 (FUN_08044908() = sector 11 + 0xff4); FUN_08044be8 verifies it and FUN_08044ab8 writes it."
+    },
+    {
+      "name": "system_save_magic",
+      "offset": 49144,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080449cc reads 8 bytes at sector 11 + 0xff8 (0xbff8) and checks first 7 bytes against \"WPAGBEC\" at 0x0815e298 (DAT_080449f8); FUN_08044ab8 writes it."
     }
   ]
 }
