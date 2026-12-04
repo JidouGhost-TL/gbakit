@@ -51,7 +51,7 @@ use gbakit::sound::{
     scan_sonix_soundpool, scan_southpaw_soundpool, scan_torus_engine, scan_webfoot_engine,
     DetectedSoundEngine, FullFatRevision, HudsonJpLayout, KonamiEngineVariant,
     LogikEngineVariant, NatsumeRevision, SkyworksHybridRevision, SkyworksPcmRevision,
-    TorusGbaRevision, WebfootRevision,
+    TorusGbaRevision, TorusSampleKind, WebfootRevision,
 };
 use gbakit::sound::sf2::{compile_rom_soundfont, validate_soundfont};
 
@@ -1516,6 +1516,18 @@ fn cmd_audio_scan_with_options(
             };
             let summary = scan_torus_engine(&bytes);
             let sample_count = summary.as_ref().map_or(0, |s| s.samples.len());
+            let unique_music_sample_count = summary.as_ref().map_or(0, |s| {
+                s.samples
+                    .iter()
+                    .filter(|e| e.kind == TorusSampleKind::Music)
+                    .count()
+            });
+            let unique_sfx_sample_count = summary.as_ref().map_or(0, |s| {
+                s.samples
+                    .iter()
+                    .filter(|e| e.kind == TorusSampleKind::Sfx)
+                    .count()
+            });
             let music_sample_count = summary.as_ref().map_or(0, |s| s.music_sample_count);
             let sfx_sample_count = summary.as_ref().map_or(0, |s| s.sfx_sample_count);
             let song_count = summary.as_ref().map_or(0, |s| s.song_count);
@@ -1541,8 +1553,12 @@ fn cmd_audio_scan_with_options(
                 println!("  Family:                  torus_gba_stereo_directsound");
                 println!("  Version:                 {}", ver_str);
                 println!(
-                    "  Sample Count:            {} ({} music, {} sfx)",
-                    sample_count, music_sample_count, sfx_sample_count
+                    "  Sample Count:            {} unique ({} music, {} sfx; declared: {} music, {} sfx)",
+                    sample_count,
+                    unique_music_sample_count,
+                    unique_sfx_sample_count,
+                    music_sample_count,
+                    sfx_sample_count
                 );
                 println!("  Song Count:              {}", song_count);
                 print_extra_engines();

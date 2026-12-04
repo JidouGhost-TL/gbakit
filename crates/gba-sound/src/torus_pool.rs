@@ -125,6 +125,7 @@ pub fn scan_torus_engine(rom: &[u8]) -> Option<TorusScanSummary> {
 
     let mut samples = Vec::new();
     let mut seen_offsets = HashSet::new();
+    let mut total_pcm_bytes = 0usize;
     for s in audio.music_samples().chain(audio.sfx_samples()) {
         if s.pcm.is_empty() {
             continue;
@@ -133,6 +134,10 @@ pub fn scan_torus_engine(rom: &[u8]) -> Option<TorusScanSummary> {
         if !seen_offsets.insert((rom_offset, s.pcm.len())) {
             continue;
         }
+        if total_pcm_bytes.saturating_add(s.pcm.len()) > torus_gba_audio::MAX_TOTAL_PCM_BYTES {
+            break;
+        }
+        total_pcm_bytes += s.pcm.len();
         let (kind, sample_rate) = match s.header.kind {
             torus_gba_audio::SampleKind::Music => (
                 TorusSampleKind::Music,
@@ -361,5 +366,76 @@ mod tests {
     fn rejects_empty_rom() {
         assert_eq!(detect_torus_engine(&[]), None);
         assert!(scan_torus_soundpool(&[0u8; 512]).is_empty());
+    }
+
+    #[test]
+    fn caps_cumulative_pcm_bytes_on_overlapping_descriptors() {
+        // Build a compact (~224 KiB) Rev2 ROM with 1,024 music + 1,024 SFX descriptors
+        // pointing at the same 128 KiB PCM buffer with distinct lengths (~130 KiB each),
+        // which would otherwise amplify to ~268 MiB of allocated PCM.
+        let mut rom = vec![0u8; 0x38000];
+        rom[0xA0..0xAC].copy_from_slice(b"TORUSCAP\0\0\0\0");
+        rom[0x0400..0x0408].copy_from_slice(&torus_gba_audio::TIMER_TABLE_BYTES);
+
+        let musc = 0x1000usize;
+        rom[musc..musc + 4].copy_from_slice(&torus_gba_audio::MUSC_MAGIC);
+
+        let pcm_base = 0x2000usize;
+        for (idx, byte) in rom[pcm_base..pcm_base + 0x20000].iter_mut().enumerate() {
+            *byte = (idx & 0x7F) as u8;
+        }
+
+        let count = torus_gba_audio::MAX_SAMPLES; // 1024
+        let mus_tbl = 0x22000usize;
+        rom[mus_tbl..mus_tbl + 4].copy_from_slice(&(count as u32).to_le_bytes());
+        for i in 0..count {
+            let d = mus_tbl + 4 + i * 12;
+            let rel = (pcm_base as i32) - (d as i32);
+            let packed = (rel << 8) | 1;
+            let len_halfwords = 65_535u16 - (i as u16);
+            rom[d..d + 4].copy_from_slice(&packed.to_le_bytes());
+            rom[d + 4..d + 6].copy_from_slice(&len_halfwords.to_le_bytes());
+            rom[d + 7] = 64;
+        }
+
+        let sfx_tbl = 0x26000usize;
+        rom[sfx_tbl..sfx_tbl + 4].copy_from_slice(&(count as u32).to_le_bytes());
+        for i in 0..count {
+            let d = sfx_tbl + 4 + i * 12;
+            let rel = ((pcm_base + 2) as i32) - (d as i32);
+            let packed = (rel << 8) | 1;
+            let len_halfwords = 65_534u16 - (i as u16);
+            rom[d..d + 4].copy_from_slice(&packed.to_le_bytes());
+            rom[d + 4..d + 6].copy_from_slice(&len_halfwords.to_le_bytes());
+            rom[d + 7] = 64;
+        }
+
+        let song_tbl = 0x2A000usize;
+        rom[song_tbl..song_tbl + 4].copy_from_slice(&1u32.to_le_bytes());
+        rom[song_tbl + 4..song_tbl + 8].copy_from_slice(&8u32.to_le_bytes());
+        let song0 = song_tbl + 8;
+        rom[song0 + 4] = 1;
+        rom[song0 + 5] = 1;
+        rom[song0 + 6] = 4;
+        rom[song0 + 8..song0 + 10].copy_from_slice(&10u16.to_le_bytes());
+
+        rom[musc + 4..musc + 8].copy_from_slice(&((song_tbl - musc) as u32).to_le_bytes());
+        rom[musc + 8..musc + 12].copy_from_slice(&((mus_tbl - musc) as u32).to_le_bytes());
+        rom[musc + 12..musc + 16].copy_from_slice(&((sfx_tbl - musc) as u32).to_le_bytes());
+
+        let summary = scan_torus_engine(&rom).expect("valid capped summary");
+        let total_pcm: usize = summary.samples.iter().map(|s| s.pcm_data.len()).sum();
+        assert!(
+            total_pcm <= torus_gba_audio::MAX_TOTAL_PCM_BYTES,
+            "cumulative PCM bytes ({total_pcm}) exceeded cap ({})",
+            torus_gba_audio::MAX_TOTAL_PCM_BYTES
+        );
+        assert!(
+            summary.samples.len() < summary.music_sample_count + summary.sfx_sample_count,
+            "expected cap to stop before collecting all {} declared samples (got {})",
+            summary.music_sample_count + summary.sfx_sample_count,
+            summary.samples.len()
+        );
+        assert!(!summary.samples.is_empty());
     }
 }

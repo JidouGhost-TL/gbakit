@@ -437,11 +437,38 @@ pub fn compile_custom_samples_soundfont(
     sound_engine: &str,
     samples_in: &[RawSoundFontSample],
 ) -> Result<SoundFontExport> {
+    compile_custom_samples_soundfont_with_limit(
+        bank_title,
+        sound_engine,
+        samples_in,
+        MAX_SF2_BANK_SAMPLES,
+    )
+}
+
+fn compile_custom_samples_soundfont_with_limit(
+    bank_title: &str,
+    sound_engine: &str,
+    samples_in: &[RawSoundFontSample],
+    max_bank_samples: usize,
+) -> Result<SoundFontExport> {
     if samples_in.is_empty() {
         return Err(Error::InvalidField {
             what: "no_samples_provided_for_soundfont",
             value: 0,
         });
+    }
+
+    let mut total_bank_samples: usize = 0;
+    for s in samples_in {
+        let next_total = total_bank_samples.saturating_add(s.pcm16.len());
+        if next_total > max_bank_samples {
+            return Err(Error::ResourceLimit {
+                resource: "sf2_bank_samples",
+                requested: next_total as u64,
+                limit: max_bank_samples as u64,
+            });
+        }
+        total_bank_samples = next_total;
     }
 
     let mut smpl_pcm_bytes = Vec::new();
@@ -1170,4 +1197,41 @@ pub fn validate_soundfont(sf2_bytes: &[u8]) -> Result<SoundFontValidation> {
         pgen_count: s.pgen_count,
         igen_count: s.igen_count,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn custom_samples_soundfont_enforces_bank_sample_cap() {
+        let samples = vec![
+            RawSoundFontSample {
+                name: "S000".to_string(),
+                sample_rate: 16_000,
+                root_key: 60,
+                loop_range: None,
+                pcm16: vec![0i16; 80],
+            },
+            RawSoundFontSample {
+                name: "S001".to_string(),
+                sample_rate: 16_000,
+                root_key: 60,
+                loop_range: None,
+                pcm16: vec![0i16; 80],
+            },
+        ];
+
+        let err = compile_custom_samples_soundfont_with_limit("CapTest", "Test", &samples, 128)
+            .err()
+            .expect("expected ResourceLimit when aggregate samples exceed cap");
+        assert!(matches!(
+            err,
+            Error::ResourceLimit {
+                resource: "sf2_bank_samples",
+                requested: 160,
+                limit: 128,
+            }
+        ));
+    }
 }

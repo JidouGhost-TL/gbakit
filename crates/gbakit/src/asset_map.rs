@@ -773,7 +773,7 @@ fn generate_asset_map_inner(
         }
     }
 
-    // 6. Audio engine sound tables & sample pools (all 17 engines)
+    // 6. Audio engine sound tables & sample pools (all 21 engines)
     collect_audio_candidates(rom, &mut candidates);
 
     // 6b. Pointer-table-guided BIOS LZ77/Huffman/RLE scanner over unclaimed ROM regions
