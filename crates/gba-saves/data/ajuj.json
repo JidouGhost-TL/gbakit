@@ -5,32 +5,128 @@
   "media": "flash512",
   "size_bytes": 65536,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 28,
+      "bytes": [
+        1,
+        68,
+        39,
+        0
+      ]
+    },
+    {
+      "offset": 23896,
+      "bytes": [
+        20,
+        17,
+        39,
+        0
+      ]
+    },
+    {
+      "offset": 64784,
+      "bytes": [
+        17,
+        64,
+        39,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sector_0_shift_mod4",
+      "algorithm": "sum16_le_shift_mod4",
+      "covered_start": 0,
+      "covered_end": 36,
+      "stored_offset": 32
+    },
+    {
+      "name": "sector_1_2_shift_mod4",
+      "algorithm": "sum16_le_shift_mod4",
+      "covered_start": 8192,
+      "covered_end": 23904,
+      "stored_offset": 23900,
+      "extra_ranges": [
+        [
+          4096,
+          4804
+        ]
+      ]
+    },
+    {
+      "name": "sector_b_shift_mod4",
+      "algorithm": "sum16_le_shift_mod4",
+      "covered_start": 45056,
+      "covered_end": 64792,
+      "stored_offset": 64788
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "sector_0_data_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080e0738 loads 0x24-byte system block from Flash sector 0 (0x0000..0x0024) into 0x02037000."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "sector_0_magic_ver",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080e058c / FUN_080e0738 set and verify magic 0x4401 (DAT_080e05b8) at +0x1c and version 0x0027 at +0x1e."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
-    },
-    {
-      "name": "sector_0_payload",
+      "name": "sector_0_checksum",
       "offset": 32,
-      "size": 4064,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080e058c zeroes +0x20 and computes FUN_080d84d0 (sum16_le_shift_mod4) over 0x24 bytes [0x0000..0x0024)."
+    },
+    {
+      "name": "sector_1_data_0",
+      "offset": 4096,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080e07ec / FUN_080e08c0 load/save 0x2c4 bytes at Flash sector 1 (0x1000..0x12c4), included in FUN_080e0600 checksum."
+    },
+    {
+      "name": "sector_2_flags",
+      "offset": 8192,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080e08c0 writes header halfwords (1, 0) at sector 2 +0x00 (Flash 0x2000) and u32 (3) at +0x04."
+    },
+    {
+      "name": "sector_2_checksum",
+      "offset": 23900,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080e0600 sums FUN_080d84d0(sector 2 [0x2000..0x5d60)) + FUN_080d84d0(sector 1 [0x1000..0x12c4)), stored at Flash 0x5d5c."
+    },
+    {
+      "name": "sector_b_data_0",
+      "offset": 45056,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080e065c loads 0x4d18-byte block from Flash sector 0xb (0xb000..0xfd18) into 0x02010000."
+    },
+    {
+      "name": "sector_b_checksum",
+      "offset": 64788,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080e05bc zeroes +0x4d14 (Flash 0xfd14) and computes FUN_080d84d0 over [0xb000..0xfd18)."
     }
   ]
 }

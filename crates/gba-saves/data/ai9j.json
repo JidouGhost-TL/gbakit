@@ -5,32 +5,133 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 2056,
+      "bytes": [
+        73,
+        78,
+        85,
+        83,
+        65,
+        86,
+        69,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_xor_sum_primary",
+      "algorithm": "sum32_le_xor_key",
+      "covered_start": 2048,
+      "covered_end": 6248,
+      "stored_offset": 2048,
+      "exclude_ranges": [
+        [
+          2048,
+          2052
+        ],
+        [
+          6244,
+          6248
+        ]
+      ],
+      "xor_key": [
+        73,
+        78,
+        85,
+        83,
+        65,
+        86,
+        69,
+        0
+      ]
+    },
+    {
+      "name": "save_xor_sum_mirror",
+      "algorithm": "sum32_le_xor_key",
+      "covered_start": 2048,
+      "covered_end": 6248,
+      "stored_offset": 6244,
+      "exclude_ranges": [
+        [
+          2048,
+          2052
+        ],
+        [
+          6244,
+          6248
+        ]
+      ],
+      "xor_key": [
+        73,
+        78,
+        85,
+        83,
+        65,
+        86,
+        69,
+        0
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "checksum_primary",
+      "offset": 2048,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000234 / FUN_08000304 zero +0x0000 and +0x1064 and compute FUN_080001f8 (sum32_le_xor_key with \"INUSAVE\\0\" at 0x080736d8) over 0x1068 bytes at SRAM 0x0800."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_flags",
+      "offset": 2052,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000234 ORs param_1 into buffer +0x0004 (SRAM 0x0804)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "magic",
+      "offset": 2056,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000234 copies \"INUSAVE\\0\" (DAT_080002d4 = 0x080736d8) to +0x0008 (SRAM 0x0808); FUN_08000304 validates it."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "section_0_word",
+      "offset": 2072,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_08000234 copies 200 bytes from DAT_080002d8 to buffer +0x0018 (SRAM 0x0818)."
+    },
+    {
+      "name": "game_state_word",
+      "offset": 4064,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_08000234 stores *DAT_080002e0 at buffer +0x07e0 (puVar1[0x1f8], SRAM 0x0fe0)."
+    },
+    {
+      "name": "section_2_word",
+      "offset": 4068,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_08000234 copies 0x400 bytes from DAT_080002e8 to buffer +0x07e4 (DAT_080002e4, SRAM 0x0fe4)."
+    },
+    {
+      "name": "checksum_mirror",
+      "offset": 6244,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000234 mirrors the FUN_080001f8 checksum to +0x1064 (SRAM 0x1864); FUN_08000304 requires primary == mirror."
     }
   ]
 }

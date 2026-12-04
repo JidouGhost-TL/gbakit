@@ -5,32 +5,141 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 2056,
+      "bytes": [
+        72,
+        77,
+        52,
+        83,
+        65,
+        86,
+        69,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_xor_sum_primary",
+      "algorithm": "sum32_le_xor_key",
+      "covered_start": 2048,
+      "covered_end": 6788,
+      "stored_offset": 2048,
+      "exclude_ranges": [
+        [
+          2048,
+          2052
+        ],
+        [
+          6784,
+          6788
+        ]
+      ],
+      "xor_key": [
+        72,
+        77,
+        52,
+        83,
+        65,
+        86,
+        69,
+        0
+      ]
+    },
+    {
+      "name": "save_xor_sum_mirror",
+      "algorithm": "sum32_le_xor_key",
+      "covered_start": 2048,
+      "covered_end": 6788,
+      "stored_offset": 6784,
+      "exclude_ranges": [
+        [
+          2048,
+          2052
+        ],
+        [
+          6784,
+          6788
+        ]
+      ],
+      "xor_key": [
+        72,
+        77,
+        52,
+        83,
+        65,
+        86,
+        69,
+        0
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "name": "checksum_primary",
+      "offset": 2048,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080002b0 / FUN_08000230 zero +0x0000 and +0x1280, compute FUN_080001f4 (sum32_le_xor_key with \"HM4SAVE\\0\" at 0x087e1604) over 0x1284 bytes at SRAM 0x0800."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "name": "save_flags",
+      "offset": 2052,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080002b0 ORs param_1 into buffer +0x0004 (SRAM 0x0804) before saving."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "magic",
+      "offset": 2056,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080002b0 copies \"HM4SAVE\\0\" (DAT_080003dc = 0x087e1604) to +0x0008 (SRAM 0x0808); FUN_08000230 checks it via FUN_0802f8ec."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "settings_0",
+      "offset": 2064,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080002b0 writes *DAT_08000420 to buffer +0x0010 (SRAM 0x0810)."
+    },
+    {
+      "name": "settings_1",
+      "offset": 2068,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080002b0 writes DAT_08000420[1] to buffer +0x0014 (SRAM 0x0814)."
+    },
+    {
+      "name": "game_state_0",
+      "offset": 5208,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080002b0 copies u32 at offset +0x0c58 (DAT_080003e0, SRAM 0x1458) when param_1 != 0."
+    },
+    {
+      "name": "game_state_1",
+      "offset": 6756,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_080002b0 copies u32 at offset +0x1264 (DAT_080003e8, SRAM 0x1a64) when param_1 != 0."
+    },
+    {
+      "name": "checksum_mirror",
+      "offset": 6784,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080002b0 mirrors the FUN_080001f4 checksum to +0x1280 (SRAM 0x1a80); FUN_08000230 requires primary == mirror."
     }
   ]
 }

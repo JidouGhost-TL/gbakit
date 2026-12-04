@@ -5,32 +5,207 @@
   "media": "sram",
   "size_bytes": 32768,
   "eeprom_rev8": false,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        79,
+        77,
+        66,
+        69,
+        82,
+        77,
+        65,
+        78,
+        67,
+        72,
+        69,
+        67,
+        75,
+        69,
+        82
+      ]
+    },
+    {
+      "offset": 15516,
+      "bytes": [
+        66,
+        79,
+        77,
+        66,
+        69,
+        82,
+        77,
+        65,
+        78,
+        32,
+        83,
+        84,
+        79,
+        82,
+        89,
+        32,
+        49,
+        49
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 16380,
+      "stored_offset": 15534,
+      "exclude_ranges": [
+        [
+          15534,
+          15538
+        ]
+      ]
+    },
+    {
+      "name": "slot_0_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 16,
+      "covered_end": 16380,
+      "stored_offset": 15536,
+      "exclude_ranges": [
+        [
+          15534,
+          15538
+        ]
+      ]
+    },
+    {
+      "name": "slot_1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16400,
+      "covered_end": 32764,
+      "stored_offset": 31918,
+      "exclude_ranges": [
+        [
+          31918,
+          31922
+        ]
+      ]
+    },
+    {
+      "name": "slot_1_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 16400,
+      "covered_end": 32764,
+      "stored_offset": 31920,
+      "exclude_ranges": [
+        [
+          31918,
+          31922
+        ]
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_header_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
-      "offset": 4,
       "size": 16,
-      "type": "bytes"
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800633c writes 16-byte \"BOMBERMANCHECKER\" (*_DAT_080063b0 -> 0x080555c4) to SRAM 0x0000 (slot 0) and 0x4000 (slot 1)."
     },
     {
-      "name": "slot_0_payload",
-      "offset": 32,
-      "size": 8160,
-      "type": "bytes"
+      "name": "slot_0_state_word_0",
+      "offset": 15504,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_08006154 loads u32 from save buffer +0x3c80 (SRAM 0x0010 + 0x3c80 = 0x3c90) into EWRAM 0x02035268 (*_DAT_080062f8)."
+    },
+    {
+      "name": "slot_0_state_word_1",
+      "offset": 15508,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "FUN_08006154 loads u32 from save buffer +0x3c84 (SRAM 0x3c94) into EWRAM 0x0203526c (*_DAT_080062fc)."
+    },
+    {
+      "name": "slot_0_state_byte_0",
+      "offset": 15512,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08006154 loads u8 from save buffer +0x3c88 (SRAM 0x3c98) into EWRAM 0x02035270 (*_DAT_08006304)."
+    },
+    {
+      "name": "slot_0_state_byte_1",
+      "offset": 15513,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08006154 loads u8 from save buffer +0x3c89 (SRAM 0x3c99) into EWRAM 0x02035271 (*_DAT_080062b8) and indexes table 0x03006610."
+    },
+    {
+      "name": "slot_0_state_halfword",
+      "offset": 15514,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_08006154 loads u16 from save buffer +0x3c8a (SRAM 0x3c9a) into EWRAM 0x02035272 (*_DAT_0800630c)."
+    },
+    {
+      "name": "slot_0_trailer_magic",
+      "offset": 15516,
+      "size": 18,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800633c copies 18-byte \"BOMBERMAN STORY 11\" (0x080555b0) to buffer +0x3c8c (SRAM 0x3c9c); FUN_080063b4 verifies it on load."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 15534,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800633c zeroes +0x3c9e/+0x3ca0, calls FUN_08006314 (sum of 0x1ff6 u16_le words), and stores at SRAM 0x3cae."
+    },
+    {
+      "name": "slot_0_checksum_neg",
+      "offset": 15536,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800633c stores two's complement (~sum + 1) at SRAM 0x3cb0 so FUN_080063b4's full-block word sum cancels both words to yield sum."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 31918,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800633c writes slot 1 at SRAM +0x4000; checksum u16_le is at SRAM 0x7cae."
+    },
+    {
+      "name": "slot_1_checksum_neg",
+      "offset": 31920,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800633c writes slot 1 two's complement checksum companion at SRAM 0x7cb0."
+    },
+    {
+      "name": "last_saved_slot",
+      "offset": 32764,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 2
+      },
+      "evidence": "FUN_0800633c writes param_1 + 1 (1 or 2) as u32_le to SRAM 0x7ffc (_DAT_080063ac = 0x0e007ffc)."
     }
   ]
 }

@@ -5,32 +5,234 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        88,
+        66,
+        85,
+        67
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_copy_0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 72,
+      "stored_offset": 12,
+      "extra_ranges": [
+        [
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "name": "slot_0_copy_1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 72,
+      "covered_end": 128,
+      "stored_offset": 14,
+      "extra_ranges": [
+        [
+          10,
+          12
+        ]
+      ]
+    },
+    {
+      "name": "slot_1_copy_0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 144,
+      "covered_end": 200,
+      "stored_offset": 140,
+      "extra_ranges": [
+        [
+          136,
+          138
+        ]
+      ]
+    },
+    {
+      "name": "slot_1_copy_1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 200,
+      "covered_end": 256,
+      "stored_offset": 142,
+      "extra_ranges": [
+        [
+          138,
+          140
+        ]
+      ]
+    },
+    {
+      "name": "slot_2_copy_0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 272,
+      "covered_end": 328,
+      "stored_offset": 268,
+      "extra_ranges": [
+        [
+          264,
+          266
+        ]
+      ]
+    },
+    {
+      "name": "slot_2_copy_1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 328,
+      "covered_end": 384,
+      "stored_offset": 270,
+      "extra_ranges": [
+        [
+          266,
+          268
+        ]
+      ]
+    },
+    {
+      "name": "slot_3_copy_0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 400,
+      "covered_end": 456,
+      "stored_offset": 396,
+      "extra_ranges": [
+        [
+          392,
+          394
+        ]
+      ]
+    },
+    {
+      "name": "slot_3_copy_1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 456,
+      "covered_end": 512,
+      "stored_offset": 398,
+      "extra_ranges": [
+        [
+          394,
+          396
+        ]
+      ]
+    }
+  ],
+  "copy_groups": [
+    {
+      "name": "slot_0_flags_mirror",
+      "fields": [
+        "slot_0_copy_0_flags",
+        "slot_0_copy_1_flags"
+      ]
+    },
+    {
+      "name": "slot_0_progress_mirror",
+      "fields": [
+        "slot_0_copy_0_progress",
+        "slot_0_copy_1_progress"
+      ]
+    },
+    {
+      "name": "slot_0_stage_mirror",
+      "fields": [
+        "slot_0_copy_0_stage",
+        "slot_0_copy_1_stage"
+      ]
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037298 verifies 4-byte magic \"XBUC\" (DAT_0803738c = 0x43554258) at +0x00 of each 0x80-byte EEPROM slot."
     },
     {
-      "name": "game_progress_flags",
-      "offset": 2,
-      "size": 2,
-      "type": "u16_le"
-    },
-    {
-      "name": "player_status_payload",
+      "name": "slot_0_active_tag",
       "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037298 / FUN_080376d4 ping-pong slot validity tag between 0x33333333 (copy 0) and 0xcccccccc (copy 1) at +0x04."
     },
     {
-      "name": "save_block_payload",
+      "name": "slot_0_copy_0_salt",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080376d4 stores a VCOUNT-derived u16 salt at +0x08 (+0x0a for copy 1); FUN_08037940 initializes sum16_le_words with this salt."
+    },
+    {
+      "name": "slot_0_copy_0_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037940 sums salt (+0x08) and 0x1c u16_le words at [+0x10..+0x48), stored at +0x0c."
+    },
+    {
+      "name": "slot_0_copy_1_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037940 sums salt (+0x0a) and 0x1c u16_le words at [+0x48..+0x80), stored at +0x0e."
+    },
+    {
+      "name": "slot_0_copy_0_flags",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037524 / FUN_080376d4 pack/unpack bitfields (options/unlocks/counter) at copy +0x0c (slot +0x1c)."
+    },
+    {
+      "name": "slot_0_copy_1_flags",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037524 / FUN_080376d4 mirror copy 1 packed bitfields at slot +0x54 (+0x48 + 0x0c)."
+    },
+    {
+      "name": "slot_0_copy_0_progress",
       "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_08037524 loads u16_le at slot +0x20 into state struct +0x20 (DAT_080376c0 + 0x20)."
+    },
+    {
+      "name": "slot_0_copy_1_progress",
+      "offset": 88,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_08037524 / FUN_080376d4 mirror copy 1 u16_le at slot +0x58."
+    },
+    {
+      "name": "slot_0_copy_0_stage",
+      "offset": 64,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08037524 loads u8 at slot +0x40 into state struct +0x47 (DAT_080376c0 + 0x47)."
+    },
+    {
+      "name": "slot_0_copy_1_stage",
+      "offset": 120,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08037524 / FUN_080376d4 mirror copy 1 u8 at slot +0x78."
     }
   ]
 }

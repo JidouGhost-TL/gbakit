@@ -2,35 +2,157 @@
   "id": "blfe",
   "game_code": "BLFE",
   "title": "2 Games in 1 - Dragon Ball Z - The Legacy of Goku I & II (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "media": "eeprom8k",
+  "size_bytes": 8192,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "log1_options_xor_hash",
+      "algorithm": "options_xor_byte8",
+      "covered_start": 0,
+      "covered_end": 3,
+      "stored_offset": 3
+    },
+    {
+      "name": "log1_slot_0_rol3_xor32",
+      "algorithm": "rol3_xor32_le",
+      "covered_start": 12,
+      "covered_end": 180,
+      "stored_offset": 8
+    },
+    {
+      "name": "log1_slot_1_rol3_xor32",
+      "algorithm": "rol3_xor32_le",
+      "covered_start": 184,
+      "covered_end": 352,
+      "stored_offset": 180
+    },
+    {
+      "name": "log2_options_adler32",
+      "algorithm": "adler32_le",
+      "covered_start": 4096,
+      "covered_end": 4100,
+      "stored_offset": 4100,
+      "seed": 305419896
+    },
+    {
+      "name": "log2_slot_0_adler32",
+      "algorithm": "adler32_le",
+      "covered_start": 4112,
+      "covered_end": 4468,
+      "stored_offset": 4468
+    },
+    {
+      "name": "log2_slot_1_adler32",
+      "algorithm": "adler32_le",
+      "covered_start": 4472,
+      "covered_end": 4828,
+      "stored_offset": 4828
+    },
+    {
+      "name": "log2_slot_2_adler32",
+      "algorithm": "adler32_le",
+      "covered_start": 4832,
+      "covered_end": 5188,
+      "stored_offset": 5188
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "log1_options_byte_0",
       "offset": 0,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08040732 / FUN_0804b442 load LoG1 options byte 0 at EEPROM 0x0000."
     },
     {
-      "name": "game_progress_flags",
+      "name": "log1_options_byte_1",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08040732 loads LoG1 options byte 1 at EEPROM 0x0001 (default 4)."
+    },
+    {
+      "name": "log1_options_byte_2",
       "offset": 2,
-      "size": 2,
-      "type": "u16_le"
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08040732 loads LoG1 options byte 2 at EEPROM 0x0002 (default 8)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "log1_options_checksum",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08040732 / FUN_08040784 validate options_xor_byte8 at EEPROM 0x0003."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "log1_slot_0_checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_080407fc validates LoG1 slot 0 [0x000c..0x00b4) via rol3_xor32_le stored at 0x0008."
+    },
+    {
+      "name": "log2_options_text_speed",
+      "offset": 4096,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "evidence": "FUN_08801e62 / FUN_088215a2 read LoG2 options at EEPROM +0x1000 (default 4, checked < 9)."
+    },
+    {
+      "name": "log2_options_music_vol",
+      "offset": 4097,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "evidence": "FUN_08801e62 loads EEPROM 0x1001 (default 6, checked < 9) and passes to FUN_0881fde6."
+    },
+    {
+      "name": "log2_options_sfx_vol",
+      "offset": 4098,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      },
+      "evidence": "FUN_08801e62 loads EEPROM 0x1002 (default 4, checked < 9) and passes to FUN_08820b58."
+    },
+    {
+      "name": "log2_options_checksum",
+      "offset": 4100,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08801e62 / FUN_08801ed8 validate Adler-32 (FUN_088215c0) + 0x12345678 (DAT_08801f18) over [0x1000..0x1004) at 0x1004."
+    },
+    {
+      "name": "log2_slot_0_checksum",
+      "offset": 4468,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08803fc4 validates LoG2 slot 0 [0x1010..0x1174) (0x164 bytes) via Adler-32 (FUN_088215c0) stored at 0x1174."
     }
   ]
 }

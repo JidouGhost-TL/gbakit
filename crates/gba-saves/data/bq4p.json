@@ -5,32 +5,158 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        6,
+        91
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_crc32",
+      "algorithm": "crc32_msb_488781ed_swap16",
+      "covered_start": 6,
+      "covered_end": 10,
+      "stored_offset": 2
+    },
+    {
+      "name": "slot_1_crc32",
+      "algorithm": "crc32_msb_488781ed_swap16",
+      "covered_start": 174,
+      "covered_end": 178,
+      "stored_offset": 170
+    },
+    {
+      "name": "slot_2_crc32",
+      "algorithm": "crc32_msb_488781ed_swap16",
+      "covered_start": 342,
+      "covered_end": 346,
+      "stored_offset": 338
+    }
+  ],
   "fields": [
     {
-      "name": "slot_counter",
+      "name": "slot_0_magic",
       "offset": 0,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037f38 / FUN_08037fb8 verify/write 16-bit magic 0x5b06 (DAT_08038028) at slot 0 (EEPROM 0x000, stride 21 blocks = 0xa8 via FUN_0800da10)."
     },
     {
-      "name": "game_progress_flags",
+      "name": "slot_0_checksum",
       "offset": 2,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037eb4 / FUN_08037f00 compute MSB-first CRC-32 (poly 0x488781ed) over [+0x06..+0x0a) and store halfword-swapped at 0x002."
+    },
+    {
+      "name": "slot_0_level_index",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08037f38 reads low byte of halfword 3 (0x006) into save struct +0x02."
+    },
+    {
+      "name": "slot_0_version",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fb8 writes format version byte 1 (*DAT_08038024) into high byte of halfword 3 (0x007)."
+    },
+    {
+      "name": "slot_0_progress_flags",
+      "offset": 8,
       "size": 2,
-      "type": "u16_le"
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_08037f38 / FUN_08037fb8 read/write u16_le at 0x008 (save struct +0x04, masked to 8 bits on read)."
     },
     {
-      "name": "player_status_payload",
-      "offset": 4,
-      "size": 16,
-      "type": "bytes"
+      "name": "slot_1_magic",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037f38 / FUN_08037fb8 verify/write 16-bit magic 0x5b06 (DAT_08038028) at slot 1 (EEPROM 0x0a8, stride 21 blocks = 0xa8 via FUN_0800da10)."
     },
     {
-      "name": "save_block_payload",
-      "offset": 32,
-      "size": 256,
-      "type": "bytes"
+      "name": "slot_1_checksum",
+      "offset": 170,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037eb4 / FUN_08037f00 compute MSB-first CRC-32 (poly 0x488781ed) over [+0x06..+0x0a) and store halfword-swapped at 0x0aa."
+    },
+    {
+      "name": "slot_1_level_index",
+      "offset": 174,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08037f38 reads low byte of halfword 3 (0x0ae) into save struct +0x02."
+    },
+    {
+      "name": "slot_1_version",
+      "offset": 175,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fb8 writes format version byte 1 (*DAT_08038024) into high byte of halfword 3 (0x0af)."
+    },
+    {
+      "name": "slot_1_progress_flags",
+      "offset": 176,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_08037f38 / FUN_08037fb8 read/write u16_le at 0x0b0 (save struct +0x04, masked to 8 bits on read)."
+    },
+    {
+      "name": "slot_2_magic",
+      "offset": 336,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037f38 / FUN_08037fb8 verify/write 16-bit magic 0x5b06 (DAT_08038028) at slot 2 (EEPROM 0x150, stride 21 blocks = 0xa8 via FUN_0800da10)."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 338,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037eb4 / FUN_08037f00 compute MSB-first CRC-32 (poly 0x488781ed) over [+0x06..+0x0a) and store halfword-swapped at 0x152."
+    },
+    {
+      "name": "slot_2_level_index",
+      "offset": 342,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "FUN_08037f38 reads low byte of halfword 3 (0x156) into save struct +0x02."
+    },
+    {
+      "name": "slot_2_version",
+      "offset": 343,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fb8 writes format version byte 1 (*DAT_08038024) into high byte of halfword 3 (0x157)."
+    },
+    {
+      "name": "slot_2_progress_flags",
+      "offset": 344,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "FUN_08037f38 / FUN_08037fb8 read/write u16_le at 0x158 (save struct +0x04, masked to 8 bits on read)."
     }
   ]
 }
