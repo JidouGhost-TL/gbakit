@@ -1224,12 +1224,15 @@ impl ChecksumSpec {
             });
         }
 
-        let total_len: usize = (self.covered_end - self.covered_start)
-            + self
-                .extra_ranges
-                .iter()
-                .map(|&(s, e)| e - s)
-                .sum::<usize>();
+        let total_len: usize = self.extra_ranges.iter().try_fold(
+            self.covered_end - self.covered_start,
+            |acc, &(s, e)| {
+                acc.checked_add(e - s).ok_or(Error::InvalidField {
+                    what: "checksum_extra_range",
+                    value: e as u64,
+                })
+            },
+        )?;
         let mut buf = Vec::with_capacity(total_len);
         let segments = std::iter::once((self.covered_start, self.covered_end))
             .chain(self.extra_ranges.iter().copied());
@@ -1624,7 +1627,7 @@ impl SaveDefinition {
                     key_width,
                     range_start,
                     range_end,
-                    ..
+                    skip_key,
                 } => {
                     if key_width == 0 {
                         return Err(Error::InvalidField {
@@ -1648,6 +1651,11 @@ impl SaveDefinition {
                             value: range_end as u64,
                         });
                     }
+                    if !skip_key && key_offset >= range_start && key_offset < range_end {
+                        return Err(Error::Malformed(
+                            "xor_key_mask with skip_key=false must not mask key_offset inside [range_start..range_end)".into(),
+                        ));
+                    }
                 }
                 SaveTransform::DynamicRotate {
                     shift_offset,
@@ -1670,6 +1678,11 @@ impl SaveDefinition {
                             what: "transform_range",
                             value: range_end as u64,
                         });
+                    }
+                    if shift_offset < range_end && shift_end > range_start {
+                        return Err(Error::Malformed(
+                            "dynamic_rotate shift_offset..shift_offset+4 must not overlap [range_start..range_end)".into(),
+                        ));
                     }
                 }
             }
@@ -5703,5 +5716,64 @@ mod tests {
         assert!(!verify_save(&def, &corrupted).unwrap().valid);
         fix_checksums(&def, &mut corrupted).unwrap();
         assert!(verify_save(&def, &corrupted).unwrap().valid);
+    }
+
+    #[test]
+    fn validate_rejects_non_invertible_transforms() {
+        // 1. DynamicRotate with shift word overlapping [range_start..range_end)
+        let bad_rot = SaveDefinition {
+            id: "bad_rot".into(),
+            game_code: "BROT".into(),
+            title: "Bad DynamicRotate".into(),
+            media: SaveMediaKind::Sram,
+            size_bytes: 64,
+            eeprom_rev8: false,
+            transforms: vec![SaveTransform::DynamicRotate {
+                shift_offset: 14,
+                shift_mask: 0xFF,
+                range_start: 16,
+                range_end: 64,
+            }],
+            magic_signatures: vec![],
+            checksums: vec![],
+            fields: vec![],
+            copy_groups: vec![],
+        };
+        assert!(bad_rot.validate().is_err());
+
+        // 2. XorKeyMask with skip_key=false and key_offset inside [range_start..range_end)
+        let bad_xor = SaveDefinition {
+            id: "bad_xor".into(),
+            game_code: "BXOR".into(),
+            title: "Bad XorKeyMask".into(),
+            media: SaveMediaKind::Sram,
+            size_bytes: 64,
+            eeprom_rev8: false,
+            transforms: vec![SaveTransform::XorKeyMask {
+                key_offset: 16,
+                key_width: 4,
+                range_start: 0,
+                range_end: 64,
+                skip_key: false,
+            }],
+            magic_signatures: vec![],
+            checksums: vec![],
+            fields: vec![],
+            copy_groups: vec![],
+        };
+        assert!(bad_xor.validate().is_err());
+
+        // 3. XorKeyMask with skip_key=false is allowed when key_offset is outside [range_start..range_end)
+        let ok_xor = SaveDefinition {
+            transforms: vec![SaveTransform::XorKeyMask {
+                key_offset: 0,
+                key_width: 4,
+                range_start: 16,
+                range_end: 64,
+                skip_key: false,
+            }],
+            ..bad_xor
+        };
+        assert!(ok_xor.validate().is_ok());
     }
 }

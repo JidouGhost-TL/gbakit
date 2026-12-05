@@ -3341,7 +3341,9 @@ fn cmd_save_info(sav_path: &Path, as_json: bool) -> Result<(), String> {
                     .iter()
                     .map(|cs| {
                         let valid = if cs.covered_end <= probe_bytes.len()
-                            && cs.stored_offset + cs.algorithm.width() <= probe_bytes.len()
+                            && cs.stored_offset.saturating_add(cs.algorithm.width())
+                                <= probe_bytes.len()
+                            && cs.extra_ranges.iter().all(|&(_, e)| e <= probe_bytes.len())
                         {
                             match (
                                 cs.compute_over(&probe_bytes),
@@ -3414,7 +3416,9 @@ fn cmd_save_info(sav_path: &Path, as_json: bool) -> Result<(), String> {
                 m.def.decode_to_logical(&mut probe_bytes);
                 for cs in &m.def.checksums {
                     let valid_str = if cs.covered_end <= probe_bytes.len()
-                        && cs.stored_offset + cs.algorithm.width() <= probe_bytes.len()
+                        && cs.stored_offset.saturating_add(cs.algorithm.width())
+                            <= probe_bytes.len()
+                        && cs.extra_ranges.iter().all(|&(_, e)| e <= probe_bytes.len())
                     {
                         match (
                             cs.compute_over(&probe_bytes),
