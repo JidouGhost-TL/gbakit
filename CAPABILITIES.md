@@ -70,6 +70,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.vv-iso-level` | `studio` | parse, decode, reproduce | 3 | Vicarious Visions RLE isometric level banks (metatiles, row-indexed RLE tilemap layers, 256-color RGB555 palette, and hybrid 4bpp/8bpp/mini-palette tile banks) with byte-identical repacking |
 | `studio.mistic-burp` | `studio` | parse, decode, reproduce | 3 | Mistic Software hierarchical Burp VFS archives with 20-byte LE TOC, recursive sub-archives, Raw DEFLATE (RFC 1951), RNC2 CRC-16, and BIOS Huff+LZ77 leaf decoders |
 | `compress.rnc2` | `compress` | parse, decode, reproduce | 3 | Rob Northen Compression Method 2 (RNC\x02) codec with 18-byte BE header, dual CRC-16 (0xA001) verification, and verified ROM scanner |
+| `compress.camelot-lz` | `compress` | parse, decode, reproduce | 3 | Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter) |
+| `studio.camelot-archive` | `studio` | parse, decode, reproduce | 3 | Camelot GBA Master Asset Archives (self-pointer table + 16-byte ASCII build timestamp, language-nibble pointer masking, nested u32/u16 sub-archives, and embedded Format 0/1/2/DECOMP3 streams) with byte-identical repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |

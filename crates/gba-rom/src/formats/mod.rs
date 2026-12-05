@@ -31,6 +31,7 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod bandai_mmm;
 pub mod brow;
+pub mod camelot_archive;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod ez00;
@@ -206,6 +207,12 @@ pub const FORMAT_ID_RNC2: &str = "compress.rnc2";
 /// Canonical format ID for Webfoot Technologies custom 32-bit MSB-first bitstream LZ (`compress.webfoot-lz`).
 pub const FORMAT_ID_WEBFOOT_LZ: &str = "compress.webfoot-lz";
 
+/// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
+pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
+
+/// Canonical format ID for Camelot custom LZ / MTF compressed streams (`compress.camelot-lz`).
+pub const FORMAT_ID_CAMELOT_LZ: &str = "compress.camelot-lz";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -277,6 +284,7 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(mistic_burp::scan_mistic_burp(rom));
     found.extend(rnc2::scan_rnc2(rom));
     found.extend(webfoot_lz::scan_webfoot_lz(rom));
+    found.extend(camelot_archive::scan_camelot_archive(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -544,6 +552,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_WEBFOOT_LZ => {
             let asset = webfoot_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CAMELOT_ARCHIVE => {
+            let archive = camelot_archive::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CAMELOT_LZ => {
+            let asset = camelot_archive::parse_camelot_lz(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
