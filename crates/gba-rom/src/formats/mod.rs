@@ -29,6 +29,7 @@ use serde::{Deserialize, Serialize};
 pub mod a2m_archive;
 pub mod anim_fram;
 pub mod anp_engine;
+pub mod bandai_mmm;
 pub mod brow;
 pub mod chunsoft_siro;
 pub mod climax_agb;
@@ -57,8 +58,10 @@ pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod riff_scr;
 pub mod rocket_2n;
+pub mod sabarasa_vfs;
 pub mod scrp;
 pub mod sting_lz16;
+pub mod stream53_audio;
 pub mod vv_tiles;
 pub mod webfoot;
 
@@ -170,6 +173,15 @@ pub const FORMAT_ID_NSP8: &str = "compress.nsp8";
 /// Canonical format ID for embedded `GIF87a` / `GIF89a` graphics assets (`gfx.gif`).
 pub const FORMAT_ID_GIF: &str = "gfx.gif";
 
+/// Canonical format ID for `SABAfs!!` named virtual-filesystem (VFS) archives (`studio.sabarasa-vfs`).
+pub const FORMAT_ID_SABARASA_VFS: &str = "studio.sabarasa-vfs";
+
+/// Canonical format ID for `MMM\0` multi-table containers with embedded `MCM\0` blocks (`studio.bandai-mmm`).
+pub const FORMAT_ID_BANDAI_MMM: &str = "studio.bandai-mmm";
+
+/// Canonical format ID for chained `0x53`-tagged audio packet streams (`audio.kh-stream53`).
+pub const FORMAT_ID_STREAM53_AUDIO: &str = "audio.kh-stream53";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -231,6 +243,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(ez00::scan_ez00(rom));
     found.extend(nsp8::scan_nsp8(rom));
     found.extend(gif_embed::scan_gif(rom));
+    // Wave 7 (VFS & Media Banks)
+    found.extend(sabarasa_vfs::scan_sabarasa_vfs(rom));
+    found.extend(bandai_mmm::scan_bandai_mmm(rom));
+    found.extend(stream53_audio::scan_stream53_audio(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -453,6 +469,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_GIF => {
             let asset = gif_embed::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_SABARASA_VFS => {
+            let asset = sabarasa_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BANDAI_MMM => {
+            let asset = bandai_mmm::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_STREAM53_AUDIO => {
+            let asset = stream53_audio::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

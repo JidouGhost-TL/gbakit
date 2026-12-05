@@ -461,6 +461,27 @@ impl CapabilitiesManifest {
                     notes: "Embedded GIF87a/GIF89a graphics assets with full block-stream validation and 1-byte-unaligned ROM scanner",
                 },
                 FormatCapability {
+                    id: "studio.sabarasa-vfs",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "SABAfs!! named virtual-filesystem (VFS) archives with 12-byte directory tables, ASCII string tables, and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.bandai-mmm",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "MMM\\0 multi-table media containers with embedded multi-block MCM\\0 payloads and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "audio.kh-stream53",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Chained 4-byte-aligned 0x53-tagged audio packet streams with zero-gap verification and byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
