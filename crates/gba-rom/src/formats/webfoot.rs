@@ -5,8 +5,8 @@
 
 use formatkit_core::{u32_at, Error, Result};
 use formatkit_layout::{
-    pack_fixed_record_table, parse_fixed_record_table, FixedRecordInput, FixedRecordTableSpec,
-    OffsetBase, PackPolicy, SizeMode, TableTermination,
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, OffsetBase, PackPolicy,
+    SizeMode, TableTermination,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_WEBFOOT};
@@ -238,7 +238,7 @@ pub fn parse(data: &[u8]) -> Result<WebfootAreaTable> {
         TableTermination::Counted(count),
     )
     .with_offset_base(OffsetBase::TableEnd);
-    let rows = parse_fixed_record_table(data, &spec).map_err(|_| Error::InvalidField {
+    let rows = spec.parse(data).map_err(|_| Error::InvalidField {
         what: "Webfoot AreaEntry table",
         value: count as u64,
     })?;
@@ -256,7 +256,8 @@ pub fn parse(data: &[u8]) -> Result<WebfootAreaTable> {
 
 /// Symmetrically pack a [`WebfootAreaTable`] back into its exact binary representation.
 pub fn pack(table: &WebfootAreaTable) -> Result<Vec<u8>> {
-    let raw_rows: Vec<[u8; AREA_ENTRY_SIZE]> = table.entries.iter().map(AreaEntry::to_bytes).collect();
+    let raw_rows: Vec<[u8; AREA_ENTRY_SIZE]> =
+        table.entries.iter().map(AreaEntry::to_bytes).collect();
     let inputs: Vec<FixedRecordInput<'_>> = raw_rows
         .iter()
         .map(|row| FixedRecordInput {
@@ -297,7 +298,8 @@ pub fn scan_webfoot(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         if let Ok(first) = parse_area_entry(&rom[off..]) {
             if first.rom_pointer_count() >= 3 {
                 if let Ok(table) = parse(&rom[off..effective_len]) {
-                    let avg_ptrs: usize = table.entries.iter().map(AreaEntry::rom_pointer_count).sum();
+                    let avg_ptrs: usize =
+                        table.entries.iter().map(AreaEntry::rom_pointer_count).sum();
                     if avg_ptrs >= table.entries.len() * 3 {
                         let size = table.consumed_end;
                         found.push(DetectedFormatExtent {

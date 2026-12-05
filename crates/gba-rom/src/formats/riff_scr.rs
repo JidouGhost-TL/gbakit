@@ -12,10 +12,10 @@
 use formatkit_core::{u32_at, Endian, Error, Result};
 use formatkit_layout::{
     pack_aligned_string_bank, pack_chunk_stream, parse_aligned_string_bank,
-    parse_counted_offset_array, parse_riff_form_with_options, read_payload_chunk,
-    AlignedStringBankSpec, ChunkInput, ChunkSizeMode, ChunkStreamSpec, CountedOffsetArraySpec,
-    IffChunk, IntFieldSpec, IntWidth, OffsetBase, OffsetOrderPolicy, PackPolicy, RiffParseOptions,
-    RiffSizeMode, StringBankEncoding, StringBankTermination, RIFF_MAGIC,
+    parse_riff_form_with_options, read_payload_chunk, AlignedStringBankSpec, ChunkInput,
+    ChunkSizeMode, ChunkStreamSpec, CountedOffsetArraySpec, IffChunk, IntFieldSpec, IntWidth,
+    OffsetBase, OffsetOrderPolicy, PackPolicy, RiffParseOptions, RiffSizeMode, StringBankEncoding,
+    StringBankTermination, RIFF_MAGIC,
 };
 
 use super::{align_up_4, is_printable_fourcc, DetectedFormatExtent, FORMAT_ID_RIFF_SCR};
@@ -109,7 +109,12 @@ fn pack_riff(asset: &RiffScrAsset) -> Result<Vec<u8>> {
     }
     let mut body = Vec::new();
     body.extend_from_slice(&form_type);
-    for (idx, (ch, payload)) in asset.chunks.iter().zip(asset.chunk_payloads.iter()).enumerate() {
+    for (idx, (ch, payload)) in asset
+        .chunks
+        .iter()
+        .zip(asset.chunk_payloads.iter())
+        .enumerate()
+    {
         body.extend_from_slice(&ch.id);
         body.extend_from_slice(&(payload.len() as u32).to_le_bytes());
         body.extend_from_slice(payload);
@@ -479,7 +484,7 @@ fn validate_str_payload(payload: &[u8]) -> Result<StrTableInfo> {
         .with_offset_base(OffsetBase::TableEnd)
         .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
 
-    let spans = parse_counted_offset_array(payload, &spec).map_err(|_| Error::InvalidField {
+    let spans = spec.parse(payload).map_err(|_| Error::InvalidField {
         what: "STR offset array",
         value: count as u64,
     })?;
@@ -552,11 +557,19 @@ fn parse_scr_table(data: &[u8]) -> Result<RiffScrAsset> {
         if entry.bytes.is_empty() {
             break;
         }
-        let Some(nul_end) = entry.offset.checked_add(entry.len).and_then(|v| v.checked_add(1)) else {
+        let Some(nul_end) = entry
+            .offset
+            .checked_add(entry.len)
+            .and_then(|v| v.checked_add(1))
+        else {
             break;
         };
         let slot_end = align_up_4(nul_end);
-        if slot_end > data.len() || data[entry.offset + entry.len..slot_end].iter().any(|&b| b != 0) {
+        if slot_end > data.len()
+            || data[entry.offset + entry.len..slot_end]
+                .iter()
+                .any(|&b| b != 0)
+        {
             break;
         }
         table_entries.push(entry.bytes.clone());

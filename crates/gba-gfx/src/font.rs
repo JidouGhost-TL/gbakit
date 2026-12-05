@@ -42,10 +42,18 @@ fn decode_glyph(
     } else {
         BitOrder::LsbFirst
     };
+    let width_u32 = u32::try_from(width).map_err(|_| Error::InvalidField {
+        what: what_len,
+        value: width as u64,
+    })?;
+    let height_u32 = u32::try_from(height).map_err(|_| Error::InvalidField {
+        what: what_len,
+        value: height as u64,
+    })?;
     let mut out = vec![0u8; pixel_count];
     let res = match bpp {
-        GlyphBpp::Bpp1 => unpack_glyph_1bpp(bytes, width, height, order, &mut out),
-        GlyphBpp::Bpp2 => unpack_glyph_2bpp(bytes, width, height, order, &mut out),
+        GlyphBpp::Bpp1 => unpack_glyph_1bpp(bytes, width_u32, height_u32, order, &mut out),
+        GlyphBpp::Bpp2 => unpack_glyph_2bpp(bytes, width_u32, height_u32, order, &mut out),
     };
     res.map_err(|err| match err {
         PackError::LengthMismatch { expected, actual } => Error::Truncated {

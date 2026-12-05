@@ -6,14 +6,14 @@
 
 #![deny(unsafe_code)]
 
-use std::collections::{HashMap, HashSet};
 use formatkit_core::{Error, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 
 use crate::{
-    collect_voicegroup_sample_pointers, detect_sound_engine, extract_pcm_i8,
-    parse_voice_entry, rom_ptr_to_offset, scan_m4a_engine, DetectedSoundEngine,
-    VoiceEntry, VoiceKind, ROM_BUS_START, VOICE_ENTRY_SIZE,
+    collect_voicegroup_sample_pointers, detect_sound_engine, extract_pcm_i8, parse_voice_entry,
+    rom_ptr_to_offset, scan_m4a_engine, DetectedSoundEngine, VoiceEntry, VoiceKind, ROM_BUS_START,
+    VOICE_ENTRY_SIZE,
 };
 
 /// Target Sound Engine string embedded into SF2 INFO chunk.
@@ -23,7 +23,7 @@ pub const SF2_SOUND_ENGINE: &str = "GBAKit DirectSound";
 /// (32M samples = 64 MiB PCM16) to prevent unbounded memory allocation.
 pub const MAX_SF2_BANK_SAMPLES: usize = 32 * 1024 * 1024;
 
-pub use formatkit_codec::sf2::{
+pub use formatkit_audio::sf2::{
     GEN_ATTACK_VOL_ENV, GEN_COARSE_TUNE, GEN_DECAY_VOL_ENV, GEN_FINE_TUNE, GEN_HOLD_VOL_ENV,
     GEN_INITIAL_ATTENUATION, GEN_INSTRUMENT, GEN_KEY_RANGE, GEN_OVERRIDING_ROOT_KEY, GEN_PAN,
     GEN_RELEASE_VOL_ENV, GEN_SAMPLE_ID, GEN_SAMPLE_MODES, GEN_SCALE_TUNING, GEN_SUSTAIN_VOL_ENV,
@@ -257,7 +257,7 @@ pub fn assemble_sf2_binary(
     instruments: &[InstrumentBuilder],
     presets: &[PresetBuilder],
 ) -> Result<Vec<u8>> {
-    use formatkit_codec::sf2::{
+    use formatkit_audio::sf2::{
         write_sf2, Sf2Font, Sf2Generator, Sf2Info, Sf2Instrument, Sf2Preset, Sf2Sample,
         Sf2SampleType, Sf2Zone,
     };
@@ -483,20 +483,23 @@ fn compile_custom_samples_soundfont_with_limit(
             requested: current_sample_idx as u64,
             limit: u32::MAX as u64,
         })?;
-        let end_idx = current_sample_idx
-            .checked_add(s.pcm16.len())
-            .ok_or(Error::ResourceLimit {
-                resource: "sf2_sample_offset",
-                requested: u64::MAX,
-                limit: u32::MAX as u64,
-            })?;
+        let end_idx =
+            current_sample_idx
+                .checked_add(s.pcm16.len())
+                .ok_or(Error::ResourceLimit {
+                    resource: "sf2_sample_offset",
+                    requested: u64::MAX,
+                    limit: u32::MAX as u64,
+                })?;
         let dw_end = u32::try_from(end_idx).map_err(|_| Error::ResourceLimit {
             resource: "sf2_sample_offset",
             requested: end_idx as u64,
             limit: u32::MAX as u64,
         })?;
         let (dw_startloop, dw_endloop) = if let Some((start_l, end_l)) = s.loop_range {
-            let loop_s = dw_start.saturating_add(start_l).min(dw_end.saturating_sub(1));
+            let loop_s = dw_start
+                .saturating_add(start_l)
+                .min(dw_end.saturating_sub(1));
             let loop_e = dw_start.saturating_add(end_l).min(dw_end);
             if loop_s < loop_e {
                 (loop_s, loop_e)
@@ -513,15 +516,20 @@ fn compile_custom_samples_soundfont_with_limit(
         for _ in 0..SAMPLE_TERMINAL_PADDING {
             smpl_pcm_bytes.extend_from_slice(&0i16.to_le_bytes());
         }
-        current_sample_idx = end_idx
-            .checked_add(SAMPLE_TERMINAL_PADDING)
-            .ok_or(Error::ResourceLimit {
-                resource: "sf2_sample_offset",
-                requested: u64::MAX,
-                limit: u32::MAX as u64,
-            })?;
+        current_sample_idx =
+            end_idx
+                .checked_add(SAMPLE_TERMINAL_PADDING)
+                .ok_or(Error::ResourceLimit {
+                    resource: "sf2_sample_offset",
+                    requested: u64::MAX,
+                    limit: u32::MAX as u64,
+                })?;
 
-        let sample_rate = if s.sample_rate == 0 { 18_158 } else { s.sample_rate };
+        let sample_rate = if s.sample_rate == 0 {
+            18_158
+        } else {
+            s.sample_rate
+        };
         let sample_rec = SampleRecord {
             name: encode_fixed_string_20(&s.name),
             dw_start,
@@ -619,14 +627,28 @@ pub fn compile_rom_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
     match detect_sound_engine(rom) {
         DetectedSoundEngine::M4a(_) => compile_m4a_soundfont(rom, title_override),
         DetectedSoundEngine::Gax(_) => crate::gax_pool::compile_gax_soundfont(rom, title_override),
-        DetectedSoundEngine::Musyx(_) => crate::musyx_pool::compile_musyx_soundfont(rom, title_override),
-        DetectedSoundEngine::Krawall(_) => crate::krawall_pool::compile_krawall_soundfont(rom, title_override),
-        DetectedSoundEngine::Rare(_) => crate::rare_pool::compile_rare_soundfont(rom, title_override),
-        DetectedSoundEngine::Konami(_, _) => crate::konami_pool::compile_konami_soundfont(rom, title_override),
-        DetectedSoundEngine::LogikState(_) => crate::logik_pool::compile_logik_soundfont(rom, title_override),
-        DetectedSoundEngine::Paragon5(_) => crate::paragon5_pool::compile_paragon5_soundfont(rom, title_override),
+        DetectedSoundEngine::Musyx(_) => {
+            crate::musyx_pool::compile_musyx_soundfont(rom, title_override)
+        }
+        DetectedSoundEngine::Krawall(_) => {
+            crate::krawall_pool::compile_krawall_soundfont(rom, title_override)
+        }
+        DetectedSoundEngine::Rare(_) => {
+            crate::rare_pool::compile_rare_soundfont(rom, title_override)
+        }
+        DetectedSoundEngine::Konami(_, _) => {
+            crate::konami_pool::compile_konami_soundfont(rom, title_override)
+        }
+        DetectedSoundEngine::LogikState(_) => {
+            crate::logik_pool::compile_logik_soundfont(rom, title_override)
+        }
+        DetectedSoundEngine::Paragon5(_) => {
+            crate::paragon5_pool::compile_paragon5_soundfont(rom, title_override)
+        }
         DetectedSoundEngine::Rd1(_) => crate::rd1_pool::compile_rd1_soundfont(rom, title_override),
-        DetectedSoundEngine::Southpaw(_) => crate::southpaw_pool::compile_southpaw_soundfont(rom, title_override),
+        DetectedSoundEngine::Southpaw(_) => {
+            crate::southpaw_pool::compile_southpaw_soundfont(rom, title_override)
+        }
         DetectedSoundEngine::EadSma(_) => {
             crate::ead_sma_pool::compile_ead_sma_soundfont(rom, title_override)
         }
@@ -772,13 +794,14 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
         for _ in 0..SAMPLE_TERMINAL_PADDING {
             smpl_pcm_bytes.extend_from_slice(&0i16.to_le_bytes());
         }
-        current_sample_idx = end_idx
-            .checked_add(SAMPLE_TERMINAL_PADDING)
-            .ok_or(Error::ResourceLimit {
-                resource: "sf2_sample_offset",
-                requested: u64::MAX,
-                limit: u32::MAX as u64,
-            })?;
+        current_sample_idx =
+            end_idx
+                .checked_add(SAMPLE_TERMINAL_PADDING)
+                .ok_or(Error::ResourceLimit {
+                    resource: "sf2_sample_offset",
+                    requested: u64::MAX,
+                    limit: u32::MAX as u64,
+                })?;
 
         let rate = hdr.base_sample_rate_hz().max(1000);
         let sample_name = format!("SMP_{:06X}", (ptr - ROM_BUS_START) & 0xFFFFFF);
@@ -856,7 +879,11 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
                     let inst_id = match instrument_cache.get(&inst_key) {
                         Some(&id) => id,
                         None => {
-                            let root_k = if voice.base_key > 0 { voice.base_key } else { 60 };
+                            let root_k = if voice.base_key > 0 {
+                                voice.base_key
+                            } else {
+                                60
+                            };
                             let sample_info = &unique_samples[s_id];
                             let is_loop = sample_info.1.is_looped();
                             let pan_val = if voice.pan_or_sweep & 0x80 != 0 {
@@ -874,11 +901,12 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
                                     limit: u16::MAX as u64,
                                 }
                             })?;
-                            let sample_id = u16::try_from(s_id).map_err(|_| Error::ResourceLimit {
-                                resource: "sf2_sample_count",
-                                requested: s_id as u64,
-                                limit: u16::MAX as u64,
-                            })?;
+                            let sample_id =
+                                u16::try_from(s_id).map_err(|_| Error::ResourceLimit {
+                                    resource: "sf2_sample_count",
+                                    requested: s_id as u64,
+                                    limit: u16::MAX as u64,
+                                })?;
                             instruments.push(InstrumentBuilder {
                                 name: format!("Inst_{:03}", new_id),
                                 zones: vec![InstrumentZoneBuilder {
@@ -919,7 +947,8 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
                     }
                 }
             } else if voice.kind == VoiceKind::Keysplit {
-                let p2 = u32::from_le_bytes([voice.attack, voice.decay, voice.sustain, voice.release]);
+                let p2 =
+                    u32::from_le_bytes([voice.attack, voice.decay, voice.sustain, voice.release]);
                 let inst_key = InstrumentKey::Keysplit {
                     sub_vg_ptr: voice.data_ptr,
                     keysplit_table_ptr: p2,
@@ -932,7 +961,10 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
                         if !children.is_empty() {
                             let ranges = if let Some(table_off) = rom_ptr_to_offset(p2, rom.len()) {
                                 if table_off + 128 <= rom.len() {
-                                    group_key_ranges(&rom[table_off..table_off + 128], children.len())
+                                    group_key_ranges(
+                                        &rom[table_off..table_off + 128],
+                                        children.len(),
+                                    )
                                 } else {
                                     Vec::new()
                                 }
@@ -965,7 +997,8 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
                                         } else {
                                             None
                                         };
-                                        let scale_tuning = if cv.kind == VoiceKind::DirectSoundFixed {
+                                        let scale_tuning = if cv.kind == VoiceKind::DirectSoundFixed
+                                        {
                                             Some(0)
                                         } else {
                                             None
@@ -1049,7 +1082,11 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
 
                         for (note, dv) in drum_voices.iter().enumerate() {
                             if let Some(&s_id) = sample_index_map.get(&dv.data_ptr) {
-                                let root_k = if dv.base_key > 0 { dv.base_key } else { note as u8 };
+                                let root_k = if dv.base_key > 0 {
+                                    dv.base_key
+                                } else {
+                                    note as u8
+                                };
                                 let is_loop = unique_samples[s_id].1.is_looped();
                                 let pan_val = if dv.pan_or_sweep & 0x80 != 0 {
                                     let midi_pan = dv.pan_or_sweep & 0x7F;
@@ -1058,13 +1095,12 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
                                     None
                                 };
 
-                                let sample_id = u16::try_from(s_id).map_err(|_| {
-                                    Error::ResourceLimit {
+                                let sample_id =
+                                    u16::try_from(s_id).map_err(|_| Error::ResourceLimit {
                                         resource: "sf2_sample_count",
                                         requested: s_id as u64,
                                         limit: u16::MAX as u64,
-                                    }
-                                })?;
+                                    })?;
                                 drum_zones.push(InstrumentZoneBuilder {
                                     key_range: (note as u8, note as u8),
                                     vel_range: (0, 127),
@@ -1171,7 +1207,8 @@ pub fn compile_m4a_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
 
 /// Validate and inspect an SF2 binary stream against the SoundFont 2.04 specification.
 pub fn validate_soundfont(sf2_bytes: &[u8]) -> Result<SoundFontValidation> {
-    let s = formatkit_codec::sf2::validate_sf2(sf2_bytes)?;
+    let s =
+        formatkit_audio::sf2::validate_sf2(sf2_bytes, &formatkit_audio::sf2::Sf2Limits::default())?;
     Ok(SoundFontValidation {
         major_version: s.major_version,
         minor_version: s.minor_version,

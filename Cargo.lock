@@ -194,22 +194,30 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6baa66c612094e5b6d1c6341e2585d506c7786fed5ccb107abf9cdcc831e8b6"
 
 [[package]]
-name = "formatkit-codec"
-version = "0.1.20"
+name = "formatkit-audio"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7806dc1244d6c2442e0c1471fe09c8283644f8c4a127b8fba84515cb637d0a26"
+checksum = "a32bfd1014b1fc82c1ed30e748e3793e230747fef171990e517c8488c10819a3"
 dependencies = [
  "formatkit-core",
- "formatkit-pixel",
+]
+
+[[package]]
+name = "formatkit-codec"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c6d8be313b6a33a7445b1585bf878e35344d6baab599737d22a25a3c99d3bc8"
+dependencies = [
+ "formatkit-core",
  "lzma-rs",
  "miniz_oxide",
 ]
 
 [[package]]
 name = "formatkit-core"
-version = "0.1.20"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fad10cd521d929b853b969b0742f288d07c83560cf9120688f9056def58070c2"
+checksum = "d72c0669de8c25bd849adeabff62a0c99a0b690914b4cc9a5f1fbbd513229c12"
 dependencies = [
  "sha2",
  "thiserror",
@@ -217,28 +225,39 @@ dependencies = [
 ]
 
 [[package]]
-name = "formatkit-layout"
-version = "0.1.20"
+name = "formatkit-image"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67b56531c31efbe777598c8de31a80bf6272fff86003f664a4606f1e678f284d"
+checksum = "81fd1fe806ceb65193a16fd26f3eb6241f44bae8572533fdb29be955e5da4b7e"
+dependencies = [
+ "formatkit-codec",
+ "formatkit-core",
+ "formatkit-pixel",
+]
+
+[[package]]
+name = "formatkit-layout"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5ed107d535bb4961f557a230e926c101a707bd0820cd70b7791eee7286a0c894"
 dependencies = [
  "formatkit-core",
 ]
 
 [[package]]
 name = "formatkit-patch"
-version = "0.1.20"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07de613407b34087655a3c93073d846651a3b2492e5cf78129e8ff0ea47e7ed1"
+checksum = "fa3ae05adad0d61e5e031d45f37b1d3b0a14b65031573574d801b381ee1e3402"
 dependencies = [
  "formatkit-core",
 ]
 
 [[package]]
 name = "formatkit-pixel"
-version = "0.1.20"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d659b177338649a3667b62999f6c257fc5623ebc6e60992ba29613b01cbc774"
+checksum = "1134ee622cc9e68bc84d614ddf60c34f1d77dd8d1e98e4bdaf84a8fb0de58891"
 dependencies = [
  "formatkit-core",
 ]
@@ -273,8 +292,8 @@ checksum = "c4b5c85aafd89293ab1bcd5ecdfe70f96345abd1dfed5c72d0717b8e05d36663"
 name = "gba-gfx"
 version = "0.2.4"
 dependencies = [
- "formatkit-codec",
  "formatkit-core",
+ "formatkit-image",
  "formatkit-pixel",
  "gba-compress",
  "gba-rom",
@@ -328,7 +347,7 @@ dependencies = [
  "delaney-gba",
  "ead-sma",
  "engine-sw-audio",
- "formatkit-codec",
+ "formatkit-audio",
  "formatkit-core",
  "fullfat-audio",
  "gax",
@@ -390,6 +409,7 @@ name = "gbakit-cli"
 version = "0.2.4"
 dependencies = [
  "clap",
+ "formatkit-audio",
  "formatkit-core",
  "formatkit-patch",
  "gba-ereader",

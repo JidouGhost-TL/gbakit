@@ -16,8 +16,8 @@
 
 use formatkit_core::{u16_at, u32_at, Endian, Error, Result};
 use formatkit_layout::{
-    pack_counted_offset_array, parse_counted_offset_array, CountedOffsetArraySpec, IntWidth,
-    OffsetBase, OffsetOrderPolicy, OffsetSpan, PackPolicy,
+    pack_counted_offset_array, CountedOffsetArraySpec, IntWidth, OffsetBase, OffsetOrderPolicy,
+    OffsetSpan, PackPolicy,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_PLT_ENGINE};
@@ -192,11 +192,7 @@ fn pack_img0(img: &ImgAsset) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn pack_counted_section(
-    magic: &[u8; 4],
-    count: usize,
-    payloads: &[Vec<u8>],
-) -> Result<Vec<u8>> {
+fn pack_counted_section(magic: &[u8; 4], count: usize, payloads: &[Vec<u8>]) -> Result<Vec<u8>> {
     if count > PAT0_MAX_ENTRIES {
         return Err(Error::InvalidField {
             what: "PAT0/TIM0 entry count",
@@ -207,9 +203,8 @@ fn pack_counted_section(
     header[..4].copy_from_slice(magic);
     header[4..8].copy_from_slice(&(count as u32).to_le_bytes());
     if count == 0 {
-        let mut out = Vec::with_capacity(
-            8usize.saturating_add(payloads.first().map_or(0, Vec::len)),
-        );
+        let mut out =
+            Vec::with_capacity(8usize.saturating_add(payloads.first().map_or(0, Vec::len)));
         out.extend_from_slice(&header);
         if let Some(blob) = payloads.first() {
             out.extend_from_slice(blob);
@@ -222,16 +217,11 @@ fn pack_counted_section(
             value: payloads.len() as u64,
         });
     }
-    let spec = CountedOffsetArraySpec::new(
-        8,
-        count,
-        IntWidth::U32,
-        Endian::Little,
-        PAT0_MAX_ENTRIES,
-    )
-    .with_offset_base(OffsetBase::Absolute)
-    .with_order_policy(OffsetOrderPolicy::RequireMonotonic)
-    .with_zero_count_implicit_blob(true);
+    let spec =
+        CountedOffsetArraySpec::new(8, count, IntWidth::U32, Endian::Little, PAT0_MAX_ENTRIES)
+            .with_offset_base(OffsetBase::Absolute)
+            .with_order_policy(OffsetOrderPolicy::RequireMonotonic)
+            .with_zero_count_implicit_blob(true);
     let slices: Vec<&[u8]> = payloads.iter().map(Vec::as_slice).collect();
     pack_counted_offset_array(&spec, &PackPolicy::TIGHT, &header, &slices).map_err(|_| {
         Error::InvalidField {
@@ -459,16 +449,18 @@ fn parse_img0(data: &[u8]) -> Result<ImgAsset> {
         if tag == MAGIC_PLT {
             if let Ok(count) = u32_at(data, pos + 4) {
                 if (1..=256).contains(&count) {
-                    let payload_bytes = (count as usize).checked_mul(2).ok_or(Error::InvalidField {
-                        what: "IMG0 PLT chunk size",
-                        value: u64::from(count),
-                    })?;
-                    let total_size = 8usize
-                        .checked_add(payload_bytes)
-                        .ok_or(Error::InvalidField {
+                    let payload_bytes =
+                        (count as usize).checked_mul(2).ok_or(Error::InvalidField {
                             what: "IMG0 PLT chunk size",
-                            value: payload_bytes as u64,
+                            value: u64::from(count),
                         })?;
+                    let total_size =
+                        8usize
+                            .checked_add(payload_bytes)
+                            .ok_or(Error::InvalidField {
+                                what: "IMG0 PLT chunk size",
+                                value: payload_bytes as u64,
+                            })?;
                     let end = pos.checked_add(total_size).ok_or(Error::InvalidField {
                         what: "IMG0 PLT chunk end",
                         value: pos as u64,
@@ -547,7 +539,8 @@ fn parse_pat0(data: &[u8], rom_scan_mode: bool) -> Result<PatAsset> {
 
     // Look for an optional TIM\0 section at/after pat_header_end (bounded during ROM scan).
     let search_end = if rom_scan_mode {
-        data.len().min(pat_header_end.saturating_add(PAT0_TIM_SEARCH_LIMIT))
+        data.len()
+            .min(pat_header_end.saturating_add(PAT0_TIM_SEARCH_LIMIT))
     } else {
         data.len()
     };
@@ -593,11 +586,13 @@ fn parse_pat0(data: &[u8], rom_scan_mode: bool) -> Result<PatAsset> {
     .with_order_policy(OffsetOrderPolicy::RequireMonotonic)
     .with_zero_count_implicit_blob(true);
 
-    let pat_entries = parse_counted_offset_array(&data[..pat_section_end], &pat_spec)
-        .map_err(|_| Error::InvalidField {
-            what: "PAT0 offset table",
-            value: pat_count as u64,
-        })?;
+    let pat_entries =
+        pat_spec
+            .parse(&data[..pat_section_end])
+            .map_err(|_| Error::InvalidField {
+                what: "PAT0 offset table",
+                value: pat_count as u64,
+            })?;
 
     // Every PAT entry must start at or after pat_header_end.
     for entry in &pat_entries {
@@ -608,7 +603,11 @@ fn parse_pat0(data: &[u8], rom_scan_mode: bool) -> Result<PatAsset> {
             });
         }
     }
-    if pat_count > 0 && pat_entries.first().is_some_and(|e| e.offset as usize != pat_header_end) {
+    if pat_count > 0
+        && pat_entries
+            .first()
+            .is_some_and(|e| e.offset as usize != pat_header_end)
+    {
         return Err(Error::InvalidField {
             what: "PAT0 first offset",
             value: pat_entries.first().map_or(0, |e| e.offset),
@@ -634,13 +633,13 @@ fn parse_pat0(data: &[u8], rom_scan_mode: bool) -> Result<PatAsset> {
                 value: u64::from(tc_u32),
             });
         }
-        let tim_header_end = tc
-            .checked_mul(4)
-            .and_then(|b| b.checked_add(8))
-            .ok_or(Error::InvalidField {
-                what: "TIM0 header end",
-                value: tc as u64,
-            })?;
+        let tim_header_end =
+            tc.checked_mul(4)
+                .and_then(|b| b.checked_add(8))
+                .ok_or(Error::InvalidField {
+                    what: "TIM0 header end",
+                    value: tc as u64,
+                })?;
         if tim_header_end > tim_slice.len() {
             return Err(Error::Truncated {
                 offset: tim_off,
@@ -653,21 +652,18 @@ fn parse_pat0(data: &[u8], rom_scan_mode: bool) -> Result<PatAsset> {
         } else {
             tim_slice.len()
         };
-        let tim_spec = CountedOffsetArraySpec::new(
-            8,
-            tc,
-            IntWidth::U32,
-            Endian::Little,
-            PAT0_MAX_ENTRIES,
-        )
-        .with_offset_base(OffsetBase::Absolute)
-        .with_order_policy(OffsetOrderPolicy::RequireMonotonic)
-        .with_zero_count_implicit_blob(true);
-        let t_entries = parse_counted_offset_array(&tim_slice[..tim_local_end], &tim_spec)
-            .map_err(|_| Error::InvalidField {
-                what: "TIM0 offset table",
-                value: tc as u64,
-            })?;
+        let tim_spec =
+            CountedOffsetArraySpec::new(8, tc, IntWidth::U32, Endian::Little, PAT0_MAX_ENTRIES)
+                .with_offset_base(OffsetBase::Absolute)
+                .with_order_policy(OffsetOrderPolicy::RequireMonotonic)
+                .with_zero_count_implicit_blob(true);
+        let t_entries =
+            tim_spec
+                .parse(&tim_slice[..tim_local_end])
+                .map_err(|_| Error::InvalidField {
+                    what: "TIM0 offset table",
+                    value: tc as u64,
+                })?;
         for entry in &t_entries {
             if (entry.offset as usize) < tim_header_end {
                 return Err(Error::InvalidField {
@@ -676,7 +672,11 @@ fn parse_pat0(data: &[u8], rom_scan_mode: bool) -> Result<PatAsset> {
                 });
             }
         }
-        if tc > 0 && t_entries.first().is_some_and(|e| e.offset as usize != tim_header_end) {
+        if tc > 0
+            && t_entries
+                .first()
+                .is_some_and(|e| e.offset as usize != tim_header_end)
+        {
             return Err(Error::InvalidField {
                 what: "TIM0 first offset",
                 value: t_entries.first().map_or(0, |e| e.offset),
@@ -907,7 +907,7 @@ fn parse_ton0(data: &[u8]) -> Result<TonAsset> {
     .with_offset_base(OffsetBase::Fixed(8))
     .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
 
-    let spans = parse_counted_offset_array(data, &spec).map_err(|_| Error::InvalidField {
+    let spans = spec.parse(data).map_err(|_| Error::InvalidField {
         what: "TON0 offset table",
         value: track_count as u64,
     })?;
@@ -1124,7 +1124,7 @@ pub(crate) mod tests {
         out.extend_from_slice(MAGIC_TON);
         out.extend_from_slice(&0u32.to_le_bytes());
         out.extend_from_slice(&2u16.to_le_bytes()); // 2 tracks
-        // table_end = 10 + 4 = 14 -> rel offset = 14 - 8 = 6
+                                                    // table_end = 10 + 4 = 14 -> rel offset = 14 - 8 = 6
         out.extend_from_slice(&6u16.to_le_bytes());
         // track 0 size = 4 + 2*4 = 12 -> track 1 at 26 -> rel offset = 18
         out.extend_from_slice(&18u16.to_le_bytes());

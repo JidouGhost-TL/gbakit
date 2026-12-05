@@ -5,8 +5,8 @@
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
 use formatkit_layout::{
-    pack_counted_offset_array, parse_counted_offset_array_with_count, CountedOffsetArraySpec,
-    IntWidth, OffsetBase, OffsetOrderPolicy, PackPolicy,
+    pack_counted_offset_array, CountedOffsetArraySpec, IntWidth, OffsetBase, OffsetOrderPolicy,
+    PackPolicy, TableParseOptions,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_JCG_ENGINE};
@@ -208,12 +208,13 @@ fn parse_jcg(data: &[u8]) -> Result<JcgTileset> {
         });
     }
     let tile_size = (bpp as usize) * 8;
-    let expected = 16usize
-        .checked_add((count as usize) * tile_size)
-        .ok_or(Error::InvalidField {
-            what: "JCG total_size",
-            value: total as u64,
-        })?;
+    let expected =
+        16usize
+            .checked_add((count as usize) * tile_size)
+            .ok_or(Error::InvalidField {
+                what: "JCG total_size",
+                value: total as u64,
+            })?;
     if total != expected || total > data.len() {
         return Err(Error::InvalidField {
             what: "JCG total_size",
@@ -298,7 +299,11 @@ fn parse_aob(data: &[u8]) -> Result<AobSpriteBank> {
     .with_offset_base(OffsetBase::Fixed(24))
     .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
 
-    let spans = parse_counted_offset_array_with_count(&data[..off_a], &arr_spec, sprite_count as usize)
+    let spans = arr_spec
+        .parse_with(
+            &data[..off_a],
+            TableParseOptions::new().with_count(sprite_count as usize),
+        )
         .map_err(|_| Error::InvalidField {
             what: "AOB sprite offset array",
             value: u64::from(sprite_count),

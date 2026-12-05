@@ -65,11 +65,14 @@ pub fn scan_musyx_soundpool(rom: &[u8]) -> Vec<MusyXSampleEntry> {
         let mut chain = Vec::new();
 
         while off + 16 <= rom.len() {
-            let length = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]) as usize;
-            let loop_raw = u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]);
+            let length =
+                u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]) as usize;
+            let loop_raw =
+                u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]);
             let rate = u16::from_le_bytes([rom[off + 8], rom[off + 9]]) as u32;
             let root_key_u16 = u16::from_le_bytes([rom[off + 10], rom[off + 11]]);
-            let fmt_raw = u32::from_le_bytes([rom[off + 12], rom[off + 13], rom[off + 14], rom[off + 15]]);
+            let fmt_raw =
+                u32::from_le_bytes([rom[off + 12], rom[off + 13], rom[off + 14], rom[off + 15]]);
 
             if length == 0 || length > 500_000 {
                 break;
@@ -193,13 +196,19 @@ pub fn export_musyx_samples_wav16(rom: &[u8]) -> Result<Vec<(usize, String, Vec<
 
     let mut out = Vec::with_capacity(samples.len());
     for s in &samples {
-        let rate = if s.sample_rate == 0 { 11025 } else { s.sample_rate };
-        let data_bytes = (s.pcm16.len() as u64).checked_mul(2).ok_or(Error::ResourceLimit {
-            resource: "wav_data_bytes",
-            requested: s.pcm16.len() as u64,
-            limit: u64::MAX,
-        })?;
-        let header = formatkit_core::wav_header_pcm(rate, 1, 16, data_bytes)?;
+        let rate = if s.sample_rate == 0 {
+            11025
+        } else {
+            s.sample_rate
+        };
+        let data_bytes = (s.pcm16.len() as u64)
+            .checked_mul(2)
+            .ok_or(Error::ResourceLimit {
+                resource: "wav_data_bytes",
+                requested: s.pcm16.len() as u64,
+                limit: u64::MAX,
+            })?;
+        let header = formatkit_audio::wav_header_pcm(rate, 1, 16, data_bytes)?;
         let mut wav = Vec::with_capacity(header.len() + s.pcm16.len() * 2);
         wav.extend_from_slice(&header);
         for &val in &s.pcm16 {
@@ -213,7 +222,10 @@ pub fn export_musyx_samples_wav16(rom: &[u8]) -> Result<Vec<(usize, String, Vec<
 }
 
 /// Compile all extracted Factor 5 MusyX samples into a standard SoundFont 2.04 (`.sf2`) soundbank.
-pub fn compile_musyx_soundfont(rom: &[u8], title_override: Option<&str>) -> Result<SoundFontExport> {
+pub fn compile_musyx_soundfont(
+    rom: &[u8],
+    title_override: Option<&str>,
+) -> Result<SoundFontExport> {
     let samples = scan_musyx_soundpool(rom);
     if samples.is_empty() {
         return Err(Error::InvalidField {
@@ -222,12 +234,10 @@ pub fn compile_musyx_soundfont(rom: &[u8], title_override: Option<&str>) -> Resu
         });
     }
 
-    let bank_title = title_override
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| {
-            let t = extract_rom_title(rom);
-            format!("{t} (MusyX)")
-        });
+    let bank_title = title_override.map(|s| s.to_string()).unwrap_or_else(|| {
+        let t = extract_rom_title(rom);
+        format!("{t} (MusyX)")
+    });
 
     let raw_samples: Vec<RawSoundFontSample> = samples
         .iter()

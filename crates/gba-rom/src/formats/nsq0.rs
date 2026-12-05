@@ -6,8 +6,8 @@
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
 use formatkit_layout::{
-    pack_fixed_record_table, parse_fixed_record_table_with_extent, FixedRecordInput,
-    FixedRecordTableSpec, IntFieldSpec, OffsetBase, PackPolicy, SizeMode, TableTermination,
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, IntFieldSpec, OffsetBase,
+    PackPolicy, SizeMode, TableParseOptions, TableTermination,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_NSQ0};
@@ -86,12 +86,12 @@ pub fn parse(data: &[u8]) -> Result<Nsq0Asset> {
     let header_param1 = data[11];
     let header_param2 = data[12];
 
-    let res = parse_fixed_record_table_with_extent(data, &NSQ_TABLE_SPEC).map_err(|_| {
-        Error::InvalidField {
+    let res = NSQ_TABLE_SPEC
+        .parse_with_extent(data, TableParseOptions::new())
+        .map_err(|_| Error::InvalidField {
             what: "NSQ0 record table",
             value: 0,
-        }
-    })?;
+        })?;
     if res.entries.is_empty() {
         return Err(Error::InvalidField {
             what: "NSQ0 empty table",

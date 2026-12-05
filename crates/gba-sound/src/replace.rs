@@ -197,10 +197,12 @@ pub fn read_wav_pcm_mono_i16(wav_bytes: &[u8]) -> Result<(u32, Vec<i16>)> {
         let chunk_id = &wav_bytes[pos..pos + 4];
         let chunk_size = read_u32_le(wav_bytes, pos + 4) as usize;
         let payload_start = pos + 8;
-        let payload_end = payload_start.checked_add(chunk_size).ok_or(Error::InvalidField {
-            what: "wav_chunk_size",
-            value: chunk_size as u64,
-        })?;
+        let payload_end = payload_start
+            .checked_add(chunk_size)
+            .ok_or(Error::InvalidField {
+                what: "wav_chunk_size",
+                value: chunk_size as u64,
+            })?;
         if payload_end > wav_bytes.len() {
             return Err(Error::Truncated {
                 offset: payload_start,
@@ -274,10 +276,13 @@ pub fn read_wav_pcm_mono_i16(wav_bytes: &[u8]) -> Result<(u32, Vec<i16>)> {
     })?;
 
     let bytes_per_sample = (bits_per_sample / 8) as usize;
-    let frame_bytes = (channels as usize).checked_mul(bytes_per_sample).ok_or(Error::InvalidField {
-        what: "wav_frame_bytes",
-        value: channels as u64,
-    })?;
+    let frame_bytes =
+        (channels as usize)
+            .checked_mul(bytes_per_sample)
+            .ok_or(Error::InvalidField {
+                what: "wav_frame_bytes",
+                value: channels as u64,
+            })?;
     let frame_count = data.len() / frame_bytes;
     let mut out = Vec::with_capacity(frame_count);
 
@@ -566,12 +571,7 @@ fn encode_ima_standard_nibble(target: i16, pred: &mut i32, step_idx: &mut i32) -
 }
 
 #[inline]
-fn encode_ima_arm_nibble(
-    target: i16,
-    pred: &mut i32,
-    step_idx: &mut i32,
-    step: &mut i32,
-) -> u8 {
+fn encode_ima_arm_nibble(target: i16, pred: &mut i32, step_idx: &mut i32, step: &mut i32) -> u8 {
     let target_i32 = target as i32;
     let cur_step = *step;
     let mut best_nib = 0u8;
@@ -746,12 +746,13 @@ pub fn replace_m4a_wavedata_in_rom(
     } else {
         old_hdr.size as usize
     };
-    let min_original_len = WAVE_DATA_HEADER_SIZE
-        .checked_add(old_payload_len)
-        .ok_or(Error::InvalidField {
-            what: "existing_m4a_wavedata_size",
-            value: old_hdr.size as u64,
-        })?;
+    let min_original_len =
+        WAVE_DATA_HEADER_SIZE
+            .checked_add(old_payload_len)
+            .ok_or(Error::InvalidField {
+                what: "existing_m4a_wavedata_size",
+                value: old_hdr.size as u64,
+            })?;
     let available = rom.len() - offset;
     if min_original_len > available {
         return Err(Error::Truncated {
@@ -792,10 +793,12 @@ pub fn replace_pcm8_in_rom(
             value: 0,
         });
     }
-    let end = offset.checked_add(original_capacity).ok_or(Error::InvalidField {
-        what: "pcm8_replace_offset",
-        value: offset as u64,
-    })?;
+    let end = offset
+        .checked_add(original_capacity)
+        .ok_or(Error::InvalidField {
+            what: "pcm8_replace_offset",
+            value: offset as u64,
+        })?;
     if end > rom.len() {
         return Err(Error::Truncated {
             offset,
@@ -895,7 +898,9 @@ mod tests {
         (0..len)
             .map(|i| {
                 let phase = 2.0 * std::f64::consts::PI * freq_hz * (i as f64) / sample_rate;
-                (phase.sin() * amp).round().clamp(i16::MIN as f64, i16::MAX as f64) as i16
+                (phase.sin() * amp)
+                    .round()
+                    .clamp(i16::MIN as f64, i16::MAX as f64) as i16
             })
             .collect()
     }
@@ -903,7 +908,7 @@ mod tests {
     fn build_stereo_wav16(sample_rate: u32, left: &[i16], right: &[i16]) -> Vec<u8> {
         assert_eq!(left.len(), right.len());
         let data_bytes = (left.len() * 4) as u64;
-        let header = formatkit_core::wav_header_pcm(sample_rate, 2, 16, data_bytes)
+        let header = formatkit_audio::wav_header_pcm(sample_rate, 2, 16, data_bytes)
             .expect("valid stereo wav header");
         let mut out = Vec::with_capacity(44 + data_bytes as usize);
         out.extend_from_slice(&header);
@@ -915,7 +920,7 @@ mod tests {
     }
 
     fn build_mono_wav8(sample_rate: u32, pcm_u8: &[u8]) -> Vec<u8> {
-        let header = formatkit_core::wav_header_pcm(sample_rate, 1, 8, pcm_u8.len() as u64)
+        let header = formatkit_audio::wav_header_pcm(sample_rate, 1, 8, pcm_u8.len() as u64)
             .expect("valid 8-bit wav header");
         let mut out = Vec::with_capacity(44 + pcm_u8.len());
         out.extend_from_slice(&header);
@@ -991,7 +996,10 @@ mod tests {
         let ref_f64: Vec<f64> = sine8.iter().map(|&x| x as f64).collect();
         let dec_f64: Vec<f64> = decoded.iter().map(|&x| x as f64).collect();
         let snr = compute_snr_db(&ref_f64, &dec_f64);
-        assert!(snr > 25.0, "expected high DPCM SNR > 25 dB, got {snr:.2} dB");
+        assert!(
+            snr > 25.0,
+            "expected high DPCM SNR > 25 dB, got {snr:.2} dB"
+        );
     }
 
     #[test]
@@ -1116,7 +1124,9 @@ mod tests {
         rom[vg_ptr_off_2..vg_ptr_off_2 + 4].copy_from_slice(&old_ptr);
 
         // Build a larger 256-sample WaveData that overflows the 49-byte original capacity
-        let big_pcm: Vec<i8> = (0..256).map(|i| ((i % 64) as i8).wrapping_sub(32)).collect();
+        let big_pcm: Vec<i8> = (0..256)
+            .map(|i| ((i % 64) as i8).wrapping_sub(32))
+            .collect();
         let big_wd = build_m4a_wavedata(&big_pcm, M4aWaveBuildOptions::pcm8(18_157))
             .expect("build big wavedata");
 
@@ -1150,7 +1160,10 @@ mod tests {
         assert_eq!(report.written_offset, 0x1000);
         assert_eq!(report.written_bytes, big_wd.len());
         assert_eq!(report.patched_pointer_count, 2);
-        assert_eq!(report.patched_pointer_offsets, vec![vg_ptr_off_1, vg_ptr_off_2]);
+        assert_eq!(
+            report.patched_pointer_offsets,
+            vec![vg_ptr_off_1, vg_ptr_off_2]
+        );
 
         let expected_new_ptr = (ROM_BUS_START + 0x1000).to_le_bytes();
         assert_eq!(&rom[vg_ptr_off_1..vg_ptr_off_1 + 4], &expected_new_ptr);
@@ -1172,23 +1185,45 @@ mod tests {
         rom[0x0100..0x0104].copy_from_slice(&old_ptr);
 
         let replacement = encode_pcm8_signed(&[0, 4096, 8192, -8192]);
-        let r1 = replace_pcm8_in_rom(&mut rom, sample_off, 16, &replacement, AudioReplaceOptions::default())
-            .expect("in-place pcm8 replace");
+        let r1 = replace_pcm8_in_rom(
+            &mut rom,
+            sample_off,
+            16,
+            &replacement,
+            AudioReplaceOptions::default(),
+        )
+        .expect("in-place pcm8 replace");
         assert_eq!(r1.mode, AudioReplaceMode::InPlace);
         assert_eq!(&rom[sample_off..sample_off + 4], &replacement[..]);
         assert_eq!(&rom[sample_off + 4..sample_off + 16], &[0u8; 12]);
 
         // Overflow rejected when allow_relocate = false
         let larger = vec![0x7Fu8; 64];
-        assert!(replace_pcm8_in_rom(&mut rom, sample_off, 16, &larger, AudioReplaceOptions::default()).is_err());
+        assert!(replace_pcm8_in_rom(
+            &mut rom,
+            sample_off,
+            16,
+            &larger,
+            AudioReplaceOptions::default()
+        )
+        .is_err());
 
         // Relocated into 0x00 free space when allow_relocate = true
-        let r2 = replace_pcm8_in_rom(&mut rom, sample_off, 16, &larger, AudioReplaceOptions::relocating())
-            .expect("relocated pcm8 replace");
+        let r2 = replace_pcm8_in_rom(
+            &mut rom,
+            sample_off,
+            16,
+            &larger,
+            AudioReplaceOptions::relocating(),
+        )
+        .expect("relocated pcm8 replace");
         assert_eq!(r2.mode, AudioReplaceMode::Relocated);
         assert_eq!(r2.written_offset, 0x0800);
         assert_eq!(r2.patched_pointer_offsets, vec![0x0100]);
-        assert_eq!(&rom[0x0100..0x0104], &(ROM_BUS_START + 0x0800).to_le_bytes());
+        assert_eq!(
+            &rom[0x0100..0x0104],
+            &(ROM_BUS_START + 0x0800).to_le_bytes()
+        );
         assert_eq!(&rom[0x0800..0x0840], &larger[..]);
     }
 

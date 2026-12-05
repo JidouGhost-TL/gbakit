@@ -6,9 +6,9 @@
 
 use formatkit_core::{u32_at, Error, Result};
 use formatkit_layout::{
-    pack_aligned_string_bank, parse_aligned_string_bank, parse_fixed_record_table_with_extent,
-    AlignedStringBankSpec, FixedRecordTableSpec, IntFieldSpec, OffsetBase, PackPolicy, SizeMode,
-    StringBankEncoding, StringBankTermination, TableTermination,
+    pack_aligned_string_bank, parse_aligned_string_bank, AlignedStringBankSpec,
+    FixedRecordTableSpec, IntFieldSpec, OffsetBase, PackPolicy, SizeMode, StringBankEncoding,
+    StringBankTermination, TableParseOptions, TableTermination,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_LV_DIR};
@@ -79,10 +79,11 @@ pub fn parse(data: &[u8]) -> Result<LvDirAsset> {
             .with_encoding(StringBankEncoding::PrintableAscii)
             .with_termination(StringBankTermination::StopOnInvalid)
             .with_max_entry_len(40);
-        let bank = parse_aligned_string_bank(data, &bank_spec).map_err(|_| Error::InvalidField {
-            what: "LV-dir aligned string bank",
-            value: pos as u64,
-        })?;
+        let bank =
+            parse_aligned_string_bank(data, &bank_spec).map_err(|_| Error::InvalidField {
+                what: "LV-dir aligned string bank",
+                value: pos as u64,
+            })?;
         // Keep only entries matching the LV[1..=6] prefix and non-empty.
         let mut names = Vec::new();
         let mut name_end = pos;
@@ -109,7 +110,7 @@ pub fn parse(data: &[u8]) -> Result<LvDirAsset> {
         if pos + 4 <= data.len() && data[pos + 3] == 0x08 {
             let mut ptr_spec = PTR_TABLE_SPEC;
             ptr_spec.table_offset = pos;
-            if let Ok(res) = parse_fixed_record_table_with_extent(data, &ptr_spec) {
+            if let Ok(res) = ptr_spec.parse_with_extent(data, TableParseOptions::new()) {
                 for e in &res.entries {
                     pointers.push(u32_at(data, e.record_offset)?);
                 }

@@ -36,7 +36,10 @@ fn gbakit_bin() -> &'static str {
 }
 
 fn run(args: &[&str]) -> Output {
-    Command::new(gbakit_bin()).args(args).output().expect("spawn gbakit")
+    Command::new(gbakit_bin())
+        .args(args)
+        .output()
+        .expect("spawn gbakit")
 }
 
 fn run_ok_json(args: &[&str]) -> serde_json::Value {
@@ -132,9 +135,13 @@ fn decode_tiles_4bpp_rgb5(tiles: &[u8], palette: &[u8], width: u32, height: u32)
             for (k, idx) in [b & 0x0F, b >> 4].into_iter().enumerate() {
                 let px = i * 2 + k;
                 let (x, y) = (tx * 8 + px % 8, ty * 8 + px / 8);
-                let c = u16::from_le_bytes([palette[idx as usize * 2], palette[idx as usize * 2 + 1]]);
-                out[y * width as usize + x] =
-                    [(c & 0x1F) as u8, ((c >> 5) & 0x1F) as u8, ((c >> 10) & 0x1F) as u8];
+                let c =
+                    u16::from_le_bytes([palette[idx as usize * 2], palette[idx as usize * 2 + 1]]);
+                out[y * width as usize + x] = [
+                    (c & 0x1F) as u8,
+                    ((c >> 5) & 0x1F) as u8,
+                    ((c >> 10) & 0x1F) as u8,
+                ];
             }
         }
     }
@@ -143,7 +150,11 @@ fn decode_tiles_4bpp_rgb5(tiles: &[u8], palette: &[u8], width: u32, height: u32)
 
 fn assert_image_roundtrip(rom: &[u8], tile_off: usize, pal_off: usize, rgb: &[u8], w: u32, h: u32) {
     let decoded = gbakit::compress::decode_lz77(&rom[tile_off..], 1 << 20).expect("re-decode LZ77");
-    assert_eq!(decoded.bytes.len(), (w * h / 2) as usize, "decoded tile byte count");
+    assert_eq!(
+        decoded.bytes.len(),
+        (w * h / 2) as usize,
+        "decoded tile byte count"
+    );
     let pixels = decode_tiles_4bpp_rgb5(&decoded.bytes, &rom[pal_off..pal_off + 32], w, h);
     for (i, px) in pixels.iter().enumerate() {
         let src = [rgb[i * 3] >> 3, rgb[i * 3 + 1] >> 3, rgb[i * 3 + 2] >> 3];
@@ -165,7 +176,8 @@ fn cli_gfx_replace_lz77_in_place_and_redecode() {
             (state >> 16) as u8
         })
         .collect();
-    let original = gbakit::gfx::compress_gfx(&original_tiles, gbakit::gfx::GfxCompression::Lz77Vram).unwrap();
+    let original =
+        gbakit::gfx::compress_gfx(&original_tiles, gbakit::gfx::GfxCompression::Lz77Vram).unwrap();
     let mut rom = blank_rom();
     rom[TILE_OFF..TILE_OFF + original.len()].copy_from_slice(&original);
     rom[PTR_OFF..PTR_OFF + 4].copy_from_slice(&(0x0800_0000u32 + TILE_OFF as u32).to_le_bytes());
@@ -178,13 +190,27 @@ fn cli_gfx_replace_lz77_in_place_and_redecode() {
     fs::write(&img_path, make_ppm(16, 16, &rgb)).unwrap();
 
     let json = run_ok_json(&[
-        "gfx", "replace", p(&rom_path), "--offset", "0x1000", "--image", p(&img_path), "-o",
-        p(&out_path), "--palette-offset", "0x800", "--write-palette", "--json",
+        "gfx",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x1000",
+        "--image",
+        p(&img_path),
+        "-o",
+        p(&out_path),
+        "--palette-offset",
+        "0x800",
+        "--write-palette",
+        "--json",
     ]);
     assert_eq!(json["compression"], "lz77-vram");
     assert_eq!(json["relocated"], false);
     assert_eq!(json["written_offset"], "0x1000");
-    assert_eq!(json["original_capacity"].as_u64().unwrap() as usize, original.len());
+    assert_eq!(
+        json["original_capacity"].as_u64().unwrap() as usize,
+        original.len()
+    );
     assert_eq!(json["tile_count"], 4);
     assert_eq!(json["palette_mode"], "generated_written");
 
@@ -192,14 +218,28 @@ fn cli_gfx_replace_lz77_in_place_and_redecode() {
     assert_eq!(fs::read(&rom_path).unwrap(), rom);
     let out = fs::read(&out_path).unwrap();
     assert_eq!(out.len(), rom.len());
-    assert_eq!(read_u32(&out, PTR_OFF), 0x0800_1000, "pointer untouched for in-place write");
+    assert_eq!(
+        read_u32(&out, PTR_OFF),
+        0x0800_1000,
+        "pointer untouched for in-place write"
+    );
     assert_image_roundtrip(&out, TILE_OFF, PAL_OFF, &rgb, 16, 16);
 
     // Second pass: match against the palette now present in the ROM (no --write-palette).
     let out2_path = dir.path.join("out2.gba");
     let json2 = run_ok_json(&[
-        "gfx", "replace", p(&out_path), "--offset", "0x1000", "--image", p(&img_path), "-o",
-        p(&out2_path), "--palette-offset", "0x800", "--json",
+        "gfx",
+        "replace",
+        p(&out_path),
+        "--offset",
+        "0x1000",
+        "--image",
+        p(&img_path),
+        "-o",
+        p(&out2_path),
+        "--palette-offset",
+        "0x800",
+        "--json",
     ]);
     assert_eq!(json2["palette_mode"], "matched_existing");
     let out2 = fs::read(&out2_path).unwrap();
@@ -208,7 +248,14 @@ fn cli_gfx_replace_lz77_in_place_and_redecode() {
 
     // Writing over the input path is refused.
     let refuse = run(&[
-        "gfx", "replace", p(&rom_path), "--offset", "0x1000", "--image", p(&img_path), "-o",
+        "gfx",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x1000",
+        "--image",
+        p(&img_path),
+        "-o",
         p(&rom_path),
     ]);
     assert!(!refuse.status.success());
@@ -222,7 +269,8 @@ fn cli_gfx_replace_lz77_relocation_patches_pointers() {
     const PAL_OFF: usize = 0x800;
 
     // Original asset: a tiny, highly compressible LZ77 stream (256 zero bytes).
-    let original = gbakit::gfx::compress_gfx(&[0u8; 256], gbakit::gfx::GfxCompression::Lz77Vram).unwrap();
+    let original =
+        gbakit::gfx::compress_gfx(&[0u8; 256], gbakit::gfx::GfxCompression::Lz77Vram).unwrap();
     let mut rom = blank_rom();
     rom[TILE_OFF..TILE_OFF + original.len()].copy_from_slice(&original);
     rom[PTR_OFF..PTR_OFF + 4].copy_from_slice(&0x0800_1000u32.to_le_bytes());
@@ -237,17 +285,43 @@ fn cli_gfx_replace_lz77_relocation_patches_pointers() {
     // Without --allow-relocate the oversized stream is rejected and nothing is written.
     let blocked_path = dir.path.join("blocked.gba");
     let blocked = run(&[
-        "gfx", "replace", p(&rom_path), "--offset", "0x1000", "--image", p(&img_path), "-o",
-        p(&blocked_path), "--palette-offset", "0x800", "--write-palette",
+        "gfx",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x1000",
+        "--image",
+        p(&img_path),
+        "-o",
+        p(&blocked_path),
+        "--palette-offset",
+        "0x800",
+        "--write-palette",
     ]);
-    assert!(!blocked.status.success(), "oversized replacement must fail without --allow-relocate");
+    assert!(
+        !blocked.status.success(),
+        "oversized replacement must fail without --allow-relocate"
+    );
     assert!(!blocked_path.exists());
 
     let out_path = dir.path.join("out.gba");
     let json = run_ok_json(&[
-        "gfx", "replace", p(&rom_path), "--offset", "0x1000", "--image", p(&img_path), "-o",
-        p(&out_path), "--palette-offset", "0x800", "--write-palette", "--compression", "lz77-vram",
-        "--allow-relocate", "--json",
+        "gfx",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x1000",
+        "--image",
+        p(&img_path),
+        "-o",
+        p(&out_path),
+        "--palette-offset",
+        "0x800",
+        "--write-palette",
+        "--compression",
+        "lz77-vram",
+        "--allow-relocate",
+        "--json",
     ]);
     assert_eq!(json["relocated"], true);
     assert_eq!(json["patched_pointers"], 2);
@@ -277,7 +351,7 @@ fn sine_i16(len: usize, period: f64) -> Vec<i16> {
 }
 
 fn wav16(rate: u32, samples: &[i16]) -> Vec<u8> {
-    let mut out = formatkit_core::wav_header_pcm(rate, 1, 16, (samples.len() * 2) as u64)
+    let mut out = formatkit_audio::wav_header_pcm(rate, 1, 16, (samples.len() * 2) as u64)
         .unwrap()
         .to_vec();
     for s in samples {
@@ -321,7 +395,8 @@ fn audio_roundtrip(codec: &str, dpcm: bool) {
     } else {
         gbakit::sound::M4aWaveBuildOptions::pcm8(RATE)
     };
-    let original = gbakit::sound::build_m4a_wavedata_from_i16(&sine_i16(2000, 50.0), original_opts).unwrap();
+    let original =
+        gbakit::sound::build_m4a_wavedata_from_i16(&sine_i16(2000, 50.0), original_opts).unwrap();
     let rom = rom_with_wavedata(&original);
     let rom_path = dir.path.join("in.gba");
     fs::write(&rom_path, &rom).unwrap();
@@ -332,18 +407,35 @@ fn audio_roundtrip(codec: &str, dpcm: bool) {
     fs::write(&short_wav, wav16(RATE, &short)).unwrap();
     let out_path = dir.path.join("inplace.gba");
     let json = run_ok_json(&[
-        "audio", "replace", p(&rom_path), "--offset", "0x2000", "--wav", p(&short_wav), "-o",
-        p(&out_path), "--codec", codec, "--json",
+        "audio",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x2000",
+        "--wav",
+        p(&short_wav),
+        "-o",
+        p(&out_path),
+        "--codec",
+        codec,
+        "--json",
     ]);
     assert_eq!(json["mode"], "in_place");
     assert_eq!(json["container"], "m4a_wavedata");
     assert_eq!(json["sample_rate_hz"], RATE);
     assert_eq!(json["written_offset"], "0x2000");
-    assert_eq!(json["original_capacity"].as_u64().unwrap() as usize, original.len());
+    assert_eq!(
+        json["original_capacity"].as_u64().unwrap() as usize,
+        original.len()
+    );
     assert_eq!(fs::read(&rom_path).unwrap(), rom, "input unchanged");
 
     let out = fs::read(&out_path).unwrap();
-    assert_eq!(u16::from_le_bytes([out[WAVE_OFF], out[WAVE_OFF + 1]]), u16::from(dpcm), "wave_type");
+    assert_eq!(
+        u16::from_le_bytes([out[WAVE_OFF], out[WAVE_OFF + 1]]),
+        u16::from(dpcm),
+        "wave_type"
+    );
     let (wj, pcm) = sound_wav(&dir.path, &out_path, WAVE_OFF, "inplace");
     assert_eq!(wj["samples"], 1200);
     assert_eq!(wj["sample_rate_hz"], RATE);
@@ -354,16 +446,36 @@ fn audio_roundtrip(codec: &str, dpcm: bool) {
     let long_wav = dir.path.join("long.wav");
     fs::write(&long_wav, wav16(RATE, &long)).unwrap();
     let blocked = run(&[
-        "audio", "replace", p(&rom_path), "--offset", "0x2000", "--wav", p(&long_wav), "-o",
-        p(&dir.path.join("blocked.gba")), "--codec", codec,
+        "audio",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x2000",
+        "--wav",
+        p(&long_wav),
+        "-o",
+        p(&dir.path.join("blocked.gba")),
+        "--codec",
+        codec,
     ]);
     assert!(!blocked.status.success());
 
     // --- Relocation with pointer patching. ---
     let reloc_path = dir.path.join("reloc.gba");
     let json = run_ok_json(&[
-        "audio", "replace", p(&rom_path), "--offset", "0x2000", "--wav", p(&long_wav), "-o",
-        p(&reloc_path), "--codec", codec, "--allow-relocate", "--json",
+        "audio",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x2000",
+        "--wav",
+        p(&long_wav),
+        "-o",
+        p(&reloc_path),
+        "--codec",
+        codec,
+        "--allow-relocate",
+        "--json",
     ]);
     assert_eq!(json["mode"], "relocated");
     assert_eq!(json["patched_pointers"], 1);
@@ -401,8 +513,21 @@ fn cli_audio_replace_raw_unsigned_with_capacity_and_rate_override() {
     fs::write(&wav_path, wav16(22_050, &samples)).unwrap();
     let out_path = dir.path.join("out.gba");
     let json = run_ok_json(&[
-        "audio", "replace", p(&rom_path), "--offset", "0x3000", "--wav", p(&wav_path), "-o",
-        p(&out_path), "--codec", "pcm8-unsigned", "--rate", "11025", "--raw-capacity", "1024",
+        "audio",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x3000",
+        "--wav",
+        p(&wav_path),
+        "-o",
+        p(&out_path),
+        "--codec",
+        "pcm8-unsigned",
+        "--rate",
+        "11025",
+        "--raw-capacity",
+        "1024",
         "--json",
     ]);
     assert_eq!(json["container"], "raw");
@@ -414,12 +539,24 @@ fn cli_audio_replace_raw_unsigned_with_capacity_and_rate_override() {
     let expected = gbakit::sound::encode_pcm8_unsigned(&resampled);
     let out = fs::read(&out_path).unwrap();
     assert_eq!(&out[RAW_OFF..RAW_OFF + 500], expected.as_slice());
-    assert!(out[RAW_OFF + 500..RAW_OFF + 1024].iter().all(|&b| b == 0), "slack zeroed");
+    assert!(
+        out[RAW_OFF + 500..RAW_OFF + 1024].iter().all(|&b| b == 0),
+        "slack zeroed"
+    );
 
     // Non-M4A codecs require --raw-capacity.
     let missing = run(&[
-        "audio", "replace", p(&rom_path), "--offset", "0x3000", "--wav", p(&wav_path), "-o",
-        p(&dir.path.join("x.gba")), "--codec", "ima-adpcm",
+        "audio",
+        "replace",
+        p(&rom_path),
+        "--offset",
+        "0x3000",
+        "--wav",
+        p(&wav_path),
+        "-o",
+        p(&dir.path.join("x.gba")),
+        "--codec",
+        "ima-adpcm",
     ]);
     assert!(!missing.status.success());
 }
@@ -430,11 +567,10 @@ fn cli_audio_replace_raw_unsigned_with_capacity_and_rate_override() {
 
 /// Common Sonix ARM mixer prologue (public `cosmigo-sonix` detection signature).
 const SONIX_MIXER_SIG: [u8; 64] = [
-    0x12, 0x40, 0x2D, 0xE9, 0x00, 0x00, 0xA0, 0xE3, 0xBA, 0x00, 0xCC, 0xE1, 0x04, 0x00, 0xDC,
-    0xE5, 0x02, 0x00, 0xC0, 0xE3, 0x04, 0x00, 0xCC, 0xE5, 0x00, 0x10, 0xDC, 0xE5, 0x0E, 0xE0,
-    0xDC, 0xE5, 0x81, 0xB2, 0x8C, 0xE0, 0x0C, 0xA0, 0x9B, 0xE5, 0x00, 0x80, 0x9D, 0xE5, 0x80,
-    0x00, 0x58, 0xE3, 0x80, 0x80, 0xA0, 0x23, 0x00, 0x48, 0x2D, 0xE9, 0x05, 0x00, 0xDB, 0xE5,
-    0x03, 0x20, 0xDB, 0xE5,
+    0x12, 0x40, 0x2D, 0xE9, 0x00, 0x00, 0xA0, 0xE3, 0xBA, 0x00, 0xCC, 0xE1, 0x04, 0x00, 0xDC, 0xE5,
+    0x02, 0x00, 0xC0, 0xE3, 0x04, 0x00, 0xCC, 0xE5, 0x00, 0x10, 0xDC, 0xE5, 0x0E, 0xE0, 0xDC, 0xE5,
+    0x81, 0xB2, 0x8C, 0xE0, 0x0C, 0xA0, 0x9B, 0xE5, 0x00, 0x80, 0x9D, 0xE5, 0x80, 0x00, 0x58, 0xE3,
+    0x80, 0x80, 0xA0, 0x23, 0x00, 0x48, 0x2D, 0xE9, 0x05, 0x00, 0xDB, 0xE5, 0x03, 0x20, 0xDB, 0xE5,
 ];
 
 #[test]
@@ -482,7 +618,13 @@ fn cli_audio_scan_detects_cosmigo_sonix_revisions() {
     assert_eq!(json["sonix_version"], "V1096Gsm");
 
     // `audio export` on a mixer-only ROM without an SNX3 bank reports a clean Cosmigo Sonix error.
-    let export = run(&["audio", "export", p(&v1096_path), "-o", p(&dir.path.join("exp"))]);
+    let export = run(&[
+        "audio",
+        "export",
+        p(&v1096_path),
+        "-o",
+        p(&dir.path.join("exp")),
+    ]);
     assert!(!export.status.success());
     assert!(
         String::from_utf8_lossy(&export.stderr).contains("Cosmigo Sonix"),

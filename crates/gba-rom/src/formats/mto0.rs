@@ -10,8 +10,8 @@
 
 use formatkit_core::{bytes_at, u32_at, Error, Result};
 use formatkit_layout::{
-    pack_fixed_record_table, parse_fixed_record_table, FixedRecordInput, FixedRecordTableSpec,
-    IntFieldSpec, OffsetBase, PackPolicy, SizeMode, TableTermination,
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, IntFieldSpec, OffsetBase,
+    PackPolicy, SizeMode, TableTermination,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_MTO0};
@@ -166,16 +166,21 @@ pub fn pack(asset: &Mto0Asset) -> Result<Vec<u8>> {
                     record_template: Some(row.as_slice()),
                 })
                 .collect();
-            let mut out = pack_fixed_record_table(&BIG_TABLE_SPEC, &PackPolicy::TIGHT, &[], &inputs)
-                .map_err(|_| Error::InvalidField {
-                    what: "MTO0 pack_fixed_record_table",
-                    value: records.len() as u64,
-                })?;
+            let mut out =
+                pack_fixed_record_table(&BIG_TABLE_SPEC, &PackPolicy::TIGHT, &[], &inputs)
+                    .map_err(|_| Error::InvalidField {
+                        what: "MTO0 pack_fixed_record_table",
+                        value: records.len() as u64,
+                    })?;
             // Stamp the exact MTO\0 tag, sentinel_key, and sentinel_value into the sentinel row.
-            let sentinel_start = records.len().checked_mul(BIG_STRIDE).ok_or(Error::InvalidField {
-                what: "MTO0 sentinel offset",
-                value: records.len() as u64,
-            })?;
+            let sentinel_start =
+                records
+                    .len()
+                    .checked_mul(BIG_STRIDE)
+                    .ok_or(Error::InvalidField {
+                        what: "MTO0 sentinel offset",
+                        value: records.len() as u64,
+                    })?;
             if sentinel_start + BIG_STRIDE != out.len() {
                 return Err(Error::InvalidField {
                     what: "MTO0 packed length",
@@ -274,12 +279,12 @@ fn parse_big(data: &[u8]) -> Result<Mto0Asset> {
             value: 0,
         });
     }
-    let entries = parse_fixed_record_table(data, &BIG_TABLE_SPEC).map_err(|_| {
-        Error::InvalidField {
+    let entries = BIG_TABLE_SPEC
+        .parse(data)
+        .map_err(|_| Error::InvalidField {
             what: "MTO0 big FixedRecordTableSpec",
             value: 0,
-        }
-    })?;
+        })?;
     if entries.is_empty() || entries.len() >= MAX_RECORDS {
         return Err(Error::InvalidField {
             what: "MTO0 big record count",
@@ -424,7 +429,7 @@ fn parse_compact(data: &[u8]) -> Result<Mto0Asset> {
         SizeMode::FixedSlot(0),
         TableTermination::Counted(count),
     );
-    let entries = parse_fixed_record_table(data, &spec).map_err(|_| Error::InvalidField {
+    let entries = spec.parse(data).map_err(|_| Error::InvalidField {
         what: "MTO0 compact FixedRecordTableSpec",
         value: count as u64,
     })?;
@@ -504,7 +509,8 @@ fn parse_compact(data: &[u8]) -> Result<Mto0Asset> {
         pad_after_pool += 1;
     }
     let mut trailing_zero_slots = 0usize;
-    while trailing_zero_slots < MAX_SKIP && pos.checked_add(BIG_STRIDE).is_some_and(|e| e <= data.len())
+    while trailing_zero_slots < MAX_SKIP
+        && pos.checked_add(BIG_STRIDE).is_some_and(|e| e <= data.len())
     {
         if &data[pos..pos + 4] != MAGIC_MTO0
             || u32_at(data, pos + 4)? != 0

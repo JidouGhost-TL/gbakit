@@ -171,21 +171,35 @@ pub fn encode_glyph_1bpp(
     } else {
         BitOrder::LsbFirst
     };
-    pack_glyph_1bpp(pixels, width, height, order, IndexPolicy::Reject, &mut out).map_err(|err| {
-        match err {
-            PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
-                what: "glyph_1bpp_pixel_value",
-                value: u64::from(value),
-            },
-            PackError::LengthMismatch { actual, .. } => Error::InvalidField {
-                what: "glyph_1bpp_pixels_len",
-                value: actual as u64,
-            },
-            _ => Error::InvalidField {
-                what: "glyph_1bpp_pixels",
-                value: width as u64,
-            },
-        }
+    let width_u32 = u32::try_from(width).map_err(|_| Error::InvalidField {
+        what: "glyph_1bpp_pixels",
+        value: width as u64,
+    })?;
+    let height_u32 = u32::try_from(height).map_err(|_| Error::InvalidField {
+        what: "glyph_1bpp_pixels",
+        value: height as u64,
+    })?;
+    pack_glyph_1bpp(
+        pixels,
+        width_u32,
+        height_u32,
+        order,
+        IndexPolicy::Reject,
+        &mut out,
+    )
+    .map_err(|err| match err {
+        PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
+            what: "glyph_1bpp_pixel_value",
+            value: u64::from(value),
+        },
+        PackError::LengthMismatch { actual, .. } => Error::InvalidField {
+            what: "glyph_1bpp_pixels_len",
+            value: actual as u64,
+        },
+        _ => Error::InvalidField {
+            what: "glyph_1bpp_pixels",
+            value: width as u64,
+        },
     })?;
     Ok(out)
 }
@@ -220,31 +234,41 @@ pub fn encode_glyph_2bpp(
     } else {
         BitOrder::LsbFirst
     };
-    pack_glyph_2bpp(pixels, width, height, order, IndexPolicy::Reject, &mut out).map_err(|err| {
-        match err {
-            PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
-                what: "glyph_2bpp_pixel_value",
-                value: u64::from(value),
-            },
-            PackError::LengthMismatch { actual, .. } => Error::InvalidField {
-                what: "glyph_2bpp_pixels_len",
-                value: actual as u64,
-            },
-            _ => Error::InvalidField {
-                what: "glyph_2bpp_pixels",
-                value: width as u64,
-            },
-        }
+    let width_u32 = u32::try_from(width).map_err(|_| Error::InvalidField {
+        what: "glyph_2bpp_pixels",
+        value: width as u64,
+    })?;
+    let height_u32 = u32::try_from(height).map_err(|_| Error::InvalidField {
+        what: "glyph_2bpp_pixels",
+        value: height as u64,
+    })?;
+    pack_glyph_2bpp(
+        pixels,
+        width_u32,
+        height_u32,
+        order,
+        IndexPolicy::Reject,
+        &mut out,
+    )
+    .map_err(|err| match err {
+        PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
+            what: "glyph_2bpp_pixel_value",
+            value: u64::from(value),
+        },
+        PackError::LengthMismatch { actual, .. } => Error::InvalidField {
+            what: "glyph_2bpp_pixels_len",
+            value: actual as u64,
+        },
+        _ => Error::InvalidField {
+            what: "glyph_2bpp_pixels",
+            value: width as u64,
+        },
     })?;
     Ok(out)
 }
 
 /// Render a 1bpp or 2bpp font sheet from `rom` at `offset` into an RGBA8 [`Image`].
-pub fn dump_font_sheet_rgba(
-    rom: &[u8],
-    offset: usize,
-    config: &FontSheetConfig,
-) -> Result<Image> {
+pub fn dump_font_sheet_rgba(rom: &[u8], offset: usize, config: &FontSheetConfig) -> Result<Image> {
     let bytes_per_glyph = config.bytes_per_glyph()?;
     let total_bytes = config.total_rom_bytes()?;
     if offset
@@ -259,13 +283,14 @@ pub fn dump_font_sheet_rgba(
     }
 
     let (sheet_w, sheet_h) = config.sheet_dimensions()?;
-    let sheet_pixels = (sheet_w as usize)
-        .checked_mul(sheet_h as usize)
-        .ok_or(Error::ResourceLimit {
-            resource: "font_sheet_pixels",
-            requested: u64::MAX,
-            limit: MAX_FONT_SHEET_PIXELS as u64,
-        })?;
+    let sheet_pixels =
+        (sheet_w as usize)
+            .checked_mul(sheet_h as usize)
+            .ok_or(Error::ResourceLimit {
+                resource: "font_sheet_pixels",
+                requested: u64::MAX,
+                limit: MAX_FONT_SHEET_PIXELS as u64,
+            })?;
     if sheet_pixels > MAX_FONT_SHEET_PIXELS {
         return Err(Error::ResourceLimit {
             resource: "font_sheet_pixels",
@@ -408,13 +433,14 @@ pub fn replace_font_sheet_in_rom(
         )));
     }
 
-    let glyph_pixels = config
-        .glyph_width
-        .checked_mul(config.glyph_height)
-        .ok_or(Error::InvalidField {
-            what: "font_glyph_pixels",
-            value: config.glyph_width as u64,
-        })?;
+    let glyph_pixels =
+        config
+            .glyph_width
+            .checked_mul(config.glyph_height)
+            .ok_or(Error::InvalidField {
+                what: "font_glyph_pixels",
+                value: config.glyph_width as u64,
+            })?;
     let cols = config.cols.min(config.glyph_count).max(1);
     let mut encoded_all = Vec::with_capacity(total_bytes);
     let mut glyph_px = vec![0u8; glyph_pixels];
@@ -432,7 +458,8 @@ pub fn replace_font_sheet_in_rom(
                 let g = img.rgba[src + 1];
                 let b = img.rgba[src + 2];
                 let a = img.rgba[src + 3];
-                glyph_px[py * config.glyph_width + px] = rgba_to_glyph_index(r, g, b, a, config.bpp);
+                glyph_px[py * config.glyph_width + px] =
+                    rgba_to_glyph_index(r, g, b, a, config.bpp);
             }
         }
 
@@ -499,10 +526,7 @@ pub fn read_vwf_widths(rom: &[u8], offset: usize, count: usize) -> Result<Vec<u8
             value: 0,
         });
     }
-    if offset
-        .checked_add(count)
-        .is_none_or(|end| end > rom.len())
-    {
+    if offset.checked_add(count).is_none_or(|end| end > rom.len()) {
         return Err(Error::Truncated {
             offset,
             needed: count,
@@ -787,6 +811,9 @@ mod tests {
         assert_eq!(rep.offset, widths_off);
         assert_eq!(rep.count, 4);
         assert_eq!(rep.bytes_changed, 4);
-        assert_eq!(read_vwf_widths(&rom, widths_off, 4).unwrap(), vec![0, 3, 6, 9]);
+        assert_eq!(
+            read_vwf_widths(&rom, widths_off, 4).unwrap(),
+            vec![0, 3, 6, 9]
+        );
     }
 }

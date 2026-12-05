@@ -37,9 +37,16 @@ pub fn screen_block_entry_index(
     height_tiles: usize,
 ) -> usize {
     if matches!((width_tiles, height_tiles), (32 | 64, 32 | 64)) {
-        if let Ok(layout) = ScreenBlockLayout::new(width_tiles, height_tiles) {
-            if let Some(idx) = layout.index(tx, ty) {
-                return idx;
+        if let (Ok(w), Ok(h), Ok(x), Ok(y)) = (
+            u32::try_from(width_tiles),
+            u32::try_from(height_tiles),
+            u32::try_from(tx),
+            u32::try_from(ty),
+        ) {
+            if let Ok(layout) = ScreenBlockLayout::new(w, h) {
+                if let Some(idx) = layout.index(x, y) {
+                    return idx;
+                }
             }
         }
     }

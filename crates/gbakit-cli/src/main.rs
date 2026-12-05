@@ -21,14 +21,14 @@ use gbakit::rom::{
     scan_embedded_multiboot, scan_pointer_tables, scan_sdk_save_tags, AgbHeader,
 };
 use gbakit::save::{
-    decode_save, fix_checksums, probe_loose_save,
-    trim_to_canonical_with_force, verify_save, SaveBuffer, SaveDefinition, SaveGeometry,
-    SaveMediaKind,
+    decode_save, fix_checksums, probe_loose_save, trim_to_canonical_with_force, verify_save,
+    SaveBuffer, SaveDefinition, SaveGeometry, SaveMediaKind,
 };
 use gbakit::sound::m4a::{
     export_song_to_midi, extract_voicegroup_samples_wav16, parse_song_header, parse_song_table,
     rom_ptr_to_offset,
 };
+use gbakit::sound::sf2::{compile_rom_soundfont, validate_soundfont};
 use gbakit::sound::{
     compile_cosmigo_sonix_soundfont, compile_delaney_soundfont, compile_ead_sma_soundfont,
     compile_engine_sw_soundfont, compile_fullfat_soundfont, compile_gax_soundfont,
@@ -49,11 +49,10 @@ use gbakit::sound::{
     scan_musyx_soundpool, scan_natsume_engine, scan_paragon5_soundpool, scan_rare_soundpool,
     scan_rd1_midis, scan_rd1_soundpool, scan_skyworks_hybrid_engine, scan_skyworks_pcm_engine,
     scan_sonix_soundpool, scan_southpaw_soundpool, scan_torus_engine, scan_webfoot_engine,
-    DetectedSoundEngine, FullFatRevision, HudsonJpLayout, KonamiEngineVariant,
-    LogikEngineVariant, NatsumeRevision, SkyworksHybridRevision, SkyworksPcmRevision,
-    TorusGbaRevision, TorusSampleKind, WebfootRevision,
+    DetectedSoundEngine, FullFatRevision, HudsonJpLayout, KonamiEngineVariant, LogikEngineVariant,
+    NatsumeRevision, SkyworksHybridRevision, SkyworksPcmRevision, TorusGbaRevision,
+    TorusSampleKind, WebfootRevision,
 };
-use gbakit::sound::sf2::{compile_rom_soundfont, validate_soundfont};
 
 mod archive;
 mod capabilities;
@@ -121,7 +120,10 @@ fn format_info_output(bytes: &[u8], as_json: bool) -> Result<String, String> {
             .map(|(t, off)| format!("{{\"tag\":\"{}\",\"offset\":\"0x{:X}\"}}", t.as_str(), off))
             .collect();
         let pad_fields = match pad_opt {
-            Some(p) => format!(",\"payload_bytes\":{},\"padding_bytes\":{}", p.payload_size, p.padding_bytes),
+            Some(p) => format!(
+                ",\"payload_bytes\":{},\"padding_bytes\":{}",
+                p.payload_size, p.padding_bytes
+            ),
             None => String::new(),
         };
         let mb_fields = if mb_payloads.is_empty() {
@@ -210,11 +212,18 @@ fn format_info_output(bytes: &[u8], as_json: bool) -> Result<String, String> {
             let names: Vec<String> = mb_payloads
                 .iter()
                 .map(|p| {
-                    let exact = if p.confirmed_exact_length { "exact" } else { "bounded" };
+                    let exact = if p.confirmed_exact_length {
+                        "exact"
+                    } else {
+                        "bounded"
+                    };
                     if p.title.is_empty() {
                         format!("0x{:X} ({} B, {})", p.offset, p.length, exact)
                     } else {
-                        format!("'{}' @ 0x{:X} ({} B, {})", p.title, p.offset, p.length, exact)
+                        format!(
+                            "'{}' @ 0x{:X} ({} B, {})",
+                            p.title, p.offset, p.length, exact
+                        )
                     }
                 })
                 .collect();
@@ -233,8 +242,7 @@ fn cmd_info(path: &PathBuf, as_json: bool) -> Result<(), String> {
 
 fn cmd_analyze_trace(path: &Path, as_json: bool) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
-    let report = analyze_trace(&bytes)
-        .map_err(|e| format!("trace analysis failed: {e}"))?;
+    let report = analyze_trace(&bytes).map_err(|e| format!("trace analysis failed: {e}"))?;
 
     if as_json {
         let unreached_json: Vec<String> = report
@@ -295,17 +303,33 @@ fn cmd_analyze_trace(path: &Path, as_json: bool) -> Result<(), String> {
             dev_tables_json.join(",")
         );
     } else {
-        println!("Trace Callgraph Analysis: {} ({})", report.title, report.game_code);
-        println!("Entry point: 0x{:08X} ({})", report.entry_point, report.entry_mode.as_str().to_uppercase());
-        println!("Total functions detected: {}", report.summary.total_functions_detected);
+        println!(
+            "Trace Callgraph Analysis: {} ({})",
+            report.title, report.game_code
+        );
+        println!(
+            "Entry point: 0x{:08X} ({})",
+            report.entry_point,
+            report.entry_mode.as_str().to_uppercase()
+        );
+        println!(
+            "Total functions detected: {}",
+            report.summary.total_functions_detected
+        );
         println!(
             "Reached from boot: {} ({:.1}%)",
             report.summary.reached_functions,
             report.summary.reachability_ratio * 100.0
         );
-        println!("Unreached / dead entry points: {}", report.summary.unreached_functions);
+        println!(
+            "Unreached / dead entry points: {}",
+            report.summary.unreached_functions
+        );
         println!("Callgraph edges traced: {}", report.summary.callgraph_edges);
-        println!("Detected developer jump tables: {}", report.summary.developer_jump_tables_detected);
+        println!(
+            "Detected developer jump tables: {}",
+            report.summary.developer_jump_tables_detected
+        );
 
         if !report.developer_jump_tables.is_empty() {
             println!("\nDetected Developer Jump Tables:");
@@ -327,11 +351,18 @@ fn cmd_analyze_trace(path: &Path, as_json: bool) -> Result<(), String> {
             for u in report.unreached_entry_points.iter().take(10) {
                 println!(
                     "  - 0x{:08X} (offset: 0x{:08X}, {}): {} [{}]",
-                    u.address, u.rom_offset, u.mode.as_str().to_uppercase(), u.prologue, u.reason
+                    u.address,
+                    u.rom_offset,
+                    u.mode.as_str().to_uppercase(),
+                    u.prologue,
+                    u.reason
                 );
             }
             if report.unreached_entry_points.len() > 10 {
-                println!("  ... and {} more unreached entry points", report.unreached_entry_points.len() - 10);
+                println!(
+                    "  ... and {} more unreached entry points",
+                    report.unreached_entry_points.len() - 10
+                );
             }
         }
     }
@@ -341,8 +372,8 @@ fn cmd_analyze_trace(path: &Path, as_json: bool) -> Result<(), String> {
 
 fn cmd_analyze_callgraph(path: &Path, as_dot: bool, as_json: bool) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
-    let report = analyze_callgraph(&bytes)
-        .map_err(|e| format!("callgraph analysis failed: {e}"))?;
+    let report =
+        analyze_callgraph(&bytes).map_err(|e| format!("callgraph analysis failed: {e}"))?;
 
     if as_json {
         println!("{}", report.to_json());
@@ -354,18 +385,30 @@ fn cmd_analyze_callgraph(path: &Path, as_dot: bool, as_json: bool) -> Result<(),
     Ok(())
 }
 
-fn cmd_decode(kind: &str, path: &PathBuf, offset_str: &str, out_path: &PathBuf) -> Result<(), String> {
+fn cmd_decode(
+    kind: &str,
+    path: &PathBuf,
+    offset_str: &str,
+    out_path: &PathBuf,
+) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
     let off = parse_offset(offset_str)?;
     if off >= bytes.len() {
-        return Err(format!("offset 0x{off:X} exceeds file length {}", bytes.len()));
+        return Err(format!(
+            "offset 0x{off:X} exceeds file length {}",
+            bytes.len()
+        ));
     }
     let decoded = match kind {
         "decode-lz77" => decode_lz77(&bytes[off..], DEFAULT_MAX_OUTPUT),
         "decode-lz11" => decode_lz11(&bytes[off..], DEFAULT_MAX_OUTPUT),
         "decode-hudson" | "decode-hudson-lz" => decode_hudson_lz(&bytes[off..], DEFAULT_MAX_OUTPUT),
-        "decode-konami" | "decode-konami-dict" => decode_konami_dict(&bytes[off..], DEFAULT_MAX_OUTPUT),
-        "decode-shinen" | "decode-shinen-mode7" => decode_shinen_mode7(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-konami" | "decode-konami-dict" => {
+            decode_konami_dict(&bytes[off..], DEFAULT_MAX_OUTPUT)
+        }
+        "decode-shinen" | "decode-shinen-mode7" => {
+            decode_shinen_mode7(&bytes[off..], DEFAULT_MAX_OUTPUT)
+        }
         "decode-huffman" => decode_huffman(&bytes[off..], DEFAULT_MAX_OUTPUT),
         "decode-diff" => decode_diff_filter(&bytes[off..], DEFAULT_MAX_OUTPUT),
         "decode-rle" => decode_rle(&bytes[off..], DEFAULT_MAX_OUTPUT),
@@ -373,7 +416,8 @@ fn cmd_decode(kind: &str, path: &PathBuf, offset_str: &str, out_path: &PathBuf) 
     }
     .map_err(|e| format!("{kind} failed: {e}"))?;
 
-    fs::write(out_path, &decoded.bytes).map_err(|e| format!("write {}: {e}", out_path.display()))?;
+    fs::write(out_path, &decoded.bytes)
+        .map_err(|e| format!("write {}: {e}", out_path.display()))?;
     println!(
         "{{\"codec\":\"{}\",\"offset\":\"0x{:X}\",\"consumed_bytes\":{},\"decoded_bytes\":{}}}",
         kind,
@@ -468,7 +512,10 @@ fn cmd_rom_multiboot(
                 "entry_target_offset": format!("0x{:X}", p.entry_target_offset),
                 "confirmed_exact_length": p.confirmed_exact_length,
             });
-            println!("{}", serde_json::to_string_pretty(&info).map_err(|e| e.to_string())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&info).map_err(|e| e.to_string())?
+            );
         } else {
             let exact_str = if p.confirmed_exact_length {
                 " [exact]"
@@ -511,7 +558,10 @@ fn cmd_rom_multiboot(
             "payload_count": payloads.len(),
             "payloads": items,
         });
-        println!("{}", serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&out).map_err(|e| e.to_string())?
+        );
     } else {
         println!(
             "Detected {} embedded MultiBoot payload(s) in {}:",
@@ -529,7 +579,9 @@ fn cmd_rom_multiboot(
                 idx, p.offset, p.title, p.game_code, p.length, exact_str, p.entry_target_offset
             );
         }
-        println!("\nUse `gbakit rom multiboot <rom.gba> -o <out.mb.gba> [--index <n>]` to extract.");
+        println!(
+            "\nUse `gbakit rom multiboot <rom.gba> -o <out.mb.gba> [--index <n>]` to extract."
+        );
     }
     Ok(())
 }
@@ -567,7 +619,10 @@ fn cmd_multiboot_serve(
     println!(" GBA MULTIBOOT SIO VIRTUAL BOOTLOADER SERVER");
     println!("================================================================================");
     println!(" Payload:         {}", payload_path.display());
-    println!(" Game Title:      {} ({})", report.game_title, report.game_code);
+    println!(
+        " Game Title:      {} ({})",
+        report.game_title, report.game_code
+    );
     println!(
         " Payload Size:    {} bytes ({:.2} KiB)",
         report.payload_size_bytes,
@@ -586,7 +641,11 @@ fn cmd_multiboot_serve(
     println!("------+-----------------------------+-----------+-----------+--------+-----------------------------");
 
     for t in report.transfers.iter().take(20) {
-        let status = if t.crc_valid.unwrap_or(true) { "[OK]" } else { "[ERR]" };
+        let status = if t.crc_valid.unwrap_or(true) {
+            "[OK]"
+        } else {
+            "[ERR]"
+        };
         println!(
             "{:4} | {:27} | 0x{:04X}    | 0x{:04X}    | {:6} | {}",
             t.step,
@@ -691,11 +750,18 @@ fn cmd_sound_m4a(rom_path: &Path, offset_str: &str) -> Result<(), String> {
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let off = parse_offset(offset_str)?;
     if off >= bytes.len() {
-        return Err(format!("offset 0x{off:X} exceeds file length {}", bytes.len()));
+        return Err(format!(
+            "offset 0x{off:X} exceeds file length {}",
+            bytes.len()
+        ));
     }
     let hdr = parse_song_header(&bytes, off)
         .map_err(|e| format!("parse m4a song header at 0x{off:X}: {e}"))?;
-    let track_ptrs: Vec<String> = hdr.track_ptrs.iter().map(|p| format!("0x{p:08X}")).collect();
+    let track_ptrs: Vec<String> = hdr
+        .track_ptrs
+        .iter()
+        .map(|p| format!("0x{p:08X}"))
+        .collect();
     let payload = serde_json::json!({
         "offset": format!("0x{off:X}"),
         "track_count": hdr.track_count,
@@ -711,12 +777,20 @@ fn cmd_sound_m4a(rom_path: &Path, offset_str: &str) -> Result<(), String> {
 }
 
 /// Human-readable label and stable identifier for each Cosmigo Sonix release.
-fn sonix_version_labels(ver: gbakit::sound::cosmigo_sonix::SonixVersion) -> (&'static str, &'static str) {
+fn sonix_version_labels(
+    ver: gbakit::sound::cosmigo_sonix::SonixVersion,
+) -> (&'static str, &'static str) {
     use gbakit::sound::cosmigo_sonix::SonixVersion;
     match ver {
         SonixVersion::V109c => ("Cosmigo Sonix Sound System v1.09c (V109c)", "V109c"),
-        SonixVersion::V1096Gsm => ("Cosmigo Sonix Sound System v1.096 + GSM (V1096Gsm)", "V1096Gsm"),
-        SonixVersion::V116Gsm => ("Cosmigo Sonix Sound System v1.16 + GSM (V116Gsm)", "V116Gsm"),
+        SonixVersion::V1096Gsm => (
+            "Cosmigo Sonix Sound System v1.096 + GSM (V1096Gsm)",
+            "V1096Gsm",
+        ),
+        SonixVersion::V116Gsm => (
+            "Cosmigo Sonix Sound System v1.16 + GSM (V116Gsm)",
+            "V116Gsm",
+        ),
     }
 }
 
@@ -1583,7 +1657,8 @@ fn cmd_audio_export(
     let samples_dir = target_dir.join("samples");
 
     fs::create_dir_all(target_dir).map_err(|e| format!("create {}: {e}", target_dir.display()))?;
-    fs::create_dir_all(&samples_dir).map_err(|e| format!("create {}: {e}", samples_dir.display()))?;
+    fs::create_dir_all(&samples_dir)
+        .map_err(|e| format!("create {}: {e}", samples_dir.display()))?;
 
     match detect_sound_engine(&bytes) {
         DetectedSoundEngine::M4a(scan) => {
@@ -2248,11 +2323,11 @@ fn cmd_audio_soundfont(
         }
     };
 
-    let export = compile_rom_soundfont(&bytes, None)
-        .map_err(|e| format!("compile soundfont: {e}"))?;
+    let export =
+        compile_rom_soundfont(&bytes, None).map_err(|e| format!("compile soundfont: {e}"))?;
 
-    let validation = validate_soundfont(&export.sf2_bytes)
-        .map_err(|e| format!("validation error: {e}"))?;
+    let validation =
+        validate_soundfont(&export.sf2_bytes).map_err(|e| format!("validation error: {e}"))?;
 
     if let Some(parent) = target_out.parent() {
         if !parent.as_os_str().is_empty() {
@@ -2299,12 +2374,24 @@ fn cmd_audio_soundfont(
             "  Sound Engine:            {} (SF2 v{})",
             export.report.engine, export.report.version
         );
-        println!("  VoiceGroups Mapped:      {}", export.report.voicegroups_mapped);
+        println!(
+            "  VoiceGroups Mapped:      {}",
+            export.report.voicegroups_mapped
+        );
         println!("  Presets Compiled:        {}", export.report.total_presets);
-        println!("  Instruments Compiled:    {}", export.report.total_instruments);
+        println!(
+            "  Instruments Compiled:    {}",
+            export.report.total_instruments
+        );
         println!("  DirectSound PCM Samples: {}", export.report.total_samples);
-        println!("  Sample Data Size:        {} bytes", export.report.sample_data_bytes);
-        println!("  SoundFont File Size:     {} bytes", export.report.file_size_bytes);
+        println!(
+            "  Sample Data Size:        {} bytes",
+            export.report.sample_data_bytes
+        );
+        println!(
+            "  SoundFont File Size:     {} bytes",
+            export.report.file_size_bytes
+        );
     }
     Ok(())
 }
@@ -2359,8 +2446,8 @@ fn cmd_patch_debug_menu(rom_path: &Path, out_path: Option<&Path>) -> Result<(), 
 
 fn cmd_patch_list_debug_menus(as_json: bool) -> Result<(), String> {
     if as_json {
-        let items = serde_json::to_string_pretty(&gbakit::patches::REGISTRY)
-            .map_err(|e| e.to_string())?;
+        let items =
+            serde_json::to_string_pretty(&gbakit::patches::REGISTRY).map_err(|e| e.to_string())?;
         println!("{items}");
     } else {
         println!(
@@ -2383,14 +2470,18 @@ fn cmd_patch_test(rom_path: &Path, as_json: bool) -> Result<(), String> {
     use sha2::{Digest, Sha256};
 
     let rom_bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
-    let hdr = gbakit::rom::AgbHeader::parse(&rom_bytes).map_err(|e| format!("parse header: {e}"))?;
+    let hdr =
+        gbakit::rom::AgbHeader::parse(&rom_bytes).map_err(|e| format!("parse header: {e}"))?;
 
     let patch = gbakit::patches::find_for_rom(&rom_bytes).ok_or_else(|| {
-        format!("no verified debug menu patch in embedded registry for game code {:?}", hdr.game_code)
+        format!(
+            "no verified debug menu patch in embedded registry for game code {:?}",
+            hdr.game_code
+        )
     })?;
 
-    let parsed_patch = Patch::parse(patch.ips_bytes)
-        .map_err(|e| format!("parse embedded IPS patch: {e}"))?;
+    let parsed_patch =
+        Patch::parse(patch.ips_bytes).map_err(|e| format!("parse embedded IPS patch: {e}"))?;
 
     // Verify record offsets and expected bytes in ROM
     let mut verified_records = Vec::new();
@@ -2400,7 +2491,9 @@ fn cmd_patch_test(rom_path: &Path, as_json: bool) -> Result<(), String> {
         if offset + data_len > rom_bytes.len() {
             return Err(format!(
                 "patch record offset 0x{:X} + len {} exceeds ROM length {}",
-                offset, data_len, rom_bytes.len()
+                offset,
+                data_len,
+                rom_bytes.len()
             ));
         }
         let orig_slice = &rom_bytes[offset..offset + data_len];
@@ -2486,33 +2579,63 @@ fn cmd_patch_test(rom_path: &Path, as_json: bool) -> Result<(), String> {
             "docker_available": docker_available,
             "verification_mode": execution_status,
         });
-        println!("{}", serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+        );
     } else {
-        println!("================================================================================");
+        println!(
+            "================================================================================"
+        );
         println!(" GBA IN-ENGINE MICRO-PATCH VERIFICATION TEST");
-        println!("================================================================================");
+        println!(
+            "================================================================================"
+        );
         println!(" ROM Path:            {}", rom_path.display());
-        println!(" Title:               {} ({})", hdr.title, patch.display_name);
-        println!(" Game Code:           {} [Release: {}]", patch.game_code, patch.release_key);
+        println!(
+            " Title:               {} ({})",
+            hdr.title, patch.display_name
+        );
+        println!(
+            " Game Code:           {} [Release: {}]",
+            patch.game_code, patch.release_key
+        );
         println!(" Hook Type:           {}", patch.hook_type);
         println!(" Target Handler:      0x{:08X}", patch.target_handler);
         let inputs = patch.input_sequence.join(", ");
         println!(
             " Input Sequence:      {}",
-            if inputs.is_empty() { "automatic / at boot" } else { &inputs }
+            if inputs.is_empty() {
+                "automatic / at boot"
+            } else {
+                &inputs
+            }
         );
-        println!(" IPS Micro-Patch:     {} bytes (SHA-256: {})", patch.ips_bytes.len(), ips_sha256);
+        println!(
+            " IPS Micro-Patch:     {} bytes (SHA-256: {})",
+            patch.ips_bytes.len(),
+            ips_sha256
+        );
         println!(" Original ROM SHA256: {}", orig_rom_sha256);
         println!(" Patched ROM SHA256:  {}", patched_rom_sha256);
         for (i, (off, len, orig, pat)) in verified_records.iter().enumerate() {
             println!(
                 " Record #{}:           Offset 0x{:08X} (len {}): {:02x?} -> {:02x?}",
-                i + 1, off, len, orig, pat
+                i + 1,
+                off,
+                len,
+                orig,
+                pat
             );
         }
         println!(" Verification Mode:   {}", execution_status);
-        println!(" Result:              PASS (All {} records verified, patch applied cleanly)", verified_records.len());
-        println!("================================================================================");
+        println!(
+            " Result:              PASS (All {} records verified, patch applied cleanly)",
+            verified_records.len()
+        );
+        println!(
+            "================================================================================"
+        );
     }
 
     Ok(())
@@ -2521,20 +2644,26 @@ fn cmd_patch_test(rom_path: &Path, as_json: bool) -> Result<(), String> {
 fn cmd_cheat_list(as_json: bool) -> Result<(), String> {
     let cheats = gbakit::patches::list_button_combos();
     if as_json {
-        let items = serde_json::to_string_pretty(&cheats)
-            .map_err(|e| e.to_string())?;
+        let items = serde_json::to_string_pretty(&cheats).map_err(|e| e.to_string())?;
         println!("{items}");
     } else {
         println!(
             "Embedded Verified Classic GBA Button-Combo Cheats ({} total):",
             cheats.len()
         );
-        println!("{:<6} {:<4} {:<36} {:<32} SEQUENCE", "CODE", "WAVE", "EFFECT", "TITLE");
+        println!(
+            "{:<6} {:<4} {:<36} {:<32} SEQUENCE",
+            "CODE", "WAVE", "EFFECT", "TITLE"
+        );
         println!("{:-<6} {:-<4} {:-<36} {:-<32} {:-<30}", "", "", "", "", "");
         for c in cheats {
             println!(
                 "{:<6} {:<4} {:<36} {:<32} {}",
-                c.game_code, c.wave, c.effect, c.display_name, c.sequence_str()
+                c.game_code,
+                c.wave,
+                c.effect,
+                c.display_name,
+                c.sequence_str()
             );
         }
     }
@@ -2542,21 +2671,33 @@ fn cmd_cheat_list(as_json: bool) -> Result<(), String> {
 }
 
 fn cmd_cheat_verify(game_code: &str, as_json: bool) -> Result<(), String> {
-    let cheat = gbakit::patches::find_button_combo(game_code)
-        .ok_or_else(|| format!("no verified button-combo cheat found for game code '{game_code}'"))?;
+    let cheat = gbakit::patches::find_button_combo(game_code).ok_or_else(|| {
+        format!("no verified button-combo cheat found for game code '{game_code}'")
+    })?;
 
     // Validate cheat definition model invariants
-    let valid_buttons = ["A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L"];
+    let valid_buttons = [
+        "A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L",
+    ];
     if cheat.sequence.len() < 4 {
-        return Err(format!("cheat sequence for {} is too short (< 4 entries)", cheat.game_code));
+        return Err(format!(
+            "cheat sequence for {} is too short (< 4 entries)",
+            cheat.game_code
+        ));
     }
     for btn in cheat.sequence {
         if !valid_buttons.contains(btn) {
-            return Err(format!("invalid button input '{}' in sequence for {}", btn, cheat.game_code));
+            return Err(format!(
+                "invalid button input '{}' in sequence for {}",
+                btn, cheat.game_code
+            ));
         }
     }
     if !cheat.memory_address.starts_with("0x02") && !cheat.memory_address.starts_with("0x03") {
-        return Err(format!("invalid RAM target address '{}' for {}", cheat.memory_address, cheat.game_code));
+        return Err(format!(
+            "invalid RAM target address '{}' for {}",
+            cheat.memory_address, cheat.game_code
+        ));
     }
 
     if as_json {
@@ -2578,9 +2719,15 @@ fn cmd_cheat_verify(game_code: &str, as_json: bool) -> Result<(), String> {
             "status": "VERIFIED",
             "verified": true,
         });
-        println!("{}", serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+        );
     } else {
-        println!("Verified Button-Combo Cheat: {} ({})", cheat.game_code, cheat.display_name);
+        println!(
+            "Verified Button-Combo Cheat: {} ({})",
+            cheat.game_code, cheat.display_name
+        );
         println!("  Status:                VERIFIED");
         println!("  Release Key:           {}", cheat.release_key);
         println!("  Wave:                  {}", cheat.wave);
@@ -2643,11 +2790,10 @@ fn cmd_save_inspect(
             .or_else(|| matches.first());
         match best {
             Some(m) => m.def.clone(),
-            None => {
-                return Err(
-                    "could not automatically detect save format; please specify --format <code_or_id>".into(),
-                )
-            }
+            None => return Err(
+                "could not automatically detect save format; please specify --format <code_or_id>"
+                    .into(),
+            ),
         }
     };
 
@@ -2727,7 +2873,11 @@ fn cmd_save_inspect(
         println!("Raw Size:         {} bytes", bytes.len());
         println!(
             "Detected Format:  {} [{}] (id: {}, media: {}, canonical: {} bytes)",
-            def.title, def.game_code, def.id, def.media.as_str(), def.size_bytes
+            def.title,
+            def.game_code,
+            def.id,
+            def.media.as_str(),
+            def.size_bytes
         );
         if geom.has_trailing_padding {
             println!(
@@ -2745,10 +2895,15 @@ fn cmd_save_inspect(
         if decoded.verification.checksums.is_empty() {
             println!("Slot Status:      None declared (no checksum slots in format definition)");
         } else {
-            println!("Slot / Checksum Status ({} total):", decoded.verification.checksums.len());
+            println!(
+                "Slot / Checksum Status ({} total):",
+                decoded.verification.checksums.len()
+            );
             for c in &decoded.verification.checksums {
                 let spec = def.checksums.iter().find(|s| s.name == c.name);
-                let (start, end) = spec.map(|s| (s.covered_start, s.covered_end)).unwrap_or((0, 0));
+                let (start, end) = spec
+                    .map(|s| (s.covered_start, s.covered_end))
+                    .unwrap_or((0, 0));
                 let valid_str = if c.valid { "VALID" } else { "INVALID" };
                 println!(
                     "  - {:<28} 0x{:04X}..0x{:04X} [stored @ 0x{:04X}, {:?}, expected: 0x{:X}, actual: 0x{:X}, {}]",
@@ -2784,11 +2939,7 @@ fn cmd_save_inspect(
                     .unwrap_or_else(|| "Unknown".into());
                 println!(
                     "  0x{:04X}   {:<6} {:<10} {:<24} {}",
-                    f.offset,
-                    f.size,
-                    type_name,
-                    f.name,
-                    f.value
+                    f.offset, f.size, type_name, f.name, f.value
                 );
             }
         }
@@ -2816,11 +2967,10 @@ fn cmd_save_set(
             .or_else(|| matches.first());
         match best {
             Some(m) => m.def.clone(),
-            None => {
-                return Err(
-                    "could not automatically detect save format; please specify --format <code_or_id>".into(),
-                )
-            }
+            None => return Err(
+                "could not automatically detect save format; please specify --format <code_or_id>"
+                    .into(),
+            ),
         }
     };
 
@@ -2869,7 +3019,10 @@ fn cmd_save_set(
         let out = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?;
         println!("{out}");
     } else {
-        println!("Successfully mutated field '{field_name}' in {}", dest.display());
+        println!(
+            "Successfully mutated field '{field_name}' in {}",
+            dest.display()
+        );
         println!("Format:           {} [{}]", def.title, def.game_code);
         if let Some(old) = old_val {
             println!("Previous Value:   {old}");
@@ -2909,11 +3062,10 @@ fn cmd_save_export(
             .or_else(|| matches.first());
         match best {
             Some(m) => m.def.clone(),
-            None => {
-                return Err(
-                    "could not automatically detect save format; please specify --format <code_or_id>".into(),
-                )
-            }
+            None => return Err(
+                "could not automatically detect save format; please specify --format <code_or_id>"
+                    .into(),
+            ),
         }
     };
 
@@ -2947,11 +3099,27 @@ fn cmd_save_export(
                 "fields_count": def.fields.len(),
                 "valid": exported_val["verification"]["valid"],
             });
-            println!("{}", serde_json::to_string_pretty(&status).map_err(|e| e.to_string())?);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&status).map_err(|e| e.to_string())?
+            );
         } else {
-            println!("Exported {} field(s) for {} [{}] to {}", def.fields.len(), def.title, def.game_code, dest.display());
+            println!(
+                "Exported {} field(s) for {} [{}] to {}",
+                def.fields.len(),
+                def.title,
+                def.game_code,
+                dest.display()
+            );
             println!("Format ID:        {}", def.id);
-            println!("Status:           {}", if exported_val["verification"]["valid"] == true { "VALID" } else { "INVALID" });
+            println!(
+                "Status:           {}",
+                if exported_val["verification"]["valid"] == true {
+                    "VALID"
+                } else {
+                    "INVALID"
+                }
+            );
         }
     } else {
         println!("{pretty_str}");
@@ -2965,7 +3133,8 @@ fn cmd_save_import(
     format_opt: Option<&str>,
     as_json: bool,
 ) -> Result<(), String> {
-    let text = fs::read_to_string(input_path).map_err(|e| format!("read {}: {e}", input_path.display()))?;
+    let text = fs::read_to_string(input_path)
+        .map_err(|e| format!("read {}: {e}", input_path.display()))?;
     let json_val: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| format!("parse JSON template {}: {e}", input_path.display()))?;
 
@@ -2975,10 +3144,14 @@ fn cmd_save_import(
         let format_id = if let Some(serde_json::Value::String(fmt_str)) = json_val.get("format") {
             Some(fmt_str.as_str())
         } else if let Some(serde_json::Value::Object(fmt_obj)) = json_val.get("format") {
-            fmt_obj.get("id").and_then(|v| v.as_str())
+            fmt_obj
+                .get("id")
+                .and_then(|v| v.as_str())
                 .or_else(|| fmt_obj.get("game_code").and_then(|v| v.as_str()))
         } else {
-            json_val.get("game_code").and_then(|v| v.as_str())
+            json_val
+                .get("game_code")
+                .and_then(|v| v.as_str())
                 .or_else(|| json_val.get("id").and_then(|v| v.as_str()))
         };
 
@@ -3001,12 +3174,14 @@ fn cmd_save_import(
     };
 
     let mut save_buf = if target_out.exists() {
-        let existing = fs::read(&target_out).map_err(|e| format!("read {}: {e}", target_out.display()))?;
+        let existing =
+            fs::read(&target_out).map_err(|e| format!("read {}: {e}", target_out.display()))?;
         SaveBuffer::from_bytes(&existing)
     } else if let Some(serde_json::Value::String(f)) = json_val.get("file") {
         let base_p = Path::new(f);
         if base_p.exists() {
-            let existing = fs::read(base_p).map_err(|e| format!("read base save {}: {e}", base_p.display()))?;
+            let existing = fs::read(base_p)
+                .map_err(|e| format!("read base save {}: {e}", base_p.display()))?;
             SaveBuffer::from_bytes(&existing)
         } else {
             SaveBuffer::create_from_json(&def, &json_val)
@@ -3050,7 +3225,10 @@ fn cmd_save_import(
             "valid": true,
             "checksums": cs_items,
         });
-        println!("{}", serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
     } else {
         println!("Successfully imported save into {}", target_out.display());
         println!("Format:           {} [{}]", def.title, def.game_code);
@@ -3137,17 +3315,14 @@ fn cmd_save_probe(sav_path: &Path, as_json: bool) -> Result<(), String> {
                     format!(
                         "trailing 0x{:02X} emulator padding ({} bytes)",
                         m.geometry.padding_byte.unwrap_or(0xFF),
-                        m.geometry.raw_size.saturating_sub(m.geometry.detected_canonical_size)
+                        m.geometry
+                            .raw_size
+                            .saturating_sub(m.geometry.detected_canonical_size)
                     )
                 } else {
                     "native canonical geometry (no padding)".to_string()
                 };
-                println!(
-                    "  [{}] {} [{}]",
-                    i + 1,
-                    m.def.title,
-                    m.def.game_code
-                );
+                println!("  [{}] {} [{}]", i + 1, m.def.title, m.def.game_code);
                 println!(
                     "      Media:      {} (canonical: {} bytes)",
                     m.def.media.as_str(),
@@ -3374,8 +3549,12 @@ fn cmd_save_info(sav_path: &Path, as_json: bool) -> Result<(), String> {
 }
 
 fn encode_wav_u8_mono(sample_rate: u32, pcm_i8: &[i8]) -> Result<Vec<u8>, String> {
-    let rate = if sample_rate == 0 { 13_379 } else { sample_rate };
-    let header = formatkit_core::wav_header_pcm(rate, 1, 8, pcm_i8.len() as u64)
+    let rate = if sample_rate == 0 {
+        13_379
+    } else {
+        sample_rate
+    };
+    let header = formatkit_audio::wav_header_pcm(rate, 1, 8, pcm_i8.len() as u64)
         .map_err(|e| format!("WAV header error: {e}"))?;
 
     let mut out = Vec::with_capacity(44 + pcm_i8.len());
@@ -3390,7 +3569,10 @@ fn cmd_sound_wav(rom_path: &Path, offset_str: &str, out_path: &Path) -> Result<(
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let off = parse_offset(offset_str)?;
     if off >= bytes.len() {
-        return Err(format!("offset 0x{off:X} exceeds file length {}", bytes.len()));
+        return Err(format!(
+            "offset 0x{off:X} exceeds file length {}",
+            bytes.len()
+        ));
     }
     let (hdr, pcm) = extract_pcm_i8(&bytes[off..], DEFAULT_MAX_WAV_SAMPLES)
         .map_err(|e| format!("extract WaveData at 0x{off:X}: {e}"))?;
@@ -3410,7 +3592,10 @@ fn cmd_sound_wav(rom_path: &Path, offset_str: &str, out_path: &Path) -> Result<(
 
 fn encode_ppm_rgb_8x8(rgba: &[u8]) -> Result<Vec<u8>, String> {
     if rgba.len() != 64 * 4 {
-        return Err(format!("expected 256 RGBA bytes for 8x8 tile, got {}", rgba.len()));
+        return Err(format!(
+            "expected 256 RGBA bytes for 8x8 tile, got {}",
+            rgba.len()
+        ));
     }
     let mut out = Vec::with_capacity(11 + 64 * 3);
     out.extend_from_slice(b"P6\n8 8\n255\n");
@@ -3491,13 +3676,19 @@ fn cmd_gfx_rip(
         println!("{json_str}");
     } else {
         println!("GBA Graphics Ripper Summary:");
-        println!("ROM Title:        {} ({})", manifest.rom_title, manifest.game_code);
+        println!(
+            "ROM Title:        {} ({})",
+            manifest.rom_title, manifest.game_code
+        );
         println!("Output Dir:       {}", target_dir.display());
         println!("Palettes Ripped:  {}", manifest.summary.palette_count);
         println!("Tilesets Ripped:  {}", manifest.summary.tileset_count);
         println!("Tilemaps Ripped:  {}", manifest.summary.tilemap_count);
         println!("Sprites Ripped:   {}", manifest.summary.sprite_count);
-        println!("Manifest:         {}", target_dir.join("manifest.json").display());
+        println!(
+            "Manifest:         {}",
+            target_dir.join("manifest.json").display()
+        );
     }
 
     Ok(())
@@ -3579,7 +3770,9 @@ fn parse_positional_arg<'a>(
     args: &'a [String],
     skip_flags_with_val: &[&[&str]],
 ) -> Option<&'a str> {
-    parse_all_positional_args(args, skip_flags_with_val).first().copied()
+    parse_all_positional_args(args, skip_flags_with_val)
+        .first()
+        .copied()
 }
 
 #[derive(Parser, Debug)]
@@ -3763,7 +3956,10 @@ fn classify_error(msg: &str) -> (&'static str, u8) {
         ("cli_usage", 2)
     } else if msg.contains("checksum") || msg.contains("CRC-32 mismatch") {
         ("checksum_mismatch", 1)
-    } else if msg.starts_with("read ") || msg.starts_with("write ") || msg.starts_with("create dir ") {
+    } else if msg.starts_with("read ")
+        || msg.starts_with("write ")
+        || msg.starts_with("create dir ")
+    {
         ("io_error", 1)
     } else {
         ("runtime_error", 1)
@@ -4379,7 +4575,12 @@ fn main() -> ExitCode {
                     return ExitCode::SUCCESS;
                 }
                 Err(e) => {
-                    return emit_error(true, "runtime_error", &format!("serialize version: {e}"), 1);
+                    return emit_error(
+                        true,
+                        "runtime_error",
+                        &format!("serialize version: {e}"),
+                        1,
+                    );
                 }
             }
         } else {
@@ -4603,15 +4804,8 @@ mod tests {
         cmd_save_probe(in_file.path(), false).expect("cmd_save_probe text should succeed");
 
         // Trim without explicit size should detect 512 and trim 8192 -> 512
-        cmd_save_trim(
-            in_file.path(),
-            Some(&out_path),
-            None,
-            None,
-            false,
-            false,
-        )
-        .expect("cmd_save_trim should succeed");
+        cmd_save_trim(in_file.path(), Some(&out_path), None, None, false, false)
+            .expect("cmd_save_trim should succeed");
 
         let trimmed_bytes = fs::read(&out_path).expect("read trimmed output");
         assert_eq!(trimmed_bytes.len(), 512);
@@ -4631,15 +4825,8 @@ mod tests {
         let in_file = TempFile::new("eeprom_padded_00", &padded);
         let out_path = in_file.path().with_extension("trimmed_00.sav");
 
-        cmd_save_trim(
-            in_file.path(),
-            Some(&out_path),
-            None,
-            None,
-            false,
-            false,
-        )
-        .expect("cmd_save_trim 0x00 should succeed");
+        cmd_save_trim(in_file.path(), Some(&out_path), None, None, false, false)
+            .expect("cmd_save_trim 0x00 should succeed");
 
         let trimmed_bytes = fs::read(&out_path).expect("read trimmed 0x00 output");
         assert_eq!(trimmed_bytes.len(), 512);
@@ -4665,7 +4852,10 @@ mod tests {
             false,
             false,
         );
-        assert!(res.is_err(), "trim without force must reject non-padding data");
+        assert!(
+            res.is_err(),
+            "trim without force must reject non-padding data"
+        );
 
         // Trimming with force must succeed and truncate
         let res_forced = cmd_save_trim(
@@ -4753,13 +4943,15 @@ mod tests {
 
         // Extract mode
         let out_path = rom_file.path().with_extension("extracted.mb.gba");
-        cmd_rom_multiboot(rom_file.path(), Some(&out_path), 0, false).expect("extract multiboot text");
+        cmd_rom_multiboot(rom_file.path(), Some(&out_path), 0, false)
+            .expect("extract multiboot text");
         let extracted_bytes = fs::read(&out_path).expect("read extracted multiboot");
         assert_eq!(extracted_bytes.len(), 512);
         assert_eq!(&extracted_bytes[0xA0..0xAC], b"MB GUEST    ");
         let _ = fs::remove_file(&out_path);
 
-        cmd_rom_multiboot(rom_file.path(), Some(&out_path), 0, true).expect("extract multiboot json");
+        cmd_rom_multiboot(rom_file.path(), Some(&out_path), 0, true)
+            .expect("extract multiboot json");
         assert!(out_path.exists());
         let _ = fs::remove_file(&out_path);
     }
@@ -4787,7 +4979,8 @@ mod tests {
 
         // Inspect before mutation (auto-detect format via magic INTI)
         cmd_save_inspect(in_file.path(), None, false).expect("inspect text auto-detect");
-        cmd_save_inspect(in_file.path(), Some("a4fe"), true).expect("inspect json with explicit format");
+        cmd_save_inspect(in_file.path(), Some("a4fe"), true)
+            .expect("inspect json with explicit format");
 
         // Mutate zero_crystals from 100 to 50000 into out_path
         cmd_save_set(
@@ -4813,15 +5006,8 @@ mod tests {
         cmd_save_inspect(&out_path, None, true).expect("inspect mutated json auto-detect");
 
         // Mutate zero_rank in-place to 5 with --json
-        cmd_save_set(
-            &out_path,
-            "zero_rank",
-            "5",
-            None,
-            None,
-            true,
-        )
-        .expect("set zero_rank in-place with json");
+        cmd_save_set(&out_path, "zero_rank", "5", None, None, true)
+            .expect("set zero_rank in-place with json");
 
         let in_place_bytes = fs::read(&out_path).expect("read in-place mutated file");
         assert_eq!(in_place_bytes[12], 5);
@@ -4849,16 +5035,12 @@ mod tests {
         let reimported_sav_path = sav_file.path().with_extension("reimported.sav");
 
         // 1. Export save buffer to JSON
-        cmd_save_export(
-            sav_file.path(),
-            Some(&json_export_path),
-            Some("a4fe"),
-            true,
-        )
-        .expect("export save to json");
+        cmd_save_export(sav_file.path(), Some(&json_export_path), Some("a4fe"), true)
+            .expect("export save to json");
 
         let json_text = fs::read_to_string(&json_export_path).expect("read exported json");
-        let mut json_data: serde_json::Value = serde_json::from_str(&json_text).expect("parse json");
+        let mut json_data: serde_json::Value =
+            serde_json::from_str(&json_text).expect("parse json");
         assert_eq!(json_data["format"]["id"], "a4fe");
         assert_eq!(json_data["fields"]["zero_crystals"], 12345);
         assert_eq!(json_data["verification"]["valid"], true);
@@ -4866,7 +5048,11 @@ mod tests {
         // 2. Modify field in JSON
         json_data["fields"]["zero_crystals"] = serde_json::json!(999999);
         json_data["fields"]["zero_rank"] = serde_json::json!(0);
-        fs::write(&json_export_path, serde_json::to_string_pretty(&json_data).unwrap()).unwrap();
+        fs::write(
+            &json_export_path,
+            serde_json::to_string_pretty(&json_data).unwrap(),
+        )
+        .unwrap();
 
         // 3. Import JSON into new binary .sav
         cmd_save_import(
@@ -5039,7 +5225,8 @@ mod tests {
 
         let tf = TempFile::new("rfu_link_test.json", json.as_bytes());
         link::cmd_link_dissect(tf.path(), false, false, false).expect("dissect rfu auto text");
-        link::cmd_link_dissect(tf.path(), false, true, false).expect("dissect rfu explicit flag text");
+        link::cmd_link_dissect(tf.path(), false, true, false)
+            .expect("dissect rfu explicit flag text");
         link::cmd_link_dissect(tf.path(), true, false, false).expect("dissect rfu json");
     }
 
@@ -5051,8 +5238,10 @@ mod tests {
         mb_bytes[0xB2] = 0x96;
 
         let tf = TempFile::new("test_mb_payload.mb.gba", &mb_bytes);
-        cmd_multiboot_serve(tf.path(), None, 115200, 0x9B, true, false).expect("multiboot serve text");
-        cmd_multiboot_serve(tf.path(), None, 115200, 0x9B, true, true).expect("multiboot serve json");
+        cmd_multiboot_serve(tf.path(), None, 115200, 0x9B, true, false)
+            .expect("multiboot serve text");
+        cmd_multiboot_serve(tf.path(), None, 115200, 0x9B, true, true)
+            .expect("multiboot serve json");
     }
 
     #[test]
@@ -5163,7 +5352,8 @@ mod tests {
 
         let tf = TempFile::new("joybus_link_test.json", json.as_bytes());
         link::cmd_link_dissect(tf.path(), false, false, false).expect("dissect joybus auto text");
-        link::cmd_link_dissect(tf.path(), false, false, true).expect("dissect joybus explicit flag text");
+        link::cmd_link_dissect(tf.path(), false, false, true)
+            .expect("dissect joybus explicit flag text");
         link::cmd_link_dissect(tf.path(), true, false, false).expect("dissect joybus json");
     }
 
@@ -5262,7 +5452,8 @@ mod tests {
 
         // Test audio export single song
         let export_single_dir = TempDir::new("m4a_export_single_test");
-        cmd_audio_export(tf.path(), Some(export_single_dir.path()), Some(1)).expect("audio export single song");
+        cmd_audio_export(tf.path(), Some(export_single_dir.path()), Some(1))
+            .expect("audio export single song");
         let mid_single = export_single_dir.path().join("song_1.mid");
         assert!(mid_single.exists(), "song_1.mid should exist");
 
@@ -5317,7 +5508,8 @@ mod tests {
             ead_rom[ead_off + 8..ead_off + 12].copy_from_slice(&0u32.to_le_bytes());
             ead_rom[ead_off + 12..ead_off + 16].copy_from_slice(&0u32.to_le_bytes());
             for k in 0..pcm_len as usize {
-                ead_rom[ead_off + 16 + k] = ((k as u8).wrapping_mul(7).wrapping_add(i as u8 + 10)) ^ 0x40;
+                ead_rom[ead_off + 16 + k] =
+                    ((k as u8).wrapping_mul(7).wrapping_add(i as u8 + 10)) ^ 0x40;
             }
             ead_off += 16 + pcm_len as usize;
         }
@@ -5403,8 +5595,8 @@ mod tests {
         }
         // Minimal valid Standard MIDI (MThd + 1 MTrk) at 0x600
         let midi_stub: &[u8] = &[
-            b'M', b'T', b'h', b'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, b'M', b'T', b'r', b'k', 0,
-            0, 0, 4, 0x00, 0xFF, 0x2F, 0x00,
+            b'M', b'T', b'h', b'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 0x60, b'M', b'T', b'r', b'k', 0, 0,
+            0, 4, 0x00, 0xFF, 0x2F, 0x00,
         ];
         sonix_rom[0x600..0x600 + midi_stub.len()].copy_from_slice(midi_stub);
         let tf_sonix = TempFile::new("synthetic_sonix.gba", &sonix_rom);
@@ -5463,7 +5655,10 @@ mod tests {
         let hits = detect_peripherals(&rom);
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[0].kind, gbakit::rom::PeripheralKind::GameBoyPlayerLogo);
-        assert_eq!(hits[1].kind, gbakit::rom::PeripheralKind::WirelessAdapterRfu);
+        assert_eq!(
+            hits[1].kind,
+            gbakit::rom::PeripheralKind::WirelessAdapterRfu
+        );
         assert_eq!(hits[1].detail.as_deref(), Some("RFU_V1024"));
 
         let text_out = format_info_output(&rom, false).expect("format inspect text");
@@ -5472,8 +5667,7 @@ mod tests {
         assert!(text_out.contains("Wireless Adapter (RFU) (RFU_V1024)"));
 
         let json_out = format_info_output(&rom, true).expect("format inspect json");
-        let val: serde_json::Value =
-            serde_json::from_str(&json_out).expect("valid inspect json");
+        let val: serde_json::Value = serde_json::from_str(&json_out).expect("valid inspect json");
         let arr = val["peripherals"].as_array().expect("peripherals array");
         assert_eq!(arr.len(), 2);
         assert_eq!(arr[0]["kind"], "game_boy_player_logo");
@@ -5560,8 +5754,16 @@ mod tests {
         let td = TempDir::new("gfx_rip_out");
 
         // Test human-readable CLI rip
-        cmd_gfx_rip(tf.path(), Some(td.path()), false, false, false, false, false)
-            .expect("cmd_gfx_rip text succeeds");
+        cmd_gfx_rip(
+            tf.path(),
+            Some(td.path()),
+            false,
+            false,
+            false,
+            false,
+            false,
+        )
+        .expect("cmd_gfx_rip text succeeds");
 
         let manifest_path = td.path().join("manifest.json");
         assert!(manifest_path.is_file(), "manifest.json should be written");
@@ -5575,10 +5777,19 @@ mod tests {
 
         // Test selective flags (only palettes)
         let td_pal = TempDir::new("gfx_rip_pal_only");
-        cmd_gfx_rip(tf.path(), Some(td_pal.path()), true, false, false, false, false)
-            .expect("cmd_gfx_rip selective palettes succeeds");
+        cmd_gfx_rip(
+            tf.path(),
+            Some(td_pal.path()),
+            true,
+            false,
+            false,
+            false,
+            false,
+        )
+        .expect("cmd_gfx_rip selective palettes succeeds");
         let pal_manifest: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(td_pal.path().join("manifest.json")).unwrap()).unwrap();
+            serde_json::from_str(&fs::read_to_string(td_pal.path().join("manifest.json")).unwrap())
+                .unwrap();
         assert_eq!(pal_manifest["summary"]["tileset_count"], 0);
         assert_eq!(pal_manifest["summary"]["tilemap_count"], 0);
         assert!(pal_manifest["summary"]["palette_count"].as_u64().unwrap() >= 1);
@@ -5597,29 +5808,23 @@ mod tests {
 
         // 1. IPS by extension
         let ips_path = td.path().join("patch.ips");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ips_path, None)
-            .expect("create ips patch");
+        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ips_path, None).expect("create ips patch");
         let ips_applied = td.path().join("out_ips.gba");
-        cmd_patch_apply(&ips_path, tf_orig.path(), &ips_applied)
-            .expect("apply ips patch");
+        cmd_patch_apply(&ips_path, tf_orig.path(), &ips_applied).expect("apply ips patch");
         assert_eq!(fs::read(&ips_applied).unwrap(), mod_data);
 
         // 2. UPS by extension
         let ups_path = td.path().join("patch.ups");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ups_path, None)
-            .expect("create ups patch");
+        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ups_path, None).expect("create ups patch");
         let ups_applied = td.path().join("out_ups.gba");
-        cmd_patch_apply(&ups_path, tf_orig.path(), &ups_applied)
-            .expect("apply ups patch");
+        cmd_patch_apply(&ups_path, tf_orig.path(), &ups_applied).expect("apply ups patch");
         assert_eq!(fs::read(&ups_applied).unwrap(), mod_data);
 
         // 3. BPS by extension
         let bps_path = td.path().join("patch.bps");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &bps_path, None)
-            .expect("create bps patch");
+        cmd_patch_create(tf_orig.path(), tf_mod.path(), &bps_path, None).expect("create bps patch");
         let bps_applied = td.path().join("out_bps.gba");
-        cmd_patch_apply(&bps_path, tf_orig.path(), &bps_applied)
-            .expect("apply bps patch");
+        cmd_patch_apply(&bps_path, tf_orig.path(), &bps_applied).expect("apply bps patch");
         assert_eq!(fs::read(&bps_applied).unwrap(), mod_data);
 
         // 4. BPS with explicit --format override on unknown extension
@@ -5633,11 +5838,19 @@ mod tests {
 
         // 5. CRC mismatch detection on UPS and BPS
         let wrong_input = TempFile::new("wrong.gba", b"WrongBaseRomData0123456789ABCDEF_MIS");
-        let err_ups = cmd_patch_apply(&ups_path, wrong_input.path(), &td.path().join("fail_ups.gba"));
+        let err_ups = cmd_patch_apply(
+            &ups_path,
+            wrong_input.path(),
+            &td.path().join("fail_ups.gba"),
+        );
         assert!(err_ups.is_err(), "UPS apply should fail on wrong input CRC");
         assert!(err_ups.unwrap_err().contains("CRC-32 mismatch"));
 
-        let err_bps = cmd_patch_apply(&bps_path, wrong_input.path(), &td.path().join("fail_bps.gba"));
+        let err_bps = cmd_patch_apply(
+            &bps_path,
+            wrong_input.path(),
+            &td.path().join("fail_bps.gba"),
+        );
         assert!(err_bps.is_err(), "BPS apply should fail on wrong input CRC");
         assert!(err_bps.unwrap_err().contains("CRC-32 mismatch"));
     }

@@ -11,7 +11,7 @@
 use formatkit_codec::huffman::CanonicalHuffmanTable;
 use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{u32_at, Error, MsbBitCursor, Result};
+use formatkit_core::{u32_at, EliasPolarity, Error, MsbBitCursor, Result};
 
 /// Maximum uncompressed payload accepted by the SGGA codec (1 MiB).
 pub const SGGA_MAX_OUTPUT: usize = 1024 * 1024;
@@ -70,33 +70,20 @@ fn read_sgga_symbol(
     table: Option<&CanonicalHuffmanTable>,
 ) -> Result<usize> {
     let Some(table) = table else {
-        let mut k = 0u32;
-        while br
-            .read(1)
+        let val = br
+            .read_elias_gamma(EliasPolarity::OnePrefix)
             .ok_or(Error::Truncated {
                 offset: bs_start + br.byte_extent(),
                 needed: 1,
                 available: 0,
-            })?
-            != 0
-        {
-            k += 1;
-            if k > 15 {
-                return Err(Error::InvalidField {
-                    what: "SGGA Elias-gamma prefix",
-                    value: u64::from(k),
-                });
-            }
+            })?;
+        if val > 0xFFFF {
+            return Err(Error::InvalidField {
+                what: "SGGA Elias-gamma prefix",
+                value: u64::from(val.ilog2()),
+            });
         }
-        if k == 0 {
-            return Ok(0);
-        }
-        let extra = br.read(k).ok_or(Error::Truncated {
-            offset: bs_start + br.byte_extent(),
-            needed: 1,
-            available: 0,
-        })? as usize;
-        return Ok((1usize << k) - 1 + extra);
+        return Ok((val - 1) as usize);
     };
 
     let sym = table.decode_symbol_msb(br)?;

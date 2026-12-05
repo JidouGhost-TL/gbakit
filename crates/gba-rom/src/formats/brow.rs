@@ -11,9 +11,8 @@
 use formatkit_core::{bytes_at, u32_at, Error, Result};
 use formatkit_layout::{
     pack_aligned_string_bank, pack_fixed_record_table, parse_aligned_string_bank,
-    parse_fixed_record_table, AlignedStringBankSpec, FixedRecordInput, FixedRecordTableSpec,
-    NameEncoding, NameFieldSpec, OffsetBase, PackPolicy, SizeMode, StringBankEncoding,
-    StringBankTermination, TableTermination,
+    AlignedStringBankSpec, FixedRecordInput, FixedRecordTableSpec, NameEncoding, NameFieldSpec,
+    OffsetBase, PackPolicy, SizeMode, StringBankEncoding, StringBankTermination, TableTermination,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_BROW};
@@ -288,10 +287,13 @@ fn parse_bank(data: &[u8]) -> Result<BrowAsset> {
 }
 
 fn validate_section_index(data: &[u8], base: usize) -> Result<usize> {
-    let cnt = u32_at(data, base.checked_add(4).ok_or(Error::InvalidField {
-        what: "BROWN index offset",
-        value: base as u64,
-    })?)?;
+    let cnt = u32_at(
+        data,
+        base.checked_add(4).ok_or(Error::InvalidField {
+            what: "BROWN index offset",
+            value: base as u64,
+        })?,
+    )?;
     let cnt_usize = cnt as usize;
     if cnt_usize == 0 || cnt_usize > 4096 {
         return Err(Error::InvalidField {
@@ -430,7 +432,7 @@ fn parse_dir(data: &[u8]) -> Result<BrowAsset> {
         TableTermination::Counted(count),
     )
     .with_name_field(NameFieldSpec::new(0, NAME_LEN, NameEncoding::Ascii));
-    let entries = parse_fixed_record_table(data, &spec).map_err(|_| Error::InvalidField {
+    let entries = spec.parse(data).map_err(|_| Error::InvalidField {
         what: "BROWN dir FixedRecordTableSpec",
         value: count as u64,
     })?;
@@ -488,7 +490,7 @@ fn parse_small(data: &[u8]) -> Result<BrowAsset> {
         TableTermination::Counted(count),
     )
     .with_name_field(NameFieldSpec::new(0, NAME_LEN, NameEncoding::Ascii));
-    let entries = parse_fixed_record_table(data, &spec).map_err(|_| Error::InvalidField {
+    let entries = spec.parse(data).map_err(|_| Error::InvalidField {
         what: "BROWN small FixedRecordTableSpec",
         value: count as u64,
     })?;
@@ -555,7 +557,15 @@ pub(crate) mod tests {
         let count: u32 = 2;
         let table_bytes: u32 = 20 + 4 * count;
         let blob_bytes: u32 = 60 + 84 * count;
-        for w in [1u32, count, table_bytes, table_bytes + 84, blob_bytes, 60, 144] {
+        for w in [
+            1u32,
+            count,
+            table_bytes,
+            table_bytes + 84,
+            blob_bytes,
+            60,
+            144,
+        ] {
             data.extend_from_slice(&w.to_le_bytes());
         }
         data.resize(blob_bytes as usize, 0);

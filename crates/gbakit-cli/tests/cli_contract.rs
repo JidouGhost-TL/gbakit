@@ -66,7 +66,10 @@ fn version_human_and_build_identity_json() {
     let human = run_cli(&["--version"]);
     assert_eq!(human.status.code(), Some(0));
     let stdout = String::from_utf8(human.stdout).unwrap();
-    assert_eq!(stdout.trim(), format!("gbakit {}", env!("CARGO_PKG_VERSION")));
+    assert_eq!(
+        stdout.trim(),
+        format!("gbakit {}", env!("CARGO_PKG_VERSION"))
+    );
 
     let short = run_cli(&["-V"]);
     assert_eq!(short.status.code(), Some(0));
@@ -81,7 +84,7 @@ fn version_human_and_build_identity_json() {
     assert_eq!(v["schema"], "formatkit.build-identity.v1");
     assert_eq!(v["tool"], "gbakit");
     assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(v["formatkit_version"], "0.1.20");
+    assert_eq!(v["formatkit_version"], "0.2.0");
     assert!(v["git_commit"].is_string() || v["git_commit"].is_null());
     assert!(v["git_dirty"].is_boolean());
     assert!(v["target"].as_str().is_some_and(|s| !s.is_empty()));
@@ -104,7 +107,7 @@ fn capabilities_schema_and_zero_drift() {
     assert_eq!(v["schema"], "formatkit.capabilities.v1");
     assert_eq!(v["tool"], "gbakit");
     assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(v["formatkit_version"], "0.1.20");
+    assert_eq!(v["formatkit_version"], "0.2.0");
 
     let allowed = ["parse", "decode", "reproduce", "edit", "author"];
     let formats = v["formats"].as_array().expect("formats array");
@@ -340,7 +343,10 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
     // PACK archive at 0x500
     let pack = pack_archive(
         ArchiveFormat::Pack,
-        &[("m0", b"member-zero".as_slice()), ("m1", b"member-one".as_slice())],
+        &[
+            ("m0", b"member-zero".as_slice()),
+            ("m1", b"member-one".as_slice()),
+        ],
     )
     .unwrap();
     rom[0x500..0x500 + pack.len()].copy_from_slice(&pack);
@@ -367,7 +373,12 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
         map_path.to_str().unwrap(),
         "--json",
     ]);
-    assert_eq!(gen.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&gen.stderr));
+    assert_eq!(
+        gen.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&gen.stderr)
+    );
     let mut map_v: Value =
         serde_json::from_str(&fs::read_to_string(&map_path).unwrap()).expect("valid map json");
     assert_eq!(map_v["schema"], "formatkit.asset-map.v1");
@@ -398,18 +409,21 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
         .unwrap()
         .to_string();
 
-    map_v["entries"].as_array_mut().unwrap().push(serde_json::json!({
-        "id": "manual_sprite_tile",
-        "offset": 0x700,
-        "size": 32,
-        "status": "mapped",
-        "mapping": {
-            "kind": "raw-image",
-            "params": { "bpp": 4, "tiles_per_row": 1 },
-            "paired_with": pal_id,
-            "evidence": "synthetic contract test"
-        }
-    }));
+    map_v["entries"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "id": "manual_sprite_tile",
+            "offset": 0x700,
+            "size": 32,
+            "status": "mapped",
+            "mapping": {
+                "kind": "raw-image",
+                "params": { "bpp": 4, "tiles_per_row": 1 },
+                "paired_with": pal_id,
+                "evidence": "synthetic contract test"
+            }
+        }));
     let curated_path = dir.path().join("curated.json");
     fs::write(&curated_path, serde_json::to_string_pretty(&map_v).unwrap()).unwrap();
 
@@ -424,8 +438,7 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
         merged_path.to_str().unwrap(),
     ]);
     assert_eq!(merge_out.status.code(), Some(0));
-    let merged_v: Value =
-        serde_json::from_str(&fs::read_to_string(&merged_path).unwrap()).unwrap();
+    let merged_v: Value = serde_json::from_str(&fs::read_to_string(&merged_path).unwrap()).unwrap();
     assert!(merged_v["entries"]
         .as_array()
         .unwrap()
@@ -440,7 +453,12 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
         merged_path.to_str().unwrap(),
         "--json",
     ]);
-    assert_eq!(ver.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&ver.stderr));
+    assert_eq!(
+        ver.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&ver.stderr)
+    );
     let ver_v: Value = serde_json::from_slice(&ver.stdout).unwrap();
     assert_eq!(ver_v["valid"], true);
     assert_eq!(ver_v["accounted_bytes"], 4096);
@@ -474,7 +492,12 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
         export_dir.to_str().unwrap(),
         "--json",
     ]);
-    assert_eq!(exp.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&exp.stderr));
+    assert_eq!(
+        exp.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&exp.stderr)
+    );
     assert!(export_dir.join("manual_sprite_tile.png").is_file());
     assert!(export_dir.join("export-manifest.json").is_file());
 

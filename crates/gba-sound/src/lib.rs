@@ -27,6 +27,7 @@ pub mod southpaw_pool;
 pub mod torus_pool;
 pub mod webfoot_pool;
 
+pub use ::m4a as m4a_core;
 pub use cosmigo_sonix;
 pub use delaney_gba;
 pub use ead_sma;
@@ -47,7 +48,6 @@ pub use skyworks_pcm_stream;
 pub use southpaw_audio;
 pub use torus_gba_audio;
 pub use webfoot_audio;
-pub use ::m4a as m4a_core;
 
 pub use delaney_pool::*;
 pub use ead_sma_pool::*;
@@ -285,7 +285,8 @@ pub fn detect_sound_engine(bytes: &[u8]) -> DetectedSoundEngine {
         DetectedSoundEngine::Rare(Some(rare_ver))
     } else if rare_audio::RareAudioVersion::has_rare_signature(bytes) {
         DetectedSoundEngine::Rare(None)
-    } else if let Some((variant, konami_ver)) = konami_pool::detect_konami_engine_with_version(bytes)
+    } else if let Some((variant, konami_ver)) =
+        konami_pool::detect_konami_engine_with_version(bytes)
     {
         DetectedSoundEngine::Konami(variant, konami_ver)
     } else if let Some(logik_ver) = logik_state::LogikVersion::detect_from_bytes(bytes) {
@@ -377,13 +378,19 @@ pub fn extract_pcm(bytes: &[u8], max_samples: usize) -> Result<(WaveDataHeader, 
 
 /// Encode 8-bit signed PCM samples as standard 16-bit uncompressed mono RIFF WAV.
 pub fn encode_wav_i16_mono(sample_rate: u32, pcm_i8: &[i8]) -> Result<Vec<u8>> {
-    let rate = if sample_rate == 0 { 13_379 } else { sample_rate };
-    let data_bytes = (pcm_i8.len() as u64).checked_mul(2).ok_or(Error::ResourceLimit {
-        resource: "wav_data_bytes",
-        requested: pcm_i8.len() as u64,
-        limit: u64::MAX,
-    })?;
-    let header = formatkit_core::wav_header_pcm(rate, 1, 16, data_bytes)?;
+    let rate = if sample_rate == 0 {
+        13_379
+    } else {
+        sample_rate
+    };
+    let data_bytes = (pcm_i8.len() as u64)
+        .checked_mul(2)
+        .ok_or(Error::ResourceLimit {
+            resource: "wav_data_bytes",
+            requested: pcm_i8.len() as u64,
+            limit: u64::MAX,
+        })?;
+    let header = formatkit_audio::wav_header_pcm(rate, 1, 16, data_bytes)?;
     let mut out = Vec::with_capacity(44 + pcm_i8.len() * 2);
     out.extend_from_slice(&header);
     for &s in pcm_i8 {
@@ -394,7 +401,10 @@ pub fn encode_wav_i16_mono(sample_rate: u32, pcm_i8: &[i8]) -> Result<Vec<u8>> {
 }
 
 /// Extract DirectSound sample and encode into a 16-bit uncompressed mono RIFF WAV.
-pub fn export_wavedata_to_wav16(bytes: &[u8], max_samples: usize) -> Result<(WaveDataHeader, Vec<u8>)> {
+pub fn export_wavedata_to_wav16(
+    bytes: &[u8],
+    max_samples: usize,
+) -> Result<(WaveDataHeader, Vec<u8>)> {
     let (hdr, pcm) = extract_pcm_i8(bytes, max_samples)?;
     let rate = hdr.base_sample_rate_hz().max(1);
     let wav = encode_wav_i16_mono(rate, &pcm)?;

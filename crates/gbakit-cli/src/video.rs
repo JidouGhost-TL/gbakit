@@ -24,7 +24,7 @@ fn encode_wav16(sample_rate: u32, channels: u16, pcm_i8: &[i8]) -> Result<Vec<u8
     let data_bytes = (pcm_i8.len() as u64)
         .checked_mul(2)
         .ok_or_else(|| "WAV data size overflow".to_string())?;
-    let header = formatkit_core::wav_header_pcm(rate, channels, 16, data_bytes)
+    let header = formatkit_audio::wav_header_pcm(rate, channels, 16, data_bytes)
         .map_err(|e| format!("WAV header: {e}"))?;
     let mut out = Vec::with_capacity(44 + pcm_i8.len() * 2);
     out.extend_from_slice(&header);
@@ -276,8 +276,7 @@ pub fn cmd_video_export(
                     let mut ppm = Vec::with_capacity(ppm_hdr.len() + rgb.len());
                     ppm.extend_from_slice(ppm_hdr.as_bytes());
                     ppm.extend_from_slice(&rgb);
-                    let ppm_path =
-                        out_dir.join(format!("stream_v1_{idx:02}_frame_{f_idx:04}.ppm"));
+                    let ppm_path = out_dir.join(format!("stream_v1_{idx:02}_frame_{f_idx:04}.ppm"));
                     fs::write(&ppm_path, &ppm)
                         .map_err(|e| format!("write {}: {e}", ppm_path.display()))?;
                     ppm_exported += 1;
@@ -302,8 +301,7 @@ pub fn cmd_video_export(
         if !pcm.is_empty() {
             let wav = encode_wav16(view.header.audio_sample_rate, 1, &pcm)?;
             let wav_path = out_dir.join(format!("stream_v2_{idx:02}_audio.wav"));
-            fs::write(&wav_path, &wav)
-                .map_err(|e| format!("write {}: {e}", wav_path.display()))?;
+            fs::write(&wav_path, &wav).map_err(|e| format!("write {}: {e}", wav_path.display()))?;
             wav_exported += 1;
         }
     }

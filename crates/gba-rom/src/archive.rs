@@ -12,10 +12,9 @@
 
 use formatkit_core::{Endian, Error, Result};
 use formatkit_layout::{
-    pack_counted_offset_array, pack_fixed_record_table, parse_counted_offset_array_metadata,
-    parse_fixed_record_table_counted, CountedOffsetArraySpec, FixedRecordInput,
+    pack_counted_offset_array, pack_fixed_record_table, CountedOffsetArraySpec, FixedRecordInput,
     FixedRecordTableSpec, IntFieldSpec, IntWidth, LayoutError, NameEncoding, NameFieldSpec,
-    OffsetBase, PackPolicy, SizeMode, TableTermination,
+    OffsetBase, PackPolicy, SizeMode, TableParseOptions, TableTermination,
 };
 use serde::{Deserialize, Serialize};
 
@@ -227,13 +226,14 @@ pub fn extract_archive_entries<'a>(
 ) -> Result<Vec<(ArchiveEntry, &'a [u8])>> {
     let mut out = Vec::with_capacity(archive.entries.len());
     for entry in &archive.entries {
-        let abs_start = archive
-            .rom_offset
-            .checked_add(entry.offset)
-            .ok_or(Error::InvalidField {
-                what: "archive_entry_offset",
-                value: entry.offset as u64,
-            })?;
+        let abs_start =
+            archive
+                .rom_offset
+                .checked_add(entry.offset)
+                .ok_or(Error::InvalidField {
+                    what: "archive_entry_offset",
+                    value: entry.offset as u64,
+                })?;
         let abs_end = abs_start
             .checked_add(entry.size)
             .ok_or(Error::InvalidField {
@@ -310,9 +310,8 @@ fn parse_offset_toc_archive(
     let first_off = read_u32_le(slice, toc_start) as usize;
     let last_off = read_u32_le(slice, toc_start + (count - 1) * 4) as usize;
     let toc_end_with_sentinel = toc_end_no_sentinel + 4;
-    let has_end_sentinel = first_off >= toc_end_with_sentinel
-        && toc_end_with_sentinel <= slice.len()
-        && {
+    let has_end_sentinel =
+        first_off >= toc_end_with_sentinel && toc_end_with_sentinel <= slice.len() && {
             let sentinel = read_u32_le(slice, toc_end_no_sentinel) as usize;
             sentinel >= last_off && sentinel <= slice.len() && (sentinel > first_off || count == 1)
         };
@@ -345,7 +344,11 @@ fn parse_offset_toc_archive(
     .with_count_adjust(i32::from(has_end_sentinel))
     .with_offset_base(OffsetBase::Absolute)
     .with_has_eof_sentinel(has_end_sentinel);
-    let spans = parse_counted_offset_array_metadata(slice, &spec, carrier_len as u64)
+    let spans = spec
+        .parse_with(
+            slice,
+            TableParseOptions::new().with_carrier_len(carrier_len as u64),
+        )
         .map_err(|err| map_toc_layout_error(err, rom_offset))?;
     if spans[0].offset < toc_end_no_sentinel as u64 {
         return Err(Error::InvalidField {
@@ -553,8 +556,9 @@ fn parse_sfcd_fixed(slice: &[u8], rom_offset: usize) -> Result<ParsedArchive> {
             what: "sfcd_dir_size",
             value: count as u64,
         })?;
-    let rows = parse_fixed_record_table_counted(slice, &SFCD_FIXED_SPEC, count).map_err(|err| {
-        match err {
+    let rows = SFCD_FIXED_SPEC
+        .parse_with(slice, TableParseOptions::new().with_count(count))
+        .map_err(|err| match err {
             LayoutError::Truncated {
                 offset,
                 needed,
@@ -578,8 +582,7 @@ fn parse_sfcd_fixed(slice: &[u8], rom_offset: usize) -> Result<ParsedArchive> {
                 "non-ASCII bytes in SFCD directory entry {index} name"
             )),
             other => Error::Malformed(other.to_string()),
-        }
-    })?;
+        })?;
 
     let mut entries = Vec::with_capacity(rows.len());
     let mut max_end = dir_end;
@@ -918,9 +921,18 @@ mod tests {
     #[test]
     fn scans_all_three_archive_formats_in_rom() {
         let mut rom = vec![0xAAu8; 4096];
-        let pack_bin = pack_archive(ArchiveFormat::Pack, &[("a", b"12345678"), ("b", b"ABCD")]).unwrap();
-        let wf_bin = pack_archive(ArchiveFormat::WayForward, &[("x", b"WFDATA01"), ("y", b"WFDATA02")]).unwrap();
-        let sfcd_bin = pack_archive(ArchiveFormat::Sfcd, &[("BGM01", b"SOUND1"), ("SFX02", b"SOUND2")]).unwrap();
+        let pack_bin =
+            pack_archive(ArchiveFormat::Pack, &[("a", b"12345678"), ("b", b"ABCD")]).unwrap();
+        let wf_bin = pack_archive(
+            ArchiveFormat::WayForward,
+            &[("x", b"WFDATA01"), ("y", b"WFDATA02")],
+        )
+        .unwrap();
+        let sfcd_bin = pack_archive(
+            ArchiveFormat::Sfcd,
+            &[("BGM01", b"SOUND1"), ("SFX02", b"SOUND2")],
+        )
+        .unwrap();
 
         rom[0x200..0x200 + pack_bin.len()].copy_from_slice(&pack_bin);
         rom[0x600..0x600 + wf_bin.len()].copy_from_slice(&wf_bin);
@@ -1036,8 +1048,7 @@ mod tests {
             allow_relocate: true,
             ..ArchiveReplaceOptions::default()
         };
-        let rep_reloc =
-            replace_archive_in_rom(&mut rom, orig_off, &larger, &reloc_opts).unwrap();
+        let rep_reloc = replace_archive_in_rom(&mut rom, orig_off, &larger, &reloc_opts).unwrap();
         assert!(rep_reloc.relocated);
         assert_eq!(rep_reloc.written_offset, 0xB00);
         assert_eq!(rep_reloc.written_bus_address, 0x0800_0B00);

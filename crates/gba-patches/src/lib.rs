@@ -49,16 +49,15 @@ impl std::fmt::Display for PatchFormat {
     }
 }
 
+/// Maximum output buffer size allowed when applying a ROM patch (64 MiB).
+pub const MAX_PATCH_OUTPUT_BYTES: usize = 64 * 1024 * 1024;
+
 /// Detects the patch format from header magic bytes.
 pub fn detect_format(bytes: &[u8]) -> Option<PatchFormat> {
-    if bytes.starts_with(b"PATCH") {
-        Some(PatchFormat::Ips)
-    } else if bytes.starts_with(b"UPS1") {
-        Some(PatchFormat::Ups)
-    } else if bytes.starts_with(b"BPS1") {
-        Some(PatchFormat::Bps)
-    } else {
-        None
+    match formatkit_patch::PatchFormat::detect(bytes)? {
+        formatkit_patch::PatchFormat::Ips => Some(PatchFormat::Ips),
+        formatkit_patch::PatchFormat::Ups => Some(PatchFormat::Ups),
+        formatkit_patch::PatchFormat::Bps => Some(PatchFormat::Bps),
     }
 }
 
@@ -99,11 +98,16 @@ pub fn apply_patch_unified(
     source_bytes: &[u8],
 ) -> std::result::Result<Vec<u8>, UnifiedPatchError> {
     let format = detect_format(patch_bytes).ok_or(UnifiedPatchError::UnknownFormat)?;
+    let max_output = source_bytes.len().max(MAX_PATCH_OUTPUT_BYTES);
     match format {
         PatchFormat::Ips => Patch::parse(patch_bytes)
-            .and_then(|patch| patch.apply(source_bytes, ApplyOptions::default())),
-        PatchFormat::Ups => UpsPatch::parse(patch_bytes).and_then(|patch| patch.apply(source_bytes)),
-        PatchFormat::Bps => BpsPatch::parse(patch_bytes).and_then(|patch| patch.apply(source_bytes)),
+            .and_then(|patch| patch.apply(source_bytes, ApplyOptions::default(), max_output)),
+        PatchFormat::Ups => {
+            UpsPatch::parse(patch_bytes).and_then(|patch| patch.apply(source_bytes, max_output))
+        }
+        PatchFormat::Bps => {
+            BpsPatch::parse(patch_bytes).and_then(|patch| patch.apply(source_bytes, max_output))
+        }
     }
     .map_err(|error| UnifiedPatchError::Patch { format, error })
 }
@@ -126,7 +130,8 @@ impl DebugMenuPatch {
     /// Apply this debug menu patch to an input ROM buffer, returning the patched ROM.
     pub fn apply(&self, rom_bytes: &[u8]) -> Result<Vec<u8>> {
         let patch = Patch::parse(self.ips_bytes)?;
-        patch.apply(rom_bytes, ApplyOptions::default())
+        let max_output = rom_bytes.len().max(MAX_PATCH_OUTPUT_BYTES);
+        patch.apply(rom_bytes, ApplyOptions::default(), max_output)
     }
 }
 
@@ -1398,8 +1403,8 @@ mod tests {
         assert_eq!(
             &azqe_patched[0x0ea2e8..0x0ea2f8],
             &[
-                0xed, 0xc7, 0x01, 0x08, 0xd5, 0xc8, 0x01, 0x08, 0x85, 0xc8, 0x01, 0x08, 0x45,
-                0xc9, 0x01, 0x08
+                0xed, 0xc7, 0x01, 0x08, 0xd5, 0xc8, 0x01, 0x08, 0x85, 0xc8, 0x01, 0x08, 0x45, 0xc9,
+                0x01, 0x08
             ]
         );
 
@@ -1411,9 +1416,7 @@ mod tests {
         let byue_patched = byue.apply(&byue_rom).expect("applied BYUE");
         assert_eq!(
             &byue_patched[0x0ad76c..0x0ad778],
-            &[
-                0x05, 0x5c, 0x00, 0x08, 0x69, 0x5e, 0x00, 0x08, 0x29, 0x6d, 0x00, 0x08
-            ]
+            &[0x05, 0x5c, 0x00, 0x08, 0x69, 0x5e, 0x00, 0x08, 0x29, 0x6d, 0x00, 0x08]
         );
 
         let aorj = find_by_code("AORJ").expect("found AORJ");

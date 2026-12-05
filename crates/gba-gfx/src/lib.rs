@@ -28,9 +28,9 @@ pub use replace::{
 pub use ripper::{
     generate_tmx, generate_tsx, render_palette_swatch_rgba, render_sprite_rgba,
     render_tilemap_rgba, render_tileset_sheet_rgba, rip_graphics, scan_graphics_and_maps,
-    scan_palettes, scan_sprites, CompressionKind, PaletteManifestEntry, RawPngEncoder,
-    RipManifest, RipOptions, RipSummary, ScannedPalette, ScannedSprite, ScannedTilemap,
-    ScannedTileset, SpriteManifestEntry, TilemapManifestEntry, TilesetManifestEntry,
+    scan_palettes, scan_sprites, CompressionKind, PaletteManifestEntry, RawPngEncoder, RipManifest,
+    RipOptions, RipSummary, ScannedPalette, ScannedSprite, ScannedTilemap, ScannedTileset,
+    SpriteManifestEntry, TilemapManifestEntry, TilesetManifestEntry,
 };
 pub use tilemap_replace::{
     encode_tilemap_scr, parse_tmx_csv, parse_tmx_to_scr, prepare_tilemap_scr,
@@ -40,18 +40,18 @@ pub use tilemap_replace::{
 
 use formatkit_core::{Error, Result};
 use formatkit_pixel::{
-    apply_palette, bgr555_to_rgba, pack_4bpp_into, tilemap::TextTilemapEntry, unpack_4bpp_into,
-    Alpha555Policy, IndexPolicy, NibbleOrder, PackError,
+    apply_palette, pack_4bpp_into, tilemap::TextTilemapEntry, unpack_4bpp_into, Alpha555Policy,
+    ChannelRounding, IndexPolicy, NibbleOrder, PackError, Pixel16Format,
 };
 
 /// Convert a 15-bit GBA `BGR555` color (`0bbbbbgggggrrrrr`) to opaque `[R, G, B, A]`.
 pub fn bgr555_to_rgba8(color: u16) -> [u8; 4] {
-    bgr555_to_rgba(color, Alpha555Policy::Opaque)
+    Pixel16Format::Bgr555(Alpha555Policy::Opaque).decode(color)
 }
 
 /// Convert `[R, G, B]` to a 15-bit GBA `BGR555` value.
 pub fn rgb8_to_bgr555(r: u8, g: u8, b: u8) -> u16 {
-    formatkit_pixel::rgb8_to_bgr555(r, g, b)
+    Pixel16Format::Bgr555(Alpha555Policy::Opaque).encode([r, g, b, 255], ChannelRounding::Truncate)
 }
 
 /// Decode a little-endian GBA palette slice (`2 * N` bytes) into RGBA8 colors.
@@ -80,10 +80,12 @@ pub fn decode_tile_4bpp(tile: &[u8]) -> Result<[u8; 64]> {
         });
     }
     let mut out = [0u8; 64];
-    unpack_4bpp_into(&tile[..32], NibbleOrder::LowFirst, &mut out).map_err(|_| Error::Truncated {
-        offset: 0,
-        needed: 32,
-        available: tile.len(),
+    unpack_4bpp_into(&tile[..32], NibbleOrder::LowFirst, &mut out).map_err(|_| {
+        Error::Truncated {
+            offset: 0,
+            needed: 32,
+            available: tile.len(),
+        }
     })?;
     Ok(out)
 }
@@ -104,8 +106,8 @@ pub fn render_tile_4bpp_rgba(tile: &[u8], palette: &[[u8; 4]]) -> Result<Vec<u8>
 /// Encode 64 palette indices (`0..=15`) into one 8x8 GBA 4bpp linear tile (32 bytes) without allocation.
 pub fn encode_tile_4bpp(pixels: &[u8; 64]) -> Result<[u8; 32]> {
     let mut out = [0u8; 32];
-    pack_4bpp_into(pixels, NibbleOrder::LowFirst, IndexPolicy::Reject, &mut out).map_err(|err| {
-        match err {
+    pack_4bpp_into(pixels, NibbleOrder::LowFirst, IndexPolicy::Reject, &mut out).map_err(
+        |err| match err {
             PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
                 what: "pixel_index_4bpp",
                 value: value as u64,
@@ -115,8 +117,8 @@ pub fn encode_tile_4bpp(pixels: &[u8; 64]) -> Result<[u8; 32]> {
                 value: actual as u64,
             },
             other => Error::Malformed(other.to_string()),
-        }
-    })?;
+        },
+    )?;
     Ok(out)
 }
 
@@ -560,7 +562,12 @@ mod tests {
         );
 
         // Non-byte-aligned width (5x2 -> 2 bytes per row)
-        let wide_2bpp = [0b11_10_01_00u8, 0b01_00_00_00u8, 0b00_01_10_11u8, 0b10_00_00_00u8];
+        let wide_2bpp = [
+            0b11_10_01_00u8,
+            0b01_00_00_00u8,
+            0b00_01_10_11u8,
+            0b10_00_00_00u8,
+        ];
         assert_eq!(
             decode_glyph_2bpp(&wide_2bpp, 5, 2, true).unwrap(),
             vec![3, 2, 1, 0, 1, 0, 1, 2, 3, 2]

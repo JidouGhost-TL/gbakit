@@ -211,12 +211,11 @@ fn parse_bom_container(
     .with_exact_chunks(block_count as usize)
     .with_require_eof_closure(false);
 
-    let res = parse_chunk_stream_with_extent(&data[..total], &spec).map_err(|_| {
-        Error::InvalidField {
+    let res =
+        parse_chunk_stream_with_extent(&data[..total], &spec).map_err(|_| Error::InvalidField {
             what: "Nitro-GBA chunk stream",
             value: u64::from(block_count),
-        }
-    })?;
+        })?;
     if res.consumed_end != total {
         return Err(Error::InvalidField {
             what: "Nitro-GBA chunk tiling",
@@ -351,9 +350,7 @@ fn decode_lbal_pool(pool: &[u8], offsets: &[usize]) -> Result<Vec<Vec<u8>>> {
 fn parse_recn(data: &[u8]) -> Result<NitroContainer> {
     let (version, total_size, blocks, total) =
         parse_bom_container(data, MAGIC_RECN, &[0x0100], &[3])?;
-    if &blocks[0].tag != MAGIC_KBEC
-        || &blocks[1].tag != MAGIC_LBAL
-        || &blocks[2].tag != MAGIC_TXEU
+    if &blocks[0].tag != MAGIC_KBEC || &blocks[1].tag != MAGIC_LBAL || &blocks[2].tag != MAGIC_TXEU
     {
         return Err(Error::InvalidField {
             what: "RECN block tags",
@@ -385,11 +382,9 @@ fn parse_recn(data: &[u8]) -> Result<NitroContainer> {
         TableTermination::Counted(count),
     )
     .with_offset_base(formatkit_layout::OffsetBase::TableEnd);
-    let rows = formatkit_layout::parse_fixed_record_table(kbec, &table_spec).map_err(|_| {
-        Error::InvalidField {
-            what: "KBEC cell table",
-            value: count as u64,
-        }
+    let rows = table_spec.parse(kbec).map_err(|_| Error::InvalidField {
+        what: "KBEC cell table",
+        value: count as u64,
     })?;
     let frame_region_start = 24 + count * 16;
     let frame_region_len = kbec.len().saturating_sub(frame_region_start);
@@ -448,12 +443,13 @@ fn validate_knba_payload(payload: &[u8]) -> Result<(u16, u16)> {
             value: u64::from(hdr_tag),
         });
     }
-    let expected_t1 = 24u32
-        .checked_add(u32::from(n1).saturating_mul(16))
-        .ok_or(Error::InvalidField {
-            what: "KNBA t1",
-            value: u64::from(t1),
-        })?;
+    let expected_t1 =
+        24u32
+            .checked_add(u32::from(n1).saturating_mul(16))
+            .ok_or(Error::InvalidField {
+                what: "KNBA t1",
+                value: u64::from(t1),
+            })?;
     let expected_t2 = expected_t1
         .checked_add(u32::from(n2).saturating_mul(8))
         .ok_or(Error::InvalidField {
@@ -529,9 +525,7 @@ fn validate_knba_payload(payload: &[u8]) -> Result<(u16, u16)> {
 fn parse_rnan(data: &[u8]) -> Result<NitroContainer> {
     let (version, total_size, blocks, total) =
         parse_bom_container(data, MAGIC_RNAN, &[0x0100], &[3])?;
-    if &blocks[0].tag != MAGIC_KNBA
-        || &blocks[1].tag != MAGIC_LBAL
-        || &blocks[2].tag != MAGIC_TXEU
+    if &blocks[0].tag != MAGIC_KNBA || &blocks[1].tag != MAGIC_LBAL || &blocks[2].tag != MAGIC_TXEU
     {
         return Err(Error::InvalidField {
             what: "RNAN block tags",

@@ -19,8 +19,8 @@ use gba_rom::{bus_to_rom_offset, rom_offset_to_bus, scan_pointer_tables, AgbHead
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    bgr555_to_rgba8, decode_tile_4bpp, decode_tile_8bpp, oam::ObjAttr, render::screen_block_entry_index,
-    ScrEntry,
+    bgr555_to_rgba8, decode_tile_4bpp, decode_tile_8bpp, oam::ObjAttr,
+    render::screen_block_entry_index, ScrEntry,
 };
 
 // -----------------------------------------------------------------------------
@@ -30,7 +30,7 @@ use crate::{
 /// PNG chunk CRC-32 and zlib Adler-32, re-exported from FormatKit.
 pub use formatkit_core::checksum::{adler32, crc32_iso_hdlc as crc32};
 
-/// Deterministic stored-zlib PNG encoder backed by `formatkit_codec::encode_rgba_png`.
+/// Deterministic stored-zlib PNG encoder backed by `formatkit_image::encode_png_rgba`.
 pub struct RawPngEncoder;
 
 impl RawPngEncoder {
@@ -44,12 +44,23 @@ impl RawPngEncoder {
     pub fn encode_rgb8(width: u32, height: u32, rgb: &[u8]) -> Result<Vec<u8>> {
         let len = Image::rgba_len(width, height)? / 4 * 3;
         let (pixels, _) = prefix(rgb, len)?.as_chunks::<3>();
-        let rgba = pixels.iter().flat_map(|&[r, g, b]| [r, g, b, 0xFF]).collect();
+        let rgba = pixels
+            .iter()
+            .flat_map(|&[r, g, b]| [r, g, b, 0xFF])
+            .collect();
         Self::encode(width, height, rgba)
     }
 
     fn encode(width: u32, height: u32, rgba: Vec<u8>) -> Result<Vec<u8>> {
-        formatkit_codec::encode_rgba_png(&Image { width, height, rgba }, usize::MAX)
+        formatkit_image::encode_png_rgba(
+            &Image {
+                width,
+                height,
+                rgba,
+            },
+            formatkit_image::PngEncodeOptions::default(),
+            usize::MAX,
+        )
     }
 }
 
@@ -631,7 +642,11 @@ pub fn scan_graphics_and_maps(
                 if !all_same {
                     let bpp = classify_tileset_bpp(off, block_end, comp, &decompressed, palettes);
                     let pal_off = find_nearest_palette_for_bpp(off, block_end, bpp, palettes);
-                    let tile_count = if bpp == 8 { decomp_len / 64 } else { decomp_len / 32 };
+                    let tile_count = if bpp == 8 {
+                        decomp_len / 64
+                    } else {
+                        decomp_len / 32
+                    };
 
                     tilesets.push(ScannedTileset {
                         id: format!("tiles_0x{:08X}", off),
@@ -712,9 +727,19 @@ pub fn scan_graphics_and_maps(
 
         if valid_len >= 256 {
             let raw_slice = &block[..valid_len];
-            let bpp = classify_tileset_bpp(raw_off, raw_off + valid_len, CompressionKind::Raw, raw_slice, palettes);
+            let bpp = classify_tileset_bpp(
+                raw_off,
+                raw_off + valid_len,
+                CompressionKind::Raw,
+                raw_slice,
+                palettes,
+            );
             let pal_off = find_nearest_palette_for_bpp(raw_off, raw_off + valid_len, bpp, palettes);
-            let tile_count = if bpp == 8 { valid_len / 64 } else { valid_len / 32 };
+            let tile_count = if bpp == 8 {
+                valid_len / 64
+            } else {
+                valid_len / 32
+            };
 
             tilesets.push(ScannedTileset {
                 id: format!("tiles_raw_0x{:08X}", raw_off),
@@ -1015,16 +1040,12 @@ pub fn render_tilemap_rgba(
     for ty in 0..map.height_tiles {
         for tx in 0..map.width_tiles {
             let entry_idx = screen_block_entry_index(tx, ty, map.width_tiles, map.height_tiles);
-            let entry = map
-                .entries
-                .get(entry_idx)
-                .copied()
-                .unwrap_or(ScrEntry {
-                    tile_index: 0,
-                    h_flip: false,
-                    v_flip: false,
-                    palette_bank: 0,
-                });
+            let entry = map.entries.get(entry_idx).copied().unwrap_or(ScrEntry {
+                tile_index: 0,
+                h_flip: false,
+                v_flip: false,
+                palette_bank: 0,
+            });
 
             let tile_offset = (entry.tile_index as usize) * 32;
             let tile_pixels = if tile_offset + 32 <= tiles.len() {
@@ -1098,25 +1119,18 @@ pub fn generate_tsx(
 /// Encodes tile indices and GBA flip flags into standard Tiled 32-bit GIDs:
 /// - Bit 31 (`0x8000_0000`): Horizontal flip
 /// - Bit 30 (`0x4000_0000`): Vertical flip
-pub fn generate_tmx(
-    map: &ScannedTilemap,
-    tsx_rel_path: &str,
-) -> String {
+pub fn generate_tmx(map: &ScannedTilemap, tsx_rel_path: &str) -> String {
     let mut csv = String::with_capacity(map.width_tiles * map.height_tiles * 6);
 
     for ty in 0..map.height_tiles {
         for tx in 0..map.width_tiles {
             let entry_idx = screen_block_entry_index(tx, ty, map.width_tiles, map.height_tiles);
-            let entry = map
-                .entries
-                .get(entry_idx)
-                .copied()
-                .unwrap_or(ScrEntry {
-                    tile_index: 0,
-                    h_flip: false,
-                    v_flip: false,
-                    palette_bank: 0,
-                });
+            let entry = map.entries.get(entry_idx).copied().unwrap_or(ScrEntry {
+                tile_index: 0,
+                h_flip: false,
+                v_flip: false,
+                palette_bank: 0,
+            });
 
             let mut gid = (entry.tile_index as u32) + 1; // 1-based local GID
             if entry.h_flip {
@@ -1170,7 +1184,11 @@ pub fn render_sprite_rgba(
     let mut out = vec![0u8; (w as usize) * (h as usize) * 4];
 
     let is_8bpp = attr.color_mode == crate::oam::ObjColorMode::Bpp8;
-    let bank_base = if is_8bpp { 0 } else { (attr.palette_bank as usize) * 16 };
+    let bank_base = if is_8bpp {
+        0
+    } else {
+        (attr.palette_bank as usize) * 16
+    };
 
     for ty in 0..tiles_y {
         for tx in 0..tiles_x {
@@ -1209,7 +1227,10 @@ pub fn render_sprite_rgba(
                     if color_idx == 0 {
                         continue; // Transparent color 0
                     }
-                    let col = palette.get(bank_base + color_idx).copied().unwrap_or([255, 255, 255, 255]);
+                    let col = palette
+                        .get(bank_base + color_idx)
+                        .copied()
+                        .unwrap_or([255, 255, 255, 255]);
 
                     // Hardware sprite flip applies to entire composite sprite
                     let final_x = if attr.h_flip {
@@ -1252,7 +1273,11 @@ pub fn scan_sprites(rom: &[u8]) -> Vec<ScannedSprite> {
                         bus_address: rom_offset_to_bus(off).unwrap_or(0),
                         width: w,
                         height: h,
-                        bpp: if attr.color_mode == crate::oam::ObjColorMode::Bpp8 { 8 } else { 4 },
+                        bpp: if attr.color_mode == crate::oam::ObjColorMode::Bpp8 {
+                            8
+                        } else {
+                            4
+                        },
                         tile_index: attr.tile_index,
                         palette_bank: attr.palette_bank,
                         h_flip: attr.h_flip,
@@ -1340,8 +1365,10 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
     let mut sprite_entries = Vec::new();
 
     // Map palettes by offset for lookup
-    let pal_map: BTreeMap<usize, &ScannedPalette> = palettes.iter().map(|p| (p.offset, p)).collect();
-    let tiles_map: BTreeMap<usize, &ScannedTileset> = tilesets.iter().map(|t| (t.offset, t)).collect();
+    let pal_map: BTreeMap<usize, &ScannedPalette> =
+        palettes.iter().map(|p| (p.offset, p)).collect();
+    let tiles_map: BTreeMap<usize, &ScannedTileset> =
+        tilesets.iter().map(|t| (t.offset, t)).collect();
 
     // Default clean 256-color palette
     let default_palette: Vec<[u8; 4]> = (0..=255u8).map(|i| [i, i, i, 255]).collect();
@@ -1388,7 +1415,8 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
             let tsx_filename = format!("{}.tsx", ts.id);
             let tsx_xml = generate_tsx(&ts.id, ts.tile_count, 16, &png_filename, w, h);
             let tsx_path = tiles_dir.join(&tsx_filename);
-            fs::write(&tsx_path, tsx_xml.as_bytes()).map_err(|e| Error::Malformed(e.to_string()))?;
+            fs::write(&tsx_path, tsx_xml.as_bytes())
+                .map_err(|e| Error::Malformed(e.to_string()))?;
 
             tileset_entries.push(TilesetManifestEntry {
                 id: ts.id.clone(),
@@ -1436,7 +1464,8 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
             let tmx_filename = format!("{}.tmx", map.id);
             let tmx_xml = generate_tmx(map, &tsx_rel);
             let tmx_path = maps_dir.join(&tmx_filename);
-            fs::write(&tmx_path, tmx_xml.as_bytes()).map_err(|e| Error::Malformed(e.to_string()))?;
+            fs::write(&tmx_path, tmx_xml.as_bytes())
+                .map_err(|e| Error::Malformed(e.to_string()))?;
 
             tilemap_entries.push(TilemapManifestEntry {
                 id: map.id.clone(),
@@ -1458,7 +1487,10 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
 
     // 4. Export Sprites (first 32 unique sprites)
     if options.extract_sprites && !sprites.is_empty() {
-        let first_tiles = tilesets.first().map(|t| t.raw_data.as_slice()).unwrap_or(&[]);
+        let first_tiles = tilesets
+            .first()
+            .map(|t| t.raw_data.as_slice())
+            .unwrap_or(&[]);
         for sp in sprites.iter().take(32) {
             let (shape, size) = match (sp.width, sp.height) {
                 (8, 8) => (crate::oam::ObjShape::Square, 0),
@@ -1497,7 +1529,8 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
                 palette_bank: sp.palette_bank,
             };
 
-            if let Ok((w, h, rgba)) = render_sprite_rgba(&attr, first_tiles, &default_palette, true) {
+            if let Ok((w, h, rgba)) = render_sprite_rgba(&attr, first_tiles, &default_palette, true)
+            {
                 if let Ok(png_bytes) = RawPngEncoder::encode_rgba8(w as u32, h as u32, &rgba) {
                     let filename = format!("{}.png", sp.id);
                     let path = sprites_dir.join(&filename);
@@ -1536,8 +1569,8 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
         sprites: sprite_entries,
     };
 
-    let manifest_json = serde_json::to_string_pretty(&manifest)
-        .map_err(|e| Error::Malformed(e.to_string()))?;
+    let manifest_json =
+        serde_json::to_string_pretty(&manifest).map_err(|e| Error::Malformed(e.to_string()))?;
     let manifest_path = options.output_dir.join("manifest.json");
     fs::write(&manifest_path, manifest_json.as_bytes())
         .map_err(|e| Error::Malformed(e.to_string()))?;
@@ -1548,15 +1581,20 @@ pub fn rip_graphics(rom: &[u8], options: &RipOptions) -> Result<RipManifest> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        decode_mode5_image, decode_mode5_rgba, rgb8_to_bgr555, GBA_MODE5_HEIGHT, GBA_MODE5_WIDTH,
+    };
     use gba_compress::encode_lz77;
-    use crate::{rgb8_to_bgr555, decode_mode5_rgba, decode_mode5_image, GBA_MODE5_WIDTH, GBA_MODE5_HEIGHT};
 
     #[test]
     fn test_raw_png_encoder_rgba_and_rgb() {
         // 4x4 RGBA
         let rgba = vec![255u8; 4 * 4 * 4];
         let png = RawPngEncoder::encode_rgba8(4, 4, &rgba).unwrap();
-        assert_eq!(&png[0..8], &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        assert_eq!(
+            &png[0..8],
+            &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+        );
 
         // Check chunk names
         let ihdr_type = &png[12..16];
@@ -1566,12 +1604,21 @@ mod tests {
         // 4x4 RGB
         let rgb = vec![128u8; 4 * 4 * 3];
         let png_rgb = RawPngEncoder::encode_rgb8(4, 4, &rgb).unwrap();
-        assert_eq!(&png_rgb[0..8], &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        assert_eq!(
+            &png_rgb[0..8],
+            &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+        );
 
         // Decoded pixels round-trip exactly (RGB input decodes as opaque RGBA).
-        assert_eq!(formatkit_codec::decode_png_rgba(&png, 16).unwrap().rgba, rgba);
+        assert_eq!(
+            formatkit_image::decode_png_rgba(&png, 16).unwrap().rgba,
+            rgba
+        );
         let opaque: Vec<u8> = [128, 128, 128, 255].repeat(16);
-        assert_eq!(formatkit_codec::decode_png_rgba(&png_rgb, 16).unwrap().rgba, opaque);
+        assert_eq!(
+            formatkit_image::decode_png_rgba(&png_rgb, 16).unwrap().rgba,
+            opaque
+        );
     }
 
     #[test]
@@ -1637,12 +1684,15 @@ mod tests {
         // (1,0): h_flip
         // (0,1): v_flip
         // (1,1): h_flip + v_flip
-        let mut map_entries = vec![ScrEntry {
-            tile_index: 0,
-            h_flip: false,
-            v_flip: false,
-            palette_bank: 0,
-        }; 1024];
+        let mut map_entries = vec![
+            ScrEntry {
+                tile_index: 0,
+                h_flip: false,
+                v_flip: false,
+                palette_bank: 0,
+            };
+            1024
+        ];
 
         map_entries[0] = ScrEntry {
             tile_index: 0,
@@ -1718,12 +1768,15 @@ mod tests {
         assert!(tsx.contains("columns=\"16\""));
         assert!(tsx.contains("image source=\"test_tiles.png\""));
 
-        let mut entries = vec![ScrEntry {
-            tile_index: 0,
-            h_flip: false,
-            v_flip: false,
-            palette_bank: 0,
-        }; 1024];
+        let mut entries = vec![
+            ScrEntry {
+                tile_index: 0,
+                h_flip: false,
+                v_flip: false,
+                palette_bank: 0,
+            };
+            1024
+        ];
 
         // Entry 0: tile 5, h_flip = true -> GID = (5 + 1) | 0x80000000 = 2147483654
         entries[0] = ScrEntry {
@@ -1809,7 +1862,12 @@ mod tests {
         let (_, _, rgba_h) = render_sprite_rgba(&attr, &tiles, &palette, true).unwrap();
         let get_px_h = |x: usize, y: usize| -> [u8; 4] {
             let idx = (y * 16 + x) * 4;
-            [rgba_h[idx], rgba_h[idx + 1], rgba_h[idx + 2], rgba_h[idx + 3]]
+            [
+                rgba_h[idx],
+                rgba_h[idx + 1],
+                rgba_h[idx + 2],
+                rgba_h[idx + 3],
+            ]
         };
         assert_eq!(get_px_h(15, 0), palette[1]);
         assert_eq!(get_px_h(0, 15), palette[2]);
@@ -1820,7 +1878,12 @@ mod tests {
         let (_, _, rgba_v) = render_sprite_rgba(&attr, &tiles, &palette, true).unwrap();
         let get_px_v = |x: usize, y: usize| -> [u8; 4] {
             let idx = (y * 16 + x) * 4;
-            [rgba_v[idx], rgba_v[idx + 1], rgba_v[idx + 2], rgba_v[idx + 3]]
+            [
+                rgba_v[idx],
+                rgba_v[idx + 1],
+                rgba_v[idx + 2],
+                rgba_v[idx + 3],
+            ]
         };
         assert_eq!(get_px_v(0, 15), palette[1]);
         assert_eq!(get_px_v(15, 0), palette[2]);
@@ -2085,4 +2148,3 @@ mod tests {
         assert_eq!(px(&rgba_2d, 15, 15), palette[6]);
     }
 }
-

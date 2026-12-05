@@ -86,7 +86,7 @@ use formatkit_codec::bit_unpack::BitUnpackConfig;
 use formatkit_codec::delta::{
     decode_tagged_delta, delta_encode_u8_into, encode_tagged_delta, TaggedDeltaWidth,
 };
-use formatkit_codec::okumura::BitOrder;
+use formatkit_codec::okumura::{okumura_lzss_consumed_with_config, OkumuraConfig};
 use formatkit_codec::rle::{
     decode_high_bit_rle, decode_tagged_rle, encode_high_bit_rle, encode_tagged_rle,
     HighBitRleConfig,
@@ -99,6 +99,7 @@ use formatkit_codec::tagged_lz77::{
     encode_tagged_lz77_extended, encode_tagged_lz77_with_min_distance,
 };
 use formatkit_codec::DecodeOutcome;
+use formatkit_core::BitOrder;
 use formatkit_core::{Error, Result};
 
 /// Default maximum decoded output size (4 MiB) to guard against malformed headers.
@@ -246,11 +247,10 @@ pub fn decode_hudson_lz(input: &[u8], max_output: usize) -> Result<DecodeOutcome
         });
     }
 
-    match formatkit_codec::okumura_lzss_consumed_with_limit(
+    match okumura_lzss_consumed_with_config(
         &input[header_size..],
         expected,
-        BitOrder::LsbFirst,
-        0x20,
+        OkumuraConfig::new(BitOrder::LsbFirst, 0x20),
         max_output,
     ) {
         Ok(outcome) => Ok(DecodeOutcome {
@@ -524,8 +524,8 @@ pub fn decode_shinen_mode7(input: &[u8], max_output: usize) -> Result<DecodeOutc
         });
     }
 
-    let mut outcome = decode_high_bit_rle(&input[4..], expected, SHINEN_RLE_CONFIG).map_err(
-        |err| match err {
+    let mut outcome =
+        decode_high_bit_rle(&input[4..], expected, SHINEN_RLE_CONFIG).map_err(|err| match err {
             Error::Truncated {
                 offset,
                 needed,
@@ -536,8 +536,7 @@ pub fn decode_shinen_mode7(input: &[u8], max_output: usize) -> Result<DecodeOutc
                 available,
             },
             other => other,
-        },
-    )?;
+        })?;
 
     let mut acc = 0u8;
     for b in &mut outcome.bytes {
@@ -653,7 +652,9 @@ mod tests {
         // Header: 0x30, decoded_size=7
         // Compressed run: 0x81 -> (1 + 3 = 4) x 0x42 ('B')
         // Uncompressed run: 0x02 -> (2 + 1 = 3) bytes: "XYZ"
-        let stream = [0x30, 0x07, 0x00, 0x00, 0x81, b'B', 0x02, b'X', b'Y', b'Z', 0xEE];
+        let stream = [
+            0x30, 0x07, 0x00, 0x00, 0x81, b'B', 0x02, b'X', b'Y', b'Z', 0xEE,
+        ];
         let dec = decode_rle(&stream, DEFAULT_MAX_OUTPUT).unwrap();
         assert_eq!(dec.bytes, b"BBBBXYZ");
         assert_eq!(dec.consumed, 10);
@@ -813,10 +814,26 @@ mod tests {
         };
         // Invalid src_bpp
         assert!(bit_unpack(&[0], BitUnPackConfig { src_bpp: 3, ..base }, 1024).is_err());
-        assert!(bit_unpack(&[0], BitUnPackConfig { src_bpp: 16, ..base }, 1024).is_err());
+        assert!(bit_unpack(
+            &[0],
+            BitUnPackConfig {
+                src_bpp: 16,
+                ..base
+            },
+            1024
+        )
+        .is_err());
         // Invalid dst_bpp
         assert!(bit_unpack(&[0], BitUnPackConfig { dst_bpp: 3, ..base }, 1024).is_err());
-        assert!(bit_unpack(&[0], BitUnPackConfig { dst_bpp: 64, ..base }, 1024).is_err());
+        assert!(bit_unpack(
+            &[0],
+            BitUnPackConfig {
+                dst_bpp: 64,
+                ..base
+            },
+            1024
+        )
+        .is_err());
         // dst_bpp < src_bpp
         assert!(bit_unpack(
             &[0],
@@ -854,7 +871,9 @@ mod tests {
 
     #[test]
     fn diff8_and_diff16_round_trip_and_errors() {
-        let src: Vec<u8> = (0..64u8).map(|i| i.wrapping_mul(37).wrapping_add(11)).collect();
+        let src: Vec<u8> = (0..64u8)
+            .map(|i| i.wrapping_mul(37).wrapping_add(11))
+            .collect();
         let mut enc8 = encode_diff8(&src).unwrap();
         let exact8 = enc8.len();
         enc8.extend_from_slice(&[0xAA, 0xBB]);
@@ -877,7 +896,8 @@ mod tests {
         assert!(decode_diff_filter(&[0x80, 0x02, 0x00, 0x00, 1, 2], 1024).is_err()); // bad magic
         assert!(decode_diff_filter(&[0x81, 0x00, 0x00, 0x00], 1024).is_err()); // zero size
         assert!(decode_diff_filter(&[0x81, 0x04, 0x00, 0x00, 1, 2], 1024).is_err()); // truncated
-        assert!(decode_diff_filter(&[0x81, 0x04, 0x00, 0x00, 1, 2, 3, 4], 3).is_err()); // max_output
+        assert!(decode_diff_filter(&[0x81, 0x04, 0x00, 0x00, 1, 2, 3, 4], 3).is_err());
+        // max_output
     }
 
     #[test]
@@ -918,7 +938,9 @@ mod tests {
         // 1-symbol input
         let single = vec![0x5Au8; 43];
         // 2-symbol input
-        let two_sym: Vec<u8> = (0..50).map(|i| if i % 3 == 0 { 0x11 } else { 0xEE }).collect();
+        let two_sym: Vec<u8> = (0..50)
+            .map(|i| if i % 3 == 0 { 0x11 } else { 0xEE })
+            .collect();
         // Full 256-symbol uniform alphabet (balanced 256-leaf tree: stresses 6-bit relative offset layout)
         let full_uniform: Vec<u8> = (0..=255u8).collect();
         // Full 256-symbol skewed alphabet

@@ -1,15 +1,14 @@
 //! Standard GBA `m4a` (MusicPlayer2000 / "Sappy") sound engine parsing,
 //! track bytecode decompilation, MIDI File Format 1 export, and DirectSound sample extraction.
 
-use std::collections::HashSet;
 use formatkit_core::{Error, Reader, Result};
 use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
 
 pub use ::m4a::{
     decode_dpcm_block, decode_dpcm_into, decode_dpcm_vec, detect_mixer_variant, dpcm_encoded_len,
     midi_key_to_freq, M4aMixerVariant, M4aSample, M4aSampleView, CLOCK_TABLE, DPCM_BLOCK_BYTES,
-    DPCM_BLOCK_SAMPLES, DPCM_DELTA_TABLE, M4A_RATE_TABLE, VOICE_ENTRY_SIZE,
-    WAVE_DATA_HEADER_SIZE,
+    DPCM_BLOCK_SAMPLES, DPCM_DELTA_TABLE, M4A_RATE_TABLE, VOICE_ENTRY_SIZE, WAVE_DATA_HEADER_SIZE,
 };
 
 use crate::{encode_wav_i16_mono, extract_pcm_i8, WaveDataHeader};
@@ -124,7 +123,10 @@ impl VoiceKind {
 
     /// True if this instrument uses 8-bit DirectSound PCM sample data.
     pub const fn is_directsound(&self) -> bool {
-        matches!(self, Self::DirectSound | Self::DirectSoundFixed | Self::DirectSoundAlt)
+        matches!(
+            self,
+            Self::DirectSound | Self::DirectSoundFixed | Self::DirectSoundAlt
+        )
     }
 }
 
@@ -607,12 +609,31 @@ pub fn parse_track_events(
 /// A timed MIDI event ready for delta-time encoding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MidiEventKind {
-    NoteOn { channel: u8, key: u8, velocity: u8 },
-    NoteOff { channel: u8, key: u8 },
-    ProgramChange { channel: u8, program: u8 },
-    ControlChange { channel: u8, controller: u8, value: u8 },
-    PitchBend { channel: u8, value: u16 },
-    SetTempo { bpm: u32 },
+    NoteOn {
+        channel: u8,
+        key: u8,
+        velocity: u8,
+    },
+    NoteOff {
+        channel: u8,
+        key: u8,
+    },
+    ProgramChange {
+        channel: u8,
+        program: u8,
+    },
+    ControlChange {
+        channel: u8,
+        controller: u8,
+        value: u8,
+    },
+    PitchBend {
+        channel: u8,
+        value: u16,
+    },
+    SetTempo {
+        bpm: u32,
+    },
 }
 
 /// A timed MIDI event with absolute playback tick.
@@ -678,7 +699,11 @@ pub fn decompile_track_to_midi_events(
                     let k = (last_key as i16 + keysh as i16).clamp(0, 127) as u8;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::NoteOn { channel, key: k, velocity: last_vel },
+                        event: MidiEventKind::NoteOn {
+                            channel,
+                            key: k,
+                            velocity: last_vel,
+                        },
                     });
                     events.push(TimedMidiEvent {
                         tick: tick.saturating_add(length as u64),
@@ -688,32 +713,50 @@ pub fn decompile_track_to_midi_events(
                 0xBD => {
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ProgramChange { channel, program: byte & 0x7F },
+                        event: MidiEventKind::ProgramChange {
+                            channel,
+                            program: byte & 0x7F,
+                        },
                     });
                 }
                 0xBE => {
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ControlChange { channel, controller: 7, value: byte & 0x7F },
+                        event: MidiEventKind::ControlChange {
+                            channel,
+                            controller: 7,
+                            value: byte & 0x7F,
+                        },
                     });
                 }
                 0xBF => {
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ControlChange { channel, controller: 10, value: byte & 0x7F },
+                        event: MidiEventKind::ControlChange {
+                            channel,
+                            controller: 10,
+                            value: byte & 0x7F,
+                        },
                     });
                 }
                 0xC0 => {
                     let val14 = ((byte & 0x7F) as u16) << 7;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::PitchBend { channel, value: val14 },
+                        event: MidiEventKind::PitchBend {
+                            channel,
+                            value: val14,
+                        },
                     });
                 }
                 0xC4 => {
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ControlChange { channel, controller: 1, value: byte & 0x7F },
+                        event: MidiEventKind::ControlChange {
+                            channel,
+                            controller: 1,
+                            value: byte & 0x7F,
+                        },
                     });
                 }
                 _ => {}
@@ -735,8 +778,11 @@ pub fn decompile_track_to_midi_events(
                 if pos + 4 > rom.len() {
                     break;
                 }
-                let target = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
-                if visited_gotos.contains(&target) || target <= (start_offset as u32 + ROM_BUS_START) {
+                let target =
+                    u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+                if visited_gotos.contains(&target)
+                    || target <= (start_offset as u32 + ROM_BUS_START)
+                {
                     // Loop point reached: stop linear track export
                     break;
                 }
@@ -752,7 +798,8 @@ pub fn decompile_track_to_midi_events(
                 if pos + 4 > rom.len() {
                     break;
                 }
-                let target = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+                let target =
+                    u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
                 pos += 4;
                 if call_stack.len() < 8 {
                     if let Some(target_off) = rom_ptr_to_offset(target, rom.len()) {
@@ -776,7 +823,8 @@ pub fn decompile_track_to_midi_events(
                 }
                 let _count = rom[pos];
                 pos += 1;
-                let target = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+                let target =
+                    u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
                 pos += 4;
                 if call_stack.len() < 8 {
                     if let Some(target_off) = rom_ptr_to_offset(target, rom.len()) {
@@ -822,7 +870,10 @@ pub fn decompile_track_to_midi_events(
                     pos += 1;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ProgramChange { channel, program: v },
+                        event: MidiEventKind::ProgramChange {
+                            channel,
+                            program: v,
+                        },
                     });
                 }
             }
@@ -834,7 +885,11 @@ pub fn decompile_track_to_midi_events(
                     pos += 1;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ControlChange { channel, controller: 7, value: vol },
+                        event: MidiEventKind::ControlChange {
+                            channel,
+                            controller: 7,
+                            value: vol,
+                        },
                     });
                 }
             }
@@ -846,7 +901,11 @@ pub fn decompile_track_to_midi_events(
                     pos += 1;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ControlChange { channel, controller: 10, value: pan },
+                        event: MidiEventKind::ControlChange {
+                            channel,
+                            controller: 10,
+                            value: pan,
+                        },
                     });
                 }
             }
@@ -859,7 +918,10 @@ pub fn decompile_track_to_midi_events(
                     let val14 = (bend as u16) << 7;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::PitchBend { channel, value: val14 },
+                        event: MidiEventKind::PitchBend {
+                            channel,
+                            value: val14,
+                        },
                     });
                 }
             }
@@ -877,7 +939,11 @@ pub fn decompile_track_to_midi_events(
                     pos += 1;
                     events.push(TimedMidiEvent {
                         tick,
-                        event: MidiEventKind::ControlChange { channel, controller: 1, value: m },
+                        event: MidiEventKind::ControlChange {
+                            channel,
+                            controller: 1,
+                            value: m,
+                        },
                     });
                 }
             }
@@ -936,7 +1002,11 @@ pub fn decompile_track_to_midi_events(
                 active_ties.insert(nk);
                 events.push(TimedMidiEvent {
                     tick,
-                    event: MidiEventKind::NoteOn { channel, key: nk, velocity: last_vel },
+                    event: MidiEventKind::NoteOn {
+                        channel,
+                        key: nk,
+                        velocity: last_vel,
+                    },
                 });
             }
             0xD0..=0xFF => {
@@ -958,7 +1028,11 @@ pub fn decompile_track_to_midi_events(
                 let nk = (last_key as i16 + keysh as i16).clamp(0, 127) as u8;
                 events.push(TimedMidiEvent {
                     tick,
-                    event: MidiEventKind::NoteOn { channel, key: nk, velocity: last_vel },
+                    event: MidiEventKind::NoteOn {
+                        channel,
+                        key: nk,
+                        velocity: last_vel,
+                    },
                 });
                 events.push(TimedMidiEvent {
                     tick: tick.saturating_add(length as u64),
@@ -1004,7 +1078,7 @@ pub fn decompile_track_to_midi_events(
 
 /// Encode an unsigned 32-bit integer as a Standard MIDI variable-length quantity (VLQ).
 pub fn write_vlq(out: &mut Vec<u8>, val: u32) {
-    let _ = formatkit_codec::smf::write_smf_vlq(out, val & formatkit_codec::smf::SMF_MAX_VLQ);
+    let _ = formatkit_audio::smf::write_smf_vlq(out, val & formatkit_audio::smf::SMF_MAX_VLQ);
 }
 
 fn bpm_to_micros_per_quarter(bpm: u32) -> u32 {
@@ -1017,7 +1091,7 @@ pub fn export_song_to_midi(
     song_header: &SongHeader,
     song_name: Option<&str>,
 ) -> Result<Vec<u8>> {
-    use formatkit_codec::smf::{
+    use formatkit_audio::smf::{
         write_smf, SmfDivision, SmfEvent, SmfFormat, SmfTrack, SmfWriteOptions,
     };
 
@@ -1334,7 +1408,12 @@ fn validate_song_header_fast(
         return None;
     }
     let tracks = rom[offset];
-    let vg_ptr = u32::from_le_bytes([rom[offset + 4], rom[offset + 5], rom[offset + 6], rom[offset + 7]]);
+    let vg_ptr = u32::from_le_bytes([
+        rom[offset + 4],
+        rom[offset + 5],
+        rom[offset + 6],
+        rom[offset + 7],
+    ]);
     if tracks == 0 {
         return Some((0, vg_ptr));
     }
@@ -1365,7 +1444,21 @@ fn validate_song_header_fast(
         if let Some(vg_off) = rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom.len()) {
             if vg_off + 12 <= rom.len() {
                 let kind = rom[vg_off];
-                if !matches!(kind, 0x00 | 0x08 | 0x10 | 0x01 | 0x02 | 0x03 | 0x04 | 0x09 | 0x0A | 0x0B | 0x0C | 0x40 | 0x80) {
+                if !matches!(
+                    kind,
+                    0x00 | 0x08
+                        | 0x10
+                        | 0x01
+                        | 0x02
+                        | 0x03
+                        | 0x04
+                        | 0x09
+                        | 0x0A
+                        | 0x0B
+                        | 0x0C
+                        | 0x40
+                        | 0x80
+                ) {
                     return None;
                 }
             }
@@ -1391,7 +1484,9 @@ fn measure_song_table(
         let Some(hdr_off) = rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) else {
             break;
         };
-        let Some((tracks, _)) = validate_song_header_fast(rom, hdr_off, allow_ram_vg, base_bus_addr) else {
+        let Some((tracks, _)) =
+            validate_song_header_fast(rom, hdr_off, allow_ram_vg, base_bus_addr)
+        else {
             break;
         };
         total_songs += 1;
@@ -1455,7 +1550,14 @@ fn collect_thumb_pc_rel_candidates(
             let lit = ((pc + 4) & !3) + imm;
             if lit + 4 <= rom_len {
                 let ptr = u32::from_le_bytes([rom[lit], rom[lit + 1], rom[lit + 2], rom[lit + 3]]);
-                push_code_table_candidate(rom, ptr, allow_ram_vg_fallback, base_bus_addr, seen, out);
+                push_code_table_candidate(
+                    rom,
+                    ptr,
+                    allow_ram_vg_fallback,
+                    base_bus_addr,
+                    seen,
+                    out,
+                );
             }
         }
     }
@@ -1509,7 +1611,8 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
                 // Also scan 4-byte aligned literal pool in the following 80 bytes
                 let lit_start = (i + 3) & !3;
                 for lit in (lit_start..min(rom_len.saturating_sub(3), i + 80)).step_by(4) {
-                    let ptr = u32::from_le_bytes([rom[lit], rom[lit + 1], rom[lit + 2], rom[lit + 3]]);
+                    let ptr =
+                        u32::from_le_bytes([rom[lit], rom[lit + 1], rom[lit + 2], rom[lit + 3]]);
                     push_code_table_candidate(
                         rom,
                         ptr,
@@ -1602,8 +1705,8 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
         let min_playable = if confirmed_m4a { 1 } else { 5 };
 
         let mut candidates: Vec<(usize, usize, usize)> = Vec::new(); // (offset, total_songs, playable_songs)
-        // Scan each 8-byte-entry alignment parity (0 mod 8 and 4 mod 8) in O(N) time,
-        // advancing past failed long runs so crafted pointer tables cannot trigger O(N²) rescans.
+                                                                     // Scan each 8-byte-entry alignment parity (0 mod 8 and 4 mod 8) in O(N) time,
+                                                                     // advancing past failed long runs so crafted pointer tables cannot trigger O(N²) rescans.
         for parity in [0usize, 4usize] {
             let mut i = parity;
             while i < rom_len.saturating_sub(64) {
@@ -1613,8 +1716,12 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
                 let mut valid_groups = true;
 
                 while curr + 8 <= rom_len {
-                    let hdr_ptr =
-                        u32::from_le_bytes([rom[curr], rom[curr + 1], rom[curr + 2], rom[curr + 3]]);
+                    let hdr_ptr = u32::from_le_bytes([
+                        rom[curr],
+                        rom[curr + 1],
+                        rom[curr + 2],
+                        rom[curr + 3],
+                    ]);
                     if let Some(hdr_off) = rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) {
                         if let Some((tracks, _)) =
                             validate_song_header_fast(rom, hdr_off, false, base_bus_addr)
@@ -1734,7 +1841,11 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
 }
 
 fn min(a: usize, b: usize) -> usize {
-    if a < b { a } else { b }
+    if a < b {
+        a
+    } else {
+        b
+    }
 }
 
 /// Validate a `SongHeader` referenced by a stride-4 pointer-table VG engine.
@@ -1747,8 +1858,12 @@ fn validate_stride4_song_header(
         return None;
     }
     let tracks = rom[offset];
-    let vg_ptr =
-        u32::from_le_bytes([rom[offset + 4], rom[offset + 5], rom[offset + 6], rom[offset + 7]]);
+    let vg_ptr = u32::from_le_bytes([
+        rom[offset + 4],
+        rom[offset + 5],
+        rom[offset + 6],
+        rom[offset + 7],
+    ]);
     if tracks == 0 || tracks > MAX_TRACKS {
         return None;
     }
@@ -2057,21 +2172,18 @@ mod m4a_variant_tests {
         let vg_off = 0x2200usize;
         rom[vg_off] = 0x00; // DirectSound
         rom[vg_off + 1] = 60; // base_key
-        rom[vg_off + 4..vg_off + 8]
-            .copy_from_slice(&offset_to_rom_ptr(sample_off).to_le_bytes());
+        rom[vg_off + 4..vg_off + 8].copy_from_slice(&offset_to_rom_ptr(sample_off).to_le_bytes());
         rom[vg_off + 8..vg_off + 12].copy_from_slice(&[0xFF, 0x00, 0xFF, 0x00]);
 
         // Track bytecode at 0x2100: Tempo(60), Voice(0), Note(60, 100), Fine
         let track_off = 0x2100usize;
-        rom[track_off..track_off + 8]
-            .copy_from_slice(&[0xBB, 60, 0xBD, 0, 0xD0, 60, 100, 0xB1]);
+        rom[track_off..track_off + 8].copy_from_slice(&[0xBB, 60, 0xBD, 0, 0xD0, 60, 100, 0xB1]);
 
         // SongHeader at 0x2000: 1 track
         let hdr_off = 0x2000usize;
         rom[hdr_off] = 1; // track_count
         rom[hdr_off + 4..hdr_off + 8].copy_from_slice(&voicegroup_ptr.to_le_bytes());
-        rom[hdr_off + 8..hdr_off + 12]
-            .copy_from_slice(&offset_to_rom_ptr(track_off).to_le_bytes());
+        rom[hdr_off + 8..hdr_off + 12].copy_from_slice(&offset_to_rom_ptr(track_off).to_le_bytes());
 
         // SongTable at song_table_off: 1 playable entry
         rom[song_table_off..song_table_off + 4]

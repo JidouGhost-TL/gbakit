@@ -15,8 +15,8 @@ use gba_compress::{
     decode_huffman, decode_lz77, decode_rle, encode_huffman_4bit, encode_huffman_8bit, encode_lz77,
     encode_lz77_vram, encode_rle, DEFAULT_MAX_OUTPUT,
 };
-use gba_rom::{find_free_space_prefer_ff, rom_offset_to_bus, HEADER_SIZE};
 pub use gba_rom::{find_free_space, patch_rom_pointers};
+use gba_rom::{find_free_space_prefer_ff, rom_offset_to_bus, HEADER_SIZE};
 use serde::{Deserialize, Serialize};
 
 use crate::{bgr555_to_rgba8, decode_palette, encode_tile_4bpp, rgb8_to_bgr555};
@@ -36,7 +36,7 @@ const PNG_SIGNATURE: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
 /// Decode a PNG or binary PPM (`P6`) byte slice into an RGBA8 [`Image`].
 pub fn decode_image_rgba(bytes: &[u8]) -> Result<Image> {
     if bytes.starts_with(&PNG_SIGNATURE) {
-        return formatkit_codec::decode_png_rgba(bytes, DEFAULT_MAX_IMAGE_PIXELS);
+        return formatkit_image::decode_png_rgba(bytes, DEFAULT_MAX_IMAGE_PIXELS);
     }
     if bytes.len() >= 2 && &bytes[..2] == b"P6" {
         return decode_ppm_p6_rgba(bytes);
@@ -163,7 +163,9 @@ fn read_ppm_u32_token(bytes: &[u8], pos: &mut usize, what: &'static str) -> Resu
         *pos += 1;
     }
     if *pos == start {
-        return Err(Error::Malformed(format!("missing PPM header token: {what}")));
+        return Err(Error::Malformed(format!(
+            "missing PPM header token: {what}"
+        )));
     }
     let token = std::str::from_utf8(&bytes[start..*pos])
         .map_err(|_| Error::Malformed(format!("non-UTF8 PPM header token: {what}")))?;
@@ -356,8 +358,8 @@ fn map_image_to_existing_palette(
         if transparent_index0 && color[3] < 0x80 {
             indices.push(0);
         } else {
-            let best = nearest_palette_index(color, opaque_slice, PaletteDistanceMetric::Rgb)
-                .unwrap_or(0);
+            let best =
+                nearest_palette_index(color, opaque_slice, PaletteDistanceMetric::Rgb).unwrap_or(0);
             indices.push((opaque_offset + best) as u8);
         }
     }
@@ -503,26 +505,34 @@ pub fn detect_stream_at(
     }
 
     let detected = match slice[0] {
-        0x10 => decode_lz77(slice, max_output).ok().map(|out| DetectedStream {
-            compression: GfxCompression::Lz77Vram,
-            consumed_bytes: out.consumed,
-            decompressed_bytes: out.bytes.len(),
-        }),
-        0x30 => decode_rle(slice, max_output).ok().map(|out| DetectedStream {
-            compression: GfxCompression::Rle,
-            consumed_bytes: out.consumed,
-            decompressed_bytes: out.bytes.len(),
-        }),
-        0x24 => decode_huffman(slice, max_output).ok().map(|out| DetectedStream {
-            compression: GfxCompression::Huffman4,
-            consumed_bytes: out.consumed,
-            decompressed_bytes: out.bytes.len(),
-        }),
-        0x28 => decode_huffman(slice, max_output).ok().map(|out| DetectedStream {
-            compression: GfxCompression::Huffman8,
-            consumed_bytes: out.consumed,
-            decompressed_bytes: out.bytes.len(),
-        }),
+        0x10 => decode_lz77(slice, max_output)
+            .ok()
+            .map(|out| DetectedStream {
+                compression: GfxCompression::Lz77Vram,
+                consumed_bytes: out.consumed,
+                decompressed_bytes: out.bytes.len(),
+            }),
+        0x30 => decode_rle(slice, max_output)
+            .ok()
+            .map(|out| DetectedStream {
+                compression: GfxCompression::Rle,
+                consumed_bytes: out.consumed,
+                decompressed_bytes: out.bytes.len(),
+            }),
+        0x24 => decode_huffman(slice, max_output)
+            .ok()
+            .map(|out| DetectedStream {
+                compression: GfxCompression::Huffman4,
+                consumed_bytes: out.consumed,
+                decompressed_bytes: out.bytes.len(),
+            }),
+        0x28 => decode_huffman(slice, max_output)
+            .ok()
+            .map(|out| DetectedStream {
+                compression: GfxCompression::Huffman8,
+                consumed_bytes: out.consumed,
+                decompressed_bytes: out.bytes.len(),
+            }),
         _ => None,
     };
 
@@ -817,7 +827,7 @@ pub fn replace_palette_in_rom(
 mod tests {
     use super::*;
     use crate::{decode_tile_4bpp, decode_tile_8bpp, RawPngEncoder};
-    use formatkit_codec::{encode_rgba_png_with, PngCompression, PngEncodeOptions};
+    use formatkit_image::{encode_png_rgba, PngCompression, PngEncodeOptions};
 
     fn make_ppm_p6(width: u32, height: u32, rgb: &[u8]) -> Vec<u8> {
         let mut out = format!("P6\n# synthetic test ppm\n{width} {height}\n255\n").into_bytes();
@@ -860,10 +870,10 @@ mod tests {
         let img = make_test_image_16x8();
 
         // 1) Deflated PNG -> decode_image_rgba -> 4bpp tiles + generated BGR555 palette
-        let png_deflated = encode_rgba_png_with(
+        let png_deflated = encode_png_rgba(
             &img,
+            PngEncodeOptions::default().with_compression(PngCompression::Deflate { level: 6 }),
             usize::MAX,
-            &PngEncodeOptions::default().with_compression(PngCompression::Deflate { level: 6 }),
         )
         .unwrap();
         let decoded_png = decode_image_rgba(&png_deflated).unwrap();
@@ -879,8 +889,8 @@ mod tests {
         // Decode tiles + palette back to RGBA and verify exact pixel round-trip.
         let decoded_pal = decode_palette(&enc4.palette_bgr555).unwrap();
         for tile_idx in 0..2usize {
-            let px_indices = decode_tile_4bpp(&enc4.tile_bytes[tile_idx * 32..(tile_idx + 1) * 32])
-                .unwrap();
+            let px_indices =
+                decode_tile_4bpp(&enc4.tile_bytes[tile_idx * 32..(tile_idx + 1) * 32]).unwrap();
             for py in 0..8usize {
                 for px in 0..8usize {
                     let idx = px_indices[py * 8 + px] as usize;
@@ -1150,13 +1160,9 @@ mod tests {
 
         // 1) Raw 16-color palette at 0x300
         let raw_pal_off = 0x300usize;
-        let report = replace_palette_in_rom(
-            &mut rom,
-            raw_pal_off,
-            &new_pal,
-            &ReplaceOptions::default(),
-        )
-        .unwrap();
+        let report =
+            replace_palette_in_rom(&mut rom, raw_pal_off, &new_pal, &ReplaceOptions::default())
+                .unwrap();
         assert!(!report.relocated);
         assert_eq!(report.compression, GfxCompression::Raw);
         assert_eq!(report.written_bytes, 32);

@@ -5,8 +5,8 @@
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
 use formatkit_layout::{
-    parse_counted_offset_array_with_count, parse_fixed_record_table, CountedOffsetArraySpec,
-    FixedRecordTableSpec, IntWidth, OffsetBase, OffsetOrderPolicy, SizeMode, TableTermination,
+    CountedOffsetArraySpec, FixedRecordTableSpec, IntWidth, OffsetBase, OffsetOrderPolicy,
+    SizeMode, TableParseOptions, TableTermination,
 };
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_ANP_ENGINE};
@@ -141,12 +141,15 @@ fn validate_u16_rel_table(data: &[u8], base: usize, count: usize, region_end: us
     .with_offset_base(OffsetBase::Fixed(base as u64))
     .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
 
-    let spans = parse_counted_offset_array_with_count(&data[..region_end], &spec, count).map_err(
-        |_| Error::InvalidField {
+    let spans = spec
+        .parse_with(
+            &data[..region_end],
+            TableParseOptions::new().with_count(count),
+        )
+        .map_err(|_| Error::InvalidField {
             what: "ANP relative offset table",
             value: count as u64,
-        },
-    )?;
+        })?;
     let expected_first = base + count * 2;
     if spans.first().map(|s| s.offset as usize) != Some(expected_first) {
         return Err(Error::InvalidField {
@@ -303,13 +306,15 @@ fn parse_hap(data: &[u8]) -> Result<HapAsset> {
     .with_offset_base(OffsetBase::Absolute)
     .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
 
-    let outer_spans =
-        parse_counted_offset_array_with_count(&data[..logical_end], &outer_spec, outer_n).map_err(
-            |_| Error::InvalidField {
-                what: "HAP outer directory",
-                value: outer_n as u64,
-            },
-        )?;
+    let outer_spans = outer_spec
+        .parse_with(
+            &data[..logical_end],
+            TableParseOptions::new().with_count(outer_n),
+        )
+        .map_err(|_| Error::InvalidField {
+            what: "HAP outer directory",
+            value: outer_n as u64,
+        })?;
     if outer_spans.first().map(|s| s.offset as usize) != Some(outer_dir_end) {
         return Err(Error::InvalidField {
             what: "HAP outer_offs[0]",
@@ -346,12 +351,15 @@ fn parse_hap(data: &[u8]) -> Result<HapAsset> {
         .with_offset_base(OffsetBase::Absolute)
         .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
 
-        let inner_spans =
-            parse_counted_offset_array_with_count(&data[..sec_end], &inner_spec, inner_m)
-                .map_err(|_| Error::InvalidField {
-                    what: "HAP inner directory",
-                    value: inner_m as u64,
-                })?;
+        let inner_spans = inner_spec
+            .parse_with(
+                &data[..sec_end],
+                TableParseOptions::new().with_count(inner_m),
+            )
+            .map_err(|_| Error::InvalidField {
+                what: "HAP inner directory",
+                value: inner_m as u64,
+            })?;
         if inner_spans.first().map(|s| s.offset as usize) != Some(inner_dir_end) {
             return Err(Error::InvalidField {
                 what: "HAP inner_offs[0]",
@@ -450,10 +458,12 @@ fn parse_pla(data: &[u8]) -> Result<PlaAsset> {
     }
     let expected_bank_off = align16(32 + step_count * 2);
     let pal_bytes_len = (palette_count as usize) * 32;
-    let total = bank_off.checked_add(pal_bytes_len).ok_or(Error::InvalidField {
-        what: "PLA total",
-        value: bank_off as u64,
-    })?;
+    let total = bank_off
+        .checked_add(pal_bytes_len)
+        .ok_or(Error::InvalidField {
+            what: "PLA total",
+            value: bank_off as u64,
+        })?;
     if bank_off != expected_bank_off || total > data.len() {
         return Err(Error::InvalidField {
             what: "PLA bank_off / total",
@@ -526,12 +536,12 @@ fn parse_psi3(data: &[u8]) -> Result<Psi3Asset> {
         TableTermination::Counted(word_count),
     )
     .with_offset_base(OffsetBase::TableEnd);
-    let entries = parse_fixed_record_table(&data[..declared], &spec).map_err(|_| {
-        Error::InvalidField {
+    let entries = spec
+        .parse(&data[..declared])
+        .map_err(|_| Error::InvalidField {
             what: "PSI3 word table",
             value: word_count as u64,
-        }
-    })?;
+        })?;
     let mut words = Vec::with_capacity(entries.len());
     for e in &entries {
         words.push(u16_at(data, e.record_offset)?);
@@ -667,7 +677,7 @@ pub(crate) mod tests {
         anp[0x24..0x28].copy_from_slice(&0x38u32.to_le_bytes()); // offC
         anp[0x30..0x32].copy_from_slice(&2u16.to_le_bytes()); // seq[0] = 2
         anp[0x34..0x36].copy_from_slice(&2u16.to_le_bytes()); // cell[0] = 2
-        // pieces: [0x38..0x3C]
+                                                              // pieces: [0x38..0x3C]
         let parsed = parse(&anp).unwrap();
         assert_eq!(parsed.consumed_end(), 0x3C);
         assert_eq!(parsed.to_bytes().unwrap(), anp[..0x3C]);
@@ -677,6 +687,8 @@ pub(crate) mod tests {
     fn rejects_malformed_anp_engine() {
         assert!(!detect(b""));
         assert!(!detect(b"PSI3\x14\0\0\0\0\0\0\0\0\0\0\0\x00\x00\x04\x00"));
-        assert!(!detect(b"PLA \x0B\x05\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x20\0\0\0\x20\0\0\0"));
+        assert!(!detect(
+            b"PLA \x0B\x05\0\0\0\x01\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x20\0\0\0\x20\0\0\0"
+        ));
     }
 }
