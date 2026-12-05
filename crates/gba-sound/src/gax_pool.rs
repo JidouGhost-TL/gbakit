@@ -142,8 +142,7 @@ pub fn scan_gax_soundpool(rom: &[u8]) -> Vec<GaxSampleEntry> {
                 }
                 if let Some(&(last_p, last_s)) = valid_chain.last() {
                     let expected = last_p.saturating_add(last_s as u32);
-                    let aligned_expected = expected.saturating_add(3) & !3;
-                    if p == expected || p == aligned_expected {
+                    if is_valid_gax_inter_sample_gap(rom, expected, p) {
                         valid_chain.push((p, s));
                     } else {
                         emit_chain(&valid_chain);
@@ -161,6 +160,37 @@ pub fn scan_gax_soundpool(rom: &[u8]) -> Vec<GaxSampleEntry> {
     }
 
     detected_samples
+}
+
+/// Maximum verified silence/padding gap allowed between consecutive GAX sample entries.
+const GAX_MAX_SILENCE_GAP: usize = 0x1000;
+
+/// Returns `true` when `next_ptr` validly follows the previous sample end `expected` in a GAX pool:
+/// - exact contiguity (`next_ptr == expected`) or 4-byte alignment (`next_ptr == (expected + 3) & !3`), OR
+/// - a strictly monotonic gap up to `0x1000` bytes filled uniformly with `0x80` (GAX 3.x unsigned-PCM
+///   `0x800`-byte silence guard buffer) or `0x00` (signed-PCM silence / zero padding).
+fn is_valid_gax_inter_sample_gap(rom: &[u8], expected: u32, next_ptr: u32) -> bool {
+    let aligned_expected = expected.saturating_add(3) & !3;
+    if next_ptr == expected || next_ptr == aligned_expected {
+        return true;
+    }
+    if next_ptr <= expected || expected < ROM_BUS_START {
+        return false;
+    }
+    let gap = (next_ptr - expected) as usize;
+    if gap > GAX_MAX_SILENCE_GAP {
+        return false;
+    }
+    let gap_off = (expected - ROM_BUS_START) as usize;
+    let Some(gap_end) = gap_off.checked_add(gap) else {
+        return false;
+    };
+    if gap_end > rom.len() {
+        return false;
+    }
+    let slice = &rom[gap_off..gap_end];
+    let fill = slice[0];
+    (fill == 0x80 || fill == 0x00) && slice.iter().all(|&b| b == fill)
 }
 
 /// Distinguish GAX 3.0+ unsigned 8-bit PCM (`0x80` center) from GAX 1.x/2.x signed 8-bit PCM (`0x00` center).
@@ -248,4 +278,60 @@ pub fn compile_gax_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
         .collect();
 
     compile_custom_samples_soundfont(&bank_title, "Shin'en GAX", &raw_samples)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scans_gax3_pool_across_0x800_silence_guard_buffers() {
+        let mut rom = vec![0u8; 0x8000];
+        // Build 5 samples separated by 0x800-byte 0x80-filled silence guard buffers
+        let mut entries: Vec<(usize, usize)> = Vec::new();
+        let mut cur = 0x1000usize;
+        for i in 0..5usize {
+            let sz = 0x200usize;
+            for j in 0..sz {
+                rom[cur + j] = 0x80u8.wrapping_add(((i + j) % 16) as u8);
+            }
+            entries.push((cur, sz));
+            cur += sz;
+            // Insert 0x800-byte 0x80 silence guard buffer after streamed sample
+            if i < 4 {
+                rom[cur..cur + 0x800].fill(0x80);
+                cur += 0x800;
+            }
+        }
+
+        // Write GAX (ptr, size) table at 0x200
+        for (idx, &(off, sz)) in entries.iter().enumerate() {
+            let ptr = ROM_BUS_START + off as u32;
+            let tbl_off = 0x200 + idx * 8;
+            rom[tbl_off..tbl_off + 4].copy_from_slice(&ptr.to_le_bytes());
+            rom[tbl_off + 4..tbl_off + 8].copy_from_slice(&(sz as u32).to_le_bytes());
+        }
+
+        let found = scan_gax_soundpool(&rom);
+        assert_eq!(found.len(), 5);
+        for (sample, &(off, sz)) in found.iter().zip(entries.iter()) {
+            assert_eq!(sample.rom_offset, off);
+            assert_eq!(sample.size, sz);
+        }
+    }
+
+    #[test]
+    fn rejects_non_silence_gap_in_gax_chain() {
+        let mut rom = vec![0xAAu8; 0x6000];
+        let mut cur = 0x1000usize;
+        for idx in 0..4usize {
+            let sz = 0x100usize;
+            let ptr = ROM_BUS_START + cur as u32;
+            let tbl_off = 0x200 + idx * 8;
+            rom[tbl_off..tbl_off + 4].copy_from_slice(&ptr.to_le_bytes());
+            rom[tbl_off + 4..tbl_off + 8].copy_from_slice(&(sz as u32).to_le_bytes());
+            cur += sz + 0x800; // 0xAA-filled gap is not silence
+        }
+        assert!(scan_gax_soundpool(&rom).is_empty());
+    }
 }

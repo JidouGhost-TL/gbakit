@@ -30,7 +30,10 @@ use gba_rom::{
     FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_SCRP,
     FORMAT_ID_STING_LZ16, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
 };
-use gba_sound::m4a::{rom_ptr_to_offset, M4aSampleView};
+use gba_sound::m4a::{
+    dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, M4aEngineScan,
+    M4aSampleView,
+};
 use gba_sound::{
     detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_soundpool,
     scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_soundpool, scan_gax_soundpool,
@@ -411,7 +414,50 @@ pub fn generate_asset_map(
     opts: &GenerateOptions,
     merge_from: Option<&AssetMap>,
 ) -> AssetMap {
-    generate_asset_map_inner(rom, opts, merge_from, 0)
+    generate_asset_map_inner(rom, opts, merge_from, 0, ROM_BUS_BASE)
+}
+
+/// Auto-detect whether a multi-cart sub-ROM at `sub_offset` uses `0x08000000`-relative
+/// addressing or statically re-linked `0x08000000 + sub_offset` addressing by comparing
+/// pointer density in the first 256 KiB across two disjoint equal-width windows.
+fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
+    let Ok(sub_off_u32) = u32::try_from(sub_offset) else {
+        return ROM_BUS_BASE;
+    };
+    let Some(abs_base) = ROM_BUS_BASE.checked_add(sub_off_u32) else {
+        return ROM_BUS_BASE;
+    };
+    if sub_offset == 0 || abs_base >= ROM_BUS_BASE + gba_rom::MAX_ROM_SIZE as u32 {
+        return ROM_BUS_BASE;
+    }
+
+    let window_w = sub_offset.min(sub_slice.len()).min(4 * 1024 * 1024);
+    if window_w <= HEADER_SIZE {
+        return ROM_BUS_BASE;
+    }
+    let window_w_u32 = window_w as u32;
+    let rel_lo = ROM_BUS_BASE + HEADER_SIZE as u32;
+    let rel_hi = ROM_BUS_BASE.saturating_add(window_w_u32);
+    let abs_lo = abs_base.saturating_add(HEADER_SIZE as u32);
+    let abs_hi = abs_base.saturating_add(window_w_u32);
+
+    let sample_len = sub_slice.len().min(256 * 1024);
+    let mut rel_count = 0usize;
+    let mut abs_count = 0usize;
+    for chunk in sub_slice[..sample_len].as_chunks::<4>().0 {
+        let word = u32::from_le_bytes(*chunk);
+        if (rel_lo..rel_hi).contains(&word) {
+            rel_count += 1;
+        } else if (abs_lo..abs_hi).contains(&word) {
+            abs_count += 1;
+        }
+    }
+
+    if abs_count > rel_count && abs_count >= 16 {
+        abs_base
+    } else {
+        ROM_BUS_BASE
+    }
 }
 
 fn generate_asset_map_inner(
@@ -419,6 +465,7 @@ fn generate_asset_map_inner(
     opts: &GenerateOptions,
     merge_from: Option<&AssetMap>,
     depth: u8,
+    base_bus_addr: u32,
 ) -> AssetMap {
     let mut candidates: Vec<CandidateExtent> = Vec::new();
     let mut free_space: Vec<FreeSpaceRegion> = merge_from
@@ -489,7 +536,9 @@ fn generate_asset_map_inner(
                 continue;
             }
             let sub_slice = &rom[sub.offset..sub_end];
-            let sub_map = generate_asset_map_inner(sub_slice, opts, None, depth + 1);
+            let sub_base_bus_addr = detect_subrom_base_bus_addr(sub_slice, sub.offset);
+            let sub_map =
+                generate_asset_map_inner(sub_slice, opts, None, depth + 1, sub_base_bus_addr);
 
             for fs_reg in sub_map.free_space {
                 let shifted_off = fs_reg.offset.saturating_add(sub.offset as u64);
@@ -774,16 +823,27 @@ fn generate_asset_map_inner(
     }
 
     // 6. Audio engine sound tables & sample pools (all 21 engines)
-    collect_audio_candidates(rom, &mut candidates);
+    collect_audio_candidates(rom, base_bus_addr, &mut candidates);
 
     // 6b. Pointer-table-guided BIOS LZ77/Huffman/RLE scanner over unclaimed ROM regions
     let mut ptr_table_emitted: HashSet<usize> = HashSet::new();
-    collect_pointer_table_bios_candidates(rom, &mut candidates, &mut ptr_table_emitted);
+    collect_pointer_table_bios_candidates(
+        rom,
+        base_bus_addr,
+        &mut candidates,
+        &mut ptr_table_emitted,
+    );
 
     // 7. Single-pass 4-byte-aligned ROM pointer scan (for fast BIOS compression & palette probes + code_refs)
     let mut ptr_refs: HashMap<usize, Vec<u32>> = HashMap::new();
     let mut probe_targets: Vec<usize> = Vec::new();
-    scan_rom_pointers(rom, opts.with_code_refs, &mut ptr_refs, &mut probe_targets);
+    scan_rom_pointers(
+        rom,
+        base_bus_addr,
+        opts.with_code_refs,
+        &mut ptr_refs,
+        &mut probe_targets,
+    );
 
     // Probe pointer targets (plus bounded linear scan on small ROMs <= 256 KiB) for BIOS streams & palettes
     collect_probed_gfx_and_compress_candidates(
@@ -792,6 +852,10 @@ fn generate_asset_map_inner(
         &ptr_table_emitted,
         &mut candidates,
     );
+
+    // 7b. Linear 4-byte-aligned BIOS LZ77 (`0x10`) scanner over unclaimed ROM regions
+    // (recovers relative-offset / archive-indexed BIOS LZ77 streams with zero false positives).
+    collect_linear_bios_lz77_candidates(rom, &mut candidates, &mut ptr_table_emitted);
 
     // Deterministic overlap resolution: higher priority wins, then earlier offset, then larger size.
     candidates.sort_by(|a, b| {
@@ -920,7 +984,7 @@ fn generate_asset_map_inner(
                         .map(|addr| format!("0x{addr:08x}"))
                         .collect();
                     for &addr in refs.iter().take(MAX_CODE_REFS_PER_ENTRY) {
-                        let at = u64::from(addr.saturating_sub(ROM_BUS_BASE));
+                        let at = u64::from(addr.saturating_sub(base_bus_addr));
                         if !entry.references.iter().any(|r| r.at == at) {
                             entry.references.push(PointerReference {
                                 at,
@@ -928,7 +992,7 @@ fn generate_asset_map_inner(
                                 endian: Endian::Le,
                                 form: "gba_rom_ptr".to_string(),
                                 shift: None,
-                                add: Some(i64::from(ROM_BUS_BASE)),
+                                add: Some(i64::from(base_bus_addr)),
                                 bank: None,
                                 note: None,
                             });
@@ -1060,50 +1124,86 @@ fn collect_tier3_codec_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
     }
 }
 
-fn collect_audio_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
+fn emit_m4a_scan_candidates(
+    rom: &[u8],
+    base_bus_addr: u32,
+    scan: &M4aEngineScan,
+    out: &mut Vec<CandidateExtent>,
+) {
+    const MAX_WAVEDATA_SAMPLES: usize = 16 * 1024 * 1024;
+
+    let tbl_size = scan
+        .song_count
+        .saturating_mul(8)
+        .min(rom.len().saturating_sub(scan.song_table_offset));
+    if tbl_size > 0 {
+        out.push(CandidateExtent {
+            priority: 82,
+            offset: scan.song_table_offset,
+            size: tbl_size,
+            id: format!("m4a_song_table_{:08x}", scan.song_table_offset),
+            status: AssetStatus::Identified,
+            format_id: Some("audio.m4a-song-table".to_string()),
+            reserved_capacity: None,
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+    }
+
+    let mut seen_sample_offsets: HashSet<usize> = HashSet::new();
+    for &ptr in &scan.sample_pointers {
+        let Some(off) = rom_ptr_to_offset_at(ptr, base_bus_addr, rom.len()) else {
+            continue;
+        };
+        if !seen_sample_offsets.insert(off) {
+            continue;
+        }
+        let Ok(view) = M4aSampleView::from_wavdata_bytes(&rom[off..]) else {
+            continue;
+        };
+        let sample_count = view.header.size as usize;
+        if sample_count == 0 || sample_count > MAX_WAVEDATA_SAMPLES {
+            continue;
+        }
+        let payload_len = if view.header.is_compressed_dpcm() {
+            dpcm_encoded_len(sample_count)
+        } else {
+            sample_count
+        };
+        let Some(total) = gba_sound::WAVE_HEADER_SIZE.checked_add(payload_len) else {
+            continue;
+        };
+        if off.checked_add(total).is_some_and(|end| end <= rom.len()) {
+            out.push(CandidateExtent {
+                priority: 80,
+                offset: off,
+                size: total,
+                id: format!("m4a_sample_{off:08x}"),
+                status: AssetStatus::Identified,
+                format_id: Some("audio.m4a-wavedata".to_string()),
+                reserved_capacity: None,
+                references: Vec::new(),
+                mapping: None,
+                verified: Some(true),
+            });
+        }
+    }
+}
+
+fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<CandidateExtent>) {
+    if base_bus_addr != ROM_BUS_BASE {
+        if let Some(scan) = scan_m4a_engine_with_base(rom, base_bus_addr) {
+            emit_m4a_scan_candidates(rom, base_bus_addr, &scan, out);
+        }
+        return;
+    }
+
     for engine in detect_sound_engines(rom) {
         match engine {
             DetectedSoundEngine::M4a(scan) => {
-            let tbl_size = scan
-                .song_count
-                .saturating_mul(8)
-                .min(rom.len().saturating_sub(scan.song_table_offset));
-            if tbl_size > 0 {
-                out.push(CandidateExtent {
-                    priority: 82,
-                    offset: scan.song_table_offset,
-                    size: tbl_size,
-                    id: format!("m4a_song_table_{:08x}", scan.song_table_offset),
-                    status: AssetStatus::Identified,
-                    format_id: Some("audio.m4a-song-table".to_string()),
-                    reserved_capacity: None,
-                    references: Vec::new(),
-                    mapping: None,
-                    verified: Some(true),
-                });
+                emit_m4a_scan_candidates(rom, ROM_BUS_BASE, &scan, out);
             }
-            for &ptr in &scan.sample_pointers {
-                if let Some(off) = rom_ptr_to_offset(ptr, rom.len()) {
-                    if let Ok(view) = M4aSampleView::from_wavdata_bytes(&rom[off..]) {
-                        let total = gba_sound::WAVE_HEADER_SIZE + view.pcm_bytes.len();
-                        if off + total <= rom.len() {
-                            out.push(CandidateExtent {
-                                priority: 80,
-                                offset: off,
-                                size: total,
-                                id: format!("m4a_sample_{off:08x}"),
-                                status: AssetStatus::Identified,
-                                format_id: Some("audio.m4a-wavedata".to_string()),
-                                reserved_capacity: None,
-                                references: Vec::new(),
-                                mapping: None,
-                                verified: Some(true),
-                            });
-                        }
-                    }
-                }
-            }
-        }
         DetectedSoundEngine::Gax(_) => {
             for s in scan_gax_soundpool(rom) {
                 push_audio_sample(out, rom.len(), s.rom_offset, s.size, "gax", "audio.gax-sample");
@@ -1359,21 +1459,22 @@ fn push_audio_sample(
     }
 }
 
-/// Single-pass 4-byte-aligned ROM scan collecting valid `0x08xxxxxx` pointer targets.
+/// Single-pass 4-byte-aligned ROM scan collecting valid ROM pointer targets relative to `base_bus_addr`.
 fn scan_rom_pointers(
     rom: &[u8],
+    base_bus_addr: u32,
     collect_refs: bool,
     ptr_refs: &mut HashMap<usize, Vec<u32>>,
     probe_targets: &mut Vec<usize>,
 ) {
     let rom_len_u32 = u32::try_from(rom.len().min(gba_rom::MAX_ROM_SIZE)).unwrap_or(0);
-    let bus_end = ROM_BUS_BASE.saturating_add(rom_len_u32);
+    let bus_end = base_bus_addr.saturating_add(rom_len_u32);
     let mut seen_targets: HashMap<usize, ()> = HashMap::new();
 
     for (idx, chunk) in rom.as_chunks::<4>().0.iter().enumerate() {
         let word = u32::from_le_bytes(*chunk);
-        if word >= ROM_BUS_BASE && word < bus_end {
-            let target = (word - ROM_BUS_BASE) as usize;
+        if word >= base_bus_addr && word < bus_end {
+            let target = (word - base_bus_addr) as usize;
             if target >= HEADER_SIZE
                 && target.is_multiple_of(4)
                 && seen_targets.insert(target, ()).is_none()
@@ -1381,7 +1482,7 @@ fn scan_rom_pointers(
                 probe_targets.push(target);
             }
             if collect_refs {
-                let src_addr = ROM_BUS_BASE.saturating_add((idx * 4) as u32);
+                let src_addr = base_bus_addr.saturating_add((idx * 4) as u32);
                 let refs = ptr_refs.entry(target).or_default();
                 if refs.len() < MAX_CODE_REFS_PER_ENTRY && !refs.contains(&src_addr) {
                     refs.push(src_addr);
@@ -1512,6 +1613,7 @@ fn build_claimed_intervals(candidates: &[CandidateExtent], rom_len: usize) -> Ve
 /// via `gba-compress`. Emits each verified compressed stream with its exact consumed length.
 fn collect_pointer_table_bios_candidates(
     rom: &[u8],
+    base_bus_addr: u32,
     candidates: &mut Vec<CandidateExtent>,
     emitted_targets: &mut HashSet<usize>,
 ) {
@@ -1520,7 +1622,7 @@ fn collect_pointer_table_bios_candidates(
         return;
     }
     let rom_len_u32 = u32::try_from(rom_len).unwrap_or(0);
-    let bus_end = ROM_BUS_BASE.saturating_add(rom_len_u32);
+    let bus_end = base_bus_addr.saturating_add(rom_len_u32);
     let claimed = build_claimed_intervals(candidates, rom_len);
 
     let mut probe_cache: HashMap<usize, Option<BiosStreamProbe>> = HashMap::new();
@@ -1647,8 +1749,8 @@ fn collect_pointer_table_bios_candidates(
         }
 
         let word = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]);
-        if word >= ROM_BUS_BASE && word < bus_end {
-            let target = (word - ROM_BUS_BASE) as usize;
+        if word >= base_bus_addr && word < bus_end {
+            let target = (word - base_bus_addr) as usize;
             if target >= HEADER_SIZE && target.is_multiple_of(4) && target + 8 <= rom_len {
                 run.push(target);
                 off += 4;
@@ -1734,6 +1836,123 @@ fn collect_probed_gfx_and_compress_candidates(
                 off += 4;
             }
         }
+    }
+}
+
+/// Zero-allocation structural dry-run validator for a linear BIOS LZ77 (`0x10`) candidate.
+///
+/// Requires:
+/// - even decompressed size in `64..=AUTO_SCAN_MAX_DECOMPRESSED`,
+/// - exact output termination with no overshoot (`out_len == dec_len`),
+/// - valid back-reference displacements (`1 <= disp <= out_len`) and `>= 6` back-references,
+/// - `consumed >= 24` and at least 5% compression savings (`consumed * 100 <= dec_len * 95`).
+fn validate_linear_lz77_dry_run(slice: &[u8]) -> Option<(usize, usize)> {
+    if slice.len() < 24 || slice[0] != 0x10 {
+        return None;
+    }
+    let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
+    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 1) != 0 {
+        return None;
+    }
+
+    let mut out_len = 0usize;
+    let mut pos = 4usize;
+    let mut backrefs = 0usize;
+
+    while out_len < dec_len {
+        let flags = *slice.get(pos)?;
+        pos += 1;
+        for bit in 0..8 {
+            if out_len >= dec_len {
+                break;
+            }
+            if (flags & (0x80 >> bit)) != 0 {
+                let b1 = *slice.get(pos)?;
+                let b2 = *slice.get(pos + 1)?;
+                pos += 2;
+                let length = usize::from(b1 >> 4) + 3;
+                let disp = ((usize::from(b1 & 0x0F) << 8) | usize::from(b2)) + 1;
+                if disp > out_len {
+                    return None;
+                }
+                out_len = out_len.checked_add(length)?;
+                if out_len > dec_len {
+                    return None;
+                }
+                backrefs += 1;
+            } else {
+                if pos >= slice.len() {
+                    return None;
+                }
+                pos += 1;
+                out_len += 1;
+            }
+        }
+    }
+
+    if pos < 24 || backrefs < 6 || pos.saturating_mul(100) > dec_len.saturating_mul(95) {
+        return None;
+    }
+    Some((pos, dec_len))
+}
+
+/// Linear 4-byte-aligned scan for BIOS LZ77 (`0x10`) streams across unclaimed ROM regions.
+///
+/// Recovers relative-offset or archive-indexed BIOS LZ77 streams that are not referenced by
+/// direct `0x08xxxxxx` absolute ROM pointers, while strictly confirming each stream via
+/// [`decode_lz77`] so `verify_asset_map` passes 100%.
+fn collect_linear_bios_lz77_candidates(
+    rom: &[u8],
+    candidates: &mut Vec<CandidateExtent>,
+    emitted_targets: &mut HashSet<usize>,
+) {
+    let rom_len = rom.len();
+    if rom_len < HEADER_SIZE + 24 {
+        return;
+    }
+    let claimed = build_claimed_intervals(candidates, rom_len);
+    let mut claimed_idx = 0usize;
+    let mut off = (HEADER_SIZE + 3) & !3;
+
+    while off + 24 <= rom_len {
+        while claimed_idx < claimed.len() && claimed[claimed_idx].1 <= off {
+            claimed_idx += 1;
+        }
+        if claimed_idx < claimed.len() && claimed[claimed_idx].0 < off + 4 {
+            off = (claimed[claimed_idx].1 + 3) & !3;
+            continue;
+        }
+
+        if rom[off] == 0x10 && !emitted_targets.contains(&off) {
+            if let Some((dry_consumed, dec_len)) = validate_linear_lz77_dry_run(&rom[off..]) {
+                let end = off + dry_consumed;
+                let overlaps_claimed = claimed_idx < claimed.len() && claimed[claimed_idx].0 < end;
+                if !overlaps_claimed && end <= rom_len {
+                    if let Ok(outcome) = decode_lz77(&rom[off..end], AUTO_SCAN_MAX_DECOMPRESSED) {
+                        if outcome.consumed == dry_consumed
+                            && outcome.bytes.len() == dec_len
+                            && emitted_targets.insert(off)
+                        {
+                            candidates.push(CandidateExtent {
+                                priority: 68,
+                                offset: off,
+                                size: outcome.consumed,
+                                id: format!("lz77_{off:08x}"),
+                                status: AssetStatus::Identified,
+                                format_id: Some("compress.bios-lz77".to_string()),
+                                reserved_capacity: None,
+                                references: Vec::new(),
+                                mapping: None,
+                                verified: Some(true),
+                            });
+                            off = (off + outcome.consumed + 3) & !3;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        off += 4;
     }
 }
 
@@ -4637,5 +4856,126 @@ mod tests {
         let im = iso.mapping.as_ref().expect("isolated mapping");
         assert_eq!(param_u64(im, "width"), Some(4));
         assert!(resolve_palette_id(im).is_none());
+    }
+
+    #[test]
+    fn m4a_wavedata_emits_exact_pcm_and_dpcm_spans_without_claiming_eof() {
+        let mut rom = vec![0u8; 0x8000];
+        // Valid M4A marker ("Smsh")
+        rom[0x1000..0x1004].copy_from_slice(b"Smsh");
+
+        // PCM WaveData (type=0, 64 bytes -> total 16 + 64 = 80 bytes) at 0x2400
+        let pcm_off = 0x2400usize;
+        rom[pcm_off..pcm_off + 2].copy_from_slice(&0u16.to_le_bytes());
+        rom[pcm_off + 2..pcm_off + 4].copy_from_slice(&0u16.to_le_bytes());
+        rom[pcm_off + 4..pcm_off + 8].copy_from_slice(&(13379u32 * 1024).to_le_bytes());
+        rom[pcm_off + 8..pcm_off + 12].copy_from_slice(&0u32.to_le_bytes());
+        rom[pcm_off + 12..pcm_off + 16].copy_from_slice(&64u32.to_le_bytes());
+
+        // DPCM WaveData (type=1, 64 samples -> 1 block = 33 bytes -> total 16 + 33 = 49 bytes) at 0x2500
+        let dpcm_off = 0x2500usize;
+        rom[dpcm_off..dpcm_off + 2].copy_from_slice(&1u16.to_le_bytes());
+        rom[dpcm_off + 2..dpcm_off + 4].copy_from_slice(&0u16.to_le_bytes());
+        rom[dpcm_off + 4..dpcm_off + 8].copy_from_slice(&(13379u32 * 1024).to_le_bytes());
+        rom[dpcm_off + 8..dpcm_off + 12].copy_from_slice(&0u32.to_le_bytes());
+        rom[dpcm_off + 12..dpcm_off + 16].copy_from_slice(&64u32.to_le_bytes());
+
+        // Voicegroup at 0x2200 referencing both PCM and DPCM samples
+        let vg_off = 0x2200usize;
+        rom[vg_off] = 0x00; // DirectSound
+        rom[vg_off + 1] = 60;
+        rom[vg_off + 4..vg_off + 8]
+            .copy_from_slice(&(ROM_BUS_BASE + pcm_off as u32).to_le_bytes());
+        rom[vg_off + 8..vg_off + 12].copy_from_slice(&[0xFF, 0x00, 0xFF, 0x00]);
+        rom[vg_off + 12] = 0x00; // DirectSound (DPCM WaveData)
+        rom[vg_off + 13] = 60;
+        rom[vg_off + 16..vg_off + 20]
+            .copy_from_slice(&(ROM_BUS_BASE + dpcm_off as u32).to_le_bytes());
+        rom[vg_off + 20..vg_off + 24].copy_from_slice(&[0xFF, 0x00, 0xFF, 0x00]);
+
+        // Track at 0x2300 (Fine = 0xB1)
+        let track_off = 0x2300usize;
+        rom[track_off] = 0xB1;
+
+        // Song header at 0x2100 (1 track, voicegroup at 0x2200)
+        let hdr_off = 0x2100usize;
+        rom[hdr_off] = 1;
+        rom[hdr_off + 4..hdr_off + 8]
+            .copy_from_slice(&(ROM_BUS_BASE + vg_off as u32).to_le_bytes());
+        rom[hdr_off + 8..hdr_off + 12]
+            .copy_from_slice(&(ROM_BUS_BASE + track_off as u32).to_le_bytes());
+
+        // Song table at 0x2000 (8 entries so structural scanner detects it even without Thumb stub)
+        let tbl_off = 0x2000usize;
+        for i in 0..8usize {
+            let e = tbl_off + i * 8;
+            rom[e..e + 4].copy_from_slice(&(ROM_BUS_BASE + hdr_off as u32).to_le_bytes());
+        }
+
+        // Trailing 0xFF padding at 0x4000..0x8000 (would have caused old EOF-sized WaveData to be dropped)
+        rom[0x4000..].fill(0xFF);
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let pcm_entry = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(pcm_off as u64) && e.format_id.as_deref() == Some("audio.m4a-wavedata"))
+            .expect("PCM audio.m4a-wavedata entry should be emitted");
+        assert_eq!(pcm_entry.size, 16 + 64);
+
+        let dpcm_entry = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(dpcm_off as u64) && e.format_id.as_deref() == Some("audio.m4a-wavedata"))
+            .expect("DPCM audio.m4a-wavedata entry should be emitted");
+        assert_eq!(dpcm_entry.size, 16 + 33);
+    }
+
+    #[test]
+    fn detect_subrom_base_bus_addr_distinguishes_relative_and_absolute() {
+        let sub_offset = 0x0040_0000usize;
+        let mut rel_sub = vec![0u8; 0x8000];
+        let mut abs_sub = vec![0u8; 0x8000];
+        for i in 0..32usize {
+            let off = 0x200 + i * 4;
+            let rel_ptr = ROM_BUS_BASE + 0x1000 + (i as u32) * 16;
+            let abs_ptr = ROM_BUS_BASE + sub_offset as u32 + 0x1000 + (i as u32) * 16;
+            rel_sub[off..off + 4].copy_from_slice(&rel_ptr.to_le_bytes());
+            abs_sub[off..off + 4].copy_from_slice(&abs_ptr.to_le_bytes());
+        }
+
+        assert_eq!(detect_subrom_base_bus_addr(&rel_sub, sub_offset), ROM_BUS_BASE);
+        assert_eq!(
+            detect_subrom_base_bus_addr(&abs_sub, sub_offset),
+            ROM_BUS_BASE + sub_offset as u32
+        );
+    }
+
+    #[test]
+    fn linear_bios_lz77_recovers_unreferenced_stream_on_large_rom() {
+        // Larger than 256 KiB so the small-ROM linear fallback does not apply
+        let mut rom = vec![0u8; 300 * 1024];
+        let mut payload = Vec::with_capacity(1024);
+        for blk in 0..16u8 {
+            payload.extend_from_slice(&[blk, blk.wrapping_add(1), blk.wrapping_add(2), blk.wrapping_add(3)]);
+            payload.extend_from_slice(&[blk.wrapping_mul(7); 60]);
+        }
+        let compressed = gba_compress::encode_lz77_vram(&payload).expect("encode_lz77_vram");
+        let target_off = 0x20000usize;
+        rom[target_off..target_off + compressed.len()].copy_from_slice(&compressed);
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let lz_entry = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(target_off as u64) && e.format_id.as_deref() == Some("compress.bios-lz77"))
+            .expect("unreferenced BIOS LZ77 stream should be recovered");
+        assert_eq!(lz_entry.size as usize, compressed.len());
     }
 }

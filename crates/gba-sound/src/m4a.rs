@@ -48,10 +48,15 @@ pub fn is_rom_bus_ptr(ptr: u32) -> bool {
 
 /// Convert a 32-bit GBA ROM bus address (`0x08xxxxxx`) into a file offset within `rom_len`.
 pub fn rom_ptr_to_offset(ptr: u32, rom_len: usize) -> Option<usize> {
-    if !is_rom_bus_ptr(ptr) {
+    rom_ptr_to_offset_at(ptr, ROM_BUS_START, rom_len)
+}
+
+/// Convert a 32-bit GBA ROM bus address relative to `base_bus_addr` into a file offset within `rom_len`.
+pub fn rom_ptr_to_offset_at(ptr: u32, base_bus_addr: u32, rom_len: usize) -> Option<usize> {
+    if ptr < base_bus_addr || ptr >= ROM_BUS_END {
         return None;
     }
-    let off = (ptr - ROM_BUS_START) as usize;
+    let off = (ptr - base_bus_addr) as usize;
     if off < rom_len {
         Some(off)
     } else {
@@ -62,6 +67,11 @@ pub fn rom_ptr_to_offset(ptr: u32, rom_len: usize) -> Option<usize> {
 /// Convert a file offset into a 32-bit GBA ROM bus address.
 pub fn offset_to_rom_ptr(offset: usize) -> u32 {
     u32::try_from(offset).map_or(u32::MAX, |off| ROM_BUS_START.saturating_add(off))
+}
+
+/// Convert a file offset into a 32-bit GBA ROM bus address relative to `base_bus_addr`.
+pub fn offset_to_rom_ptr_at(offset: usize, base_bus_addr: u32) -> u32 {
+    u32::try_from(offset).map_or(u32::MAX, |off| base_bus_addr.saturating_add(off))
 }
 
 /// Instrument / voice type in a GBA `m4a` voicegroup entry.
@@ -1204,7 +1214,12 @@ pub fn scan_m4a_dynamic_engine(rom: &[u8]) -> Option<M4aEngineScan> {
 }
 
 /// Validate if an offset points to a valid `SongHeader`.
-fn validate_song_header_fast(rom: &[u8], offset: usize, allow_ram_vg: bool) -> Option<(u8, u32)> {
+fn validate_song_header_fast(
+    rom: &[u8],
+    offset: usize,
+    allow_ram_vg: bool,
+    base_bus_addr: u32,
+) -> Option<(u8, u32)> {
     if offset + 8 > rom.len() {
         return None;
     }
@@ -1216,7 +1231,7 @@ fn validate_song_header_fast(rom: &[u8], offset: usize, allow_ram_vg: bool) -> O
     if tracks > MAX_TRACKS {
         return None;
     }
-    let vg_is_rom = is_rom_bus_ptr(vg_ptr);
+    let vg_is_rom = rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom.len()).is_some();
     if !vg_is_rom && !(allow_ram_vg && is_gba_ram_ptr(vg_ptr) && (vg_ptr & 3) == 0) {
         return None;
     }
@@ -1230,14 +1245,14 @@ fn validate_song_header_fast(rom: &[u8], offset: usize, allow_ram_vg: bool) -> O
             rom[offset + 10 + t * 4],
             rom[offset + 11 + t * 4],
         ]);
-        let to = rom_ptr_to_offset(tp, rom.len())?;
+        let to = rom_ptr_to_offset_at(tp, base_bus_addr, rom.len())?;
         if rom[to] < 0x80 {
             return None;
         }
     }
     // Verify voicegroup starting entry when voicegroup resides in ROM
     if vg_is_rom {
-        if let Some(vg_off) = rom_ptr_to_offset(vg_ptr, rom.len()) {
+        if let Some(vg_off) = rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom.len()) {
             if vg_off + 12 <= rom.len() {
                 let kind = rom[vg_off];
                 if !matches!(kind, 0x00 | 0x08 | 0x10 | 0x01 | 0x02 | 0x03 | 0x04 | 0x09 | 0x0A | 0x0B | 0x0C | 0x40 | 0x80) {
@@ -1250,7 +1265,12 @@ fn validate_song_header_fast(rom: &[u8], offset: usize, allow_ram_vg: bool) -> O
 }
 
 /// Measure `(total_songs, playable_songs)` for a candidate song table at `offset`.
-fn measure_song_table(rom: &[u8], offset: usize, allow_ram_vg: bool) -> (usize, usize) {
+fn measure_song_table(
+    rom: &[u8],
+    offset: usize,
+    allow_ram_vg: bool,
+    base_bus_addr: u32,
+) -> (usize, usize) {
     let rom_len = rom.len();
     let mut curr = offset;
     let mut total_songs = 0usize;
@@ -1258,10 +1278,10 @@ fn measure_song_table(rom: &[u8], offset: usize, allow_ram_vg: bool) -> (usize, 
 
     while curr + 8 <= rom_len {
         let hdr_ptr = u32::from_le_bytes([rom[curr], rom[curr + 1], rom[curr + 2], rom[curr + 3]]);
-        let Some(hdr_off) = rom_ptr_to_offset(hdr_ptr, rom_len) else {
+        let Some(hdr_off) = rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) else {
             break;
         };
-        let Some((tracks, _)) = validate_song_header_fast(rom, hdr_off, allow_ram_vg) else {
+        let Some((tracks, _)) = validate_song_header_fast(rom, hdr_off, allow_ram_vg, base_bus_addr) else {
             break;
         };
         total_songs += 1;
@@ -1279,25 +1299,26 @@ fn push_code_table_candidate(
     rom: &[u8],
     ptr: u32,
     allow_ram_vg_fallback: bool,
+    base_bus_addr: u32,
     seen: &mut HashSet<usize>,
     out: &mut Vec<(usize, usize, usize, bool)>,
 ) {
     let rom_len = rom.len();
-    let Some(off) = rom_ptr_to_offset(ptr, rom_len) else {
+    let Some(off) = rom_ptr_to_offset_at(ptr, base_bus_addr, rom_len) else {
         return;
     };
     if (off & 3) != 0 || off + 8 > rom_len || !seen.insert(off) {
         return;
     }
 
-    let (total, playable) = measure_song_table(rom, off, false);
+    let (total, playable) = measure_song_table(rom, off, false, base_bus_addr);
     if playable >= 1 {
         out.push((off, total, playable, false));
         return;
     }
 
     if allow_ram_vg_fallback {
-        let (total_ram, playable_ram) = measure_song_table(rom, off, true);
+        let (total_ram, playable_ram) = measure_song_table(rom, off, true, base_bus_addr);
         if playable_ram >= 1 {
             out.push((off, total_ram, playable_ram, true));
         }
@@ -1311,6 +1332,7 @@ fn collect_thumb_pc_rel_candidates(
     start: usize,
     end: usize,
     allow_ram_vg_fallback: bool,
+    base_bus_addr: u32,
     seen: &mut HashSet<usize>,
     out: &mut Vec<(usize, usize, usize, bool)>,
 ) {
@@ -1323,7 +1345,7 @@ fn collect_thumb_pc_rel_candidates(
             let lit = ((pc + 4) & !3) + imm;
             if lit + 4 <= rom_len {
                 let ptr = u32::from_le_bytes([rom[lit], rom[lit + 1], rom[lit + 2], rom[lit + 3]]);
-                push_code_table_candidate(rom, ptr, allow_ram_vg_fallback, seen, out);
+                push_code_table_candidate(rom, ptr, allow_ram_vg_fallback, base_bus_addr, seen, out);
             }
         }
     }
@@ -1332,6 +1354,12 @@ fn collect_thumb_pc_rel_candidates(
 /// Scan a GBA ROM image for the Nintendo `m4a` / Sappy sound engine, locating the
 /// master `SongTable`, referenced voicegroups, track counts, and DirectSound sample headers.
 pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
+    scan_m4a_engine_with_base(rom, ROM_BUS_START)
+}
+
+/// Scan a GBA ROM (or statically re-linked multi-cart sub-ROM mapped at `base_bus_addr`)
+/// for the Nintendo `m4a` sound engine.
+pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEngineScan> {
     let rom_len = rom.len();
     if rom_len < 0x1000 {
         return None;
@@ -1364,6 +1392,7 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
                     i,
                     i + 24,
                     has_marker,
+                    base_bus_addr,
                     &mut seen_code_offsets,
                     &mut code_candidates,
                 );
@@ -1375,6 +1404,7 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
                         rom,
                         ptr,
                         has_marker,
+                        base_bus_addr,
                         &mut seen_code_offsets,
                         &mut code_candidates,
                     );
@@ -1396,6 +1426,7 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
                         scan_start,
                         i + 16,
                         has_marker,
+                        base_bus_addr,
                         &mut seen_code_offsets,
                         &mut code_candidates,
                     );
@@ -1435,6 +1466,7 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
                                 rom,
                                 ptr,
                                 has_marker,
+                                base_bus_addr,
                                 &mut seen_code_offsets,
                                 &mut code_candidates,
                             );
@@ -1473,8 +1505,10 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
                 while curr + 8 <= rom_len {
                     let hdr_ptr =
                         u32::from_le_bytes([rom[curr], rom[curr + 1], rom[curr + 2], rom[curr + 3]]);
-                    if let Some(hdr_off) = rom_ptr_to_offset(hdr_ptr, rom_len) {
-                        if let Some((tracks, _)) = validate_song_header_fast(rom, hdr_off, false) {
+                    if let Some(hdr_off) = rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) {
+                        if let Some((tracks, _)) =
+                            validate_song_header_fast(rom, hdr_off, false, base_bus_addr)
+                        {
                             if confirmed_m4a && total_songs < 4 {
                                 let g0 = u16::from_le_bytes([rom[curr + 4], rom[curr + 5]]);
                                 let g1 = u16::from_le_bytes([rom[curr + 6], rom[curr + 7]]);
@@ -1523,20 +1557,23 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
 
     while curr + 8 <= rom_len {
         let hdr_ptr = u32::from_le_bytes([rom[curr], rom[curr + 1], rom[curr + 2], rom[curr + 3]]);
-        let hdr_off = match rom_ptr_to_offset(hdr_ptr, rom_len) {
+        let hdr_off = match rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) {
             Some(o) => o,
             None => break,
         };
-        let (tracks, vg_ptr) = match validate_song_header_fast(rom, hdr_off, best_allow_ram_vg) {
-            Some(res) => res,
-            None => break,
-        };
+        let (tracks, vg_ptr) =
+            match validate_song_header_fast(rom, hdr_off, best_allow_ram_vg, base_bus_addr) {
+                Some(res) => res,
+                None => break,
+            };
 
         song_count += 1;
         if tracks > 0 {
             playable_song_count += 1;
             max_tracks = max_tracks.max(tracks);
-            if is_rom_bus_ptr(vg_ptr) && voicegroups_set.insert(vg_ptr) {
+            if rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom_len).is_some()
+                && voicegroups_set.insert(vg_ptr)
+            {
                 voicegroups.push(vg_ptr);
             }
         }
@@ -1548,7 +1585,7 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
     let mut sample_pointers = Vec::new();
 
     for &vg_ptr in &voicegroups {
-        let samples = collect_voicegroup_sample_pointers(rom, vg_ptr);
+        let samples = collect_voicegroup_sample_pointers_with_base(rom, vg_ptr, base_bus_addr);
         for s_ptr in samples {
             if sample_pointers_set.insert(s_ptr) {
                 sample_pointers.push(s_ptr);
@@ -1560,7 +1597,7 @@ pub fn scan_m4a_engine(rom: &[u8]) -> Option<M4aEngineScan> {
 
     Some(M4aEngineScan {
         song_table_offset: best_offset,
-        song_table_address: offset_to_rom_ptr(best_offset),
+        song_table_address: offset_to_rom_ptr_at(best_offset, base_bus_addr),
         song_count,
         playable_song_count,
         max_tracks,
@@ -1581,6 +1618,16 @@ fn min(a: usize, b: usize) -> usize {
 /// Uses an explicit worklist and visited set so cyclic or deeply nested voicegroups
 /// can never overflow the call stack.
 pub fn collect_voicegroup_sample_pointers(rom: &[u8], voicegroup_ptr: u32) -> Vec<u32> {
+    collect_voicegroup_sample_pointers_with_base(rom, voicegroup_ptr, ROM_BUS_START)
+}
+
+/// Iteratively collect unique DirectSound sample ROM pointers referenced by `voicegroup_ptr`
+/// within a ROM (or statically re-linked multi-cart sub-ROM) mapped at `base_bus_addr`.
+pub fn collect_voicegroup_sample_pointers_with_base(
+    rom: &[u8],
+    voicegroup_ptr: u32,
+    base_bus_addr: u32,
+) -> Vec<u32> {
     let mut visited = HashSet::new();
     let mut seen_samples = HashSet::new();
     let mut out = Vec::new();
@@ -1590,7 +1637,7 @@ pub fn collect_voicegroup_sample_pointers(rom: &[u8], voicegroup_ptr: u32) -> Ve
         if !visited.insert(vg_ptr) {
             continue;
         }
-        let Some(vg_off) = rom_ptr_to_offset(vg_ptr, rom.len()) else {
+        let Some(vg_off) = rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom.len()) else {
             continue;
         };
 
@@ -1612,7 +1659,7 @@ pub fn collect_voicegroup_sample_pointers(rom: &[u8], voicegroup_ptr: u32) -> Ve
                 || matches!(kind, VoiceKind::Unknown(raw) if (raw & 0x20) != 0 && (raw & 0x07) == 0);
 
             if is_directsound_or_dpcm {
-                if let Some(wav_off) = rom_ptr_to_offset(data_ptr, rom.len()) {
+                if let Some(wav_off) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, rom.len()) {
                     if let Ok(view) = M4aSampleView::from_wavdata_bytes(&rom[wav_off..]) {
                         let h = view.header;
                         if (h.wave_type == 0 || h.wave_type == 1)
@@ -1625,7 +1672,7 @@ pub fn collect_voicegroup_sample_pointers(rom: &[u8], voicegroup_ptr: u32) -> Ve
                     }
                 }
             } else if matches!(kind, VoiceKind::Keysplit | VoiceKind::Drumkit)
-                && is_rom_bus_ptr(data_ptr)
+                && rom_ptr_to_offset_at(data_ptr, base_bus_addr, rom.len()).is_some()
                 && !visited.contains(&data_ptr)
             {
                 child_vgs.push(data_ptr);
