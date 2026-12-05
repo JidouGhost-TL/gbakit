@@ -454,6 +454,13 @@ impl CapabilitiesManifest {
                     notes: "NSP8 reverse-order LZ + RLE codec (8-bit, 16-bit, and inter-frame delta modes) and verified ROM scanner",
                 },
                 FormatCapability {
+                    id: "compress.webfoot-lz",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Webfoot Technologies custom 32-bit MSB-first bitstream LZ codec (hdr8, hdr4, and raw wrappers) with ARM prologue-gated ROM scanner",
+                },
+                FormatCapability {
                     id: "gfx.gif",
                     category: "gfx",
                     capabilities: vec!["parse", "decode", "reproduce"],

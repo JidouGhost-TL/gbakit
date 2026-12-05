@@ -65,6 +65,7 @@ pub mod stream53_audio;
 pub mod vv_iso_level;
 pub mod vv_tiles;
 pub mod webfoot;
+pub mod webfoot_lz;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
 pub const FORMAT_ID_PLT_ENGINE: &str = "studio.plt-engine";
@@ -186,6 +187,9 @@ pub const FORMAT_ID_STREAM53_AUDIO: &str = "audio.stream53";
 /// Canonical format ID for Vicarious Visions RLE isometric level banks (`studio.vv-iso-level`).
 pub const FORMAT_ID_VV_ISO_LEVEL: &str = "studio.vv-iso-level";
 
+/// Canonical format ID for Webfoot Technologies custom 32-bit MSB-first bitstream LZ (`compress.webfoot-lz`).
+pub const FORMAT_ID_WEBFOOT_LZ: &str = "compress.webfoot-lz";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -252,6 +256,7 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(bandai_mmm::scan_bandai_mmm(rom));
     found.extend(stream53_audio::scan_stream53_audio(rom));
     found.extend(vv_iso_level::scan_vv_iso_levels(rom));
+    found.extend(webfoot_lz::scan_webfoot_lz(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -496,6 +501,11 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let layer = vv_iso_level::VvIsoRleLayer::parse(slice).map_err(|e| e.to_string())?;
             let repacked = layer.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..layer.consumed_end()], &repacked)
+        }
+        FORMAT_ID_WEBFOOT_LZ => {
+            let asset = webfoot_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

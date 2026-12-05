@@ -21,6 +21,7 @@
 //! - Natsume `"Le"` 2-bit-flag LZ77 — decode & encode
 //! - `"EZ00"` LZ77 + 3-tree canonical Huffman — decode & encode
 //! - `"NSP8"` reverse-order LZ + RLE — decode & encode
+//! - Webfoot Technologies custom 32-bit MSB-first bitstream LZ — decode & encode
 //!
 //! The BIOS formats are thin GBA-named wrappers over FormatKit's platform-neutral
 //! tagged-header codecs (`formatkit_codec::{tagged_lz77, tagged_huffman, rle, delta,
@@ -38,6 +39,7 @@ pub mod nsp8;
 pub mod rle_excl;
 pub mod sgga;
 pub mod sting_lz16;
+pub mod webfoot_lz;
 
 pub use a2m_lzss::{
     decode_a2m_lzss, decode_a2m_lzss_with_stats, encode_a2m_lzss, encode_a2m_lzss_with_param,
@@ -78,6 +80,12 @@ pub use sgga::{
 pub use sting_lz16::{
     decode_sting_lz16, decode_sting_lz16_with_stats, encode_sting_lz16, StingLz16Stats,
     STING_LZ16_MAX_OUTPUT,
+};
+pub use webfoot_lz::{
+    decode_webfoot_lz, decode_webfoot_lz_hdr4, decode_webfoot_lz_hdr8, decode_webfoot_lz_raw,
+    decode_webfoot_lz_raw_with_options, decode_webfoot_lz_with_stats, encode_webfoot_lz_hdr8,
+    encode_webfoot_lz_raw, parse_webfoot_lz_hdr8, WebfootLzHdr8, WebfootLzStats, WebfootLzWrapper,
+    WEBFOOT_LZ_ARM_SIG, WEBFOOT_LZ_HDR4_LEN, WEBFOOT_LZ_HDR8_LEN, WEBFOOT_LZ_MAX_OUTPUT,
 };
 
 use std::sync::OnceLock;
