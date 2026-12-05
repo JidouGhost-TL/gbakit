@@ -11,10 +11,10 @@ use std::fs;
 use std::path::Path;
 
 use gba_compress::{
-    decode_a2m_lzss, decode_at4p, decode_diff_filter, decode_griptonite_m3, decode_hudson_lz,
-    decode_huffman, decode_konami_dict, decode_lz11, decode_lz77, decode_natsume_le, decode_rle,
-    decode_rle_excl, decode_sgga, decode_shinen_mode7, decode_sting_lz16, DEFAULT_MAX_OUTPUT,
-    MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+    decode_a2m_lzss, decode_at4p, decode_diff_filter, decode_ez00, decode_griptonite_m3,
+    decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
+    decode_natsume_le, decode_nsp8, decode_rle, decode_rle_excl, decode_sgga, decode_shinen_mode7,
+    decode_sting_lz16, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -24,14 +24,15 @@ use gba_rom::{
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
     validate_studio_format_slice, AgbHeader, ArchiveFormat, FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_CHUNSOFT_SIRO,
-    FORMAT_ID_CLIMAX_AGB, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03,
-    FORMAT_ID_JCG_ENGINE, FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK,
-    FORMAT_ID_LV_DIR, FORMAT_ID_MAP0, FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0,
-    FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
-    FORMAT_ID_NSQ0, FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
-    FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_ROCKET_2N, FORMAT_ID_SCRP,
-    FORMAT_ID_STING_LZ16, FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_TILES,
-    FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
+    FORMAT_ID_CLIMAX_AGB, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GIF,
+    FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
+    FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
+    FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM,
+    FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSP8, FORMAT_ID_NSQ0,
+    FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE,
+    FORMAT_ID_RIFF_SCR, FORMAT_ID_ROCKET_2N, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16,
+    FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_TILES, FORMAT_ID_WEBFOOT,
+    HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
     dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, M4aEngineScan,
@@ -882,9 +883,12 @@ fn generate_asset_map_inner(
         &mut candidates,
     );
 
-    // 7b. Linear 4-byte-aligned BIOS LZ77 (`0x10`) scanner over unclaimed ROM regions
-    // (recovers relative-offset / archive-indexed BIOS LZ77 streams with zero false positives).
+    // 7b. Linear 4-byte-aligned BIOS LZ77 (`0x10`), Huffman (`0x24`/`0x28`), and RLE (`0x30`)
+    // scanners over unclaimed ROM regions (recovers relative-offset / archive-indexed BIOS
+    // streams with zero false positives).
     collect_linear_bios_lz77_candidates(rom, &mut candidates, &mut ptr_table_emitted);
+    collect_linear_bios_huffman_candidates(rom, &mut candidates, &mut ptr_table_emitted);
+    collect_linear_bios_rle_candidates(rom, &mut candidates, &mut ptr_table_emitted);
 
     // Deterministic overlap resolution: higher priority wins, then earlier offset, then larger size.
     candidates.sort_by(|a, b| {
@@ -1969,6 +1973,278 @@ fn collect_linear_bios_lz77_candidates(
                                 id: format!("lz77_{off:08x}"),
                                 status: AssetStatus::Identified,
                                 format_id: Some("compress.bios-lz77".to_string()),
+                                reserved_capacity: None,
+                                references: Vec::new(),
+                                mapping: None,
+                                verified: Some(true),
+                            });
+                            off = (off + outcome.consumed + 3) & !3;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        off += 4;
+    }
+}
+
+/// Zero-allocation structural pre-check for a linear BIOS Huffman (`0x24`/`0x28`) candidate.
+///
+/// Validates header tag, 4-byte-aligned `dec_len` in `64..=AUTO_SCAN_MAX_DECOMPRESSED`,
+/// tree table size, and full binary-tree node/leaf sanity (acyclic, in-bounds children,
+/// `>= 2` distinct leaf symbols, and `< 16` leaf symbols for 4-bit mode) before invoking
+/// [`decode_huffman`].
+fn validate_linear_huffman_header_and_tree(slice: &[u8]) -> Option<usize> {
+    if slice.len() < 24 {
+        return None;
+    }
+    let tag = slice[0];
+    if tag != 0x24 && tag != 0x28 {
+        return None;
+    }
+    let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
+    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 3) != 0 {
+        return None;
+    }
+
+    let tree_size_byte = usize::from(slice[4]);
+    if tree_size_byte == 0 || (tag == 0x24 && tree_size_byte > 31) {
+        return None;
+    }
+    let tree_bytes = (tree_size_byte + 1) * 2;
+    if 4 + tree_bytes + 4 > slice.len() {
+        return None;
+    }
+
+    let table = &slice[4..4 + tree_bytes];
+    let mut visited = [false; 512];
+    let mut stack = [0usize; 512];
+    let mut sp = 0usize;
+    let mut leaf_seen = [false; 256];
+    let mut distinct_leaves = 0usize;
+
+    visited[1] = true;
+    stack[sp] = 1;
+    sp += 1;
+
+    while sp > 0 {
+        sp -= 1;
+        let idx = stack[sp];
+        let node = table[idx];
+        let off = usize::from(node & 0x3F);
+        let child0 = (idx & !1) + (off + 1) * 2;
+        let child1 = child0 + 1;
+        if child1 >= table.len() {
+            return None;
+        }
+        let left_leaf = (node & 0x80) != 0;
+        let right_leaf = (node & 0x40) != 0;
+
+        for (child, is_leaf) in [(child0, left_leaf), (child1, right_leaf)] {
+            if is_leaf {
+                visited[child] = true;
+                let sym = table[child];
+                if tag == 0x24 && sym >= 16 {
+                    return None;
+                }
+                if !leaf_seen[usize::from(sym)] {
+                    leaf_seen[usize::from(sym)] = true;
+                    distinct_leaves += 1;
+                }
+            } else if !visited[child] {
+                if sp >= stack.len() {
+                    return None;
+                }
+                visited[child] = true;
+                stack[sp] = child;
+                sp += 1;
+            }
+        }
+    }
+
+    if distinct_leaves < 4 {
+        return None;
+    }
+    // Any unvisited padding bytes in the tree table must be zero.
+    for (i, &b) in table.iter().enumerate().skip(1) {
+        if !visited[i] && b != 0 {
+            return None;
+        }
+    }
+    Some(dec_len)
+}
+
+/// Linear 4-byte-aligned scan for BIOS Huffman (`0x24`/`0x28`) streams across unclaimed ROM regions.
+fn collect_linear_bios_huffman_candidates(
+    rom: &[u8],
+    candidates: &mut Vec<CandidateExtent>,
+    emitted_targets: &mut HashSet<usize>,
+) {
+    let rom_len = rom.len();
+    if rom_len < HEADER_SIZE + 24 {
+        return;
+    }
+    let claimed = build_claimed_intervals(candidates, rom_len);
+    let mut claimed_idx = 0usize;
+    let mut off = (HEADER_SIZE + 3) & !3;
+
+    while off + 24 <= rom_len {
+        while claimed_idx < claimed.len() && claimed[claimed_idx].1 <= off {
+            claimed_idx += 1;
+        }
+        if claimed_idx < claimed.len() && claimed[claimed_idx].0 < off + 4 {
+            off = (claimed[claimed_idx].1 + 3) & !3;
+            continue;
+        }
+
+        let tag = rom[off];
+        if (tag == 0x24 || tag == 0x28) && !emitted_targets.contains(&off) {
+            let max_end = if claimed_idx < claimed.len() {
+                claimed[claimed_idx].0.min(rom_len)
+            } else {
+                rom_len
+            };
+            let avail = &rom[off..max_end];
+            if let Some(dec_len) = validate_linear_huffman_header_and_tree(avail) {
+                if let Ok(outcome) = decode_huffman(avail, AUTO_SCAN_MAX_DECOMPRESSED) {
+                    if outcome.bytes.len() == dec_len
+                        && outcome.consumed >= 24
+                        && outcome.consumed.saturating_mul(100) <= dec_len.saturating_mul(95)
+                        && emitted_targets.insert(off)
+                    {
+                        candidates.push(CandidateExtent {
+                            priority: 67,
+                            offset: off,
+                            size: outcome.consumed,
+                            id: format!("huffman_{off:08x}"),
+                            status: AssetStatus::Identified,
+                            format_id: Some("compress.bios-huffman".to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        });
+                        off = (off + outcome.consumed + 3) & !3;
+                        continue;
+                    }
+                }
+            }
+        }
+        off += 4;
+    }
+}
+
+/// Zero-allocation structural dry-run validator for a linear BIOS RLE (`0x30`) candidate.
+///
+/// Requires:
+/// - even `dec_len` in `64..=AUTO_SCAN_MAX_DECOMPRESSED`,
+/// - exact output termination with zero overshoot (`out_len == dec_len`),
+/// - at least `4` compressed RLE runs,
+/// - `consumed >= 24` and at least 10% compression savings (`consumed * 100 <= dec_len * 90`).
+fn validate_linear_rle_dry_run(slice: &[u8]) -> Option<(usize, usize)> {
+    if slice.len() < 24 || slice[0] != 0x30 {
+        return None;
+    }
+    let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
+    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 1) != 0 {
+        return None;
+    }
+
+    let mut pos = 4usize;
+    let mut out_len = 0usize;
+    let mut rle_runs = 0usize;
+    let mut packets = 0usize;
+    let mut prev_short_lit = false;
+    let mut prev_short_rle: Option<u8> = None;
+
+    while out_len < dec_len {
+        let flag = *slice.get(pos)?;
+        pos += 1;
+        packets += 1;
+        if (flag & 0x80) != 0 {
+            let run_len = usize::from(flag & 0x7F) + 3;
+            let val = *slice.get(pos)?;
+            pos += 1;
+            if prev_short_rle == Some(val) {
+                return None;
+            }
+            out_len = out_len.checked_add(run_len)?;
+            if out_len > dec_len {
+                return None;
+            }
+            prev_short_lit = false;
+            prev_short_rle = if run_len < 130 { Some(val) } else { None };
+            rle_runs += 1;
+        } else {
+            let run_len = usize::from(flag & 0x7F) + 1;
+            if prev_short_lit {
+                return None;
+            }
+            let next_pos = pos.checked_add(run_len)?;
+            if next_pos > slice.len() {
+                return None;
+            }
+            pos = next_pos;
+            out_len = out_len.checked_add(run_len)?;
+            if out_len > dec_len {
+                return None;
+            }
+            prev_short_lit = run_len < 128;
+            prev_short_rle = None;
+        }
+    }
+
+    if pos < 24
+        || rle_runs < 4
+        || packets < 8
+        || pos.saturating_mul(100) > dec_len.saturating_mul(90)
+    {
+        return None;
+    }
+    Some((pos, dec_len))
+}
+
+/// Linear 4-byte-aligned scan for BIOS RLE (`0x30`) streams across unclaimed ROM regions.
+fn collect_linear_bios_rle_candidates(
+    rom: &[u8],
+    candidates: &mut Vec<CandidateExtent>,
+    emitted_targets: &mut HashSet<usize>,
+) {
+    let rom_len = rom.len();
+    if rom_len < HEADER_SIZE + 24 {
+        return;
+    }
+    let claimed = build_claimed_intervals(candidates, rom_len);
+    let mut claimed_idx = 0usize;
+    let mut off = (HEADER_SIZE + 3) & !3;
+
+    while off + 24 <= rom_len {
+        while claimed_idx < claimed.len() && claimed[claimed_idx].1 <= off {
+            claimed_idx += 1;
+        }
+        if claimed_idx < claimed.len() && claimed[claimed_idx].0 < off + 4 {
+            off = (claimed[claimed_idx].1 + 3) & !3;
+            continue;
+        }
+
+        if rom[off] == 0x30 && !emitted_targets.contains(&off) {
+            if let Some((dry_consumed, dec_len)) = validate_linear_rle_dry_run(&rom[off..]) {
+                let end = off + dry_consumed;
+                let overlaps_claimed = claimed_idx < claimed.len() && claimed[claimed_idx].0 < end;
+                if !overlaps_claimed && end <= rom_len {
+                    if let Ok(outcome) = decode_rle(&rom[off..end], AUTO_SCAN_MAX_DECOMPRESSED) {
+                        if outcome.consumed == dry_consumed
+                            && outcome.bytes.len() == dec_len
+                            && emitted_targets.insert(off)
+                        {
+                            candidates.push(CandidateExtent {
+                                priority: 67,
+                                offset: off,
+                                size: outcome.consumed,
+                                id: format!("rle_{off:08x}"),
+                                status: AssetStatus::Identified,
+                                format_id: Some("compress.bios-rle".to_string()),
                                 reserved_capacity: None,
                                 references: Vec::new(),
                                 mapping: None,
@@ -3284,7 +3560,10 @@ fn test_decode_entry(
             | FORMAT_ID_VV_TILES
             | FORMAT_ID_CLIMAX_AGB
             | FORMAT_ID_ROCKET_2N
-            | FORMAT_ID_ORBITAL_TILES => {
+            | FORMAT_ID_ORBITAL_TILES
+            | FORMAT_ID_EZ00
+            | FORMAT_ID_NSP8
+            | FORMAT_ID_GIF => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             "video.mobiclip-v1" => {
@@ -3409,6 +3688,8 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         "natsume-le" | "natsume_le" | "compress.natsume-le" => {
             decode_natsume_le(slice, DEFAULT_MAX_OUTPUT)
         }
+        "ez00" | "compress.ez00" => decode_ez00(slice, DEFAULT_MAX_OUTPUT),
+        "nsp8" | "compress.nsp8" => decode_nsp8(slice, DEFAULT_MAX_OUTPUT),
         other => return Err(format!("unsupported compression codec {other:?}")),
     }
     .map_err(|e| e.to_string())?;
@@ -5021,5 +5302,83 @@ mod tests {
             .find(|e| e.offset == Some(target_off as u64) && e.format_id.as_deref() == Some("compress.bios-lz77"))
             .expect("unreferenced BIOS LZ77 stream should be recovered");
         assert_eq!(lz_entry.size as usize, compressed.len());
+    }
+
+    #[test]
+    fn linear_bios_huffman_and_rle_recover_unreferenced_streams_on_large_rom() {
+        let mut rom = vec![0u8; 300 * 1024];
+
+        // 1. Unreferenced 4-bit Huffman stream
+        let mut huff_payload = Vec::with_capacity(1024);
+        for blk in 0..64u8 {
+            huff_payload.extend_from_slice(&[0x11, 0x11, 0x11, 0x22, 0x11, 0x11, 0x33, blk & 0x0F]);
+            huff_payload.extend_from_slice(&[0x00; 8]);
+        }
+        let huff_enc = gba_compress::encode_huffman_4bit(&huff_payload).expect("encode_huffman_4bit");
+        let huff_off = 0x20000usize;
+        rom[huff_off..huff_off + huff_enc.len()].copy_from_slice(&huff_enc);
+
+        // 2. Unreferenced BIOS RLE stream (>= 4 runs, >= 10% savings)
+        let mut rle_payload = Vec::with_capacity(512);
+        for blk in 0..8u8 {
+            rle_payload.extend_from_slice(&[blk.wrapping_add(1); 60]);
+            rle_payload.extend_from_slice(&[0x01, 0x02, 0x03, 0x04]);
+        }
+        let rle_enc = gba_compress::encode_rle(&rle_payload).expect("encode_rle");
+        let rle_off = 0x30000usize;
+        rom[rle_off..rle_off + rle_enc.len()].copy_from_slice(&rle_enc);
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let huff_entry = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(huff_off as u64) && e.format_id.as_deref() == Some("compress.bios-huffman"))
+            .expect("unreferenced BIOS Huffman stream should be recovered");
+        assert_eq!(huff_entry.size as usize, huff_enc.len());
+
+        let rle_entry = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(rle_off as u64) && e.format_id.as_deref() == Some("compress.bios-rle"))
+            .expect("unreferenced BIOS RLE stream should be recovered");
+        assert_eq!(rle_entry.size as usize, rle_enc.len());
+    }
+
+    #[test]
+    fn linear_bios_huffman_rle_and_wave6_scanners_have_zero_fp_on_8mib_random_data() {
+        // Deterministic xorshift64* 8 MiB pseudo-random buffer
+        let len = 8 * 1024 * 1024usize;
+        let mut noise = vec![0u8; len];
+        let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+        for chunk in noise.as_chunks_mut::<8>().0 {
+            state ^= state >> 12;
+            state ^= state << 25;
+            state ^= state >> 27;
+            let v = state.wrapping_mul(0x2545_F491_4F6C_DD1D);
+            *chunk = v.to_le_bytes();
+        }
+
+        let mut candidates = Vec::new();
+        let mut emitted = HashSet::new();
+        collect_linear_bios_huffman_candidates(&noise, &mut candidates, &mut emitted);
+        assert!(
+            candidates.is_empty(),
+            "linear BIOS Huffman false positives on 8 MiB random data: {}",
+            candidates.len()
+        );
+
+        collect_linear_bios_rle_candidates(&noise, &mut candidates, &mut emitted);
+        assert!(
+            candidates.is_empty(),
+            "linear BIOS RLE false positives on 8 MiB random data: {}",
+            candidates.len()
+        );
+
+        assert!(gba_rom::formats::ez00::scan_ez00(&noise).is_empty());
+        assert!(gba_rom::formats::nsp8::scan_nsp8(&noise).is_empty());
+        assert!(gba_rom::formats::gif_embed::scan_gif(&noise).is_empty());
     }
 }

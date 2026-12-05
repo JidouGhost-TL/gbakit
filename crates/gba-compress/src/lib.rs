@@ -19,6 +19,8 @@
 //! - Sting 16-bit split-stream LZ16 — decode & encode
 //! - A2M parameterized non-linear LZSS — decode & encode
 //! - Natsume `"Le"` 2-bit-flag LZ77 — decode & encode
+//! - `"EZ00"` LZ77 + 3-tree canonical Huffman — decode & encode
+//! - `"NSP8"` reverse-order LZ + RLE — decode & encode
 //!
 //! The BIOS formats are thin GBA-named wrappers over FormatKit's platform-neutral
 //! tagged-header codecs (`formatkit_codec::{tagged_lz77, tagged_huffman, rle, delta,
@@ -29,8 +31,10 @@
 
 pub mod a2m_lzss;
 pub mod at4p;
+pub mod ez00;
 pub mod griptonite_m3;
 pub mod natsume_le;
+pub mod nsp8;
 pub mod rle_excl;
 pub mod sgga;
 pub mod sting_lz16;
@@ -45,6 +49,10 @@ pub use at4p::{
     At4pKind, AT3P_HEADER_LEN, AT4P_HEADER_LEN, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT3P,
     MAGIC_AT4P,
 };
+pub use ez00::{
+    decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
+    Ez00Stats, EZ00_HEADER_LEN, EZ00_MAX_BLOCKS, EZ00_MAX_OUTPUT, MAGIC_EZ00,
+};
 pub use griptonite_m3::{
     decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,
     GriptoniteM3Header, GRIPTONITE_M3_MAX_DICT, GRIPTONITE_M3_MAX_OUTPUT,
@@ -53,6 +61,11 @@ pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_with_stats, detect_natsume_le, encode_natsume_le,
     parse_natsume_le_header, NatsumeLeHeader, NatsumeLeStats, MAGIC_NATSUME_LE,
     NATSUME_LE_HEADER_LEN, NATSUME_LE_MAX_OUTPUT,
+};
+pub use nsp8::{
+    decode_nsp8, decode_nsp8_with_stats, detect_nsp8, encode_nsp8, parse_nsp8_header,
+    validate_nsp8_stream, Nsp8Header, Nsp8Mode, Nsp8Stats, MAGIC_NSP8, NSP8_HEADER_LEN,
+    NSP8_MAX_OUTPUT,
 };
 pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,

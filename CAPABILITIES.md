@@ -58,6 +58,9 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.climax-agb` | `studio` | parse, decode, reproduce | 3 | Climax Studios AGB!/AGB* 8bpp OAM meta-sprites (raw and BIOS RLE 0x30) and column-span RLE billboards with symmetric repacking |
 | `studio.rocket-2n` | `studio` | parse, decode, reproduce | 3 | Rocket Company relative-u32 bank archives with ECD\x01 chunk header inspection, end\x1a sentinels, and byte-identical repacking |
 | `studio.orbital-tiles` | `studio` | parse, decode, reproduce | 3 | Orbital Media pointer-table-anchored 8bpp isometric tile-cache banks with blank tile #0 validation and byte-identical repacking |
+| `compress.ez00` | `compress` | parse, decode, reproduce | 3 | EZ00 LZ77 + 3-tree canonical Huffman codec and verified 4-byte-aligned ROM stream scanner |
+| `compress.nsp8` | `compress` | parse, decode, reproduce | 3 | NSP8 reverse-order LZ + RLE codec (8-bit, 16-bit, and inter-frame delta modes) and verified ROM scanner |
+| `gfx.gif` | `gfx` | parse, decode, reproduce | 3 | Embedded GIF87a/GIF89a graphics assets with full block-stream validation and 1-byte-unaligned ROM scanner |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
