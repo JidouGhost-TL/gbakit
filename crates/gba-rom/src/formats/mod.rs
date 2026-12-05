@@ -31,9 +31,12 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod brow;
 pub mod chunsoft_siro;
+pub mod flightplan_arc;
+pub mod gba_video_containers;
 pub mod griptonite_gfx;
 pub mod is_asc03;
 pub mod jcg_engine;
+pub mod konami_kce_cardart;
 pub mod konami_kce_vfs;
 pub mod lv_dir;
 pub mod map0;
@@ -41,6 +44,7 @@ pub mod marker_bundles;
 pub mod mbm_mcm;
 pub mod mto0;
 pub mod natsume_le;
+pub mod nfp_vfs;
 pub mod nitro_gba;
 pub mod nsq0;
 pub mod pac3;
@@ -123,6 +127,21 @@ pub const FORMAT_ID_A2M_ARCHIVE: &str = "studio.a2m-archive";
 /// Canonical format ID for Natsume `"Le"` 2-bit-flag LZ77 compressed streams (`compress.natsume-le`).
 pub const FORMAT_ID_NATSUME_LE: &str = "compress.natsume-le";
 
+/// Canonical format ID for `NFP1.1` / `NFP2.0` self-describing VFS archives.
+pub const FORMAT_ID_NFP: &str = "studio.nfp";
+
+/// Canonical format ID for Flight-Plan shift-offset recursive archives.
+pub const FORMAT_ID_FLIGHTPLAN: &str = "studio.flightplan";
+
+/// Canonical format ID for code-anchored Konami KCE 6bpp/8bpp card-art mega-banks.
+pub const FORMAT_ID_KONAMI_KCE_CARDART: &str = "studio.konami-kce-cardart";
+
+/// Canonical format ID for `FVGB` GBA video containers.
+pub const FORMAT_ID_VIDEO_FVGB: &str = "video.fvgb";
+
+/// Canonical format ID for SVQ1 GBA video containers.
+pub const FORMAT_ID_VIDEO_SVQ1_GBA: &str = "video.svq1-gba";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -167,9 +186,14 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(griptonite_gfx::scan_griptonite_gfx(rom));
     found.extend(sting_lz16::scan_sting_lz16(rom));
     found.extend(konami_kce_vfs::scan_konami_kce_cardbank(rom));
-    // Wave 5 (Blitz 2)
+    // Wave 5 (Blitz 2 + Blitz 3)
     found.extend(a2m_archive::scan_a2m_archive(rom));
     found.extend(natsume_le::scan_natsume_le(rom));
+    found.extend(nfp_vfs::scan_nfp(rom));
+    found.extend(flightplan_arc::scan_flightplan(rom));
+    found.extend(konami_kce_cardart::scan_konami_kce_cardart(rom));
+    found.extend(gba_video_containers::scan_fvgb(rom));
+    found.extend(gba_video_containers::scan_svq1_gba(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -332,6 +356,31 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_NATSUME_LE => {
             let asset = natsume_le::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_NFP => {
+            let asset = nfp_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_FLIGHTPLAN => {
+            let asset = flightplan_arc::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KONAMI_KCE_CARDART => {
+            let asset = konami_kce_cardart::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VIDEO_FVGB => {
+            let asset = gba_video_containers::parse_fvgb(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VIDEO_SVQ1_GBA => {
+            let asset = gba_video_containers::parse_svq1_gba(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

@@ -49,6 +49,11 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.a2m-archive` | `studio` | parse, decode, reproduce | 3 | A2M master ROM archives with sequential 16-color palette tables, section directories, and embedded A2M-LZSS tilesets |
 | `compress.a2m-lzss` | `compress` | parse, decode, reproduce | 3 | A2M parameterized non-linear LZSS compression codec (decode and encode) |
 | `compress.natsume-le` | `compress` | parse, decode, reproduce | 3 | Natsume "Le" 2-bit-flag LZ77 compression codec and verified 4-byte-aligned ROM stream scanner |
+| `studio.nfp` | `studio` | parse, decode, reproduce | 3 | NFP1.1/NFP2.0 self-describing named virtual-filesystem (VFS) archives with symmetric repacking |
+| `studio.flightplan` | `studio` | parse, decode, reproduce | 3 | Flight-Plan shift-offset recursive sector archives with typed chunk/LZ77/ADPCM leaf validation and symmetric repacking |
+| `studio.konami-kce-cardart` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCE 6bpp/8bpp card-art mega-banks with symmetric 6bpp codec and byte-identical repacking |
+| `video.fvgb` | `video` | parse, decode, reproduce | 3 | FVGB GBA video containers with length-prefixed frames, audio track, chapter seek table, and symmetric repacking |
+| `video.svq1-gba` | `video` | parse, decode, reproduce | 3 | SVQ1 GBA video containers with frame timing flags, monotonic keyframe tables, SVQ1 bitstream, audio track, and symmetric repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
