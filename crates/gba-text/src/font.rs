@@ -150,6 +150,16 @@ pub fn encode_glyph_1bpp(
     height: usize,
     msb_first: bool,
 ) -> Result<Vec<u8>> {
+    let expected_pixels = width.checked_mul(height).ok_or(Error::InvalidField {
+        what: "glyph_1bpp_pixels_len",
+        value: width as u64,
+    })?;
+    if pixels.len() != expected_pixels {
+        return Err(Error::InvalidField {
+            what: "glyph_1bpp_pixels_len",
+            value: pixels.len() as u64,
+        });
+    }
     let row_bytes = width.div_ceil(8);
     let out_len = row_bytes.checked_mul(height).ok_or(Error::InvalidField {
         what: "glyph_1bpp_byte_len",
@@ -189,6 +199,16 @@ pub fn encode_glyph_2bpp(
     height: usize,
     msb_first: bool,
 ) -> Result<Vec<u8>> {
+    let expected_pixels = width.checked_mul(height).ok_or(Error::InvalidField {
+        what: "glyph_2bpp_pixels_len",
+        value: width as u64,
+    })?;
+    if pixels.len() != expected_pixels {
+        return Err(Error::InvalidField {
+            what: "glyph_2bpp_pixels_len",
+            value: pixels.len() as u64,
+        });
+    }
     let row_bytes = width.div_ceil(4);
     let out_len = row_bytes.checked_mul(height).ok_or(Error::InvalidField {
         what: "glyph_2bpp_byte_len",
