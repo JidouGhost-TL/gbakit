@@ -54,6 +54,9 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.konami-kce-cardart` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCE 6bpp/8bpp card-art mega-banks with symmetric 6bpp codec and byte-identical repacking |
 | `video.fvgb` | `video` | parse, decode, reproduce | 3 | FVGB GBA video containers with length-prefixed frames, audio track, chapter seek table, and symmetric repacking |
 | `video.svq1-gba` | `video` | parse, decode, reproduce | 3 | SVQ1 GBA video containers with frame timing flags, monotonic keyframe tables, SVQ1 bitstream, audio track, and symmetric repacking |
+| `compress.ez00` | `compress` | parse, decode, reproduce | 3 | EZ00 LZ77 + 3-tree canonical Huffman codec and verified 4-byte-aligned ROM stream scanner |
+| `compress.nsp8` | `compress` | parse, decode, reproduce | 3 | NSP8 reverse-order LZ + RLE codec (8-bit, 16-bit, and inter-frame delta modes) and verified ROM scanner |
+| `gfx.gif` | `gfx` | parse, decode, reproduce | 3 | Embedded GIF87a/GIF89a graphics assets with full block-stream validation and 1-byte-unaligned ROM scanner |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |

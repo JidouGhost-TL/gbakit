@@ -31,8 +31,10 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod brow;
 pub mod chunsoft_siro;
+pub mod ez00;
 pub mod flightplan_arc;
 pub mod gba_video_containers;
+pub mod gif_embed;
 pub mod griptonite_gfx;
 pub mod is_asc03;
 pub mod jcg_engine;
@@ -46,6 +48,7 @@ pub mod mto0;
 pub mod natsume_le;
 pub mod nfp_vfs;
 pub mod nitro_gba;
+pub mod nsp8;
 pub mod nsq0;
 pub mod pac3;
 pub mod piff_rbhf;
@@ -142,6 +145,15 @@ pub const FORMAT_ID_VIDEO_FVGB: &str = "video.fvgb";
 /// Canonical format ID for SVQ1 GBA video containers.
 pub const FORMAT_ID_VIDEO_SVQ1_GBA: &str = "video.svq1-gba";
 
+/// Canonical format ID for `"EZ00"` LZ77 + 3-tree canonical Huffman streams (`compress.ez00`).
+pub const FORMAT_ID_EZ00: &str = "compress.ez00";
+
+/// Canonical format ID for `"NSP8"` reverse-order LZ + RLE blocks (`compress.nsp8`).
+pub const FORMAT_ID_NSP8: &str = "compress.nsp8";
+
+/// Canonical format ID for embedded `GIF87a` / `GIF89a` graphics assets (`gfx.gif`).
+pub const FORMAT_ID_GIF: &str = "gfx.gif";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -194,6 +206,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(konami_kce_cardart::scan_konami_kce_cardart(rom));
     found.extend(gba_video_containers::scan_fvgb(rom));
     found.extend(gba_video_containers::scan_svq1_gba(rom));
+    // Wave 6 (Multi-Title Codecs & Embedded GIF)
+    found.extend(ez00::scan_ez00(rom));
+    found.extend(nsp8::scan_nsp8(rom));
+    found.extend(gif_embed::scan_gif(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -381,6 +397,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_VIDEO_SVQ1_GBA => {
             let asset = gba_video_containers::parse_svq1_gba(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_EZ00 => {
+            let asset = ez00::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_NSP8 => {
+            let asset = nsp8::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GIF => {
+            let asset = gif_embed::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
