@@ -46,6 +46,7 @@ pub mod lv_dir;
 pub mod map0;
 pub mod marker_bundles;
 pub mod mbm_mcm;
+pub mod mistic_burp;
 pub mod mto0;
 pub mod natsume_le;
 pub mod nfp_vfs;
@@ -57,6 +58,7 @@ pub mod pac3;
 pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod riff_scr;
+pub mod rnc2;
 pub mod rocket_2n;
 pub mod sabarasa_vfs;
 pub mod scrp;
@@ -186,6 +188,12 @@ pub const FORMAT_ID_STREAM53_AUDIO: &str = "audio.stream53";
 /// Canonical format ID for Vicarious Visions RLE isometric level banks (`studio.vv-iso-level`).
 pub const FORMAT_ID_VV_ISO_LEVEL: &str = "studio.vv-iso-level";
 
+/// Canonical format ID for Mistic Software hierarchical `Burp` VFS archives (`studio.mistic-burp`).
+pub const FORMAT_ID_MISTIC_BURP: &str = "studio.mistic-burp";
+
+/// Canonical format ID for standalone `RNC\x02` CRC-16 compressed streams (`compress.rnc2`).
+pub const FORMAT_ID_RNC2: &str = "compress.rnc2";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -252,6 +260,8 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(bandai_mmm::scan_bandai_mmm(rom));
     found.extend(stream53_audio::scan_stream53_audio(rom));
     found.extend(vv_iso_level::scan_vv_iso_levels(rom));
+    found.extend(mistic_burp::scan_mistic_burp(rom));
+    found.extend(rnc2::scan_rnc2(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -496,6 +506,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let layer = vv_iso_level::VvIsoRleLayer::parse(slice).map_err(|e| e.to_string())?;
             let repacked = layer.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..layer.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MISTIC_BURP => {
+            let archive = mistic_burp::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_RNC2 => {
+            let asset = rnc2::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

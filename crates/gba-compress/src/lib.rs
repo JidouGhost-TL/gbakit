@@ -36,6 +36,7 @@ pub mod griptonite_m3;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod rle_excl;
+pub mod rnc2;
 pub mod sgga;
 pub mod sting_lz16;
 
@@ -71,6 +72,10 @@ pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,
     parse_rle_excl_header, RleExclHeader, RleExclUnit, MAGIC_RLE_EXCL, RLE_EXCL_HEADER_LEN,
     RLE_EXCL_MAX_COMP, RLE_EXCL_MAX_OUTPUT,
+};
+pub use rnc2::{
+    decode_rnc2, decode_rnc2_with_stats, detect_rnc2, encode_rnc2, parse_rnc2_header, rnc_crc16,
+    Rnc2Header, Rnc2Stats, MAGIC_RNC2, RNC2_HEADER_LEN, RNC2_MAX_COMP, RNC2_MAX_OUTPUT,
 };
 pub use sgga::{
     decode_sgga, detect_sgga, encode_sgga_raw, parse_sgga_header, SggaHeader, SGGA_MAX_OUTPUT,
