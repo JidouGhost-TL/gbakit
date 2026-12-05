@@ -22,7 +22,8 @@ use gba_gfx::{
 use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
-    validate_studio_format_slice, AgbHeader, ArchiveFormat, FORMAT_ID_A2M_ARCHIVE,
+    scan_ppu_transfers, validate_studio_format_slice, AgbHeader, ArchiveFormat, PpuTargetKind,
+    FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN,
     FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
@@ -912,6 +913,10 @@ fn generate_asset_map_inner(
     collect_linear_bios_lz77_candidates(rom, &mut candidates, &mut ptr_table_emitted);
     collect_linear_bios_huffman_candidates(rom, &mut candidates, &mut ptr_table_emitted);
     collect_linear_bios_rle_candidates(rom, &mut candidates, &mut ptr_table_emitted);
+
+    // 7c. Static binary PPU-transfer scanner (CpuFastSet / CpuSet / inline DMA3)
+    // recovering headerless VRAM tiles and Palette RAM extents in unclaimed ROM regions.
+    collect_ppu_transfer_candidates(rom, &mut candidates);
 
     // Deterministic overlap resolution: higher priority wins, then earlier offset, then larger size.
     candidates.sort_by(|a, b| {
@@ -2872,6 +2877,28 @@ fn probe_bios_stream_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
     None
 }
 
+fn collect_ppu_transfer_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
+    for ext in scan_ppu_transfers(rom) {
+        let (priority, fmt_id, prefix) = match ext.target {
+            PpuTargetKind::Palette => (64u8, "gfx.gba-palette", "ppu_pal"),
+            PpuTargetKind::BgVram => (58u8, "gfx.gba-vram-bg", "ppu_bg_vram"),
+            PpuTargetKind::ObjVram => (58u8, "gfx.gba-vram-obj", "ppu_obj_vram"),
+        };
+        out.push(CandidateExtent {
+            priority,
+            offset: ext.offset,
+            size: ext.size,
+            id: format!("{prefix}_{:08x}", ext.offset),
+            status: AssetStatus::Identified,
+            format_id: Some(fmt_id.to_string()),
+            reserved_capacity: None,
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+    }
+}
+
 fn probe_palette_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
     // Check 256-color (512B) then 16-color (32B) BGR555 palette with bit 15 clear and good color variety
     if off + 512 <= rom.len() && is_plausible_bgr555_palette(&rom[off..off + 512], 32) {
@@ -2949,6 +2976,7 @@ struct TileCandidate {
     is_compressed: bool,
     codec: Option<String>,
     needs_palette: bool,
+    require_palette_to_enrich: bool,
     subrom_ns: String,
 }
 
@@ -3025,7 +3053,8 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
 
         // 1a. Raw BGR555 palette entry.
         if entry.format_id.as_deref() == Some("gfx.gba-palette")
-            && (sz == 32 || sz == 512)
+            && (32..=1024).contains(&sz)
+            && sz.is_multiple_of(32)
             && decode_palette(slice).is_ok()
         {
             palettes.push(PaletteCandidate {
@@ -3066,9 +3095,43 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                     is_compressed: false,
                     codec: None,
                     needs_palette,
+                    require_palette_to_enrich: false,
                     subrom_ns: ns,
                 });
             }
+            continue;
+        }
+
+        // 1b-ii. Raw PPU-transferred VRAM graphics (`gfx.gba-vram-bg` / `gfx.gba-vram-obj`).
+        // Promote to `MappingKind::RawImage` with tile geometry ONLY when a compatible palette
+        // is paired so unpaired VRAM spans remain cleanly typed without missing-palette warnings.
+        if entry.mapping.is_none()
+            && matches!(
+                entry.format_id.as_deref(),
+                Some("gfx.gba-vram-bg" | "gfx.gba-vram-obj")
+            )
+            && slice.len() >= 32
+            && slice.len().is_multiple_of(32)
+        {
+            let (bpp, uses_high_indices, inferred_width) =
+                if let Some(info) = classify_tile_payload(slice) {
+                    (info.bpp, info.uses_high_indices, info.inferred_width)
+                } else {
+                    (4, false, infer_tile_grid_width(slice, 4))
+                };
+            tiles.push(TileCandidate {
+                entry_idx: idx,
+                offset: off_u64,
+                size: entry.size,
+                bpp,
+                uses_high_indices,
+                inferred_width,
+                is_compressed: false,
+                codec: None,
+                needs_palette: true,
+                require_palette_to_enrich: true,
+                subrom_ns: ns,
+            });
             continue;
         }
 
@@ -3155,6 +3218,7 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                     is_compressed: true,
                     codec: Some(codec),
                     needs_palette,
+                    require_palette_to_enrich: false,
                     subrom_ns: ns,
                 });
             }
@@ -3190,6 +3254,7 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                         is_compressed: true,
                         codec: Some(codec),
                         needs_palette,
+                        require_palette_to_enrich: false,
                         subrom_ns: ns,
                     });
                 }
@@ -3353,6 +3418,9 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
 
     for (ti, tile) in tiles.iter().enumerate() {
         let pal_id = chosen_palettes[ti].map(|pi| palettes[pi].id.clone());
+        if tile.require_palette_to_enrich && pal_id.is_none() {
+            continue;
+        }
         let entry = &mut map.entries[tile.entry_idx];
 
         let mapping = entry.mapping.get_or_insert_with(|| {
@@ -4136,6 +4204,15 @@ fn test_decode_entry(
             }
             "gfx.gba-palette" => {
                 decode_palette(slice).map_err(|e| e.to_string())?;
+            }
+            "gfx.gba-vram-bg" | "gfx.gba-vram-obj" => {
+                if slice.len() < 32 || !slice.len().is_multiple_of(32) {
+                    return Err(format!(
+                        "raw VRAM slice {} bytes not a non-empty 32-byte tile multiple",
+                        slice.len()
+                    ));
+                }
+                decode_tile_4bpp(&slice[..32]).map_err(|e| e.to_string())?;
             }
             "audio.m4a-wavedata" => {
                 extract_pcm_i8(slice, 16 * 1024 * 1024).map_err(|e| e.to_string())?;

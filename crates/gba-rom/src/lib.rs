@@ -275,6 +275,8 @@ pub use callgraph::{
 };
 pub mod peripherals;
 pub use peripherals::{detect_peripherals, DetectedPeripheral, PeripheralKind};
+pub mod ppu_xfer;
+pub use ppu_xfer::{scan_ppu_transfers, PpuTargetKind, PpuTransferExtent, PpuTransferMechanism};
 pub mod formats;
 pub use formats::{
     scan_all_studio_formats, scan_all_wave1_formats, validate_studio_format_slice,
