@@ -2,6 +2,23 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.2.3] - 2026-12-05
+
+### Added
+- **21st Shipped GBA Audio Engine (`torus-gba-audio v0.1.0`):**
+  - Integrated Torus Games Stereo DirectSound audio engine (`20` retail ROMs, `+21.05 MiB` mapped, `0%` FP), bringing total synth-capable corpus coverage to **`93.54%`** across **21** shipped GBA audio engines.
+  - Added cumulative PCM/SF2 allocation hardening caps across audio export and SoundFont compilation paths.
+- **Saves Ecosystem Waves 2–6 (`521 -> 839 / 850` rich semantic save definitions):**
+  - Expanded rich semantic save coverage to **`839 / 850`** (`98.7%` of catalog / **`99.2%`** of battery-backed retail saves).
+  - Added reversible raw <-> logical save transforms (`SaveTransform::XorKeyMask` and `SaveTransform::DynamicRotate`) for encrypted SRAM layouts, with validation rejecting non-invertible key/shift overlaps.
+  - Extended `ChecksumSpec` with `exclude_ranges`, `extra_ranges`, and `xor_key` support, plus **28** clean-room `ChecksumAlgorithm` variants added across Waves 3–6.
+- **Corpus-Wide `asset-maps-v5`:**
+  - Verified **`1,706 / 1,706`** `gbakit map verify` PASS (`+155.57 MiB` mapped), reaching **`63.46%`** tile `relations.palette` coverage and **`100%`** tile `width` coverage.
+
+### Fixed
+- Corrected **22** retail save media-mismatch definitions across the embedded registry.
+- Fixed `cmd_save_trim` padding-trimming edge cases and `cmd_save_info` truncation pre-checks for `extra_ranges`.
+
 ## [0.2.2] - 2026-12-03
 
 ### Added

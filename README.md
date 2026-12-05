@@ -2,7 +2,7 @@
 
 A clean-room Game Boy Advance (GBA) format toolkit in Rust built on **[Formatkit](https://github.com/JidouGhost-TL/formatkit)** (`0.1.19`).
 
-- **Documentation & GBA Research Wiki:** **https://jidoughost-tl.github.io/gbakit/** & **[GitHub Wiki](https://github.com/JidouGhost-TL/gbakit/wiki)** — **3,409 / 3,409** unique GBA ROMs accounted for (3,052 retail + 357 non-retail incl. 32 GBA Video carts), **521 / 850 (61.3%)** rich semantic save definitions (including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs with `Crc16NesGba` / `Crc16NesGbaV1`), **47 registered formats** (including **22 symmetric studio modules** with Level 1/2 repack/rebuild support, `rom.multicart`, non-destructive `relations.palette` + tile-grid `width` asset-map enrichment, and Pointer-Table BIOS compression), **88** verified interactive debug-menu `.ips` micro-patches, **193** verified button-combo cheats (with per-game before/after screenshots), **20** shipped GBA audio engines (**92.44%** synth-capable coverage) backed by **22 standalone clean-room GBA crates** (20 synth crates + `gba-ereader` & `mobiclip`), 91 Engine/SDK communities, live VRAM/PRAM probes, and DirectSound PCM scans.
+- **Documentation & GBA Research Wiki:** **https://jidoughost-tl.github.io/gbakit/** & **[GitHub Wiki](https://github.com/JidouGhost-TL/gbakit/wiki)** — **3,409 / 3,409** unique GBA ROMs accounted for (3,052 retail + 357 non-retail incl. 32 GBA Video carts), **839 / 850 (98.7%)** rich semantic save definitions (**99.2%** of battery-backed retail saves, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs with `Crc16NesGba` / `Crc16NesGbaV1`), **47 registered formats** (including **22 symmetric studio modules** with Level 1/2 repack/rebuild support, `rom.multicart`, non-destructive `relations.palette` + tile-grid `width` asset-map enrichment, and Pointer-Table BIOS compression), **88** verified interactive debug-menu `.ips` micro-patches, **193** verified button-combo cheats (with per-game before/after screenshots), **21** shipped GBA audio engines (**93.54%** synth-capable coverage) backed by **23 standalone clean-room GBA crates** (21 synth crates + `gba-ereader` & `mobiclip`), 91 Engine/SDK communities, live VRAM/PRAM probes, and DirectSound PCM scans.
 - **Companion Ghidra Extension:** **[`JidouGhost-TL/ghidra-gba`](https://github.com/JidouGhost-TL/ghidra-gba)** (`v0.2.0`) — Clean-room Ghidra 12.1.3 GBA ARM7TDMI loader, compiler-tuned analyzers, MMIO/SWI/BIOS auto-annotator, and save/audio analyzer.
 - **Community Discord:** **https://discord.gg/khwxFSVNrS** — Come discuss the wonders of GBA RE, modding, etc. — also the best way to report issues or bugs, or ask for help on your own project.
 
@@ -13,18 +13,18 @@ A clean-room Game Boy Advance (GBA) format toolkit in Rust built on **[Formatkit
 | `gba-rom` | Checked 192-byte AGB headers, complement checksum, `0x08000000` bus mapping, SDK backup tags, byte-level peripheral detection (`gbakit inspect`), ROM pointer-table scanner, `rom.multicart` 64 KiB bank-aligned sub-ROM dispatch, Multiboot (`0x02000000`) helpers, `replace_extent_in_rom` relocation/repacking, and **22 symmetric studio format modules** (`FormatKit 0.1.19`) |
 | `gba-compress` | Complete GBA BIOS codecs: LZ77 (`0x10` WRAM/VRAM), LZ11, RLE (`0x30`), Huffman 4/8-bit decode & encode (`0x24`/`0x28`), `BitUnPack` (`SWI 0x10`), `Diff8`/`Diff16` (`0x81`/`0x82`), Pointer-Table BIOS compression scanning, plus studio codecs (Hudson LZ, Konami Dict, Shin'en Mode 7, `RLE!`, `SGGA`, Chunsoft `AT4P`/`AT3P`, Griptonite Mode-3, Sting `LZ16`) |
 | `gba-gfx` | `BGR555` palettes, allocation-free 4bpp/8bpp tiles, **4bpp/8bpp graphics ripper & write-back** (PNG/PPM → 4bpp/8bpp tiles + BGR555 palette + BIOS recompression + in-place/relocated ROM patching), OAM sprites & affine matrices (`ObjAttr`/`ObjAffine`), text BG compositor, Mode 3/4 framebuffers, 1bpp/2bpp font glyphs |
-| `gba-sound` | Multi-engine GBA audio scanner (`detect_sound_engines()`), exporter (MIDI / MOD / S3M / WAV16), SoundFont 2 (`.sf2`) compiler across **20 shipped GBA sound engines (92.44% synth-capable)**, and **WAV16 → GBA ROM sample write-back** (PCM8, Pokémon Gen 3 DPCM, IMA ADPCM4 + in-place/relocated ROM patching), delegating byte-exact ARM7TDMI DSP/mixing to **20 standalone zero-dep `#![no_std]` crates** |
+| `gba-sound` | Multi-engine GBA audio scanner (`detect_sound_engines()`), exporter (MIDI / MOD / S3M / WAV16), SoundFont 2 (`.sf2`) compiler across **21 shipped GBA sound engines (93.54% synth-capable)**, and **WAV16 → GBA ROM sample write-back** (PCM8, Pokémon Gen 3 DPCM, IMA ADPCM4 + in-place/relocated ROM patching), delegating byte-exact ARM7TDMI DSP/mixing to **21 standalone zero-dep `#![no_std]` crates** |
 | `gba-text` | GBA `.tbl` charmap parser/encoder (8 built-ins: `ascii`, `pokemon-gen3-en`, `shift-jis`, `capcom-megaman-en`, `breath-of-fire-en`, `tactics-ogre-en`, `metroid-fusion-en`, `utf16-le`, plus custom `.tbl`), pointer-table string scanner, raw & BIOS LZ77 text read/write, Intelligent Systems & Camelot 16-bit Huffman text decode/encode/replace, and 1bpp/2bpp VWF font sheet + width-table dump/replace |
-| `gba-save` | Declarative GBA battery-save Schema v2 engine, `SaveGeometry` detection & padding trimming, loose save probing, 26+ checksum algorithms (`sum8`/`16`/`32`, word-sums, `xor8`/`16`/`32`, `sum_xor16`, `rol32_add`, `Crc16` incl. XMODEM, `Crc16NesGba` poly `0xD0A2`, and `Crc16NesGbaV1`), EEPROM `rev8` block reversal, verification, repair, and field decode/edit |
-| `gba-saves` | Embedded registry of **850** save definitions (**521 / 850 = 61.3%** rich semantic schemas, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs; 100% saving corpus coverage) |
+| `gba-save` | Declarative GBA battery-save Schema v2 engine, `SaveGeometry` detection & padding trimming, loose save probing, 54+ checksum algorithms (`sum8`/`16`/`32`, word-sums, `xor8`/`16`/`32`, `sum_xor16`, `rol32_add`, `Crc16` incl. XMODEM, `Crc16NesGba`/`V1`, `exclude_ranges`/`extra_ranges`/`xor_key`), reversible `SaveTransform` (`XorKeyMask`, `DynamicRotate`) & EEPROM `rev8` block reversal, verification, repair, and field decode/edit |
+| `gba-saves` | Embedded registry of **850** save definitions (**839 / 850 = 98.7%** rich semantic schemas / **99.2%** of battery-backed retail saves, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs; 100% saving corpus coverage) |
 | `gba-patches` | Embedded registry of **88** clean-room verified `.ips` debug-menu micro-patches, **193** 4-way counterfactually verified retail button-combo cheats, and unified IPS / UPS / BPS patcher |
 | `gbakit` / `gbakit-cli` | Facade crate and CLI (`info`/`inspect`, `analyze`, `rom`, `multiboot`, `compress`, `patch`, `cheat`, `save`, `sound`, `audio`, `gfx`, `text`, `ereader`, `video`, `link`, `map`, `capabilities`) covering **47 formats** ([CAPABILITIES.md](CAPABILITIES.md)) |
 
-## Standalone Published Format & Synth Crates (22 Crates)
+## Standalone Published Format & Synth Crates (23 Crates)
 
-### 20 Byte-Exact GBA Synth Crates (`92.44%` Synth-Capable Coverage)
+### 21 Byte-Exact GBA Synth Crates (`93.54%` Synth-Capable Coverage)
 
-All **20** shipped GBA audio engines are backed by **zero-dependency**, **`#![no_std]`**, **`#![deny(unsafe_code)]`** standalone crates published on crates.io & GitHub and verified against `libmgba` ARM7TDMI goldens:
+All **21** shipped GBA audio engines are backed by **zero-dependency**, **`#![no_std]`**, **`#![deny(unsafe_code)]`** standalone crates published on crates.io & GitHub and verified against `libmgba` ARM7TDMI goldens:
 
 | # | Crate | Version | Repository | Scope & ARM7TDMI Goldens |
 | ---: | --- | --- | --- | --- |
@@ -48,13 +48,14 @@ All **20** shipped GBA audio engines are backed by **zero-dependency**, **`#![no
 | 18 | `skyworks-hybrid` | `0.1.0` | [`JidouGhost-TL/skyworks-hybrid-rs`](https://github.com/JidouGhost-TL/skyworks-hybrid-rs) | Skyworks 10.5 kHz Dual-FIFO Hybrid PSG+PCM (`Rev1` 6-ch / `Rev2` 8-ch) |
 | 19 | `webfoot-audio` | `0.1.0` | [`JidouGhost-TL/webfoot-audio-rs`](https://github.com/JidouGhost-TL/webfoot-audio-rs) | Webfoot Technologies Stereo DirectSound (`15,978 Hz`, 15-ch IT tracker + 16 SFX) |
 | 20 | `skyworks-pcm-stream` | `0.1.0` | [`JidouGhost-TL/skyworks-pcm-stream-rs`](https://github.com/JidouGhost-TL/skyworks-pcm-stream-rs) | Skyworks 4-Channel DirectSound A Streaming PCM Mixer (`RevA` / `RevB`) |
+| 21 | `torus-gba-audio` | `0.1.0` | [`JidouGhost-TL/torus-gba-audio-rs`](https://github.com/JidouGhost-TL/torus-gba-audio-rs) | Torus Games Stereo DirectSound Audio Engine (20 retail ROMs, `+21.05 MiB`) |
 
 ### 2 Standalone Non-Synth Format Crates (Wired into `gbakit`)
 
 | # | Crate | Version | Repository | Scope & Verification |
 | ---: | --- | --- | --- | --- |
-| 21 | `gba-ereader` | `0.1.0` | [`JidouGhost-TL/gba-ereader-rs`](https://github.com/JidouGhost-TL/gba-ereader-rs) | ROM-verified Olympus/Nintendo DotCode + `vpk0` + GF(256) `0x187` RS(64,48) + printable renderer, 17,546 B ARM goldens + live retail `PSAE` optical scan boot proof (`gbakit ereader`) |
-| 22 | `mobiclip` | `0.1.0` | [`JidouGhost-TL/mobiclip-rs`](https://github.com/JidouGhost-TL/mobiclip-rs) | ActImagine Mobiclip GBA v1 (35 retail games / 188 streams, audio + BGR555 video) + GBA v2 (64 MiB GBA Matrix mapper + `VXGB`/`SFCD` + byte-exact FastAudio, 32/32 GBA Video carts), 52 ARM golden files (`gbakit video`) |
+| 22 | `gba-ereader` | `0.1.0` | [`JidouGhost-TL/gba-ereader-rs`](https://github.com/JidouGhost-TL/gba-ereader-rs) | ROM-verified Olympus/Nintendo DotCode + `vpk0` + GF(256) `0x187` RS(64,48) + printable renderer, 17,546 B ARM goldens + live retail `PSAE` optical scan boot proof (`gbakit ereader`) |
+| 23 | `mobiclip` | `0.1.0` | [`JidouGhost-TL/mobiclip-rs`](https://github.com/JidouGhost-TL/mobiclip-rs) | ActImagine Mobiclip GBA v1 (35 retail games / 188 streams, audio + BGR555 video) + GBA v2 (64 MiB GBA Matrix mapper + `VXGB`/`SFCD` + byte-exact FastAudio, 32/32 GBA Video carts), 52 ARM golden files (`gbakit video`) |
 
 ## CLI Quick Reference
 
@@ -140,7 +141,7 @@ gbakit text font-widths  mygame.gba --offset 0x633B03 --count 256 [--from-image 
 
 ### Battery Save Identification, Trimming & Repair (`gbakit save`)
 
-Covers **850** save definitions (**521 / 850 = 61.3%** rich semantic schemas, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs; **100%** saving corpus coverage):
+Covers **850** save definitions (**839 / 850 = 98.7%** rich semantic schemas / **99.2%** of battery-backed retail saves, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs; **100%** saving corpus coverage):
 
 ```sh
 # Probe loose .sav against embedded save definitions
