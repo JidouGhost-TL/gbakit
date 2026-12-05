@@ -37,7 +37,9 @@ pub mod ez00;
 pub mod flightplan_arc;
 pub mod gba_video_containers;
 pub mod gif_embed;
+pub mod griptonite_bg_m3;
 pub mod griptonite_gfx;
+pub mod griptonite_huff;
 pub mod is_asc03;
 pub mod jcg_engine;
 pub mod konami_kce_cardart;
@@ -125,6 +127,12 @@ pub const FORMAT_ID_CHUNSOFT_SIRO: &str = "studio.chunsoft-siro-at4p";
 
 /// Canonical format ID for Griptonite 4-mode graphics banks (Mode-3 Elias-gamma LZ77 + RLE).
 pub const FORMAT_ID_GRIPTONITE_GFX: &str = "studio.griptonite-gfx";
+
+/// Canonical format ID for Griptonite Canonical Huffman (`0x20`) compressed graphics chunks.
+pub const FORMAT_ID_GRIPTONITE_HUFF: &str = "studio.griptonite-huff";
+
+/// Canonical format ID for Griptonite BG / Screen Mode-3 containers (`flags` + palette + tilemap + `u16` + Mode-3).
+pub const FORMAT_ID_GRIPTONITE_BG_M3: &str = "studio.griptonite-bg-m3";
 
 /// Canonical format ID for Sting 16-bit split-stream LZ16 compressed asset streams.
 pub const FORMAT_ID_STING_LZ16: &str = "studio.sting-lz16";
@@ -252,6 +260,8 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(bandai_mmm::scan_bandai_mmm(rom));
     found.extend(stream53_audio::scan_stream53_audio(rom));
     found.extend(vv_iso_level::scan_vv_iso_levels(rom));
+    found.extend(griptonite_huff::scan_griptonite_huff(rom));
+    found.extend(griptonite_bg_m3::scan_griptonite_bg_m3(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -394,6 +404,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_GRIPTONITE_GFX => {
             let asset = griptonite_gfx::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GRIPTONITE_HUFF => {
+            let asset = griptonite_huff::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GRIPTONITE_BG_M3 => {
+            let asset = griptonite_bg_m3::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

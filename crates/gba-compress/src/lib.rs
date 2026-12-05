@@ -32,6 +32,7 @@
 pub mod a2m_lzss;
 pub mod at4p;
 pub mod ez00;
+pub mod griptonite_huff;
 pub mod griptonite_m3;
 pub mod natsume_le;
 pub mod nsp8;
@@ -52,6 +53,12 @@ pub use at4p::{
 pub use ez00::{
     decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
     Ez00Stats, EZ00_HEADER_LEN, EZ00_MAX_BLOCKS, EZ00_MAX_OUTPUT, MAGIC_EZ00,
+};
+pub use griptonite_huff::{
+    decode_griptonite_huff, detect_griptonite_huff, encode_griptonite_huff,
+    parse_griptonite_huff_header, GriptoniteHuffHeader, GRIPTONITE_HUFF_ALLOWED_MAX_BITS,
+    GRIPTONITE_HUFF_MAX_OUTPUT, GRIPTONITE_HUFF_MIN_HEADER_LEN, GRIPTONITE_HUFF_MIN_SCAN_OUTPUT,
+    GRIPTONITE_HUFF_MODE, GRIPTONITE_HUFF_SYMBOLS_LEN,
 };
 pub use griptonite_m3::{
     decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,

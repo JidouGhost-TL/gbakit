@@ -342,6 +342,20 @@ impl CapabilitiesManifest {
                     notes: "Griptonite 4-mode graphics wrapper and Mode-3 Elias-gamma LZ77+dictionary-RLE banks with symmetric repacking",
                 },
                 FormatCapability {
+                    id: "studio.griptonite-huff",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Griptonite Canonical Huffman (0x20, max_bits in {18, 20}) LSB-first compressed graphics chunks with symmetric repacking",
+                },
+                FormatCapability {
+                    id: "studio.griptonite-bg-m3",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Griptonite BG/Screen Mode-3 containers (flags, inline BGR555 palette, optional tilemap, u16 length, and Mode-3 payload) with symmetric repacking",
+                },
+                FormatCapability {
                     id: "studio.sting-lz16",
                     category: "studio",
                     capabilities: vec!["parse", "decode", "reproduce"],

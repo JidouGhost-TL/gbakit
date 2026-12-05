@@ -11,7 +11,8 @@ use std::fs;
 use std::path::Path;
 
 use gba_compress::{
-    decode_a2m_lzss, decode_at4p, decode_diff_filter, decode_ez00, decode_griptonite_m3,
+    decode_a2m_lzss, decode_at4p, decode_diff_filter, decode_ez00, decode_griptonite_huff,
+    decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
     decode_natsume_le, decode_nsp8, decode_rle, decode_rle_excl, decode_sgga, decode_shinen_mode7,
     decode_sting_lz16, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
@@ -26,7 +27,8 @@ use gba_rom::{
     FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN,
-    FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
+    FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3, FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF,
+    FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM,
     FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSP8, FORMAT_ID_NSQ0,
@@ -4150,6 +4152,8 @@ fn test_decode_entry(
             | FORMAT_ID_WEBFOOT
             | FORMAT_ID_CHUNSOFT_SIRO
             | FORMAT_ID_GRIPTONITE_GFX
+            | FORMAT_ID_GRIPTONITE_HUFF
+            | FORMAT_ID_GRIPTONITE_BG_M3
             | FORMAT_ID_STING_LZ16
             | FORMAT_ID_KONAMI_KCE_CARDBANK
             | FORMAT_ID_A2M_ARCHIVE
@@ -4298,6 +4302,9 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         "at4p" | "compress.at4p" => decode_at4p(slice, DEFAULT_MAX_OUTPUT),
         "griptonite-m3" | "griptonite_m3" | "compress.griptonite-m3" => {
             decode_griptonite_m3(slice, DEFAULT_MAX_OUTPUT)
+        }
+        "griptonite-huff" | "griptonite_huff" | "compress.griptonite-huff" => {
+            decode_griptonite_huff(slice, DEFAULT_MAX_OUTPUT)
         }
         "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
             decode_sting_lz16(slice, DEFAULT_MAX_OUTPUT)

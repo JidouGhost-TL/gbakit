@@ -44,6 +44,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.webfoot` | `studio` | parse, decode, reproduce | 3 | Webfoot GBA 0x2C-byte AreaEntry map tables and ByteCodeInterpreter script blobs with symmetric repacking |
 | `studio.chunsoft-siro-at4p` | `studio` | parse, decode, reproduce | 3 | Chunsoft pksdir0 named ROM archives, SIRO/SIR0 relocatable containers, and AT4P (AT4PX/AT4PN) LZ77+nibble-pattern streams with symmetric repacking |
 | `studio.griptonite-gfx` | `studio` | parse, decode, reproduce | 3 | Griptonite 4-mode graphics wrapper and Mode-3 Elias-gamma LZ77+dictionary-RLE banks with symmetric repacking |
+| `studio.griptonite-huff` | `studio` | parse, decode, reproduce | 3 | Griptonite Canonical Huffman (0x20, max_bits in {18, 20}) LSB-first compressed graphics chunks with symmetric repacking |
+| `studio.griptonite-bg-m3` | `studio` | parse, decode, reproduce | 3 | Griptonite BG/Screen Mode-3 containers (flags, inline BGR555 palette, optional tilemap, u16 length, and Mode-3 payload) with symmetric repacking |
 | `studio.sting-lz16` | `studio` | parse, decode, reproduce | 3 | Sting 16-bit split-stream LZ16 compressed asset streams indexed by verified ROM pointer tables with symmetric repacking |
 | `studio.konami-kce-cardbank` | `studio` | parse, decode, reproduce | 3 | Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking |
 | `studio.a2m-archive` | `studio` | parse, decode, reproduce | 3 | A2M master ROM archives with sequential 16-color palette tables, section directories, and embedded A2M-LZSS tilesets |
