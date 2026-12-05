@@ -11,10 +11,12 @@ use std::fs;
 use std::path::Path;
 
 use gba_compress::{
-    decode_a2m_lzss, decode_at4p, decode_diff_filter, decode_ez00, decode_griptonite_m3,
-    decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
-    decode_natsume_le, decode_nsp8, decode_rle, decode_rle_excl, decode_sgga, decode_shinen_mode7,
-    decode_sting_lz16, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+    decode_a2m_lzss, decode_at4p, decode_camelot_format0, decode_camelot_format1,
+    decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz, decode_diff_filter,
+    decode_ez00, decode_griptonite_m3, decode_hudson_lz, decode_huffman, decode_konami_dict,
+    decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_rle, decode_rle_excl,
+    decode_sgga, decode_shinen_mode7, decode_sting_lz16, CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT,
+    MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -25,7 +27,7 @@ use gba_rom::{
     scan_ppu_transfers, validate_studio_format_slice, AgbHeader, ArchiveFormat, PpuTargetKind,
     FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
-    FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN,
+    FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN,
     FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM,
@@ -4168,8 +4170,13 @@ fn test_decode_entry(
             | FORMAT_ID_GIF
             | FORMAT_ID_SABARASA_VFS
             | FORMAT_ID_BANDAI_MMM
-            | FORMAT_ID_STREAM53_AUDIO => {
+            | FORMAT_ID_STREAM53_AUDIO
+            | FORMAT_ID_CAMELOT_LZ => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_CAMELOT_ARCHIVE => {
+                gba_rom::formats::camelot_archive::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_VV_ISO_LEVEL => {
                 gba_rom::formats::vv_iso_level::validate_in_rom(rom, off, slice.len())
@@ -4308,6 +4315,17 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         }
         "ez00" | "compress.ez00" => decode_ez00(slice, DEFAULT_MAX_OUTPUT),
         "nsp8" | "compress.nsp8" => decode_nsp8(slice, DEFAULT_MAX_OUTPUT),
+        "camelot-lz" | "camelot_lz" | "compress.camelot-lz" => {
+            decode_camelot_lz(slice, CAMELOT_LZ_MAX_OUTPUT)
+        }
+        "camelot-lz0" | "camelot_lz0" => decode_camelot_format0(slice, CAMELOT_LZ_MAX_OUTPUT),
+        "camelot-lz1" | "camelot_lz1" => decode_camelot_format1(slice, CAMELOT_LZ_MAX_OUTPUT),
+        "camelot-lz1-raw" | "camelot_lz1_raw" | "camelot-decomp3" => {
+            decode_camelot_format1_raw(slice, CAMELOT_LZ_MAX_OUTPUT)
+        }
+        "camelot-lz2" | "camelot_lz2" | "camelot-lz2-mtf" => {
+            decode_camelot_format2(slice, CAMELOT_LZ_MAX_OUTPUT)
+        }
         other => return Err(format!("unsupported compression codec {other:?}")),
     }
     .map_err(|e| e.to_string())?;

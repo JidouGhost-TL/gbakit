@@ -31,6 +31,7 @@
 
 pub mod a2m_lzss;
 pub mod at4p;
+pub mod camelot_lz;
 pub mod ez00;
 pub mod griptonite_m3;
 pub mod natsume_le;
@@ -48,6 +49,14 @@ pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
     At4pKind, AT3P_HEADER_LEN, AT4P_HEADER_LEN, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT3P,
     MAGIC_AT4P,
+};
+pub use camelot_lz::{
+    apply_camelot_thumb_bl_bcj, decode_camelot_format0, decode_camelot_format0_with_stats,
+    decode_camelot_format1, decode_camelot_format1_raw, decode_camelot_format1_raw_with_stats,
+    decode_camelot_format1_with_stats, decode_camelot_format2, decode_camelot_format2_with_stats,
+    decode_camelot_lz, decode_camelot_lz_with_stats, encode_camelot_format0,
+    encode_camelot_format1, encode_camelot_format1_raw, encode_camelot_format2,
+    reverse_camelot_thumb_bl_bcj, CamelotLzFormat, CamelotLzStats, CAMELOT_LZ_MAX_OUTPUT,
 };
 pub use ez00::{
     decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
