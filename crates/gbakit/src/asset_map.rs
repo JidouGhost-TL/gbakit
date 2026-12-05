@@ -96,6 +96,25 @@ const MAX_ENRICH_SEAM_TILES: usize = 512;
 /// Minimum padding entry size treated as a structural barrier during palette proximity search.
 const PADDING_BARRIER_MIN_SIZE: u64 = 4096;
 
+/// Minimum contiguous byte length for deterministic LCG PRNG ROM padding runs (64 KiB).
+const PRNG_PADDING_MIN_BYTES: usize = 64 * 1024;
+
+/// Initial 16 bytes of the standard 32-bit LCG (`state = state * 214013 + 2531011`,
+/// output byte `(state >> 16) & 0xFF`, seed `1`) used by ROM filler tools.
+const PRNG_PADDING_PREFIX: [u8; 16] = [
+    0x29, 0x23, 0xbe, 0x84, 0xe1, 0x6c, 0xd6, 0xae, 0x52, 0x90, 0x49, 0xf1, 0xf1, 0xbb, 0xe9, 0xeb,
+];
+
+/// Page size (4 KiB) for alternating `0xFF`/`0x00` noisy mask-ROM padding detection.
+const ALT_NOISY_PAD_PAGE_SIZE: usize = 4096;
+
+/// Minimum contiguous strictly-alternating 4 KiB pages required (16 KiB).
+const ALT_NOISY_PAD_MIN_PAGES: usize = 4;
+
+/// Strict byte-count thresholds per 4 KiB page: dominant > 75% (`> 3072`), opposite < 2% (`< 82`).
+const ALT_NOISY_PAD_DOMINANT_MIN: usize = (ALT_NOISY_PAD_PAGE_SIZE * 3) / 4;
+const ALT_NOISY_PAD_OPPOSITE_MAX_EXCL: usize = 82;
+
 /// Root document conforming to `formatkit.asset-map.v1`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -715,6 +734,9 @@ fn generate_asset_map_inner(
         }
     }
 
+    // 2c. Deterministic LCG PRNG ROM padding runs (>= 64 KiB)
+    collect_prng_padding_candidates(rom, &mut candidates, &mut free_space);
+
     // 3. Embedded archives (PACK, WAYFORWARD, SFCD)
     for arch in scan_archives(rom) {
         if arch.total_size > 0 && arch.rom_offset + arch.total_size <= rom.len() {
@@ -913,6 +935,9 @@ fn generate_asset_map_inner(
         accepted.insert(start, (end, cand));
     }
 
+    // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding over unclaimed gaps
+    collect_alternating_noisy_padding_in_gaps(rom, &mut accepted, &mut free_space);
+
     // Assemble 100% byte-accounted entry list with unknown gaps filled
     let mut entries: Vec<AssetEntry> = Vec::with_capacity(accepted.len() * 2 + 1);
     let mut used_ids: HashMap<String, usize> = HashMap::new();
@@ -1093,6 +1118,246 @@ fn unique_id(used: &mut HashMap<String, usize>, base: String, offset: usize) -> 
     let count = used.entry(base.clone()).or_insert(1);
     *count += 1;
     format!("{base}_{}", *count)
+}
+
+/// Detect contiguous ROM padding runs (`>= 64 KiB`) matching the exact deterministic
+/// 32-bit LCG byte stream (`state = state * 214013 + 2531011`, output `(state >> 16) & 0xFF`,
+/// initial seed `1`). Every single byte in an emitted span is verified deterministically.
+fn collect_prng_padding_candidates(
+    rom: &[u8],
+    out: &mut Vec<CandidateExtent>,
+    free_space: &mut Vec<FreeSpaceRegion>,
+) {
+    if rom.len() < PRNG_PADDING_MIN_BYTES {
+        return;
+    }
+    let limit = rom.len() - PRNG_PADDING_MIN_BYTES;
+    let mut pos = 0usize;
+    while pos <= limit {
+        let Some(rel) = rom[pos..=limit]
+            .iter()
+            .position(|&b| b == PRNG_PADDING_PREFIX[0])
+        else {
+            break;
+        };
+        let start = pos + rel;
+        if rom[start..start + PRNG_PADDING_PREFIX.len()] != PRNG_PADDING_PREFIX {
+            pos = start + 1;
+            continue;
+        }
+        // Verify every byte deterministically against the exact LCG recurrence.
+        let mut state: u32 = 1;
+        let mut matched = 0usize;
+        for &byte in &rom[start..] {
+            state = state.wrapping_mul(214_013).wrapping_add(2_531_011);
+            let expected = ((state >> 16) & 0xFF) as u8;
+            if byte != expected {
+                break;
+            }
+            matched += 1;
+        }
+        if matched >= PRNG_PADDING_MIN_BYTES {
+            let end = start + matched;
+            if end == rom.len() {
+                let pad_off = start as u64;
+                let pad_sz = matched as u64;
+                if !free_space
+                    .iter()
+                    .any(|r| r.offset == pad_off && r.size == pad_sz)
+                {
+                    free_space.push(FreeSpaceRegion {
+                        offset: pad_off,
+                        size: pad_sz,
+                        bank: None,
+                        note: Some("trailing PRNG ROM padding".to_string()),
+                    });
+                }
+            }
+            out.push(CandidateExtent {
+                priority: 95,
+                offset: start,
+                size: matched,
+                id: format!("prng_padding_{start:08x}"),
+                status: AssetStatus::Opaque,
+                format_id: None,
+                reserved_capacity: None,
+                references: Vec::new(),
+                mapping: Some(AssetMapping {
+                    kind: MappingKind::Opaque,
+                    params: None,
+                    paired_with: None,
+                    relations: BTreeMap::new(),
+                    inner_format: None,
+                    opaque_class: Some(OpaqueClass::Padding),
+                    evidence: Some(format!(
+                        "deterministic LCG PRNG ROM padding ({matched} bytes)"
+                    )),
+                }),
+                verified: Some(true),
+            });
+            pos = end;
+        } else {
+            pos = start + 1;
+        }
+    }
+}
+
+/// Classify a single 4 KiB page as noisy `0xFF`-dominant (`Some(0xFF)`) or
+/// `0x00`-dominant (`Some(0x00)`) mask-ROM padding, or `None` otherwise.
+fn classify_noisy_pad_page(page: &[u8]) -> Option<u8> {
+    if page.len() != ALT_NOISY_PAD_PAGE_SIZE {
+        return None;
+    }
+    let mut ff_count = 0usize;
+    let mut zero_count = 0usize;
+    for &b in page {
+        if b == 0xFF {
+            ff_count += 1;
+        } else if b == 0x00 {
+            zero_count += 1;
+        }
+    }
+    if ff_count > ALT_NOISY_PAD_DOMINANT_MIN && zero_count < ALT_NOISY_PAD_OPPOSITE_MAX_EXCL {
+        Some(0xFF)
+    } else if zero_count > ALT_NOISY_PAD_DOMINANT_MIN && ff_count < ALT_NOISY_PAD_OPPOSITE_MAX_EXCL
+    {
+        Some(0x00)
+    } else {
+        None
+    }
+}
+
+/// Detect contiguous runs of `>= 4` 4 KiB-aligned (`0x1000`) unclaimed pages strictly
+/// alternating between `0xFF`-dominant (`> 75% 0xFF && < 2% 0x00`) and `0x00`-dominant
+/// (`> 75% 0x00 && < 2% 0xFF`) noisy mask-ROM padding.
+fn collect_alternating_noisy_padding_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+    free_space: &mut Vec<FreeSpaceRegion>,
+) {
+    let min_bytes = ALT_NOISY_PAD_MIN_PAGES * ALT_NOISY_PAD_PAGE_SIZE;
+    if rom.len() < min_bytes {
+        return;
+    }
+
+    // Collect unclaimed gaps from `accepted`.
+    let mut gaps: Vec<(usize, usize)> = Vec::new();
+    let mut cursor = 0usize;
+    for (&start, &(end, _)) in accepted.iter() {
+        if start > cursor {
+            gaps.push((cursor, start));
+        }
+        if end > cursor {
+            cursor = end;
+        }
+    }
+    if cursor < rom.len() {
+        gaps.push((cursor, rom.len()));
+    }
+
+    let mut new_extents: Vec<(usize, usize, usize)> = Vec::new();
+    let page_mask = ALT_NOISY_PAD_PAGE_SIZE - 1;
+
+    for (gap_start, gap_end) in gaps {
+        let first_page = (gap_start + page_mask) & !page_mask;
+        let last_page_end = gap_end & !page_mask;
+        if last_page_end <= first_page || last_page_end - first_page < min_bytes {
+            continue;
+        }
+
+        let mut run_start = 0usize;
+        let mut run_pages = 0usize;
+        let mut prev_polarity: Option<u8> = None;
+
+        let mut off = first_page;
+        while off < last_page_end {
+            let pol = classify_noisy_pad_page(&rom[off..off + ALT_NOISY_PAD_PAGE_SIZE]);
+            match (prev_polarity, pol) {
+                (Some(prev), Some(curr)) if curr != prev => {
+                    run_pages += 1;
+                    prev_polarity = Some(curr);
+                }
+                (_, Some(curr)) => {
+                    if run_pages >= ALT_NOISY_PAD_MIN_PAGES {
+                        new_extents.push((
+                            run_start,
+                            run_start + run_pages * ALT_NOISY_PAD_PAGE_SIZE,
+                            run_pages,
+                        ));
+                    }
+                    run_start = off;
+                    run_pages = 1;
+                    prev_polarity = Some(curr);
+                }
+                (_, None) => {
+                    if run_pages >= ALT_NOISY_PAD_MIN_PAGES {
+                        new_extents.push((
+                            run_start,
+                            run_start + run_pages * ALT_NOISY_PAD_PAGE_SIZE,
+                            run_pages,
+                        ));
+                    }
+                    run_pages = 0;
+                    prev_polarity = None;
+                }
+            }
+            off += ALT_NOISY_PAD_PAGE_SIZE;
+        }
+        if run_pages >= ALT_NOISY_PAD_MIN_PAGES {
+            new_extents.push((
+                run_start,
+                run_start + run_pages * ALT_NOISY_PAD_PAGE_SIZE,
+                run_pages,
+            ));
+        }
+    }
+
+    for (start, end, pages) in new_extents {
+        let size = end - start;
+        if end == rom.len() {
+            let pad_off = start as u64;
+            let pad_sz = size as u64;
+            if !free_space
+                .iter()
+                .any(|r| r.offset == pad_off && r.size == pad_sz)
+            {
+                free_space.push(FreeSpaceRegion {
+                    offset: pad_off,
+                    size: pad_sz,
+                    bank: None,
+                    note: Some("trailing alternating noisy mask-ROM padding".to_string()),
+                });
+            }
+        }
+        accepted.insert(
+            start,
+            (
+                end,
+                CandidateExtent {
+                    priority: 40,
+                    offset: start,
+                    size,
+                    id: format!("noisy_alt_padding_{start:08x}"),
+                    status: AssetStatus::Opaque,
+                    format_id: None,
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: Some(AssetMapping {
+                        kind: MappingKind::Opaque,
+                        params: None,
+                        paired_with: None,
+                        relations: BTreeMap::new(),
+                        inner_format: None,
+                        opaque_class: Some(OpaqueClass::Padding),
+                        evidence: Some(format!(
+                            "alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding ({pages} pages)"
+                        )),
+                    }),
+                    verified: Some(true),
+                },
+            ),
+        );
+    }
 }
 
 fn collect_tier3_codec_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
@@ -5648,5 +5913,184 @@ mod tests {
         assert!(gba_rom::formats::ez00::scan_ez00(&noise).is_empty());
         assert!(gba_rom::formats::nsp8::scan_nsp8(&noise).is_empty());
         assert!(gba_rom::formats::gif_embed::scan_gif(&noise).is_empty());
+    }
+
+    fn generate_msvcrt_lcg_bytes(len: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(len);
+        let mut state: u32 = 1;
+        for _ in 0..len {
+            state = state.wrapping_mul(214_013).wrapping_add(2_531_011);
+            out.push(((state >> 16) & 0xFF) as u8);
+        }
+        out
+    }
+
+    fn make_noisy_pad_page(dominant: u8, noise_bytes: usize, opposite_bytes: usize) -> Vec<u8> {
+        let mut page = vec![dominant; ALT_NOISY_PAD_PAGE_SIZE];
+        let opposite = if dominant == 0xFF { 0x00 } else { 0xFF };
+        for slot in page.iter_mut().take(opposite_bytes) {
+            *slot = opposite;
+        }
+        for (idx, slot) in page
+            .iter_mut()
+            .skip(opposite_bytes)
+            .take(noise_bytes)
+            .enumerate()
+        {
+            *slot = 0x55 ^ ((idx as u8).wrapping_mul(3) & 0x7E);
+        }
+        page
+    }
+
+    #[test]
+    fn prng_padding_detects_tail_and_mid_rom_runs_and_rejects_short_or_corrupted() {
+        // Tail PRNG padding (80 KiB) at 0x10000..0x24000
+        let mut rom = vec![0xA5u8; 0x24000];
+        let prng_tail = generate_msvcrt_lcg_bytes(80 * 1024);
+        assert_eq!(&prng_tail[..16], &PRNG_PADDING_PREFIX);
+        rom[0x10000..0x24000].copy_from_slice(&prng_tail);
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let tail_entry = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x10000))
+            .expect("PRNG tail padding entry should exist");
+        assert_eq!(tail_entry.size, 80 * 1024);
+        assert_eq!(tail_entry.status, AssetStatus::Opaque);
+        assert_eq!(
+            tail_entry.mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+        assert!(
+            map.free_space
+                .iter()
+                .any(|f| f.offset == 0x10000 && f.size == 80 * 1024),
+            "trailing PRNG padding should populate free_space"
+        );
+
+        // Mid-ROM unaligned PRNG padding (64 KiB at 0x12345)
+        let mut mid_rom = vec![0xA5u8; 0x30000];
+        let prng_mid = generate_msvcrt_lcg_bytes(64 * 1024);
+        mid_rom[0x12345..0x12345 + 64 * 1024].copy_from_slice(&prng_mid);
+        let mid_map = generate_asset_map(&mid_rom, &GenerateOptions::default(), None);
+        assert!(verify_asset_map(&mid_rom, &mid_map).valid);
+        let mid_entry = mid_map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x12345))
+            .expect("mid-ROM PRNG padding entry should exist");
+        assert_eq!(mid_entry.size, 64 * 1024);
+        assert_eq!(mid_entry.status, AssetStatus::Opaque);
+        assert_eq!(
+            mid_entry.mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+
+        // Negative: short (32 KiB < 64 KiB) or corrupted at 32 KiB must NOT emit PRNG padding
+        let mut neg_rom = vec![0xA5u8; 0x30000];
+        let mut corrupted = generate_msvcrt_lcg_bytes(80 * 1024);
+        corrupted[32 * 1024] ^= 0x01;
+        neg_rom[0x10000..0x24000].copy_from_slice(&corrupted);
+        let neg_map = generate_asset_map(&neg_rom, &GenerateOptions::default(), None);
+        assert!(
+            !neg_map.entries.iter().any(|e| e.id.starts_with("prng_padding_")),
+            "corrupted <64 KiB PRNG prefix must not emit prng_padding"
+        );
+    }
+
+    #[test]
+    fn alternating_noisy_padding_detects_runs_and_preserves_code_and_compressed_data() {
+        let mut rom = vec![0x5Au8; 0x30000];
+
+        // Place real ARM/Thumb-like code in 0x0100..0x2000 (not 0xFF/0x00 alternating)
+        for chunk in rom[0x0100..0x2000].as_chunks_mut::<4>().0 {
+            *chunk = 0xE3A0_0001u32.to_le_bytes(); // mov r0, #1
+        }
+
+        // Place a valid BIOS LZ77 stream at 0x4000 inside what would otherwise be a noisy region
+        let lz_payload: Vec<u8> = (0..4096usize)
+            .map(|i| ((i / 16) ^ (i % 7)) as u8)
+            .collect();
+        let lz_enc = gba_compress::encode_lz77(&lz_payload).expect("encode_lz77");
+        rom[0x4000..0x4000 + lz_enc.len()].copy_from_slice(&lz_enc);
+
+        // Place 6 alternating noisy pages (F0F0F0) at 0x10000..0x16000 (15% noise, 1% opposite)
+        for i in 0..6usize {
+            let dom = if i % 2 == 0 { 0xFF } else { 0x00 };
+            let pg = make_noisy_pad_page(dom, 600, 40);
+            let off = 0x10000 + i * ALT_NOISY_PAD_PAGE_SIZE;
+            rom[off..off + ALT_NOISY_PAD_PAGE_SIZE].copy_from_slice(&pg);
+        }
+
+        // Place a phase-flipped 4-page alternating run (0F0F) immediately after at 0x16000..0x1A000
+        // (page at 0x15000 was 0x00, page at 0x16000 is also 0x00 -> starts a new 4-page run)
+        for i in 0..4usize {
+            let dom = if i % 2 == 0 { 0x00 } else { 0xFF };
+            let pg = make_noisy_pad_page(dom, 500, 30);
+            let off = 0x16000 + i * ALT_NOISY_PAD_PAGE_SIZE;
+            rom[off..off + ALT_NOISY_PAD_PAGE_SIZE].copy_from_slice(&pg);
+        }
+
+        // Negative 1: only 3 alternating pages at 0x20000..0x23000 (< 4 pages minimum)
+        for i in 0..3usize {
+            let dom = if i % 2 == 0 { 0xFF } else { 0x00 };
+            let pg = make_noisy_pad_page(dom, 400, 10);
+            let off = 0x20000 + i * ALT_NOISY_PAD_PAGE_SIZE;
+            rom[off..off + ALT_NOISY_PAD_PAGE_SIZE].copy_from_slice(&pg);
+        }
+
+        // Negative 2: 4 non-alternating 0xFF-dominant pages at 0x24000..0x28000
+        for i in 0..4usize {
+            let pg = make_noisy_pad_page(0xFF, 400, 10);
+            let off = 0x24000 + i * ALT_NOISY_PAD_PAGE_SIZE;
+            rom[off..off + ALT_NOISY_PAD_PAGE_SIZE].copy_from_slice(&pg);
+        }
+
+        // Negative 3: 4 alternating pages with >= 2% opposite bytes (100 >= 82) at 0x28000..0x2C000
+        for i in 0..4usize {
+            let dom = if i % 2 == 0 { 0xFF } else { 0x00 };
+            let pg = make_noisy_pad_page(dom, 200, 100);
+            let off = 0x28000 + i * ALT_NOISY_PAD_PAGE_SIZE;
+            rom[off..off + ALT_NOISY_PAD_PAGE_SIZE].copy_from_slice(&pg);
+        }
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let noisy_entries: Vec<&AssetEntry> = map
+            .entries
+            .iter()
+            .filter(|e| e.id.starts_with("noisy_alt_padding_"))
+            .collect();
+        assert_eq!(noisy_entries.len(), 2, "expected exactly 2 alternating noisy padding runs");
+
+        assert_eq!(noisy_entries[0].offset, Some(0x10000));
+        assert_eq!(noisy_entries[0].size, 6 * ALT_NOISY_PAD_PAGE_SIZE as u64);
+        assert_eq!(noisy_entries[0].status, AssetStatus::Opaque);
+        assert_eq!(
+            noisy_entries[0].mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+
+        assert_eq!(noisy_entries[1].offset, Some(0x16000));
+        assert_eq!(noisy_entries[1].size, 4 * ALT_NOISY_PAD_PAGE_SIZE as u64);
+        assert_eq!(noisy_entries[1].status, AssetStatus::Opaque);
+        assert_eq!(
+            noisy_entries[1].mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+
+        // Claimed BIOS LZ77 stream at 0x4000 is preserved
+        assert!(
+            map.entries
+                .iter()
+                .any(|e| e.offset == Some(0x4000) && e.format_id.as_deref() == Some("compress.bios-lz77")),
+            "claimed BIOS LZ77 stream must be preserved"
+        );
     }
 }
