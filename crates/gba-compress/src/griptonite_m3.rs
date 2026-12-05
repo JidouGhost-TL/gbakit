@@ -10,6 +10,7 @@
 //! - `+0x04+dict_len..`: 32-bit little-endian word-buffered MSB-first bitstream terminated by
 //!   an Elias-gamma distance high-part value of `0xFF`.
 
+use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{u32_at, Error, Result};
 
@@ -182,16 +183,10 @@ pub fn decode_griptonite_m3(input: &[u8], max_output: usize) -> Result<DecodeOut
                 // Short 2-byte back-reference with 8-bit distance.
                 let d = reader.read_bits(8)? as usize;
                 let dist = d + 1;
-                if dist > out.len() || out.len() + 2 > limit {
-                    return Err(Error::InvalidField {
-                        what: "Griptonite Mode-3 short backref",
-                        value: dist as u64,
-                    });
-                }
-                for _ in 0..2 {
-                    let b = out[out.len() - dist];
-                    out.push(b);
-                }
+                append_match(&mut out, &[], dist, 2, limit).map_err(|_| Error::InvalidField {
+                    what: "Griptonite Mode-3 short backref",
+                    value: dist as u64,
+                })?;
             } else if reader.read_bit()? == 0 {
                 // Swap escape prefix and emit literal byte with old escape prefix.
                 let new_esc = if prefix_bits > 0 {
@@ -256,16 +251,10 @@ pub fn decode_griptonite_m3(input: &[u8], max_output: usize) -> Result<DecodeOut
             let d_lo = reader.read_bits(8)?;
             let dist = ((fp as usize) << 8) + (d_lo as usize) + 1;
             let count = (r6 as usize) + 1;
-            if dist > out.len() || out.len() + count > limit {
-                return Err(Error::InvalidField {
-                    what: "Griptonite Mode-3 LZ backref",
-                    value: dist as u64,
-                });
-            }
-            for _ in 0..count {
-                let b = out[out.len() - dist];
-                out.push(b);
-            }
+            append_match(&mut out, &[], dist, count, limit).map_err(|_| Error::InvalidField {
+                what: "Griptonite Mode-3 LZ backref",
+                value: dist as u64,
+            })?;
         }
     }
 }

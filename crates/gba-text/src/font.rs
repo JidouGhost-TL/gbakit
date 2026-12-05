@@ -3,6 +3,7 @@
 #![deny(unsafe_code)]
 
 use formatkit_core::{Error, Image, Result};
+use formatkit_pixel::{pack_glyph_1bpp, pack_glyph_2bpp, BitOrder, IndexPolicy, PackError};
 use gba_gfx::{decode_glyph_1bpp, decode_glyph_2bpp, decode_image_rgba, RawPngEncoder};
 use serde::{Deserialize, Serialize};
 
@@ -149,41 +150,33 @@ pub fn encode_glyph_1bpp(
     height: usize,
     msb_first: bool,
 ) -> Result<Vec<u8>> {
-    let expected = width.checked_mul(height).ok_or(Error::InvalidField {
-        what: "glyph_1bpp_pixels",
-        value: width as u64,
-    })?;
-    if pixels.len() != expected {
-        return Err(Error::InvalidField {
-            what: "glyph_1bpp_pixels_len",
-            value: pixels.len() as u64,
-        });
-    }
     let row_bytes = width.div_ceil(8);
     let out_len = row_bytes.checked_mul(height).ok_or(Error::InvalidField {
         what: "glyph_1bpp_byte_len",
         value: row_bytes as u64,
     })?;
     let mut out = vec![0u8; out_len];
-
-    for y in 0..height {
-        let row_out = &mut out[y * row_bytes..(y + 1) * row_bytes];
-        for x in 0..width {
-            let v = pixels[y * width + x];
-            if v > 1 {
-                return Err(Error::InvalidField {
-                    what: "glyph_1bpp_pixel_value",
-                    value: u64::from(v),
-                });
-            }
-            if v != 0 {
-                let byte_idx = x / 8;
-                let bit = if msb_first { 7 - (x % 8) } else { x % 8 };
-                row_out[byte_idx] |= 1u8 << bit;
-            }
+    let order = if msb_first {
+        BitOrder::MsbFirst
+    } else {
+        BitOrder::LsbFirst
+    };
+    pack_glyph_1bpp(pixels, width, height, order, IndexPolicy::Reject, &mut out).map_err(|err| {
+        match err {
+            PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
+                what: "glyph_1bpp_pixel_value",
+                value: u64::from(value),
+            },
+            PackError::LengthMismatch { actual, .. } => Error::InvalidField {
+                what: "glyph_1bpp_pixels_len",
+                value: actual as u64,
+            },
+            _ => Error::InvalidField {
+                what: "glyph_1bpp_pixels",
+                value: width as u64,
+            },
         }
-    }
-
+    })?;
     Ok(out)
 }
 
@@ -196,43 +189,33 @@ pub fn encode_glyph_2bpp(
     height: usize,
     msb_first: bool,
 ) -> Result<Vec<u8>> {
-    let expected = width.checked_mul(height).ok_or(Error::InvalidField {
-        what: "glyph_2bpp_pixels",
-        value: width as u64,
-    })?;
-    if pixels.len() != expected {
-        return Err(Error::InvalidField {
-            what: "glyph_2bpp_pixels_len",
-            value: pixels.len() as u64,
-        });
-    }
     let row_bytes = width.div_ceil(4);
     let out_len = row_bytes.checked_mul(height).ok_or(Error::InvalidField {
         what: "glyph_2bpp_byte_len",
         value: row_bytes as u64,
     })?;
     let mut out = vec![0u8; out_len];
-
-    for y in 0..height {
-        let row_out = &mut out[y * row_bytes..(y + 1) * row_bytes];
-        for x in 0..width {
-            let v = pixels[y * width + x];
-            if v > 3 {
-                return Err(Error::InvalidField {
-                    what: "glyph_2bpp_pixel_value",
-                    value: u64::from(v),
-                });
-            }
-            let byte_idx = x / 4;
-            let shift = if msb_first {
-                6 - (x % 4) * 2
-            } else {
-                (x % 4) * 2
-            };
-            row_out[byte_idx] |= v << shift;
+    let order = if msb_first {
+        BitOrder::MsbFirst
+    } else {
+        BitOrder::LsbFirst
+    };
+    pack_glyph_2bpp(pixels, width, height, order, IndexPolicy::Reject, &mut out).map_err(|err| {
+        match err {
+            PackError::IndexOutOfRange { value, .. } => Error::InvalidField {
+                what: "glyph_2bpp_pixel_value",
+                value: u64::from(value),
+            },
+            PackError::LengthMismatch { actual, .. } => Error::InvalidField {
+                what: "glyph_2bpp_pixels_len",
+                value: actual as u64,
+            },
+            _ => Error::InvalidField {
+                what: "glyph_2bpp_pixels",
+                value: width as u64,
+            },
         }
-    }
-
+    })?;
     Ok(out)
 }
 

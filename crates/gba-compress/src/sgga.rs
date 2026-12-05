@@ -8,14 +8,15 @@
 //!   match dist - 1; low nibble `0` disables a table and selects unary-1 Elias-gamma coding),
 //!   followed by raw literal bytes up to `9 + bitstream_rel_offset`, then the MSB-first bitstream.
 
+use formatkit_codec::huffman::CanonicalHuffmanTable;
+use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{u32_at, Error, Result};
+use formatkit_core::{u32_at, Error, MsbBitCursor, Result};
 
 /// Maximum uncompressed payload accepted by the SGGA codec (1 MiB).
 pub const SGGA_MAX_OUTPUT: usize = 1024 * 1024;
 
 const MAX_SYMBOLS: usize = 17;
-const MAX_CODE_LEN: usize = 15;
 
 /// Parsed 5-byte (raw) or 9-byte (compressed) SGGA stream header.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,180 +29,87 @@ pub struct SggaHeader {
     pub bitstream_rel_offset: Option<u32>,
 }
 
-#[derive(Debug, Clone, Copy)]
-struct HuffTable {
-    enabled: bool,
-    count: usize,
-    max_len: u8,
-    lengths: [u8; MAX_SYMBOLS],
-    codes: [u16; MAX_SYMBOLS],
-}
-
-impl HuffTable {
-    const fn disabled() -> Self {
-        Self {
-            enabled: false,
-            count: 0,
-            max_len: 0,
-            lengths: [0; MAX_SYMBOLS],
-            codes: [0; MAX_SYMBOLS],
-        }
+fn decode_huff_table(data: &[u8], pos: &mut usize) -> Result<Option<CanonicalHuffmanTable>> {
+    let &first = data.get(*pos).ok_or(Error::Truncated {
+        offset: *pos,
+        needed: 1,
+        available: 0,
+    })?;
+    *pos += 1;
+    let n_low = (first & 0x0F) as usize;
+    if n_low == 0 {
+        return Ok(None);
     }
-
-    fn decode_from(data: &[u8], pos: &mut usize) -> Result<Self> {
-        let &first = data.get(*pos).ok_or(Error::Truncated {
+    let count = n_low + 2;
+    let mut lengths = [0u8; MAX_SYMBOLS];
+    let mut cur = first;
+    let mut idx = 0usize;
+    while idx < count {
+        lengths[idx] = (cur >> 4) & 0x0F;
+        idx += 1;
+        if idx == count {
+            break;
+        }
+        cur = *data.get(*pos).ok_or(Error::Truncated {
             offset: *pos,
             needed: 1,
             available: 0,
         })?;
         *pos += 1;
-        let n_low = (first & 0x0F) as usize;
-        if n_low == 0 {
-            return Ok(Self::disabled());
-        }
-        let count = n_low + 2;
-        let mut lengths = [0u8; MAX_SYMBOLS];
-        let mut cur = first;
-        let mut idx = 0usize;
-        while idx < count {
-            lengths[idx] = (cur >> 4) & 0x0F;
-            idx += 1;
-            if idx == count {
-                break;
-            }
-            cur = *data.get(*pos).ok_or(Error::Truncated {
-                offset: *pos,
-                needed: 1,
-                available: 0,
-            })?;
-            *pos += 1;
-            lengths[idx] = cur & 0x0F;
-            idx += 1;
-        }
-
-        let mut max_len = 0u8;
-        let mut kraft_num = 0u32;
-        let mut nonzero = 0usize;
-        for &l in &lengths[..count] {
-            if l > max_len {
-                max_len = l;
-            }
-            if l > 0 {
-                nonzero += 1;
-                kraft_num = kraft_num.saturating_add(1u32 << (MAX_CODE_LEN as u8 - l));
-            }
-        }
-        if max_len == 0 || nonzero < 2 || kraft_num != (1u32 << MAX_CODE_LEN) {
-            return Err(Error::InvalidField {
-                what: "SGGA canonical Huffman table",
-                value: u64::from(kraft_num),
-            });
-        }
-
-        let mut codes = [0u16; MAX_SYMBOLS];
-        let mut code = 0u32;
-        for bit_len in 1..=max_len {
-            for sym in 0..count {
-                if lengths[sym] == bit_len {
-                    codes[sym] = code as u16;
-                    code += 1;
-                }
-            }
-            code <<= 1;
-        }
-
-        Ok(Self {
-            enabled: true,
-            count,
-            max_len,
-            lengths,
-            codes,
-        })
+        lengths[idx] = cur & 0x0F;
+        idx += 1;
     }
+
+    let table = CanonicalHuffmanTable::from_code_lengths_strict(&lengths[..count])?;
+    Ok(Some(table))
 }
 
-struct MsbBitReader<'a> {
-    data: &'a [u8],
-    pos: usize,
-    bitbuf: u8,
-    bits_left: u8,
-}
-
-impl<'a> MsbBitReader<'a> {
-    fn new(data: &'a [u8], pos: usize) -> Self {
-        Self {
-            data,
-            pos,
-            bitbuf: 0,
-            bits_left: 0,
-        }
-    }
-
-    #[inline]
-    fn read_bit(&mut self) -> Result<u16> {
-        if self.bits_left == 0 {
-            let &b = self.data.get(self.pos).ok_or(Error::Truncated {
-                offset: self.pos,
+fn read_sgga_symbol(
+    br: &mut MsbBitCursor<'_>,
+    bs_start: usize,
+    table: Option<&CanonicalHuffmanTable>,
+) -> Result<usize> {
+    let Some(table) = table else {
+        let mut k = 0u32;
+        while br
+            .read(1)
+            .ok_or(Error::Truncated {
+                offset: bs_start + br.byte_extent(),
                 needed: 1,
                 available: 0,
-            })?;
-            self.bitbuf = b;
-            self.pos += 1;
-            self.bits_left = 8;
-        }
-        self.bits_left -= 1;
-        Ok(u16::from((self.bitbuf >> self.bits_left) & 1))
-    }
-
-    fn read_bits(&mut self, n: u8) -> Result<usize> {
-        let mut val = 0usize;
-        for _ in 0..n {
-            val = (val << 1) | (self.read_bit()? as usize);
-        }
-        Ok(val)
-    }
-
-    fn read_symbol(&mut self, table: &HuffTable) -> Result<usize> {
-        if !table.enabled {
-            let mut k = 0u8;
-            while self.read_bit()? != 0 {
-                k = k.checked_add(1).ok_or(Error::InvalidField {
+            })?
+            != 0
+        {
+            k += 1;
+            if k > 15 {
+                return Err(Error::InvalidField {
                     what: "SGGA Elias-gamma prefix",
                     value: u64::from(k),
-                })?;
-                if k > 15 {
-                    return Err(Error::InvalidField {
-                        what: "SGGA Elias-gamma prefix",
-                        value: u64::from(k),
-                    });
-                }
+                });
             }
-            if k == 0 {
-                return Ok(0);
-            }
-            let extra = self.read_bits(k)?;
-            return Ok((1usize << k) - 1 + extra);
         }
+        if k == 0 {
+            return Ok(0);
+        }
+        let extra = br.read(k).ok_or(Error::Truncated {
+            offset: bs_start + br.byte_extent(),
+            needed: 1,
+            available: 0,
+        })? as usize;
+        return Ok((1usize << k) - 1 + extra);
+    };
 
-        let mut code = 0u16;
-        for bit_len in 1..=table.max_len {
-            code = (code << 1) | self.read_bit()?;
-            for sym in 0..table.count {
-                if table.lengths[sym] == bit_len && table.codes[sym] == code {
-                    if sym < 2 {
-                        return Ok(sym);
-                    }
-                    let extra_bits = (sym - 1) as u8;
-                    let extra = self.read_bits(extra_bits)?;
-                    return Ok((1usize << extra_bits) + extra);
-                }
-            }
-        }
-        Err(Error::InvalidField {
-            what: "SGGA Huffman code",
-            value: u64::from(code),
-        })
+    let sym = table.decode_symbol_msb(br)?;
+    if sym < 2 {
+        return Ok(sym);
     }
+    let extra_bits = (sym - 1) as u32;
+    let extra = br.read(extra_bits).ok_or(Error::Truncated {
+        offset: bs_start + br.byte_extent(),
+        needed: 1,
+        available: 0,
+    })? as usize;
+    Ok((1usize << extra_bits) + extra)
 }
 
 /// Parse the 5-byte (raw) or 9-byte (compressed) SGGA header.
@@ -313,9 +221,9 @@ pub fn decode_sgga(data: &[u8], max_output: usize) -> Result<DecodeOutcome> {
     }
 
     let mut pos = 9usize;
-    let t0 = HuffTable::decode_from(data, &mut pos)?;
-    let t1 = HuffTable::decode_from(data, &mut pos)?;
-    let t2 = HuffTable::decode_from(data, &mut pos)?;
+    let t0 = decode_huff_table(data, &mut pos)?;
+    let t1 = decode_huff_table(data, &mut pos)?;
+    let t2 = decode_huff_table(data, &mut pos)?;
     if pos > bs_start {
         return Err(Error::InvalidField {
             what: "SGGA table end past bitstream",
@@ -324,11 +232,11 @@ pub fn decode_sgga(data: &[u8], max_output: usize) -> Result<DecodeOutcome> {
     }
 
     let mut lit_pos = pos;
-    let mut br = MsbBitReader::new(data, bs_start);
+    let mut br = MsbBitCursor::new(&data[bs_start..]);
     let mut out = Vec::with_capacity(target.min(65536));
 
     while out.len() < target {
-        let lit_len = br.read_symbol(&t0)?;
+        let lit_len = read_sgga_symbol(&mut br, bs_start, t0.as_ref())?;
         if lit_len > 0 {
             if lit_len > target - out.len() {
                 return Err(Error::InvalidField {
@@ -352,18 +260,14 @@ pub fn decode_sgga(data: &[u8], max_output: usize) -> Result<DecodeOutcome> {
         if out.len() >= target {
             break;
         }
-        let match_len = br.read_symbol(&t1)? + 2;
-        let match_dist = br.read_symbol(&t2)? + 1;
-        if match_dist > out.len() || match_len > target - out.len() {
-            return Err(Error::InvalidField {
+        let match_len = read_sgga_symbol(&mut br, bs_start, t1.as_ref())? + 2;
+        let match_dist = read_sgga_symbol(&mut br, bs_start, t2.as_ref())? + 1;
+        append_match(&mut out, &[], match_dist, match_len, target).map_err(|_| {
+            Error::InvalidField {
                 what: "SGGA match bounds",
                 value: match_dist as u64,
-            });
-        }
-        for _ in 0..match_len {
-            let b = out[out.len() - match_dist];
-            out.push(b);
-        }
+            }
+        })?;
     }
 
     if lit_pos != bs_start {
@@ -375,7 +279,7 @@ pub fn decode_sgga(data: &[u8], max_output: usize) -> Result<DecodeOutcome> {
 
     Ok(DecodeOutcome {
         bytes: out,
-        consumed: br.pos,
+        consumed: bs_start + br.byte_extent(),
     })
 }
 

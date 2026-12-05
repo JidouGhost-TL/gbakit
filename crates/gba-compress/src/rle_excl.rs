@@ -7,6 +7,7 @@
 //! - `+0x0C`: `flags` (`u32 LE`: `0` = 1-byte units, `1` = 2-byte halfword units)
 //! - `+0x10`: `comp_len` bytes of flag-byte RLE (`(f & 0x7F) + 1` units; `f & 0x80 == 0` literal, else fill)
 
+use formatkit_codec::rle::{decode_high_bit_rle, encode_high_bit_rle, HighBitRleConfig};
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{u32_at, Error, Result};
 
@@ -146,69 +147,21 @@ pub fn decode_rle_excl(input: &[u8], max_output: usize) -> Result<DecodeOutcome>
     let unit_len = hdr.unit.byte_len();
     let stream_end = RLE_EXCL_HEADER_LEN + hdr.comp_len;
     let stream = &input[RLE_EXCL_HEADER_LEN..stream_end];
-    let mut pos = 0usize;
-    let mut out = Vec::with_capacity(hdr.out_len.min(65536));
+    let decoded = decode_high_bit_rle(
+        stream,
+        hdr.out_len / unit_len,
+        HighBitRleConfig::pixel_units(unit_len),
+    )?;
 
-    while out.len() < hdr.out_len {
-        let &flag = stream.get(pos).ok_or(Error::Truncated {
-            offset: RLE_EXCL_HEADER_LEN + pos,
-            needed: 1,
-            available: 0,
-        })?;
-        pos += 1;
-        let count = ((flag & 0x7F) as usize) + 1;
-        let produced_bytes = count.checked_mul(unit_len).ok_or(Error::InvalidField {
-            what: "RLE! run byte length",
-            value: count as u64,
-        })?;
-        let remaining_out = hdr.out_len - out.len();
-        if produced_bytes > remaining_out {
-            return Err(Error::InvalidField {
-                what: "RLE! run overshoot",
-                value: produced_bytes as u64,
-            });
-        }
-
-        if (flag & 0x80) == 0 {
-            let src_end = pos.checked_add(produced_bytes).ok_or(Error::Truncated {
-                offset: RLE_EXCL_HEADER_LEN + pos,
-                needed: produced_bytes,
-                available: stream.len().saturating_sub(pos),
-            })?;
-            let lit = stream.get(pos..src_end).ok_or(Error::Truncated {
-                offset: RLE_EXCL_HEADER_LEN + pos,
-                needed: produced_bytes,
-                available: stream.len().saturating_sub(pos),
-            })?;
-            out.extend_from_slice(lit);
-            pos = src_end;
-        } else {
-            let src_end = pos.checked_add(unit_len).ok_or(Error::Truncated {
-                offset: RLE_EXCL_HEADER_LEN + pos,
-                needed: unit_len,
-                available: stream.len().saturating_sub(pos),
-            })?;
-            let unit_bytes = stream.get(pos..src_end).ok_or(Error::Truncated {
-                offset: RLE_EXCL_HEADER_LEN + pos,
-                needed: unit_len,
-                available: stream.len().saturating_sub(pos),
-            })?;
-            pos = src_end;
-            for _ in 0..count {
-                out.extend_from_slice(unit_bytes);
-            }
-        }
-    }
-
-    if pos != stream.len() {
+    if decoded.consumed != stream.len() {
         return Err(Error::InvalidField {
             what: "RLE! unconsumed stream bytes",
-            value: (stream.len() - pos) as u64,
+            value: (stream.len() - decoded.consumed) as u64,
         });
     }
 
     Ok(DecodeOutcome {
-        bytes: out,
+        bytes: decoded.bytes,
         consumed: stream_end,
     })
 }
@@ -228,41 +181,7 @@ fn encode_units(data: &[u8], unit: RleExclUnit) -> Result<Vec<u8>> {
         });
     }
 
-    let total_units = data.len() / unit_len;
-    let mut stream = Vec::with_capacity(data.len() + 16);
-    let mut idx = 0usize;
-
-    while idx < total_units {
-        let u0 = &data[idx * unit_len..(idx + 1) * unit_len];
-        let mut run = 1usize;
-        while idx + run < total_units
-            && run < 128
-            && &data[(idx + run) * unit_len..(idx + run + 1) * unit_len] == u0
-        {
-            run += 1;
-        }
-        if run >= 3 {
-            stream.push(0x80 | ((run - 1) as u8));
-            stream.extend_from_slice(u0);
-            idx += run;
-        } else {
-            let lit_start = idx;
-            idx += 1;
-            while idx < total_units && (idx - lit_start) < 128 {
-                let cur = &data[idx * unit_len..(idx + 1) * unit_len];
-                if idx + 2 < total_units
-                    && &data[(idx + 1) * unit_len..(idx + 2) * unit_len] == cur
-                    && &data[(idx + 2) * unit_len..(idx + 3) * unit_len] == cur
-                {
-                    break;
-                }
-                idx += 1;
-            }
-            let lit_count = idx - lit_start;
-            stream.push((lit_count - 1) as u8);
-            stream.extend_from_slice(&data[lit_start * unit_len..idx * unit_len]);
-        }
-    }
+    let stream = encode_high_bit_rle(data, HighBitRleConfig::pixel_units(unit_len))?;
 
     let comp_len = u32::try_from(stream.len()).map_err(|_| Error::InvalidField {
         what: "RLE! compressed length",

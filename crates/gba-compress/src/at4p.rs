@@ -9,6 +9,7 @@
 //! - `+0x12..comp_len`: MSB-first flag-byte bitstream (or `+0x10..comp_len` for `AT3P`,
 //!   or `+0x07..+0x07+comp_len` raw payload for `b'N'`).
 
+use formatkit_codec::sliding_window::{append_match, find_longest_match, MatchError};
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{u16_at, Error, Result};
 
@@ -256,23 +257,17 @@ pub fn decode_at4p(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
                 pos += 2;
                 let disp_raw = ((usize::from(b0 & 0x0F)) << 8) | usize::from(b1);
                 let dist = 0x1000usize - disp_raw;
-                if dist == 0 || dist > out.len() {
-                    return Err(Error::InvalidField {
+                let count = usize::from(code);
+                append_match(&mut out, &[], dist, count, limit).map_err(|err| match err {
+                    MatchError::Distance => Error::InvalidField {
                         what: "AT4P back-reference distance",
                         value: dist as u64,
-                    });
-                }
-                let count = usize::from(code);
-                if out.len() + count > limit {
-                    return Err(Error::InvalidField {
+                    },
+                    MatchError::OutputLimit => Error::InvalidField {
                         what: "AT4P back-reference output overflow",
                         value: (out.len() + count) as u64,
-                    });
-                }
-                for _ in 0..count {
-                    let b = out[out.len() - dist];
-                    out.push(b);
-                }
+                    },
+                })?;
             }
         }
         bit_idx += 1;
@@ -318,26 +313,7 @@ pub fn encode_at4p(data: &[u8]) -> Result<Vec<u8>> {
                 break;
             }
             // Search for best LZ77 match of length 3..=9 within distance 1..=4096.
-            let max_dist = i.min(0x1000);
-            let max_len = (data.len() - i).min(9);
-            let mut best_len = 0usize;
-            let mut best_dist = 0usize;
-            if max_len >= 3 {
-                for dist in 1..=max_dist {
-                    let mut m = 0usize;
-                    while m < max_len && data[i - dist + m] == data[i + m] {
-                        m += 1;
-                    }
-                    if m > best_len {
-                        best_len = m;
-                        best_dist = dist;
-                        if best_len == max_len {
-                            break;
-                        }
-                    }
-                }
-            }
-            if best_len >= 3 {
+            if let Some((best_dist, best_len)) = find_longest_match(data, i, 1, 0x1000, 3, 9) {
                 let hi = (best_len - 3) as u8; // 0..=6, none in CTRL
                 let disp_raw = 0x1000usize - best_dist;
                 let b0 = (hi << 4) | (((disp_raw >> 8) & 0x0F) as u8);

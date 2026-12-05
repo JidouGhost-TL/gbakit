@@ -30,7 +30,7 @@
 
 use std::collections::HashMap;
 
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, LsbBitWriter, Result};
 use gba_rom::{bus_to_rom_offset, rom_offset_to_bus};
 use serde::{Deserialize, Serialize};
 
@@ -568,7 +568,9 @@ impl CamelotHuffmanBank {
                     "bigram (0x{prev:02X}, 0x{b:02X}) at offset {i} is not present in Camelot Huffman tree 0x{prev:02X}"
                 ))
             })?;
-            writer.write_bits(bits);
+            for &bit in bits {
+                writer.write_bit(bit != 0);
+            }
             prev = b;
         }
 
@@ -583,41 +585,12 @@ impl CamelotHuffmanBank {
                     "bigram (0x{prev:02X}, 0x00) terminator is not present in Camelot Huffman tree 0x{prev:02X}"
                 ))
             })?;
-            writer.write_bits(term_bits);
+            for &bit in term_bits {
+                writer.write_bit(bit != 0);
+            }
         }
 
         Ok(writer.finish())
-    }
-}
-
-struct LsbBitWriter {
-    bytes: Vec<u8>,
-    bit_pos: u8,
-}
-
-impl LsbBitWriter {
-    fn new() -> Self {
-        Self {
-            bytes: Vec::new(),
-            bit_pos: 0,
-        }
-    }
-
-    fn write_bits(&mut self, bits: &[u8]) {
-        for &b in bits {
-            if self.bit_pos == 0 {
-                self.bytes.push(0);
-            }
-            if b != 0 {
-                let last = self.bytes.len() - 1;
-                self.bytes[last] |= 1u8 << self.bit_pos;
-            }
-            self.bit_pos = (self.bit_pos + 1) & 7;
-        }
-    }
-
-    fn finish(self) -> Vec<u8> {
-        self.bytes
     }
 }
 
@@ -678,7 +651,9 @@ mod tests {
             }
         }
         let mut writer = LsbBitWriter::new();
-        writer.write_bits(tree_bits);
+        for &bit in tree_bits {
+            writer.write_bit(bit != 0);
+        }
         let bytes = writer.finish();
         rom[tree_addr..tree_addr + bytes.len()].copy_from_slice(&bytes);
     }

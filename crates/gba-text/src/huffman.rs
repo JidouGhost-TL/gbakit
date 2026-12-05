@@ -12,7 +12,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, LsbBitWriter, Result};
 use gba_rom::rom_offset_to_bus;
 use serde::{Deserialize, Serialize};
 
@@ -233,14 +233,18 @@ impl HuffmanTree {
             if b0 >= 0x80 && i + 1 < bytes.len() {
                 let sym16 = u16::from_le_bytes([b0, bytes[i + 1]]);
                 if let Some(bits) = self.encode_table.get(&sym16) {
-                    writer.write_bits(bits);
+                    for &b in bits {
+                        writer.write_bit(b != 0);
+                    }
                     i += 2;
                     continue;
                 }
             }
             let sym8 = u16::from(b0);
             if let Some(bits) = self.encode_table.get(&sym8) {
-                writer.write_bits(bits);
+                for &b in bits {
+                    writer.write_bit(b != 0);
+                }
                 i += 1;
                 continue;
             }
@@ -248,7 +252,9 @@ impl HuffmanTree {
             if i + 1 < bytes.len() {
                 let sym16 = u16::from_le_bytes([b0, bytes[i + 1]]);
                 if let Some(bits) = self.encode_table.get(&sym16) {
-                    writer.write_bits(bits);
+                    for &b in bits {
+                        writer.write_bit(b != 0);
+                    }
                     i += 2;
                     continue;
                 }
@@ -258,7 +264,9 @@ impl HuffmanTree {
             )));
         }
 
-        writer.write_bits(term_code);
+        for &b in term_code {
+            writer.write_bit(b != 0);
+        }
         Ok(writer.finish())
     }
 }
@@ -361,37 +369,6 @@ fn parse_and_validate_node(
     visiting.remove(&node_idx);
     visited.insert(node_idx);
     Ok(())
-}
-
-struct LsbBitWriter {
-    bytes: Vec<u8>,
-    bit_pos: u8,
-}
-
-impl LsbBitWriter {
-    fn new() -> Self {
-        Self {
-            bytes: Vec::new(),
-            bit_pos: 0,
-        }
-    }
-
-    fn write_bits(&mut self, bits: &[u8]) {
-        for &b in bits {
-            if self.bit_pos == 0 {
-                self.bytes.push(0);
-            }
-            if b != 0 {
-                let last = self.bytes.len() - 1;
-                self.bytes[last] |= 1u8 << self.bit_pos;
-            }
-            self.bit_pos = (self.bit_pos + 1) & 7;
-        }
-    }
-
-    fn finish(self) -> Vec<u8> {
-        self.bytes
-    }
 }
 
 /// Format raw decoded Huffman payload bytes into a lossless text representation

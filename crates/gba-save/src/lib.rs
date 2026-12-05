@@ -11,7 +11,10 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 
-use formatkit_core::checksum::{Crc16, Crc16Params, FoldChecksum, FoldOp, FoldUnit};
+use formatkit_core::checksum::{
+    adler32, sum_bytes_u16, sum_u16_le_words, xor_u16_le_words, Crc16, Crc16Params, Crc32,
+    Crc32Params, FoldChecksum, FoldOp, FoldUnit,
+};
 pub use formatkit_core::padding::{classify_padding, PaddingKind, PaddingSummary};
 pub use formatkit_layout::edit::{patch_bytes, patched_bytes};
 use formatkit_core::{Error, Result};
@@ -658,18 +661,12 @@ impl ChecksumAlgorithm {
                 u32::from(crc.finish())
             }
             Self::Crc32Ieee => {
-                let mut crc: u32 = seed.unwrap_or(0xFFFF_FFFF);
-                for &b in bytes {
-                    crc ^= u32::from(b);
-                    for _ in 0..8 {
-                        let lsb = crc & 1;
-                        crc >>= 1;
-                        if lsb != 0 {
-                            crc ^= 0xEDB8_8320;
-                        }
-                    }
-                }
-                crc ^ xor_out.unwrap_or(0xFFFF_FFFF)
+                let params = Crc32Params {
+                    seed: seed.unwrap_or(Crc32Params::ISO_HDLC.seed),
+                    xor_out: xor_out.unwrap_or(Crc32Params::ISO_HDLC.xor_out),
+                    ..Crc32Params::ISO_HDLC
+                };
+                params.compute(bytes)
             }
             Self::Sum32LeStride4Bytes => {
                 let mut acc: u32 = seed.unwrap_or(0);
@@ -690,27 +687,17 @@ impl ChecksumAlgorithm {
                 acc ^ xor_out.unwrap_or(0)
             }
             Self::Sum16LeWordsMask15 => {
-                let mut acc: u16 = seed.unwrap_or(0) as u16;
-                let (chunks, rem) = bytes.as_chunks::<2>();
-                for chunk in chunks {
-                    acc = acc.wrapping_add(u16::from_le_bytes(*chunk));
-                }
-                if let Some(&last) = rem.first() {
-                    acc = acc.wrapping_add(u16::from(last));
+                let mut acc = sum_u16_le_words(bytes, seed.unwrap_or(0) as u16);
+                if bytes.len() % 2 == 1 {
+                    acc = acc.wrapping_add(u16::from(bytes[bytes.len() - 1]));
                 }
                 u32::from((acc & 0x7FFF) ^ ((xor_out.unwrap_or(0) as u16) & 0x7FFF))
             }
             Self::Sum16Xor16Le => {
-                let mut acc: u16 = seed.unwrap_or(0) as u16;
-                for &b in bytes {
-                    acc = acc.wrapping_add(u16::from(b));
-                }
-                let (chunks, rem) = bytes.as_chunks::<2>();
-                for chunk in chunks {
-                    acc ^= u16::from_le_bytes(*chunk);
-                }
-                if let Some(&last) = rem.first() {
-                    acc ^= u16::from(last);
+                let mut acc = sum_bytes_u16(bytes, seed.unwrap_or(0) as u16);
+                acc = xor_u16_le_words(bytes, acc);
+                if bytes.len() % 2 == 1 {
+                    acc ^= u16::from(bytes[bytes.len() - 1]);
                 }
                 u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
             }
@@ -790,47 +777,29 @@ impl ChecksumAlgorithm {
                 acc ^ xor_out.unwrap_or(0)
             }
             Self::Crc32Bzip2 => {
-                let mut crc: u32 = seed.unwrap_or(0xFFFF_FFFF);
-                for &b in bytes {
-                    crc ^= u32::from(b) << 24;
-                    for _ in 0..8 {
-                        if (crc & 0x8000_0000) != 0 {
-                            crc = (crc << 1) ^ 0x04C1_1DB7;
-                        } else {
-                            crc <<= 1;
-                        }
-                    }
-                }
-                crc ^ xor_out.unwrap_or(0xFFFF_FFFF)
+                let params = Crc32Params {
+                    seed: seed.unwrap_or(Crc32Params::BZIP2.seed),
+                    xor_out: xor_out.unwrap_or(Crc32Params::BZIP2.xor_out),
+                    ..Crc32Params::BZIP2
+                };
+                params.compute(bytes)
             }
             Self::Crc16MsbA001 => {
-                let mut crc: u16 = seed.unwrap_or(0) as u16;
-                for &b in bytes {
-                    crc ^= u16::from(b) << 8;
-                    for _ in 0..8 {
-                        if (crc & 0x8000) != 0 {
-                            crc = (crc << 1) ^ 0xA001;
-                        } else {
-                            crc <<= 1;
-                        }
-                    }
-                }
-                u32::from(crc ^ (xor_out.unwrap_or(0) as u16))
+                let params = Crc16Params {
+                    polynomial: 0xA001,
+                    seed: seed.unwrap_or(0) as u16,
+                    xor_out: xor_out.unwrap_or(0) as u16,
+                    reflected: false,
+                    swap_bytes: false,
+                };
+                u32::from(params.compute(bytes))
             }
             Self::Crc32IeeeSwap16 => {
                 let crc = Self::Crc32Ieee.compute(bytes, seed, xor_out);
                 crc.rotate_left(16)
             }
             Self::Adler32Le => {
-                const MOD_ADLER: u32 = 65_521;
-                let mut s1: u32 = 1;
-                let mut s2: u32 = 0;
-                for &b in bytes {
-                    s1 = (s1 + u32::from(b)) % MOD_ADLER;
-                    s2 = (s2 + s1) % MOD_ADLER;
-                }
-                let base = (s2 << 16) | s1;
-                base.wrapping_add(seed.unwrap_or(0)) ^ xor_out.unwrap_or(0)
+                adler32(bytes).wrapping_add(seed.unwrap_or(0)) ^ xor_out.unwrap_or(0)
             }
             Self::Sum16LeHeader8U8Body => {
                 let mut acc: u16 = seed.unwrap_or(0) as u16;
@@ -921,31 +890,22 @@ impl ChecksumAlgorithm {
                 u32::from(xor ^ (xor_out.unwrap_or(0) as u8))
             }
             Self::Crc32Msb488781edSwap16 => {
-                let mut crc: u32 = seed.unwrap_or(0);
+                let params = Crc32Params {
+                    polynomial: 0x4887_81ED,
+                    seed: seed.unwrap_or(0),
+                    xor_out: xor_out.unwrap_or(0),
+                    reflected: false,
+                    swap_bytes: false,
+                };
+                let mut crc = Crc32::new(params);
                 let (chunks, rem) = bytes.as_chunks::<2>();
                 for &[lo, hi] in chunks {
-                    for b in [hi, lo] {
-                        crc ^= u32::from(b) << 24;
-                        for _ in 0..8 {
-                            if (crc & 0x8000_0000) != 0 {
-                                crc = (crc << 1) ^ 0x4887_81ED;
-                            } else {
-                                crc <<= 1;
-                            }
-                        }
-                    }
+                    crc.update(&[hi, lo]);
                 }
-                if let Some(&last) = rem.first() {
-                    crc ^= u32::from(last) << 24;
-                    for _ in 0..8 {
-                        if (crc & 0x8000_0000) != 0 {
-                            crc = (crc << 1) ^ 0x4887_81ED;
-                        } else {
-                            crc <<= 1;
-                        }
-                    }
+                if !rem.is_empty() {
+                    crc.update(rem);
                 }
-                (crc ^ xor_out.unwrap_or(0)).rotate_left(16)
+                crc.finalize().rotate_left(16)
             }
             Self::Sum16LeWordsInvStep => {
                 let mut acc: u16 = seed.unwrap_or(0) as u16;
