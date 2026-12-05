@@ -2,7 +2,7 @@
   "schema": "formatkit.capabilities.v1",
   "tool": "gbakit",
   "version": "0.2.3",
-  "formatkit_version": "0.1.19",
+  "formatkit_version": "0.1.20",
   "formats": [
     {
       "id": "rom.agb-header",
@@ -445,6 +445,61 @@
       ],
       "tier": 3,
       "notes": "Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking"
+    },
+    {
+      "id": "studio.nfp",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "NFP1.1/NFP2.0 self-describing named virtual-filesystem (VFS) archives with symmetric repacking"
+    },
+    {
+      "id": "studio.flightplan",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Flight-Plan shift-offset recursive sector archives with typed chunk/LZ77/ADPCM leaf validation and symmetric repacking"
+    },
+    {
+      "id": "studio.konami-kce-cardart",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Code-anchored Konami KCE 6bpp/8bpp card-art mega-banks with symmetric 6bpp codec and byte-identical repacking"
+    },
+    {
+      "id": "video.fvgb",
+      "category": "video",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "FVGB GBA video containers with length-prefixed frames, audio track, chapter seek table, and symmetric repacking"
+    },
+    {
+      "id": "video.svq1-gba",
+      "category": "video",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "SVQ1 GBA video containers with frame timing flags, monotonic keyframe tables, SVQ1 bitstream, audio track, and symmetric repacking"
     },
     {
       "id": "text.charmap-scripts",

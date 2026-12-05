@@ -46,6 +46,11 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.griptonite-gfx` | `studio` | parse, decode, reproduce | 3 | Griptonite 4-mode graphics wrapper and Mode-3 Elias-gamma LZ77+dictionary-RLE banks with symmetric repacking |
 | `studio.sting-lz16` | `studio` | parse, decode, reproduce | 3 | Sting 16-bit split-stream LZ16 compressed asset streams indexed by verified ROM pointer tables with symmetric repacking |
 | `studio.konami-kce-cardbank` | `studio` | parse, decode, reproduce | 3 | Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking |
+| `studio.nfp` | `studio` | parse, decode, reproduce | 3 | NFP1.1/NFP2.0 self-describing named virtual-filesystem (VFS) archives with symmetric repacking |
+| `studio.flightplan` | `studio` | parse, decode, reproduce | 3 | Flight-Plan shift-offset recursive sector archives with typed chunk/LZ77/ADPCM leaf validation and symmetric repacking |
+| `studio.konami-kce-cardart` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCE 6bpp/8bpp card-art mega-banks with symmetric 6bpp codec and byte-identical repacking |
+| `video.fvgb` | `video` | parse, decode, reproduce | 3 | FVGB GBA video containers with length-prefixed frames, audio track, chapter seek table, and symmetric repacking |
+| `video.svq1-gba` | `video` | parse, decode, reproduce | 3 | SVQ1 GBA video containers with frame timing flags, monotonic keyframe tables, SVQ1 bitstream, audio track, and symmetric repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |

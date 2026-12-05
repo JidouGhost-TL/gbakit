@@ -23,12 +23,13 @@ use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
     validate_studio_format_slice, AgbHeader, ArchiveFormat, FORMAT_ID_ANIM_FRAM,
-    FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_GRIPTONITE_GFX,
-    FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR,
-    FORMAT_ID_MAP0, FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0,
-    FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSQ0, FORMAT_ID_PAC3,
-    FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_SCRP,
-    FORMAT_ID_STING_LZ16, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
+    FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_FLIGHTPLAN,
+    FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
+    FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
+    FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM,
+    FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSQ0, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
+    FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16,
+    FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{rom_ptr_to_offset, M4aSampleView};
 use gba_sound::{
@@ -685,7 +686,7 @@ fn generate_asset_map_inner(
         }
     }
 
-    // 3b. Wave-1 & Wave-2 unified studio formats (10 families)
+    // 3b. Wave-1..Wave-5 unified studio formats
     // PIFF/RBHF uses priority 90 (> archive.pack's 88) to explicitly disambiguate PIFF PACK sub-chunks.
     for ext in scan_all_studio_formats(rom) {
         if ext.size > 0
@@ -694,6 +695,30 @@ fn generate_asset_map_inner(
                 .checked_add(ext.size)
                 .is_some_and(|e| e <= rom.len())
         {
+            let ext_end = ext.offset + ext.size;
+            // If a verified studio container ends with sector/alignment zero-padding that blends
+            // into trailing ROM zero-padding, advance the trailing padding start past `ext_end`
+            // so the container is not discarded by priority-95 trailing padding.
+            for cand in &mut candidates {
+                if cand.id.starts_with("trailing_padding_")
+                    && ext.offset < cand.offset
+                    && ext_end > cand.offset
+                    && ext_end <= cand.offset + cand.size
+                {
+                    let old_off = cand.offset as u64;
+                    let old_sz = cand.size as u64;
+                    let trim = ext_end - cand.offset;
+                    cand.offset = ext_end;
+                    cand.size -= trim;
+                    cand.id = format!("trailing_padding_{ext_end:08x}");
+                    for fs in &mut free_space {
+                        if fs.offset == old_off && fs.size == old_sz {
+                            fs.offset = cand.offset as u64;
+                            fs.size = cand.size as u64;
+                        }
+                    }
+                }
+            }
             let priority = if ext.format_id == FORMAT_ID_PIFF_RBHF {
                 90
             } else {
@@ -3025,7 +3050,12 @@ fn test_decode_entry(
             | FORMAT_ID_CHUNSOFT_SIRO
             | FORMAT_ID_GRIPTONITE_GFX
             | FORMAT_ID_STING_LZ16
-            | FORMAT_ID_KONAMI_KCE_CARDBANK => {
+            | FORMAT_ID_KONAMI_KCE_CARDBANK
+            | FORMAT_ID_NFP
+            | FORMAT_ID_FLIGHTPLAN
+            | FORMAT_ID_KONAMI_KCE_CARDART
+            | FORMAT_ID_VIDEO_FVGB
+            | FORMAT_ID_VIDEO_SVQ1_GBA => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             "video.mobiclip-v1" => {
