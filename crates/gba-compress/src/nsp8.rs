@@ -301,6 +301,7 @@ fn parse_ops(
 
 /// Strictly validate any NSP8 stream (modes `0`, `1`, and `4`) without requiring a prior frame.
 pub fn validate_nsp8_stream(input: &[u8], max_output: usize) -> Result<Nsp8Stats> {
+    let max_output = max_output.min(NSP8_MAX_OUTPUT);
     let header = parse_nsp8_header(input)?;
     let (ops, total_units) = parse_ops(input, header, max_output)?;
     Ok(Nsp8Stats {
@@ -319,6 +320,7 @@ pub fn decode_nsp8_with_stats(
     input: &[u8],
     max_output: usize,
 ) -> Result<(DecodeOutcome, Nsp8Stats)> {
+    let max_output = max_output.min(NSP8_MAX_OUTPUT);
     let header = parse_nsp8_header(input)?;
     if header.mode == Nsp8Mode::DeltaWord16 {
         return Err(Error::InvalidField {

@@ -198,6 +198,15 @@ impl ClimaxBillboard {
     pub fn decode_pixels(&self) -> Result<Vec<u8>> {
         let w = usize::from(self.width);
         let h = usize::from(self.height);
+        if !(1..=MAX_BILLBOARD_DIM).contains(&w)
+            || !(1..=MAX_BILLBOARD_DIM).contains(&h)
+            || self.col_offsets.len() != w
+        {
+            return Err(Error::InvalidField {
+                what: "Climax billboard dimensions or column table",
+                value: self.col_offsets.len() as u64,
+            });
+        }
         let mut pixels = vec![0u8; w * h];
         for (x, &col_off) in self.col_offsets.iter().enumerate() {
             let mut cur = usize::from(col_off);

@@ -63,7 +63,7 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `gfx.gif` | `gfx` | parse, decode, reproduce | 3 | Embedded GIF87a/GIF89a graphics assets with full block-stream validation and 1-byte-unaligned ROM scanner |
 | `studio.sabarasa-vfs` | `studio` | parse, decode, reproduce | 3 | SABAfs!! named virtual-filesystem (VFS) archives with 12-byte directory tables, ASCII string tables, and byte-identical repacking |
 | `studio.bandai-mmm` | `studio` | parse, decode, reproduce | 3 | MMM\0 multi-table media containers with embedded multi-block MCM\0 payloads and byte-identical repacking |
-| `audio.kh-stream53` | `audio` | parse, decode, reproduce | 3 | Chained 4-byte-aligned 0x53-tagged audio packet streams with zero-gap verification and byte-identical repacking |
+| `audio.stream53` | `audio` | parse, decode, reproduce | 3 | Chained 4-byte-aligned 0x53-tagged audio packet streams with zero-gap verification and byte-identical repacking |
 | `studio.vv-iso-level` | `studio` | parse, decode, reproduce | 3 | Vicarious Visions RLE isometric level banks (metatiles, row-indexed RLE tilemap layers, 256-color RGB555 palette, and hybrid 4bpp/8bpp/mini-palette tile banks) with byte-identical repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |

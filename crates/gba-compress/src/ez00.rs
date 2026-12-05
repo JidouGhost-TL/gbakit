@@ -592,6 +592,14 @@ struct EzToken {
     lit_len: usize,
 }
 
+const EZ00_HASH_BITS: usize = 12;
+
+#[inline]
+fn ez00_hash2(a: u8, b: u8) -> usize {
+    (((u32::from(a) << 5) ^ u32::from(b)).wrapping_mul(2_654_435_761u32)
+        >> (32 - EZ00_HASH_BITS)) as usize
+}
+
 /// Encode uncompressed bytes into a valid EZ00 stream.
 pub fn encode_ez00(data: &[u8]) -> Result<Vec<u8>> {
     if data.is_empty() || data.len() > EZ00_MAX_OUTPUT {
@@ -602,17 +610,14 @@ pub fn encode_ez00(data: &[u8]) -> Result<Vec<u8>> {
     }
 
     // Tokenize with a bounded hash-chain LZ77 matcher.
-    const HASH_BITS: usize = 12;
-    const HASH_SIZE: usize = 1 << HASH_BITS;
+    const HASH_SIZE: usize = 1 << EZ00_HASH_BITS;
     const MAX_CHAIN: usize = 16;
     const MAX_DIST: usize = 0x8000;
     const MAX_MATCH: usize = 258;
 
     let mut head = vec![u32::MAX; HASH_SIZE];
     let mut prev = vec![u32::MAX; data.len()];
-    let hash2 = |a: u8, b: u8| -> usize {
-        (((usize::from(a) << 5) ^ usize::from(b)) * 2654435761usize) >> (usize::BITS as usize - HASH_BITS)
-    };
+    let hash2 = ez00_hash2;
 
     let mut blocks: Vec<Vec<EzToken>> = Vec::new();
     let mut cur_tokens: Vec<EzToken> = Vec::new();
@@ -834,5 +839,52 @@ mod tests {
         // Truncate literal stream
         let enc2 = encode_ez00(&data).unwrap();
         assert!(decode_ez00(&enc2[..enc2.len() - 1], EZ00_MAX_OUTPUT).is_err());
+    }
+
+    #[test]
+    fn hash2_spreads_buckets_and_roundtrips() {
+        let mut buckets = std::collections::HashSet::new();
+        for a in (0u8..=255).step_by(7) {
+            for b in (0u8..=255).step_by(11) {
+                let h = ez00_hash2(a, b);
+                assert!(h < (1 << EZ00_HASH_BITS));
+                buckets.insert(h);
+            }
+        }
+        assert!(
+            buckets.len() > 256,
+            "expected broad hash2 bucket spread, got {} distinct buckets",
+            buckets.len()
+        );
+        assert!(buckets.iter().any(|&h| h != 0));
+
+        // Round-trip a varied buffer with distant repeated phrases that benefit from hashing.
+        let mut payload = Vec::with_capacity(2048);
+        for i in 0..128u16 {
+            let tag = (i % 8) as u8;
+            payload.extend_from_slice(&[
+                tag,
+                tag.wrapping_mul(13) ^ 0x5A,
+                0xC3,
+                0x3C,
+                0x11,
+                0x22,
+                0x33,
+                0x44,
+                0x55,
+                0x66,
+                0x77,
+                0x88,
+                (i & 0xFF) as u8,
+                0xAA,
+                0xBB,
+                0xCC,
+            ]);
+        }
+        let enc = encode_ez00(&payload).unwrap();
+        assert!(enc.len() < payload.len());
+        let dec = decode_ez00(&enc, EZ00_MAX_OUTPUT).unwrap();
+        assert_eq!(dec.bytes, payload);
+        assert_eq!(dec.consumed, enc.len());
     }
 }

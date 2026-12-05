@@ -369,7 +369,7 @@ pub fn encode_natsume_le(data: &[u8]) -> Result<Vec<u8>> {
 
         // Compare bytes saved per payload byte:
         // short match costs 1 payload byte (saves s_len - 1), long match costs 2 payload bytes (saves l_len - 2).
-        let use_short = s_len >= 2 && (l_len < 3 || (s_len >= l_len) || (s_len + 1 >= l_len));
+        let use_short = s_len >= 2 && (l_len < 3 || s_len + 1 >= l_len);
         let use_long = !use_short && l_len >= 3;
 
         if use_short {

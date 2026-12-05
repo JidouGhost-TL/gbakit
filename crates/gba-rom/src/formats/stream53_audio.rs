@@ -1,5 +1,5 @@
 //! Chained 4-byte-aligned `0x53` audio packet stream parser, symmetric writer, and ROM scanner
-//! (`audio.kh-stream53`).
+//! (`audio.stream53`).
 //!
 //! Layout:
 //! - Contiguous sequence of 4-byte-aligned packets with zero-byte inter-packet gaps.
@@ -26,7 +26,7 @@ pub struct Stream53Packet {
     pub payload: Vec<u8>,
 }
 
-/// Parsed contiguous chain of `audio.kh-stream53` packets.
+/// Parsed contiguous chain of `audio.stream53` packets.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Stream53Bank {
     /// Ordered packets in the stream bank.
@@ -73,7 +73,7 @@ impl Stream53Bank {
     }
 }
 
-/// Fast, panic-free structural detector for `audio.kh-stream53` packet banks.
+/// Fast, panic-free structural detector for `audio.stream53` packet banks.
 pub fn detect(data: &[u8]) -> bool {
     parse(data).is_ok()
 }
@@ -128,7 +128,7 @@ pub fn parse(data: &[u8]) -> Result<Stream53Bank> {
     })
 }
 
-/// Scan a GBA ROM image for verified `audio.kh-stream53` packet banks.
+/// Scan a GBA ROM image for verified `audio.stream53` packet banks.
 ///
 /// Requires at least 64 consecutive zero-gap packets totaling at least 32 KiB with
 /// `word_count >= 2` and non-degenerate packet length variety (`>= 2` distinct `word_count`

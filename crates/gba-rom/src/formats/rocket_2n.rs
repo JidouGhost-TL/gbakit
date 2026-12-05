@@ -221,7 +221,7 @@ pub fn parse(slice: &[u8]) -> Result<Rocket2nBank> {
     }
 
     let end_off = *rel_offsets.last().expect("active_count >= 2") as usize;
-    if end_off + 4 > slice.len() {
+    if end_off.checked_add(4).is_none_or(|end| end > slice.len()) {
         return Err(Error::Truncated {
             offset: end_off,
             needed: 4,
@@ -235,7 +235,11 @@ pub fn parse(slice: &[u8]) -> Result<Rocket2nBank> {
         });
     }
 
-    let sentinel_len = if slice.get(end_off + 4..end_off + 16) == Some(&[0u8; 12]) {
+    let sentinel_len = if end_off
+        .checked_add(16)
+        .and_then(|end| slice.get(end_off + 4..end))
+        == Some(&[0u8; 12])
+    {
         16
     } else {
         4
@@ -305,6 +309,8 @@ pub fn scan_rocket_2n(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         pos += 4;
     }
 
+    const MAX_FAILED_BACKWARD_PROBES: usize = 64;
+    let mut failed_backward_probes = 0usize;
     let mut search_floor = 0usize;
     for end_pos in sentinels {
         if end_pos < search_floor + 8 {
@@ -315,7 +321,7 @@ pub fn scan_rocket_2n(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         // sentinel (`search_floor`).
         let matched = if let Some(bank) = try_match_bank_at(rom, search_floor, end_pos) {
             Some((search_floor, bank))
-        } else {
+        } else if failed_backward_probes < MAX_FAILED_BACKWARD_PROBES {
             // General search for the earliest valid bank base in `search_floor..end_pos`.
             let mut found = None;
             let mut base = search_floor;
@@ -326,7 +332,12 @@ pub fn scan_rocket_2n(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 }
                 base += 4;
             }
+            if found.is_none() {
+                failed_backward_probes += 1;
+            }
             found
+        } else {
+            None
         };
 
         if let Some((base, bank)) = matched {

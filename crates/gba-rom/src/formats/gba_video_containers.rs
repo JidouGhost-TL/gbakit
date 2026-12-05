@@ -134,11 +134,17 @@ pub fn parse_fvgb(slice: &[u8]) -> Result<FvgbContainer> {
     }
     let audio_off = audio_offset as usize;
     let seek_off = seek_offset as usize;
-    if audio_off <= HEADER_LEN || seek_off < audio_off || seek_off + 4 > slice.len() {
+    if audio_off <= HEADER_LEN
+        || seek_off < audio_off
+        || seek_off.checked_add(4).is_none_or(|end| end > slice.len())
+    {
         return Err(Error::InvalidField { what: "invalid header", value: 24 });
     }
+    if (frame_count as usize) > (audio_off - HEADER_LEN) / 4 {
+        return Err(Error::InvalidField { what: "FVGB frame_count exceeds frame region", value: u64::from(frame_count) });
+    }
 
-    let mut frames = Vec::with_capacity(frame_count as usize);
+    let mut frames = Vec::with_capacity((frame_count as usize).min(1024));
     let mut cursor = HEADER_LEN;
     for _ in 0..frame_count {
         if cursor + 4 > audio_off {
@@ -574,5 +580,24 @@ mod tests {
         // Corrupt timing byte to 2
         bad_svq1[HEADER_LEN] = 2;
         assert!(parse_svq1_gba(&bad_svq1).is_err());
+    }
+
+    #[test]
+    fn rejects_untrusted_40byte_fvgb_with_huge_frame_count() {
+        // 40-byte untrusted input claiming MAX_FRAMES frames inside a 4-byte frame region
+        // must fail cleanly before attempting any large allocation.
+        let mut crafted = Vec::with_capacity(40);
+        crafted.extend_from_slice(FVGB_MAGIC);
+        crafted.extend_from_slice(&MAX_FRAMES.to_le_bytes()); // frame_count
+        crafted.extend_from_slice(&GBA_WIDTH.to_le_bytes()); // width
+        crafted.extend_from_slice(&GBA_HEIGHT.to_le_bytes()); // height
+        crafted.extend_from_slice(&0u32.to_le_bytes()); // audio_param
+        crafted.extend_from_slice(&0u32.to_le_bytes()); // buf_size
+        crafted.extend_from_slice(&(36u32).to_le_bytes()); // audio_offset (only 4 bytes after header)
+        crafted.extend_from_slice(&(36u32).to_le_bytes()); // seek_offset
+        crafted.extend_from_slice(&0u32.to_le_bytes()); // 4 bytes payload
+        crafted.extend_from_slice(&0u32.to_le_bytes()); // 4 bytes seek_count
+        assert_eq!(crafted.len(), 40);
+        assert!(parse_fvgb(&crafted).is_err());
     }
 }

@@ -475,7 +475,7 @@ impl CapabilitiesManifest {
                     notes: "MMM\\0 multi-table media containers with embedded multi-block MCM\\0 payloads and byte-identical repacking",
                 },
                 FormatCapability {
-                    id: "audio.kh-stream53",
+                    id: "audio.stream53",
                     category: "audio",
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 3,

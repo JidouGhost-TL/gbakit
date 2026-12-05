@@ -90,7 +90,12 @@ pub struct KonamiSampleEntry {
     pub root_key: u8,
     /// Loop start offset in samples, if looped (`loop_end == size`).
     pub loop_start: Option<u32>,
-    /// Extracted signed 8-bit linear mono PCM samples.
+    /// Whether the 8-byte KCEJ sample payload is RLE-compressed (`bit31 == 1`).
+    /// When `true`, `pcm_data` is empty while `rom_offset` and `size` still preserve
+    /// the exact ROM span for asset-map accounting.
+    #[serde(default)]
+    pub is_rle: bool,
+    /// Extracted signed 8-bit linear mono PCM samples (empty for RLE-compressed entries).
     pub pcm_data: Vec<i8>,
 }
 
@@ -187,6 +192,9 @@ pub fn export_konami_samples_wav16(rom: &[u8]) -> Result<Vec<(usize, String, Vec
 
     let mut out = Vec::with_capacity(samples.len());
     for s in &samples {
+        if s.is_rle || s.pcm_data.is_empty() {
+            continue;
+        }
         let wav = encode_wav_i16_mono(s.sample_rate, &s.pcm_data)?;
         let tag = match s.variant {
             KonamiEngineVariant::Kceh => "kceh",
@@ -194,6 +202,13 @@ pub fn export_konami_samples_wav16(rom: &[u8]) -> Result<Vec<(usize, String, Vec
         };
         let name = format!("konami_{tag}_sample_{:03}_{:06X}.wav", s.index, s.rom_offset);
         out.push((s.index, name, wav));
+    }
+
+    if out.is_empty() {
+        return Err(Error::InvalidField {
+            what: "no_konami_samples_found",
+            value: 0,
+        });
     }
 
     Ok(out)
@@ -226,6 +241,7 @@ pub fn compile_konami_soundfont(
 
     let raw_samples: Vec<RawSoundFontSample> = samples
         .iter()
+        .filter(|s| !s.is_rle && !s.pcm_data.is_empty())
         .map(|s| {
             let pcm16: Vec<i16> = s.pcm_data.iter().map(|&b| (b as i16) << 8).collect();
             let loop_range = s.loop_start.map(|start| (start, s.pcm_data.len() as u32));
@@ -238,6 +254,13 @@ pub fn compile_konami_soundfont(
             }
         })
         .collect();
+
+    if raw_samples.is_empty() {
+        return Err(Error::InvalidField {
+            what: "no_konami_samples_found",
+            value: 0,
+        });
+    }
 
     compile_custom_samples_soundfont(&bank_title, engine_label, &raw_samples)
 }
@@ -426,6 +449,7 @@ fn scan_kceh_banks(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                 sample_rate,
                 root_key,
                 loop_start: view.loop_start,
+                is_rle: false,
                 pcm_data,
             });
         }
@@ -552,6 +576,7 @@ fn scan_kcej_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                         sample_rate,
                         root_key: view.root_note,
                         loop_start: view.loop_start,
+                        is_rle: false,
                         pcm_data,
                     });
                 }
@@ -642,13 +667,19 @@ fn scan_kcej_8byte_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                             continue;
                         }
                         let rate_step = read_u32_le(rom, po);
+                        let flags_and_len = read_u32_le(rom, po + 4);
+                        let is_rle = (flags_and_len & 0x8000_0000) != 0;
                         let sample_rate = ((rate_step as f64 / 4096.0) * mix_rate)
                             .round()
                             .clamp(4_000.0, 48_000.0) as u32;
-                        let pcm_data: Vec<i8> = rom[po + 8..po + span_len]
-                            .iter()
-                            .map(|&b| b as i8)
-                            .collect();
+                        let pcm_data: Vec<i8> = if is_rle {
+                            Vec::new()
+                        } else {
+                            rom[po + 8..po + span_len]
+                                .iter()
+                                .map(|&b| b as i8)
+                                .collect()
+                        };
                         let idx = results.len();
                         results.push(KonamiSampleEntry {
                             index: idx,
@@ -658,6 +689,7 @@ fn scan_kcej_8byte_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                             sample_rate,
                             root_key: 60,
                             loop_start: None,
+                            is_rle,
                             pcm_data,
                         });
                     }

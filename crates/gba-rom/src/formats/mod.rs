@@ -180,8 +180,8 @@ pub const FORMAT_ID_SABARASA_VFS: &str = "studio.sabarasa-vfs";
 /// Canonical format ID for `MMM\0` multi-table containers with embedded `MCM\0` blocks (`studio.bandai-mmm`).
 pub const FORMAT_ID_BANDAI_MMM: &str = "studio.bandai-mmm";
 
-/// Canonical format ID for chained `0x53`-tagged audio packet streams (`audio.kh-stream53`).
-pub const FORMAT_ID_STREAM53_AUDIO: &str = "audio.kh-stream53";
+/// Canonical format ID for chained `0x53`-tagged audio packet streams (`audio.stream53`).
+pub const FORMAT_ID_STREAM53_AUDIO: &str = "audio.stream53";
 
 /// Canonical format ID for Vicarious Visions RLE isometric level banks (`studio.vv-iso-level`).
 pub const FORMAT_ID_VV_ISO_LEVEL: &str = "studio.vv-iso-level";

@@ -793,6 +793,7 @@ fn generate_asset_map_inner(
                     }
                 }
             }
+            free_space.retain(|fs| fs.size > 0);
             let priority = if ext.format_id == FORMAT_ID_PIFF_RBHF
                 || ext.format_id == FORMAT_ID_ROCKET_2N
             {

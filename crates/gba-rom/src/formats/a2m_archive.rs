@@ -93,7 +93,7 @@ impl A2mArchive {
             value: index as u64,
         })?;
         let off = rel_off as usize;
-        if off + 12 > self.raw.len() {
+        if off.checked_add(12).is_none_or(|end| end > self.raw.len()) {
             return Err(Error::Truncated {
                 offset: off,
                 needed: 12,
@@ -115,7 +115,7 @@ impl A2mArchive {
                 Ok(payload[..decomp_size].to_vec())
             }
             1 => {
-                let outcome = decode_a2m_lzss(payload, decomp_size.max(A2M_LZSS_MAX_OUTPUT))?;
+                let outcome = decode_a2m_lzss(payload, decomp_size.min(A2M_LZSS_MAX_OUTPUT))?;
                 if outcome.bytes.len() != decomp_size {
                     return Err(Error::InvalidField {
                         what: "A2M tileset decoded length mismatch",
@@ -229,7 +229,9 @@ fn try_parse_with_header(slice: &[u8], h: usize, pal_slot: usize) -> Option<A2mA
     let pal_tbl_off = hdr[pal_slot] as usize;
     if (pal_tbl_off & 3) != 0
         || pal_tbl_off < h + MIN_PALETTE_COUNT * PALETTE_STRIDE
-        || pal_tbl_off + MIN_PALETTE_COUNT * 4 > slice.len()
+        || pal_tbl_off
+            .checked_add(MIN_PALETTE_COUNT * 4)
+            .is_none_or(|end| end > slice.len())
     {
         return None;
     }
@@ -351,6 +353,8 @@ pub fn scan_a2m_archive(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     }
 
     // Fast single-pass scan for sequential palette offset tables: h, h+0x20, ..., h+0xE0.
+    const MAX_FAILED_BACKWARD_PROBES: usize = 64;
+    let mut failed_backward_probes = 0usize;
     let mut tbl = 0x100usize;
     while tbl + min_tbl_bytes <= rom.len() {
         let Ok(w0) = u32_at(rom, tbl) else {
@@ -365,14 +369,15 @@ pub fn scan_a2m_archive(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     break;
                 }
             }
-            if matched {
+            if matched && failed_backward_probes < MAX_FAILED_BACKWARD_PROBES {
                 let slots: &[usize] = if h >= 0x30 { &[5, 4] } else { &[4] };
                 let mut found_here = false;
+                let mut header_probes = 0usize;
 
                 // Search backwards for a 4-byte-aligned header `base` where
                 // `hdr[pal_slot] == tbl - base`, i.e., `val + off == tbl + pal_slot * 4`.
                 let mut off = 0x100usize;
-                while off < tbl {
+                while off < tbl && header_probes < MAX_FAILED_BACKWARD_PROBES {
                     if let Ok(val) = u32_at(rom, off) {
                         let sum = (val as usize).saturating_add(off);
                         if sum >= tbl {
@@ -382,6 +387,7 @@ pub fn scan_a2m_archive(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                                 if slots.contains(&pal_slot) && off >= diff {
                                     let base = off - diff;
                                     if base >= 0x100 {
+                                        header_probes += 1;
                                         if let Some(arc) =
                                             try_parse_with_header(&rom[base..], h, pal_slot)
                                         {
@@ -414,6 +420,8 @@ pub fn scan_a2m_archive(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     }
                     tbl += n * 4;
                     continue;
+                } else {
+                    failed_backward_probes += 1;
                 }
             }
         }
