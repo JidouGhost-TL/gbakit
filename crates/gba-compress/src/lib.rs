@@ -156,12 +156,9 @@ pub struct BitUnPackConfig {
 
 impl From<BitUnPackConfig> for BitUnpackConfig {
     fn from(cfg: BitUnPackConfig) -> Self {
-        Self {
-            src_bits: cfg.src_bpp,
-            dst_bits: cfg.dst_bpp,
-            offset: cfg.data_offset,
-            offset_zero: cfg.zero_data_flag,
-        }
+        Self::new(cfg.src_bpp, cfg.dst_bpp)
+            .with_offset(cfg.data_offset)
+            .with_offset_zero(cfg.zero_data_flag)
     }
 }
 
@@ -471,11 +468,7 @@ pub fn encode_konami_dict(data: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-const SHINEN_RLE_CONFIG: HighBitRleConfig = HighBitRleConfig {
-    unit_bytes: 1,
-    min_run_len: 2,
-    min_literal_len: 1,
-};
+const SHINEN_RLE_CONFIG: HighBitRleConfig = HighBitRleConfig::new(1, 2, 1);
 
 /// Decode a Shin'en Mode 7 / Affine Delta RLE (`0x53`) stream starting at `input[0]`.
 pub fn decode_shinen_mode7(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {

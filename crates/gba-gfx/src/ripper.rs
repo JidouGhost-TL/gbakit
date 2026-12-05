@@ -67,13 +67,7 @@ fn prefix(pixels: &[u8], len: usize) -> Result<&[u8]> {
 
 /// Encode a palette into standard 768-byte Adobe Color Table (`.act`) format (256 RGB triples).
 pub fn encode_act_palette(palette: &[[u8; 4]]) -> Vec<u8> {
-    let mut act = vec![0u8; 768];
-    for (i, col) in palette.iter().take(256).enumerate() {
-        act[i * 3] = col[0];
-        act[i * 3 + 1] = col[1];
-        act[i * 3 + 2] = col[2];
-    }
-    act
+    formatkit_pixel::palette::encode_act_palette(palette).to_vec()
 }
 
 /// Render a palette swatch image as an RGBA buffer.

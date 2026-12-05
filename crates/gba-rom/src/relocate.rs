@@ -3,6 +3,10 @@
 #![deny(unsafe_code)]
 
 use formatkit_core::{Error, Result};
+use formatkit_layout::free_space::{
+    find_free_space as fk_find_free_space,
+    find_free_space_prefer_ff as fk_find_free_space_prefer_ff, FreeSpaceQuery,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::{rom_offset_to_bus, HEADER_SIZE, MAX_ROM_SIZE};
@@ -52,31 +56,26 @@ pub fn find_free_space(
         return None;
     }
 
+    let windows: [(usize, usize); 2] = match exclude_range {
+        None => [(base_start, limit), (0, 0)],
+        Some((ex_start, ex_end)) => {
+            let before_end = ex_start.min(limit);
+            let after_start = ex_end.max(base_start).min(limit);
+            [(base_start, before_end), (after_start, limit)]
+        }
+    };
+
     for &fill in fill_bytes {
-        let mut pos = base_start;
-        while let Some(end) = pos.checked_add(needed_len) {
-            if end > limit {
-                break;
+        for &(win_start, win_end) in &windows {
+            if win_end.saturating_sub(win_start) < needed_len {
+                continue;
             }
-            if let Some((ex_start, ex_end)) = exclude_range {
-                if pos < ex_end && end > ex_start {
-                    let Some(next) = align_up_checked(ex_end, align) else {
-                        break;
-                    };
-                    pos = next;
-                    continue;
-                }
-            }
-            if let Some(mismatch) = rom[pos..end].iter().position(|&b| b != fill) {
-                let Some(after) = pos.checked_add(mismatch).and_then(|p| p.checked_add(1)) else {
-                    break;
-                };
-                let Some(next) = align_up_checked(after, align) else {
-                    break;
-                };
-                pos = next;
-            } else {
-                return Some(pos);
+            let query = FreeSpaceQuery::new(needed_len)
+                .with_fill_byte(fill)
+                .with_alignment(align)
+                .with_range(win_start, win_end);
+            if let Ok(Some(range)) = fk_find_free_space(rom, query) {
+                return Some(range.start);
             }
         }
     }
@@ -93,6 +92,21 @@ pub fn find_free_space_prefer_ff(
     start_offset: usize,
     exclude_range: Option<(usize, usize)>,
 ) -> Option<usize> {
+    if exclude_range.is_none() && start_offset >= SAFE_ZERO_FREE_SPACE_START && needed_len > 0 {
+        let limit = rom.len().min(MAX_ROM_SIZE);
+        let align = alignment.max(1);
+        let base_start = align_up_checked(start_offset, align)?;
+        if base_start.checked_add(needed_len).is_some_and(|end| end <= limit) {
+            let query = FreeSpaceQuery::new(needed_len)
+                .with_alignment(align)
+                .with_range(base_start, limit);
+            return fk_find_free_space_prefer_ff(rom, query)
+                .ok()
+                .flatten()
+                .map(|r| r.start);
+        }
+        return None;
+    }
     find_free_space(
         rom,
         needed_len,

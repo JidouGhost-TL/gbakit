@@ -863,10 +863,7 @@ mod tests {
         let png_deflated = encode_rgba_png_with(
             &img,
             usize::MAX,
-            &PngEncodeOptions {
-                compression: PngCompression::Deflate { level: 6 },
-                ..PngEncodeOptions::default()
-            },
+            &PngEncodeOptions::default().with_compression(PngCompression::Deflate { level: 6 }),
         )
         .unwrap();
         let decoded_png = decode_image_rgba(&png_deflated).unwrap();

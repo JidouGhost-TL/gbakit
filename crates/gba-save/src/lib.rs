@@ -12,12 +12,13 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 
 use formatkit_core::checksum::{
-    adler32, sum_bytes_u16, sum_u16_le_words, xor_u16_le_words, Crc16, Crc16Params, Crc32,
-    Crc32Params, FoldChecksum, FoldOp, FoldUnit,
+    adler32, compute_with_segments_and_exclusions, sum_bytes_u16, sum_u16_le_words,
+    xor_u16_le_words, Crc16, Crc16Params, Crc32, Crc32Params, FoldChecksum, FoldOp,
+    FoldTailPolicy, FoldUnit, MaskMode, OnesComplement16,
 };
 pub use formatkit_core::padding::{classify_padding, PaddingKind, PaddingSummary};
 pub use formatkit_layout::edit::{patch_bytes, patched_bytes};
-use formatkit_core::{Error, Result};
+use formatkit_core::{Endian, Error, Result};
 use serde::{Deserialize, Serialize};
 
 /// Maximum accepted save image size (1 MiB) to prevent OOM allocations from crafted definitions.
@@ -468,11 +469,11 @@ impl ChecksumAlgorithm {
                 u32::from((!acc) ^ (xor_out.unwrap_or(0) as u16))
             }
             Self::Sum16LeWords | Self::Sum16LeNeg => {
-                let mut acc =
-                    formatkit_core::checksum::sum_u16_le_words(bytes, seed.unwrap_or(0) as u16);
-                if let Some(&last) = bytes.as_chunks::<2>().1.first() {
-                    acc = acc.wrapping_add(u16::from(last));
-                }
+                let acc = FoldChecksum::new(FoldUnit::U16(Endian::Little), FoldOp::Sum, 16)
+                    .with_seed(u64::from(seed.unwrap_or(0) as u16))
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=16 is infallible") as u16;
                 let val = if matches!(self, Self::Sum16LeNeg) {
                     acc.wrapping_neg()
                 } else {
@@ -481,11 +482,11 @@ impl ChecksumAlgorithm {
                 u32::from(val ^ (xor_out.unwrap_or(0) as u16))
             }
             Self::Sum16BeWords | Self::Sum16BeNeg | Self::Sum16BeInv => {
-                let mut acc =
-                    formatkit_core::checksum::sum_u16_be_words(bytes, seed.unwrap_or(0) as u16);
-                if let Some(&last) = bytes.as_chunks::<2>().1.first() {
-                    acc = acc.wrapping_add(u16::from_be_bytes([last, 0]));
-                }
+                let acc = FoldChecksum::new(FoldUnit::U16(Endian::Big), FoldOp::Sum, 16)
+                    .with_seed(u64::from(seed.unwrap_or(0) as u16))
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=16 is infallible") as u16;
                 let val = match self {
                     Self::Sum16BeNeg => acc.wrapping_neg(),
                     Self::Sum16BeInv => !acc,
@@ -498,13 +499,11 @@ impl ChecksumAlgorithm {
                 acc ^ xor_out.unwrap_or(0)
             }
             Self::Sum32LeWords | Self::Sum32LeNeg => {
-                let mut acc = formatkit_core::checksum::sum_u32_le_words(bytes, seed.unwrap_or(0));
-                let rem = bytes.as_chunks::<4>().1;
-                if !rem.is_empty() {
-                    let mut tail = [0u8; 4];
-                    tail[..rem.len()].copy_from_slice(rem);
-                    acc = acc.wrapping_add(u32::from_le_bytes(tail));
-                }
+                let acc = FoldChecksum::new(FoldUnit::U32(Endian::Little), FoldOp::Sum, 32)
+                    .with_seed(u64::from(seed.unwrap_or(0)))
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=32 is infallible") as u32;
                 let val = if matches!(self, Self::Sum32LeNeg) {
                     acc.wrapping_neg()
                 } else {
@@ -517,44 +516,39 @@ impl ChecksumAlgorithm {
                 u32::from(acc ^ (xor_out.unwrap_or(0) as u8))
             }
             Self::Xor16Le => {
-                let mut acc =
-                    formatkit_core::checksum::xor_u16_le_words(bytes, seed.unwrap_or(0) as u16);
-                if let Some(&last) = bytes.as_chunks::<2>().1.first() {
-                    acc ^= u16::from(last);
-                }
-                u32::from(acc ^ (xor_out.unwrap_or(0) as u16))
+                let acc = FoldChecksum::new(FoldUnit::U16(Endian::Little), FoldOp::Xor, 16)
+                    .with_seed(u64::from(seed.unwrap_or(0) as u16))
+                    .with_xor_out(u64::from(xor_out.unwrap_or(0) as u16))
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=16 is infallible") as u16;
+                u32::from(acc)
             }
-            Self::Xor32Le => {
-                let mut acc = formatkit_core::checksum::xor_u32_le_words(bytes, seed.unwrap_or(0));
-                let rem = bytes.as_chunks::<4>().1;
-                if !rem.is_empty() {
-                    let mut tail = [0u8; 4];
-                    tail[..rem.len()].copy_from_slice(rem);
-                    acc ^= u32::from_le_bytes(tail);
-                }
-                acc ^ xor_out.unwrap_or(0)
-            }
+            Self::Xor32Le => FoldChecksum::new(FoldUnit::U32(Endian::Little), FoldOp::Xor, 32)
+                .with_seed(u64::from(seed.unwrap_or(0)))
+                .with_xor_out(u64::from(xor_out.unwrap_or(0)))
+                .with_tail_policy(FoldTailPolicy::ZeroPad)
+                .compute(bytes)
+                .expect("ZeroPad fold with bits=32 is infallible")
+                as u32,
             Self::SumXor16Le => {
-                let mut sum =
-                    formatkit_core::checksum::sum_u16_le_words(bytes, seed.unwrap_or(0) as u16);
-                let mut xor = formatkit_core::checksum::xor_u16_le_words(bytes, 0);
-                if let Some(&last) = bytes.as_chunks::<2>().1.first() {
-                    sum = sum.wrapping_add(u16::from(last));
-                    xor ^= u16::from(last);
-                }
+                let sum = FoldChecksum::new(FoldUnit::U16(Endian::Little), FoldOp::Sum, 16)
+                    .with_seed(u64::from(seed.unwrap_or(0) as u16))
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=16 is infallible") as u16;
+                let xor = FoldChecksum::new(FoldUnit::U16(Endian::Little), FoldOp::Xor, 16)
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=16 is infallible") as u16;
                 u32::from(sum.wrapping_add(xor) ^ (xor_out.unwrap_or(0) as u16))
             }
-            Self::Rol32AddLe => {
-                let fold = FoldChecksum {
-                    unit: FoldUnit::Byte,
-                    op: FoldOp::RotateLeftThenSum(1),
-                    bits: 32,
-                    seed: u64::from(seed.unwrap_or(0)),
-                    xor_out: u64::from(xor_out.unwrap_or(0)),
-                };
-                fold.compute(bytes)
-                    .expect("FoldUnit::Byte with bits=32 is infallible") as u32
-            }
+            Self::Rol32AddLe => FoldChecksum::new(FoldUnit::Byte, FoldOp::RotateLeftThenSum(1), 32)
+                .with_seed(u64::from(seed.unwrap_or(0)))
+                .with_xor_out(u64::from(xor_out.unwrap_or(0)))
+                .compute(bytes)
+                .expect("FoldUnit::Byte with bits=32 is infallible")
+                as u32,
             Self::Crc16Arc
             | Self::Crc16Kermit
             | Self::Crc16X25
@@ -630,19 +624,12 @@ impl ChecksumAlgorithm {
                 u32::from((crc as u16) ^ (xor_out.unwrap_or(0) as u16))
             }
             Self::Sum16OnesCompLe => {
-                let mut acc: u64 = u64::from(seed.unwrap_or(0));
-                let (chunks, rem) = bytes.as_chunks::<2>();
-                for chunk in chunks {
-                    acc = acc.wrapping_add(u64::from(u16::from_le_bytes(*chunk)));
+                let mut state = OnesComplement16::new(Endian::Little);
+                if let Some(s) = seed.filter(|&s| s != 0) {
+                    state.update(&s.to_le_bytes());
                 }
-                if let Some(&last) = rem.first() {
-                    acc = acc.wrapping_add(u64::from(last));
-                }
-                while (acc >> 16) != 0 {
-                    acc = (acc & 0xFFFF) + (acc >> 16);
-                }
-                let val = (!(acc as u16)) ^ (xor_out.unwrap_or(0) as u16);
-                u32::from(val)
+                state.update(bytes);
+                u32::from(state.finish() ^ (xor_out.unwrap_or(0) as u16))
             }
             Self::Crc16XmodemSwap16 => {
                 let params = Crc16Params {
@@ -676,15 +663,12 @@ impl ChecksumAlgorithm {
                 acc ^ xor_out.unwrap_or(0)
             }
             Self::Sum32LeOfU16Le => {
-                let mut acc: u32 = seed.unwrap_or(0);
-                let (chunks, rem) = bytes.as_chunks::<2>();
-                for chunk in chunks {
-                    acc = acc.wrapping_add(u32::from(u16::from_le_bytes(*chunk)));
-                }
-                if let Some(&last) = rem.first() {
-                    acc = acc.wrapping_add(u32::from(last));
-                }
-                acc ^ xor_out.unwrap_or(0)
+                FoldChecksum::new(FoldUnit::U16(Endian::Little), FoldOp::Sum, 32)
+                    .with_seed(u64::from(seed.unwrap_or(0)))
+                    .with_xor_out(u64::from(xor_out.unwrap_or(0)))
+                    .with_tail_policy(FoldTailPolicy::ZeroPad)
+                    .compute(bytes)
+                    .expect("ZeroPad fold with bits=32 is infallible") as u32
             }
             Self::Sum16LeWordsMask15 => {
                 let mut acc = sum_u16_le_words(bytes, seed.unwrap_or(0) as u16);
@@ -1184,40 +1168,28 @@ impl ChecksumSpec {
             });
         }
 
-        let total_len: usize = self.extra_ranges.iter().try_fold(
-            self.covered_end - self.covered_start,
-            |acc, &(s, e)| {
-                acc.checked_add(e - s).ok_or(Error::InvalidField {
-                    what: "checksum_extra_range",
-                    value: e as u64,
-                })
-            },
-        )?;
-        let mut buf = Vec::with_capacity(total_len);
-        let segments = std::iter::once((self.covered_start, self.covered_end))
-            .chain(self.extra_ranges.iter().copied());
-        for (seg_start, seg_end) in segments {
-            let out_base = buf.len();
-            buf.extend_from_slice(&data[seg_start..seg_end]);
-            if self.stored_offset < seg_end && stored_end > seg_start {
-                let z_start = self.stored_offset.max(seg_start) - seg_start;
-                let z_end = stored_end.min(seg_end) - seg_start;
-                buf[out_base + z_start..out_base + z_end].fill(0);
-            }
-            for &(excl_start, excl_end) in &self.exclude_ranges {
-                if excl_start < seg_end && excl_end > seg_start {
-                    let z_start = excl_start.max(seg_start) - seg_start;
-                    let z_end = excl_end.min(seg_end) - seg_start;
-                    buf[out_base + z_start..out_base + z_end].fill(0);
-                }
+        let mut segments = Vec::with_capacity(1 + self.extra_ranges.len());
+        segments.push(self.covered_start..self.covered_end);
+        for &(s, e) in &self.extra_ranges {
+            segments.push(s..e);
+        }
+        let mut exclusions = Vec::with_capacity(1 + self.exclude_ranges.len());
+        if self.stored_offset < data.len() {
+            exclusions.push(self.stored_offset..stored_end.min(data.len()));
+        }
+        for &(s, e) in &self.exclude_ranges {
+            if s < data.len() {
+                exclusions.push(s..e.min(data.len()));
             }
         }
-        Ok(self.algorithm.compute_with_key(
-            &buf,
-            self.seed,
-            self.xor_out,
-            self.xor_key.as_deref(),
-        ))
+        compute_with_segments_and_exclusions(data, &segments, &exclusions, MaskMode::Zero, |buf| {
+            Ok(self.algorithm.compute_with_key(
+                buf,
+                self.seed,
+                self.xor_out,
+                self.xor_key.as_deref(),
+            ))
+        })
     }
 }
 

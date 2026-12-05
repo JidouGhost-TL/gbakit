@@ -12,7 +12,7 @@
 
 use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{u32_at, Error, Result};
+use formatkit_core::{u32_at, Error, Result, WordBitReader};
 
 /// Maximum dictionary size in bytes.
 pub const GRIPTONITE_M3_MAX_DICT: usize = 32;
@@ -80,90 +80,45 @@ pub fn parse_griptonite_m3_header(input: &[u8]) -> Result<GriptoniteM3Header> {
     })
 }
 
-struct WordBitReader<'a> {
-    data: &'a [u8],
-    pos: usize,
-    buf: u32,
-    bits_left: u8,
-}
-
-impl<'a> WordBitReader<'a> {
-    fn new(data: &'a [u8], start: usize) -> Self {
-        Self {
-            data,
-            pos: start,
-            buf: 0,
-            bits_left: 0,
+/// Read a Griptonite Mode-3 unary-1 Elias-gamma value (leading `1` bits capped at 7).
+#[inline]
+fn read_m3_elias(reader: &mut WordBitReader<'_>) -> Result<u32> {
+    let mut ones = 0u32;
+    while ones < 7 {
+        if reader.read_checked(1)? == 0 {
+            break;
         }
+        ones += 1;
     }
-
-    #[inline]
-    fn read_bit(&mut self) -> Result<u32> {
-        if self.bits_left == 0 {
-            if self.pos + 4 > self.data.len() {
-                return Err(Error::Truncated {
-                    offset: self.pos,
-                    needed: 4,
-                    available: self.data.len().saturating_sub(self.pos),
-                });
-            }
-            self.buf = u32_at(self.data, self.pos)?;
-            self.pos += 4;
-            self.bits_left = 32;
-        }
-        let bit = self.buf >> 31;
-        self.buf <<= 1;
-        self.bits_left -= 1;
-        Ok(bit)
+    if ones == 0 {
+        return Ok(1);
     }
-
-    #[inline]
-    fn read_bits(&mut self, n: u8) -> Result<u32> {
-        let mut v = 0u32;
-        for _ in 0..n {
-            v = (v << 1) | self.read_bit()?;
-        }
-        Ok(v)
-    }
-
-    #[inline]
-    fn read_elias(&mut self) -> Result<u32> {
-        let mut ones = 0u8;
-        while ones < 7 {
-            if self.read_bit()? == 0 {
-                break;
-            }
-            ones += 1;
-        }
-        if ones == 0 {
-            return Ok(1);
-        }
-        let lo = self.read_bits(ones)?;
-        Ok((1u32 << ones) | lo)
-    }
+    let lo = reader.read_checked(ones)?;
+    Ok((1u32 << ones) | lo)
 }
 
 /// Decompress a raw Griptonite Mode-3 stream starting at `input[0]` (without the 4-byte outer wrapper).
 pub fn decode_griptonite_m3(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
     let hdr = parse_griptonite_m3_header(input)?;
     let limit = max_output.min(GRIPTONITE_M3_MAX_OUTPUT);
-    let prefix_bits = hdr.prefix_bits;
+    let prefix_bits = u32::from(hdr.prefix_bits);
     let suffix_bits = 8 - prefix_bits;
-    let dist_extra = hdr.dist_extra_bits;
+    let dist_extra = u32::from(hdr.dist_extra_bits);
     let mut esc = u32::from(hdr.initial_escape);
 
-    let mut reader = WordBitReader::new(input, 4 + usize::from(hdr.dict_len));
+    let bitstream_start = 4 + usize::from(hdr.dict_len);
+    let mut reader = WordBitReader::u32_le_msb(&input[bitstream_start..]);
     let mut out = Vec::new();
 
     loop {
         let prefix = if prefix_bits > 0 {
-            reader.read_bits(prefix_bits)?
+            reader.read_checked(prefix_bits)?
         } else {
             0
         };
         if prefix != esc {
             let suffix = if suffix_bits > 0 {
-                reader.read_bits(suffix_bits)?
+                reader.read_checked(suffix_bits)?
             } else {
                 0
             };
@@ -177,27 +132,27 @@ pub fn decode_griptonite_m3(input: &[u8], max_output: usize) -> Result<DecodeOut
             continue;
         }
 
-        let r6 = reader.read_elias()?;
+        let r6 = read_m3_elias(&mut reader)?;
         if r6 == 1 {
-            if reader.read_bit()? == 0 {
+            if reader.read_checked(1)? == 0 {
                 // Short 2-byte back-reference with 8-bit distance.
-                let d = reader.read_bits(8)? as usize;
+                let d = reader.read_checked(8)? as usize;
                 let dist = d + 1;
                 append_match(&mut out, &[], dist, 2, limit).map_err(|_| Error::InvalidField {
                     what: "Griptonite Mode-3 short backref",
                     value: dist as u64,
                 })?;
-            } else if reader.read_bit()? == 0 {
+            } else if reader.read_checked(1)? == 0 {
                 // Swap escape prefix and emit literal byte with old escape prefix.
                 let new_esc = if prefix_bits > 0 {
-                    reader.read_bits(prefix_bits)?
+                    reader.read_checked(prefix_bits)?
                 } else {
                     0
                 };
                 let old_esc = esc;
                 esc = new_esc;
                 let suffix = if suffix_bits > 0 {
-                    reader.read_bits(suffix_bits)?
+                    reader.read_checked(suffix_bits)?
                 } else {
                     0
                 };
@@ -210,21 +165,21 @@ pub fn decode_griptonite_m3(input: &[u8], max_output: usize) -> Result<DecodeOut
                 out.push(((old_esc << suffix_bits) | suffix) as u8);
             } else {
                 // RLE fill (dictionary or inline raw byte).
-                let mut run_lo = reader.read_elias()?;
+                let mut run_lo = read_m3_elias(&mut reader)?;
                 let mut run_hi = 0u32;
                 if run_lo >= 0x80 {
-                    let eb = reader.read_bit()?;
+                    let eb = reader.read_checked(1)?;
                     run_lo = ((run_lo << 1) | eb) & 0xFF;
-                    run_hi = reader.read_elias()? - 1;
+                    run_hi = read_m3_elias(&mut reader)? - 1;
                 }
-                let idx = reader.read_elias()? as usize;
+                let idx = read_m3_elias(&mut reader)? as usize;
                 let val = if idx < 0x20 {
                     *hdr.dict.get(idx - 1).ok_or(Error::InvalidField {
                         what: "Griptonite Mode-3 dict index",
                         value: idx as u64,
                     })?
                 } else {
-                    let lo3 = reader.read_bits(3)?;
+                    let lo3 = reader.read_checked(3)?;
                     (((idx as u32) << 3) | lo3) as u8
                 };
                 let run = (run_lo as usize) + 1 + ((run_hi as usize) << 8);
@@ -237,18 +192,18 @@ pub fn decode_griptonite_m3(input: &[u8], max_output: usize) -> Result<DecodeOut
                 out.resize(out.len() + run, val);
             }
         } else {
-            let r5 = reader.read_elias()?;
+            let r5 = read_m3_elias(&mut reader)?;
             if r5 == 0xFF {
                 return Ok(DecodeOutcome {
                     bytes: out,
-                    consumed: reader.pos,
+                    consumed: bitstream_start + reader.byte_extent(),
                 });
             }
             let mut fp = r5 - 1;
             if dist_extra > 0 {
-                fp = (fp << dist_extra) | reader.read_bits(dist_extra)?;
+                fp = (fp << dist_extra) | reader.read_checked(dist_extra)?;
             }
-            let d_lo = reader.read_bits(8)?;
+            let d_lo = reader.read_checked(8)?;
             let dist = ((fp as usize) << 8) + (d_lo as usize) + 1;
             let count = (r6 as usize) + 1;
             append_match(&mut out, &[], dist, count, limit).map_err(|_| Error::InvalidField {

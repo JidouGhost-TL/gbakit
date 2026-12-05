@@ -662,11 +662,9 @@ fn pack_offset_toc(magic: &[u8], entries: &[(&str, &[u8])]) -> Result<Vec<u8>> {
     .with_count_adjust(1)
     .with_offset_base(OffsetBase::Absolute)
     .with_has_eof_sentinel(true);
-    let policy = PackPolicy {
-        data_alignment: DEFAULT_ARCHIVE_ALIGN,
-        pad_final_entry: true,
-        ..PackPolicy::TIGHT
-    };
+    let policy = PackPolicy::TIGHT
+        .with_data_alignment(DEFAULT_ARCHIVE_ALIGN)
+        .with_pad_final_entry(true);
     let payloads: Vec<&[u8]> = entries.iter().map(|&(_, p)| p).collect();
     pack_counted_offset_array(&spec, &policy, &header, &payloads).map_err(map_pack_layout_error)
 }
@@ -703,11 +701,9 @@ fn pack_sfcd(entries: &[(&str, &[u8])]) -> Result<Vec<u8>> {
             record_template: None,
         })
         .collect();
-    let policy = PackPolicy {
-        data_alignment: DEFAULT_ARCHIVE_ALIGN,
-        pad_final_entry: false,
-        ..PackPolicy::TIGHT
-    };
+    let policy = PackPolicy::TIGHT
+        .with_data_alignment(DEFAULT_ARCHIVE_ALIGN)
+        .with_pad_final_entry(false);
     pack_fixed_record_table(&SFCD_FIXED_SPEC, &policy, &header, &inputs)
         .map_err(map_pack_layout_error)
 }
