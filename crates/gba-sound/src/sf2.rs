@@ -660,21 +660,10 @@ pub fn compile_rom_soundfont(rom: &[u8], title_override: Option<&str>) -> Result
         DetectedSoundEngine::TorusGba(_) => {
             crate::torus_pool::compile_torus_soundfont(rom, title_override)
         }
-        DetectedSoundEngine::Custom => {
-            // Check if GAX or MusyX sample tables exist in ROM as fallback
-            let gax = crate::gax_pool::scan_gax_soundpool(rom);
-            if !gax.is_empty() {
-                return crate::gax_pool::compile_gax_soundfont(rom, title_override);
-            }
-            let msx = crate::musyx_pool::scan_musyx_soundpool(rom);
-            if !msx.is_empty() {
-                return crate::musyx_pool::compile_musyx_soundfont(rom, title_override);
-            }
-            Err(Error::InvalidField {
-                what: "no_supported_sound_engine_or_samples_detected",
-                value: 0,
-            })
-        }
+        DetectedSoundEngine::Custom => Err(Error::InvalidField {
+            what: "no_supported_sound_engine_or_samples_detected",
+            value: 0,
+        }),
     }
 }
 

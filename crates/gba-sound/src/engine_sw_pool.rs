@@ -24,8 +24,8 @@ use crate::sf2::{
 /// Minimum accepted EIRE instrument PCM length in bytes.
 const MIN_SAMPLE_BYTES: usize = 32;
 
-/// Maximum accepted EIRE instrument PCM length in bytes (`256 KiB`).
-const MAX_SAMPLE_BYTES: usize = 256 * 1024;
+/// Maximum accepted EIRE instrument/SFX PCM length in bytes (`2 MiB`).
+const MAX_SAMPLE_BYTES: usize = 2 * 1024 * 1024;
 
 /// Minimum number of chained 124-byte EIRE instruments required to accept a bank.
 const MIN_CHAIN_LEN: usize = 3;
@@ -162,21 +162,265 @@ fn parse_valid_engine_sw_header(rom: &[u8], off: usize) -> Option<EngineSwSample
     Some(hdr)
 }
 
+/// Scan unconditionally for `0x21 0x01` EIRE music banks (present in both Mono and Stereo v2.0 ROMs).
+fn scan_eire_music_banks(
+    rom: &[u8],
+    seen: &mut HashSet<usize>,
+    out: &mut Vec<EngineSwSampleEntry>,
+) {
+    let rlen = rom.len();
+    if rlen < 4 + ENGINE_SW_HEADER_SIZE + MIN_SAMPLE_BYTES {
+        return;
+    }
+
+    let mut off = 0usize;
+    while off + 8 <= rlen {
+        if rom[off] != 0x21 || rom[off + 1] != 0x01 {
+            off += 4;
+            continue;
+        }
+        let song_count = rom[off + 2] as usize;
+        let sample_count = rom[off + 3] as usize;
+        if song_count == 0 || song_count > 64 || sample_count == 0 || sample_count > 128 {
+            off += 4;
+            continue;
+        }
+
+        let Some(samples_start) = off.checked_add(4 + song_count * 4) else {
+            off += 4;
+            continue;
+        };
+        if samples_start + ENGINE_SW_HEADER_SIZE > rlen {
+            off += 4;
+            continue;
+        }
+
+        // Validate song relative offsets: strictly increasing and past the song table.
+        let mut first_song_off = 0usize;
+        let mut prev_rel = 4 + song_count * 4;
+        let mut songs_ok = true;
+        for s_idx in 0..song_count {
+            let p = off + 4 + s_idx * 4;
+            let rel = u32::from_le_bytes([rom[p], rom[p + 1], rom[p + 2], rom[p + 3]]) as usize;
+            if rel <= prev_rel || off.checked_add(rel).is_none_or(|a| a + 8 > rlen) {
+                songs_ok = false;
+                break;
+            }
+            if s_idx == 0 {
+                first_song_off = off + rel;
+            }
+            prev_rel = rel;
+        }
+        if !songs_ok {
+            off += 4;
+            continue;
+        }
+
+        // Walk `sample_count` contiguous 124-byte music sample headers.
+        struct ParsedMusicSample {
+            hdr_off: usize,
+            pcm_start: usize,
+            pcm_len: usize,
+            vol: u8,
+            pan: i8,
+            finetune: i8,
+            loop_range: Option<(u32, u32)>,
+        }
+        let mut cur = samples_start;
+        let mut parsed: Vec<ParsedMusicSample> = Vec::with_capacity(sample_count);
+        let mut all_ok = true;
+        for _ in 0..sample_count {
+            if cur + ENGINE_SW_HEADER_SIZE > first_song_off || cur + ENGINE_SW_HEADER_SIZE > rlen {
+                all_ok = false;
+                break;
+            }
+            let hdr_slice = &rom[cur..cur + ENGINE_SW_HEADER_SIZE];
+            if hdr_slice.iter().all(|&b| b == 0xFF) {
+                all_ok = false;
+                break;
+            }
+            let pcm_len = u32::from_le_bytes([hdr_slice[0], hdr_slice[1], hdr_slice[2], hdr_slice[3]]) as usize;
+            let loop_start = u32::from_le_bytes([hdr_slice[4], hdr_slice[5], hdr_slice[6], hdr_slice[7]]);
+            let loop_len = u32::from_le_bytes([hdr_slice[8], hdr_slice[9], hdr_slice[10], hdr_slice[11]]);
+            let vol = hdr_slice[12];
+            let raw_pan = hdr_slice[13];
+            let finetune = hdr_slice[14] as i8;
+
+            if pcm_len > MAX_SAMPLE_BYTES || vol > 64 {
+                all_ok = false;
+                break;
+            }
+            if loop_len > 0 && (loop_start as usize).saturating_add(loop_len as usize) > pcm_len {
+                all_ok = false;
+                break;
+            }
+            let pcm_start = cur + ENGINE_SW_HEADER_SIZE;
+            let Some(pcm_end) = pcm_start.checked_add(pcm_len) else {
+                all_ok = false;
+                break;
+            };
+            if pcm_end > first_song_off || pcm_end > rlen {
+                all_ok = false;
+                break;
+            }
+            let pan = ((raw_pan >> 1) as i16 - 64).clamp(-64, 63) as i8;
+            let loop_range = if loop_len > 0 {
+                Some((loop_start, loop_start.saturating_add(loop_len)))
+            } else {
+                None
+            };
+            if pcm_len > 0 {
+                parsed.push(ParsedMusicSample {
+                    hdr_off: cur,
+                    pcm_start,
+                    pcm_len,
+                    vol,
+                    pan,
+                    finetune,
+                    loop_range,
+                });
+            }
+            cur = (pcm_end + 3) & !3;
+        }
+
+        // The sample block must land right at (or within 16 bytes of) the first song header.
+        if all_ok && !parsed.is_empty() && cur <= first_song_off && first_song_off - cur <= 16 {
+            for s in parsed {
+                if !seen.insert(s.pcm_start) {
+                    continue;
+                }
+                let index = out.len();
+                out.push(EngineSwSampleEntry {
+                    index,
+                    rom_offset: s.hdr_off,
+                    sample_start_offset: s.pcm_start,
+                    size: s.pcm_len,
+                    sample_rate: ENGINE_SW_MIX_RATE,
+                    root_key: 60,
+                    vol_default: s.vol,
+                    pan_default: s.pan,
+                    pitch_offset: s.finetune,
+                    loop_range: s.loop_range,
+                    pcm_data: rom[s.pcm_start..s.pcm_start + s.pcm_len]
+                        .iter()
+                        .map(|&b| b as i8)
+                        .collect(),
+                });
+            }
+            off = first_song_off.max(off + 4);
+        } else {
+            off += 4;
+        }
+    }
+}
+
+/// Scan unconditionally for 12-byte `{rel_off, len, rate_hz}` EIRE SFX banks
+/// (`rel_off[0] == N * 12`, monotonic offsets, `rate_hz in 4000..=44100`).
+fn scan_eire_sfx_banks(
+    rom: &[u8],
+    seen: &mut HashSet<usize>,
+    out: &mut Vec<EngineSwSampleEntry>,
+) {
+    let rlen = rom.len();
+    if rlen < 36 {
+        return;
+    }
+
+    let mut off = 0usize;
+    while off + 36 <= rlen {
+        let r0 = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]) as usize;
+        let l0 = u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]) as usize;
+        let hz0 = u32::from_le_bytes([rom[off + 8], rom[off + 9], rom[off + 10], rom[off + 11]]);
+
+        if r0 >= 24
+            && r0.is_multiple_of(12)
+            && (4_000..=44_100).contains(&hz0)
+            && (MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&l0)
+        {
+            let count = r0 / 12;
+            if (2..=512).contains(&count) && off + r0 <= rlen {
+                let mut entries: Vec<(usize, usize, u32)> = Vec::with_capacity(count);
+                let mut prev_end = r0;
+                let mut ok = true;
+                for k in 0..count {
+                    let e_off = off + k * 12;
+                    let rk = u32::from_le_bytes([
+                        rom[e_off],
+                        rom[e_off + 1],
+                        rom[e_off + 2],
+                        rom[e_off + 3],
+                    ]) as usize;
+                    let lk = u32::from_le_bytes([
+                        rom[e_off + 4],
+                        rom[e_off + 5],
+                        rom[e_off + 6],
+                        rom[e_off + 7],
+                    ]) as usize;
+                    let hzk = u32::from_le_bytes([
+                        rom[e_off + 8],
+                        rom[e_off + 9],
+                        rom[e_off + 10],
+                        rom[e_off + 11],
+                    ]);
+                    if !(4_000..=44_100).contains(&hzk)
+                        || !(16..=MAX_SAMPLE_BYTES).contains(&lk)
+                        || rk < prev_end
+                        || rk > prev_end.saturating_add(16)
+                        || off.checked_add(rk).and_then(|v| v.checked_add(lk)).is_none_or(|e| e > rlen)
+                    {
+                        ok = false;
+                        break;
+                    }
+                    prev_end = rk + lk;
+                    entries.push((off + rk, lk, hzk));
+                }
+                if ok {
+                    for (pcm_start, pcm_len, rate_hz) in entries {
+                        if !seen.insert(pcm_start) {
+                            continue;
+                        }
+                        let index = out.len();
+                        out.push(EngineSwSampleEntry {
+                            index,
+                            rom_offset: pcm_start,
+                            sample_start_offset: pcm_start,
+                            size: pcm_len,
+                            sample_rate: rate_hz,
+                            root_key: 60,
+                            vol_default: 64,
+                            pan_default: 0,
+                            pitch_offset: 0,
+                            loop_range: None,
+                            pcm_data: rom[pcm_start..pcm_start + pcm_len]
+                                .iter()
+                                .map(|&b| b as i8)
+                                .collect(),
+                        });
+                    }
+                    off = ((off + prev_end + 3) & !3).max(off + 4);
+                    continue;
+                }
+            }
+        }
+        off += 4;
+    }
+}
+
 /// Scan a GBA ROM for Engine Software EIRE instrument banks (both Mono DirectSound A
 /// `0x21 0x01` music/SFX banks and Stereo v2.0 chained 124-byte banks) and extract their
 /// signed 8-bit PCM payloads.
 pub fn scan_engine_sw_soundpool(rom: &[u8]) -> Vec<EngineSwSampleEntry> {
-    if let Ok(eire_rom) = engine_sw_audio::parse_mono_rom(rom) {
-        let mut mono_samples = Vec::new();
-        let mut seen = HashSet::new();
+    let mut samples = Vec::new();
+    let mut seen_pcm_offsets = HashSet::new();
 
+    if let Ok(eire_rom) = engine_sw_audio::parse_mono_rom(rom) {
         for bank_idx in 0..eire_rom.music_bank_count() {
             let Some(iter) = eire_rom.music_samples(bank_idx) else {
                 continue;
             };
             for s in iter {
                 let pcm_start = s.pcm_offset;
-                if s.pcm.is_empty() || !seen.insert(pcm_start) {
+                if s.pcm.is_empty() || !seen_pcm_offsets.insert(pcm_start) {
                     continue;
                 }
                 let loop_range = if s.header.loop_len > 0 {
@@ -187,8 +431,8 @@ pub fn scan_engine_sw_soundpool(rom: &[u8]) -> Vec<EngineSwSampleEntry> {
                 } else {
                     None
                 };
-                let index = mono_samples.len();
-                mono_samples.push(EngineSwSampleEntry {
+                let index = samples.len();
+                samples.push(EngineSwSampleEntry {
                     index,
                     rom_offset: s.header_offset,
                     sample_start_offset: pcm_start,
@@ -213,11 +457,11 @@ pub fn scan_engine_sw_soundpool(rom: &[u8]) -> Vec<EngineSwSampleEntry> {
                     continue;
                 };
                 let pcm_start = s.pcm_offset;
-                if s.pcm.is_empty() || !seen.insert(pcm_start) {
+                if s.pcm.is_empty() || !seen_pcm_offsets.insert(pcm_start) {
                     continue;
                 }
-                let index = mono_samples.len();
-                mono_samples.push(EngineSwSampleEntry {
+                let index = samples.len();
+                samples.push(EngineSwSampleEntry {
                     index,
                     rom_offset: pcm_start,
                     sample_start_offset: pcm_start,
@@ -232,19 +476,17 @@ pub fn scan_engine_sw_soundpool(rom: &[u8]) -> Vec<EngineSwSampleEntry> {
                 });
             }
         }
-
-        if !mono_samples.is_empty() {
-            return mono_samples;
-        }
     }
+
+    // Unconditionally scan 0x21 0x01 music banks and 12-byte SFX banks (covers Stereo EIRE v2.0 too).
+    scan_eire_music_banks(rom, &mut seen_pcm_offsets, &mut samples);
+    scan_eire_sfx_banks(rom, &mut seen_pcm_offsets, &mut samples);
 
     let rlen = rom.len();
     if rlen < ENGINE_SW_HEADER_SIZE + MIN_SAMPLE_BYTES {
-        return Vec::new();
+        return samples;
     }
 
-    let mut samples = Vec::new();
-    let mut seen_pcm_offsets = HashSet::new();
     let mut off = 0usize;
 
     while off + ENGINE_SW_HEADER_SIZE + MIN_SAMPLE_BYTES <= rlen {
@@ -509,6 +751,55 @@ mod tests {
         rom[0x80] ^= 0x04;
         assert!(!has_engine_sw_v1_mixer(&rom));
         assert!(!detect_engine_sw_engine(&rom));
+    }
+
+    #[test]
+    fn scans_unconditional_music_and_sfx_banks_and_rejects_all_ff() {
+        let mut rom = vec![0u8; 0x2000];
+        // 1. 12-byte {rel_off, len, rate_hz} SFX bank at 0x0400 with 2 samples (N*12 = 24)
+        let sfx_off = 0x0400usize;
+        let entries: [(u32, u32, u32); 2] = [(24, 64, 11_025), (88, 128, 22_050)];
+        for (i, (rel, len, hz)) in entries.iter().enumerate() {
+            let e = sfx_off + i * 12;
+            rom[e..e + 4].copy_from_slice(&rel.to_le_bytes());
+            rom[e + 4..e + 8].copy_from_slice(&len.to_le_bytes());
+            rom[e + 8..e + 12].copy_from_slice(&hz.to_le_bytes());
+        }
+        for k in 0..64 {
+            rom[sfx_off + 24 + k] = ((k as i8).wrapping_mul(3)) as u8;
+        }
+        for k in 0..128 {
+            rom[sfx_off + 88 + k] = ((k as i8).wrapping_mul(5)) as u8;
+        }
+
+        // 2. 0x21 0x01 music bank at 0x0800 with 1 song and 1 sample
+        let mb_off = 0x0800usize;
+        rom[mb_off] = 0x21;
+        rom[mb_off + 1] = 0x01;
+        rom[mb_off + 2] = 1; // song_count
+        rom[mb_off + 3] = 1; // sample_count
+        let first_song_rel = (4 + 4 + ENGINE_SW_HEADER_SIZE + 64) as u32;
+        rom[mb_off + 4..mb_off + 8].copy_from_slice(&first_song_rel.to_le_bytes());
+        let hdr_off = mb_off + 8;
+        rom[hdr_off..hdr_off + 4].copy_from_slice(&64u32.to_le_bytes()); // pcm_len
+        rom[hdr_off + 12] = 64; // vol
+        for k in 0..64 {
+            rom[hdr_off + ENGINE_SW_HEADER_SIZE + k] = ((k as i8).wrapping_mul(7)) as u8;
+        }
+
+        // 3. All-0xFF fake music bank at 0x0C00 must be rejected
+        rom[0x0C00] = 0x21;
+        rom[0x0C01] = 0x01;
+        rom[0x0C02] = 1;
+        rom[0x0C03] = 1;
+        rom[0x0C04..0x0C08].copy_from_slice(&first_song_rel.to_le_bytes());
+        rom[0x0C08..0x0C08 + ENGINE_SW_HEADER_SIZE].fill(0xFF);
+
+        let samples = scan_engine_sw_soundpool(&rom);
+        assert_eq!(samples.len(), 3);
+        assert!(samples.iter().any(|s| s.sample_start_offset == sfx_off + 24 && s.size == 64));
+        assert!(samples.iter().any(|s| s.sample_start_offset == sfx_off + 88 && s.size == 128));
+        assert!(samples.iter().any(|s| s.rom_offset == hdr_off && s.sample_start_offset == hdr_off + ENGINE_SW_HEADER_SIZE && s.size == 64));
     }
 
     #[test]

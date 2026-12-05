@@ -118,7 +118,7 @@ pub(crate) fn detect_konami_engine_with_version(
     }
 
     if (detected_family == Some(KonamiKceFamily::Kcej) || has_kcej_signature(rom))
-        && !scan_kcej_tables(rom).is_empty()
+        && (!scan_kcej_tables(rom).is_empty() || !scan_kcej_8byte_tables(rom).is_empty())
     {
         return Some((KonamiEngineVariant::Kcej, detected_ver));
     }
@@ -153,7 +153,17 @@ pub fn scan_konami_soundpool(rom: &[u8]) -> Vec<KonamiSampleEntry> {
     }
 
     if detected_family == Some(KonamiKceFamily::Kcej) || has_kcej_signature(rom) {
-        let kcej = scan_kcej_tables(rom);
+        let mut kcej = scan_kcej_tables(rom);
+        let extra_8b = scan_kcej_8byte_tables(rom);
+        if !extra_8b.is_empty() {
+            let mut seen: HashSet<usize> = kcej.iter().map(|s| s.rom_offset).collect();
+            for mut s in extra_8b {
+                if seen.insert(s.rom_offset) {
+                    s.index = kcej.len();
+                    kcej.push(s);
+                }
+            }
+        }
         if !kcej.is_empty() {
             return kcej;
         }
@@ -442,7 +452,7 @@ fn parse_kcej_header_at_ptr(rom: &[u8], ptr: u32, max_ptr: u32) -> Option<Parsed
     let hdr = KcejSampleHeader::parse(rom.get(hdr_off..)?).ok()?;
     let sample_len = hdr.sample_len as usize;
 
-    if !(0x80..=0x8000).contains(&hdr.pitch_base)
+    if !(0x200..=0x8000).contains(&hdr.pitch_base)
         || !(MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&sample_len)
     {
         return None;
@@ -517,7 +527,9 @@ fn scan_kcej_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                 cur += 4;
             }
 
-            if table_entries.len() >= 5 {
+            if table_entries.len() >= 5
+                && table_entries.iter().any(|h| h.sample_len >= 128)
+            {
                 for hdr in table_entries {
                     if !seen_hdrs.insert(hdr.hdr_off) {
                         continue;
@@ -546,6 +558,115 @@ fn scan_kcej_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                 off = cur;
                 continue;
             }
+        }
+        off += 4;
+    }
+
+    results
+}
+
+/// Scan a GBA ROM for Konami KCEJ 8-byte PCM/RLE sample pointer tables.
+///
+/// Detects monotonic 4-byte-aligned ROM pointer arrays targeting contiguous 8-byte
+/// `{rate_step: u32, flags_and_len: u32}` entries where uncompressed entries (`bit31 == 0`)
+/// chain cleanly (`next_ptr - ptr == align4(len + 8)` or `align4(len + 12)`) and
+/// RLE-compressed entries (`bit31 == 1`) satisfy `8 <= next_ptr - ptr <= ulen + 32`.
+fn scan_kcej_8byte_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
+    let rlen = rom.len();
+    if rlen < 64 {
+        return Vec::new();
+    }
+
+    let mix_rate = detect_kcej_mix_rate(rom);
+    let max_ptr = GBA_ROM_BUS_BASE.saturating_add(rlen.saturating_sub(8) as u32);
+    let mut results = Vec::new();
+    let mut seen_hdrs = HashSet::new();
+
+    let mut off = 0usize;
+    while off + 64 <= rlen {
+        let p0 = read_u32_le(rom, off);
+        if p0 >= GBA_ROM_BUS_BASE && p0 < max_ptr && (p0 & 3) == 0 {
+            let mut cur = off;
+            let mut ptrs: Vec<usize> = Vec::new();
+            let mut prev = 0u32;
+            while cur + 4 <= rlen {
+                let p = read_u32_le(rom, cur);
+                if p >= GBA_ROM_BUS_BASE && p < max_ptr && (p & 3) == 0 && p > prev {
+                    ptrs.push((p - GBA_ROM_BUS_BASE) as usize);
+                    prev = p;
+                    cur += 4;
+                } else {
+                    break;
+                }
+            }
+
+            if ptrs.len() >= 16 {
+                let mut valid_count = 0usize;
+                let mut uncomp_chained = 0usize;
+                for w in ptrs.windows(2) {
+                    let (po, pn) = (w[0], w[1]);
+                    if po + 8 > rlen {
+                        continue;
+                    }
+                    let rate_step = read_u32_le(rom, po);
+                    let flags_and_len = read_u32_le(rom, po + 4);
+                    let ulen = (flags_and_len & 0x7FFF_FFFF) as usize;
+                    if !(0x200..=0x8000).contains(&rate_step)
+                        || !(4..=MAX_SAMPLE_BYTES).contains(&ulen)
+                    {
+                        continue;
+                    }
+                    let diff = pn - po;
+                    if (flags_and_len & 0x8000_0000) == 0 {
+                        let min_d = (ulen + 8 + 3) & !3;
+                        let max_d = (ulen + 12 + 3) & !3;
+                        if (min_d..=max_d).contains(&diff) {
+                            valid_count += 1;
+                            uncomp_chained += 1;
+                        }
+                    } else if diff >= 8 && diff <= ulen.saturating_add(32) {
+                        valid_count += 1;
+                    }
+                }
+
+                let total_pairs = ptrs.len() - 1;
+                let max_span = ptrs.windows(2).map(|w| w[1] - w[0]).max().unwrap_or(0);
+                if uncomp_chained >= 1
+                    && max_span >= 256
+                    && valid_count * 10 >= total_pairs * 9
+                {
+                    for w in ptrs.windows(2) {
+                        let (po, pn) = (w[0], w[1]);
+                        let span_len = pn - po;
+                        if span_len < 8 || po + span_len > rlen || !seen_hdrs.insert(po) {
+                            continue;
+                        }
+                        let rate_step = read_u32_le(rom, po);
+                        let sample_rate = ((rate_step as f64 / 4096.0) * mix_rate)
+                            .round()
+                            .clamp(4_000.0, 48_000.0) as u32;
+                        let pcm_data: Vec<i8> = rom[po + 8..po + span_len]
+                            .iter()
+                            .map(|&b| b as i8)
+                            .collect();
+                        let idx = results.len();
+                        results.push(KonamiSampleEntry {
+                            index: idx,
+                            variant: KonamiEngineVariant::Kcej,
+                            rom_offset: po,
+                            size: span_len,
+                            sample_rate,
+                            root_key: 60,
+                            loop_start: None,
+                            pcm_data,
+                        });
+                    }
+                    off = cur;
+                    continue;
+                }
+            }
+            off = cur.max(off + 4);
+            continue;
         }
         off += 4;
     }
@@ -844,5 +965,53 @@ mod tests {
             KonamiKceFamily::from(KonamiEngineVariant::Kcej),
             KonamiKceFamily::Kcej
         );
+    }
+
+    #[test]
+    fn scans_kcej_8byte_pcm_rle_table_and_rejects_low_pitch_fp() {
+        let mut rom = vec![0u8; 0x8000];
+        // KCEJ signature
+        rom[0x0200..0x0204].copy_from_slice(&0xF600_0004u32.to_le_bytes());
+        rom[0x0204..0x0208].copy_from_slice(&[0x82, 0x23, 0x9B, 0x00]);
+
+        // Build 18-entry monotonic pointer table at 0x0400 targeting 8-byte {rate_step, flags_and_len}
+        let tbl_off = 0x0400usize;
+        let mut data_cur = 0x1000usize;
+        for i in 0..18usize {
+            let ptr = GBA_ROM_BUS_BASE + data_cur as u32;
+            rom[tbl_off + i * 4..tbl_off + (i + 1) * 4].copy_from_slice(&ptr.to_le_bytes());
+            let rate_step: u32 = 0x0600;
+            rom[data_cur..data_cur + 4].copy_from_slice(&rate_step.to_le_bytes());
+            if i < 2 {
+                // Uncompressed entry (bit31 == 0), length 300 -> align4(300 + 8) = 308
+                let ulen: u32 = 300;
+                rom[data_cur + 4..data_cur + 8].copy_from_slice(&ulen.to_le_bytes());
+                data_cur += (300 + 8 + 3) & !3;
+            } else {
+                // RLE-compressed entry (bit31 == 1), unpacked 400, packed span 260
+                let flags_len: u32 = 0x8000_0000 | 400;
+                rom[data_cur + 4..data_cur + 8].copy_from_slice(&flags_len.to_le_bytes());
+                data_cur += 260;
+            }
+        }
+
+        let samples = scan_konami_soundpool(&rom);
+        assert_eq!(samples.len(), 17);
+        assert_eq!(samples[0].rom_offset, 0x1000);
+        assert_eq!(samples[0].size, 308);
+
+        // Low pitch_base (< 0x200) struct array must be rejected
+        let mut fp_rom = vec![0u8; 0x4000];
+        fp_rom[0x0200..0x0204].copy_from_slice(&0xF600_0004u32.to_le_bytes());
+        fp_rom[0x0204..0x0208].copy_from_slice(&[0x82, 0x23, 0x9B, 0x00]);
+        let mut cur = 0x1000usize;
+        for i in 0..20usize {
+            let ptr = GBA_ROM_BUS_BASE + cur as u32;
+            fp_rom[0x0400 + i * 4..0x0404 + i * 4].copy_from_slice(&ptr.to_le_bytes());
+            fp_rom[cur..cur + 4].copy_from_slice(&0x00E2u32.to_le_bytes());
+            fp_rom[cur + 4..cur + 8].copy_from_slice(&56u32.to_le_bytes());
+            cur += 68;
+        }
+        assert!(scan_konami_soundpool(&fp_rom).is_empty());
     }
 }

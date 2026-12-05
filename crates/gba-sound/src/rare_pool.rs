@@ -11,7 +11,8 @@ use std::collections::HashSet;
 
 use formatkit_core::{Error, Result};
 use rare_audio::{
-    RareAudioVersion, RareSampleDesc, RareSampleView, RARE_SAMPLE_DESC_SIZE,
+    RareAudioVersion, RareSampleDesc, RareSampleView, RareSongHeader, GBA_ROM_BUS_BASE,
+    RARE_SAMPLE_DESC_SIZE, RARE_SONG_HEADER_SIZE,
 };
 use serde::{Deserialize, Serialize};
 
@@ -21,7 +22,7 @@ use crate::sf2::{
 };
 
 /// Minimum accepted sample length in bytes.
-const MIN_SAMPLE_BYTES: usize = 16;
+const MIN_SAMPLE_BYTES: usize = 8;
 
 /// Maximum accepted sample length in bytes (`1 MiB`).
 const MAX_SAMPLE_BYTES: usize = 0x10_0000;
@@ -111,6 +112,165 @@ pub fn scan_rare_soundpool(rom: &[u8]) -> Vec<RareSampleEntry> {
     }
 
     samples
+}
+
+/// Discovered Rareware GBA song structure and its sequence track spans.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RareSongSpan {
+    /// Absolute ROM offset of the 20-byte `RareSongHeader`.
+    pub header_offset: usize,
+    /// Absolute ROM offset of the `[u32; num_tracks]` track pointer table.
+    pub track_table_offset: usize,
+    /// Byte length of the track pointer table (`num_tracks * 4`).
+    pub track_table_size: usize,
+    /// Verified `(offset, size)` spans of individual sequence tracks.
+    pub tracks: Vec<(usize, usize)>,
+}
+
+/// Maximum byte length accepted for a single Rareware sequence track span.
+const MAX_RARE_TRACK_BYTES: usize = 0x4_0000;
+
+/// End-of-track opcode byte terminating Rareware sequence tracks.
+const RARE_TRACK_EOT_BYTE: u8 = 0x0B;
+
+/// Scan a GBA ROM for 20-byte `RareSongHeader` structures, their track pointer
+/// tables, and their contiguous sequence track spans.
+pub fn scan_rare_songs(rom: &[u8]) -> Vec<RareSongSpan> {
+    let rlen = rom.len();
+    if rlen < RARE_SONG_HEADER_SIZE {
+        return Vec::new();
+    }
+
+    struct RawSong {
+        header_offset: usize,
+        track_table_offset: usize,
+        track_table_size: usize,
+        track_starts: Vec<usize>,
+    }
+
+    let mut raw_songs: Vec<RawSong> = Vec::new();
+    let mut off = 0usize;
+    while off + RARE_SONG_HEADER_SIZE <= rlen {
+        let Ok(hdr) = RareSongHeader::parse(&rom[off..off + RARE_SONG_HEADER_SIZE]) else {
+            off += 4;
+            continue;
+        };
+        if hdr.num_tracks > 32 || !(24..=1920).contains(&hdr.ticks_per_quarter) {
+            off += 4;
+            continue;
+        }
+        let ptrs_valid = [
+            hdr.track_ptr_table,
+            hdr.instrument_table_ptr,
+            hdr.percussion_table_ptr,
+        ]
+        .iter()
+        .all(|&p| {
+            p >= GBA_ROM_BUS_BASE
+                && (p & 3) == 0
+                && ((p - GBA_ROM_BUS_BASE) as usize) < rlen
+        });
+        if !ptrs_valid {
+            off += 4;
+            continue;
+        }
+
+        let tpt_off = (hdr.track_ptr_table - GBA_ROM_BUS_BASE) as usize;
+        let tpt_size = (hdr.num_tracks as usize) * 4;
+        if tpt_off.checked_add(tpt_size).is_none_or(|end| end > rlen) {
+            off += 4;
+            continue;
+        }
+
+        let mut track_starts = Vec::with_capacity(hdr.num_tracks as usize);
+        let mut all_ok = true;
+        for i in 0..hdr.num_tracks as usize {
+            let p_off = tpt_off + i * 4;
+            let p = u32::from_le_bytes([
+                rom[p_off],
+                rom[p_off + 1],
+                rom[p_off + 2],
+                rom[p_off + 3],
+            ]);
+            if p < GBA_ROM_BUS_BASE {
+                all_ok = false;
+                break;
+            }
+            let trk_off = (p - GBA_ROM_BUS_BASE) as usize;
+            if trk_off >= rlen {
+                all_ok = false;
+                break;
+            }
+            track_starts.push(trk_off);
+        }
+        if !all_ok {
+            off += 4;
+            continue;
+        }
+
+        // Validate that multi-track songs have at least one adjacent track boundary
+        // terminated by the 0x0B end-of-track opcode.
+        let mut sorted_local = track_starts.clone();
+        sorted_local.sort_unstable();
+        sorted_local.dedup();
+        let has_eot_boundary = sorted_local
+            .windows(2)
+            .any(|w| w[1] > w[0] && w[1] - w[0] <= MAX_RARE_TRACK_BYTES && rom[w[1] - 1] == RARE_TRACK_EOT_BYTE);
+        if sorted_local.len() >= 2 && !has_eot_boundary {
+            off += 4;
+            continue;
+        }
+
+        raw_songs.push(RawSong {
+            header_offset: off,
+            track_table_offset: tpt_off,
+            track_table_size: tpt_size,
+            track_starts,
+        });
+        off += 4;
+    }
+
+    if raw_songs.is_empty() {
+        return Vec::new();
+    }
+
+    // Collect all unique track start offsets across all validated songs to bound each track.
+    let mut all_starts: Vec<usize> = raw_songs
+        .iter()
+        .flat_map(|s| s.track_starts.iter().copied())
+        .collect();
+    all_starts.sort_unstable();
+    all_starts.dedup();
+
+    let mut seen_tracks = HashSet::new();
+    let mut out = Vec::with_capacity(raw_songs.len());
+    for song in raw_songs {
+        let mut tracks = Vec::new();
+        for trk_start in song.track_starts {
+            if !seen_tracks.insert(trk_start) {
+                continue;
+            }
+            if let Ok(idx) = all_starts.binary_search(&trk_start) {
+                if let Some(&next_start) = all_starts.get(idx + 1) {
+                    let len = next_start.saturating_sub(trk_start);
+                    if len > 0
+                        && len <= MAX_RARE_TRACK_BYTES
+                        && rom[next_start - 1] == RARE_TRACK_EOT_BYTE
+                    {
+                        tracks.push((trk_start, len));
+                    }
+                }
+            }
+        }
+        out.push(RareSongSpan {
+            header_offset: song.header_offset,
+            track_table_offset: song.track_table_offset,
+            track_table_size: song.track_table_size,
+            tracks,
+        });
+    }
+
+    out
 }
 
 /// Extract all Rareware GBA samples from a ROM and encode them as standard
@@ -415,6 +575,46 @@ mod tests {
         let sf2_default = compile_rare_soundfont(&rom, None).expect("default title compile");
         let val_default = validate_soundfont(&sf2_default.sf2_bytes).expect("default sf2 valid");
         assert_eq!(val_default.bank_name, "RARETESTROM (Rareware)");
+    }
+
+    #[test]
+    fn scans_8_byte_minimum_sample_and_rare_songs() {
+        let mut rom = vec![0u8; 0x2000];
+        // 8-byte PCM sample at 0x0800
+        for k in 0..8usize {
+            rom[0x0800 + k] = ((k as i8) * 12) as u8;
+        }
+        write_rare_desc(&mut rom, 0x0400, 1, 11_025, 60, 0x0800, 8, 0, [99, 0, 99, 0]);
+        let samples = scan_rare_soundpool(&rom);
+        assert_eq!(samples.len(), 1);
+        assert_eq!(samples[0].size, 8);
+        assert_eq!(samples[0].sample_start_offset, 0x0800);
+
+        // RareSongHeader at 0x0600 with 2 tracks at 0x1000..0x1010 and 0x1010..0x1020
+        let tpt = 0x0700usize;
+        let itp = 0x0740usize;
+        let ptp = 0x0780usize;
+        let hdr_words: [u32; 5] = [
+            2,
+            480,
+            GBA_ROM_BUS_BASE + tpt as u32,
+            GBA_ROM_BUS_BASE + itp as u32,
+            GBA_ROM_BUS_BASE + ptp as u32,
+        ];
+        for (i, w) in hdr_words.iter().enumerate() {
+            rom[0x0600 + i * 4..0x0604 + i * 4].copy_from_slice(&w.to_le_bytes());
+        }
+        rom[tpt..tpt + 4].copy_from_slice(&(GBA_ROM_BUS_BASE + 0x1000).to_le_bytes());
+        rom[tpt + 4..tpt + 8].copy_from_slice(&(GBA_ROM_BUS_BASE + 0x1010).to_le_bytes());
+        rom[0x100F] = RARE_TRACK_EOT_BYTE;
+        rom[0x101F] = RARE_TRACK_EOT_BYTE;
+
+        let songs = scan_rare_songs(&rom);
+        assert_eq!(songs.len(), 1);
+        assert_eq!(songs[0].header_offset, 0x0600);
+        assert_eq!(songs[0].track_table_offset, tpt);
+        assert_eq!(songs[0].track_table_size, 8);
+        assert_eq!(songs[0].tracks, vec![(0x1000, 16)]);
     }
 
     #[test]

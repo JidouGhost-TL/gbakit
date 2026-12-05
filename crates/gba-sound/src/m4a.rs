@@ -1191,6 +1191,114 @@ pub fn has_m4a_dynamic_driver(rom: &[u8]) -> bool {
     has_aligned_smsh(rom) && has_clock_table(rom) && has_m4a_song_num_start_prologue(rom)
 }
 
+/// Minimum contiguous `WaveDataHeader` chain length required to accept a sample bank.
+const MIN_WAVEDATA_CHAIN_LEN: usize = 8;
+
+/// Maximum `WaveDataHeader::size` accepted by the contiguous chain scanner (2 MiB).
+const MAX_WAVEDATA_CHAIN_SIZE: usize = 2 * 1024 * 1024;
+
+/// Validate a 16-byte M4A `WaveDataHeader` at `off` and return its encoded payload length.
+fn validate_wavedata_chain_header(rom: &[u8], off: usize) -> Option<usize> {
+    if off + 16 > rom.len() {
+        return None;
+    }
+    let wave_type = u16::from_le_bytes([rom[off], rom[off + 1]]);
+    let stat = rom[off + 2];
+    let flags = rom[off + 3];
+    let freq = u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]);
+    let loop_start = u32::from_le_bytes([rom[off + 8], rom[off + 9], rom[off + 10], rom[off + 11]]);
+    let size = u32::from_le_bytes([rom[off + 12], rom[off + 13], rom[off + 14], rom[off + 15]]);
+
+    if !matches!(wave_type, 0 | 1) || stat != 0 || !matches!(flags, 0x00 | 0x40 | 0xC0) {
+        return None;
+    }
+    if !(4_000 * 1024..=48_000 * 1024).contains(&freq) {
+        return None;
+    }
+    let size_usize = size as usize;
+    if !(16..=MAX_WAVEDATA_CHAIN_SIZE).contains(&size_usize) || loop_start > size {
+        return None;
+    }
+    let payload_len = if wave_type == 1 {
+        dpcm_encoded_len(size_usize)
+    } else {
+        size_usize
+    };
+    if off.checked_add(16)?.checked_add(payload_len)? > rom.len() {
+        return None;
+    }
+    Some(payload_len)
+}
+
+/// Scan a GBA ROM (or sub-ROM at `base_bus_addr`) for 4-byte-aligned contiguous chains
+/// of 16-byte M4A `WaveDataHeader` entries (`>= 8` chained headers).
+///
+/// Returns deduplicated GBA ROM bus pointers (`base_bus_addr + offset`) to each
+/// discovered `WaveDataHeader`.
+#[must_use]
+pub fn scan_m4a_wavedata_chains(rom: &[u8], base_bus_addr: u32) -> Vec<u32> {
+    let rlen = rom.len();
+    if rlen < 32 {
+        return Vec::new();
+    }
+
+    let mut visited = HashSet::new();
+    let mut ptrs = Vec::new();
+    let mut off = 0usize;
+
+    while off + 32 <= rlen {
+        if visited.contains(&off) {
+            off += 4;
+            continue;
+        }
+        let Some(first_plen) = validate_wavedata_chain_header(rom, off) else {
+            off += 4;
+            continue;
+        };
+
+        let mut chain = vec![off];
+        let mut cur = off;
+        let mut cplen = first_plen;
+        while let Some(end_off) = cur.checked_add(16).and_then(|v| v.checked_add(cplen)) {
+            let n1 = (end_off + 3) & !3;
+            let n2 = (end_off + 4) & !3;
+            let mut next_hit = None;
+            let cands = if n2 != n1 { [n1, n2] } else { [n1, n1] };
+            for &cand in &cands {
+                if cand > cur && !visited.contains(&cand) {
+                    if let Some(p2) = validate_wavedata_chain_header(rom, cand) {
+                        next_hit = Some((cand, p2));
+                        break;
+                    }
+                }
+                if n2 == n1 {
+                    break;
+                }
+            }
+            if let Some((nxt, nxt_plen)) = next_hit {
+                chain.push(nxt);
+                cur = nxt;
+                cplen = nxt_plen;
+            } else {
+                break;
+            }
+        }
+
+        if chain.len() >= MIN_WAVEDATA_CHAIN_LEN {
+            for c_off in chain {
+                visited.insert(c_off);
+                ptrs.push(offset_to_rom_ptr_at(c_off, base_bus_addr));
+            }
+            let end_advance = (cur + 16 + cplen + 3) & !3;
+            off = end_advance.max(off + 4);
+        } else {
+            off += 4;
+        }
+    }
+
+    ptrs
+}
+
 /// Fallback M4A engine scan for titles that link the Nintendo M4A SDK with an empty static
 /// `gSongTable` and dispatch songs/SFX dynamically via `MPlayStart()`.
 #[must_use]
@@ -1198,6 +1306,8 @@ pub fn scan_m4a_dynamic_engine(rom: &[u8]) -> Option<M4aEngineScan> {
     if !has_m4a_dynamic_driver(rom) {
         return None;
     }
+    let sample_pointers = scan_m4a_wavedata_chains(rom, ROM_BUS_START);
+    let directsound_sample_count = sample_pointers.len();
     let mixer_variant = detect_mixer_variant(rom).map(|v| m4a_mixer_variant_name(v).to_string());
     Some(M4aEngineScan {
         song_table_offset: 0,
@@ -1206,9 +1316,9 @@ pub fn scan_m4a_dynamic_engine(rom: &[u8]) -> Option<M4aEngineScan> {
         playable_song_count: 0,
         max_tracks: 0,
         voicegroup_count: 0,
-        directsound_sample_count: 0,
+        directsound_sample_count,
         voicegroups: Vec::new(),
-        sample_pointers: Vec::new(),
+        sample_pointers,
         mixer_variant,
     })
 }
@@ -1544,7 +1654,15 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
         }
 
         candidates.sort_by_key(|a| std::cmp::Reverse((a.2, a.1)));
-        (candidates.first().map(|c| c.0)?, false)
+        match candidates.first() {
+            Some(c) => (c.0, false),
+            None => {
+                if has_clock_table(rom) && !has_aligned_smsh(rom) {
+                    return scan_m4a_stride4_pointer_vg(rom, base_bus_addr);
+                }
+                return None;
+            }
+        }
     };
 
     // Analyze full song table at best_offset
@@ -1593,6 +1711,12 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
         }
     }
 
+    if sample_pointers.is_empty() && has_clock_table(rom) && !has_aligned_smsh(rom) {
+        if let Some(alt) = scan_m4a_stride4_pointer_vg(rom, base_bus_addr) {
+            return Some(alt);
+        }
+    }
+
     let mixer_variant = detect_mixer_variant(rom).map(|v| m4a_mixer_variant_name(v).to_string());
 
     Some(M4aEngineScan {
@@ -1611,6 +1735,197 @@ pub fn scan_m4a_engine_with_base(rom: &[u8], base_bus_addr: u32) -> Option<M4aEn
 
 fn min(a: usize, b: usize) -> usize {
     if a < b { a } else { b }
+}
+
+/// Validate a `SongHeader` referenced by a stride-4 pointer-table VG engine.
+fn validate_stride4_song_header(
+    rom: &[u8],
+    offset: usize,
+    base_bus_addr: u32,
+) -> Option<(u8, u32)> {
+    if offset + 8 > rom.len() || (offset & 3) != 0 {
+        return None;
+    }
+    let tracks = rom[offset];
+    let vg_ptr =
+        u32::from_le_bytes([rom[offset + 4], rom[offset + 5], rom[offset + 6], rom[offset + 7]]);
+    if tracks == 0 || tracks > MAX_TRACKS {
+        return None;
+    }
+    let vg_off = rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom.len())?;
+    if (vg_off & 3) != 0 || vg_off + 128 * 4 > rom.len() {
+        return None;
+    }
+    if offset + 8 + (tracks as usize) * 4 > rom.len() {
+        return None;
+    }
+    for t in 0..tracks as usize {
+        let tp = u32::from_le_bytes([
+            rom[offset + 8 + t * 4],
+            rom[offset + 9 + t * 4],
+            rom[offset + 10 + t * 4],
+            rom[offset + 11 + t * 4],
+        ]);
+        rom_ptr_to_offset_at(tp, base_bus_addr, rom.len())?;
+    }
+    Some((tracks, vg_ptr))
+}
+
+/// Fallback scanner for M4A-derived engines that link `CLOCK_TABLE` without an aligned
+/// `"Smsh"` marker, storing songs in a stride-4 `SongHeader*` pointer array whose
+/// voicegroups are 128×4-byte pointer tables referencing 24-byte instrument structs
+/// (`+0x14` `WaveDataHeader*`, or nested sub-tables at `+0x0C` / `+0x10` when `+0x14 == 0`).
+fn scan_m4a_stride4_pointer_vg(rom: &[u8], base_bus_addr: u32) -> Option<M4aEngineScan> {
+    let rom_len = rom.len();
+    let mut best_off = 0usize;
+    let mut best_count = 0usize;
+
+    let mut off = 0usize;
+    while off + 32 <= rom_len {
+        let mut cur = off;
+        let mut count = 0usize;
+        while cur + 4 <= rom_len {
+            let hdr_ptr = u32::from_le_bytes([rom[cur], rom[cur + 1], rom[cur + 2], rom[cur + 3]]);
+            let Some(hdr_off) = rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) else {
+                break;
+            };
+            if validate_stride4_song_header(rom, hdr_off, base_bus_addr).is_none() {
+                break;
+            }
+            count += 1;
+            cur += 4;
+        }
+        if count >= 8 && count > best_count {
+            best_off = off;
+            best_count = count;
+        }
+        off = if cur > off { cur } else { off + 4 };
+    }
+
+    if best_count < 8 {
+        return None;
+    }
+
+    let mut max_tracks: u8 = 0;
+    let mut voicegroups_set = HashSet::new();
+    let mut voicegroups = Vec::new();
+    for i in 0..best_count {
+        let pos = best_off + i * 4;
+        let hdr_ptr = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+        if let Some(hdr_off) = rom_ptr_to_offset_at(hdr_ptr, base_bus_addr, rom_len) {
+            if let Some((tracks, vg_ptr)) =
+                validate_stride4_song_header(rom, hdr_off, base_bus_addr)
+            {
+                max_tracks = max_tracks.max(tracks);
+                if voicegroups_set.insert(vg_ptr) {
+                    voicegroups.push(vg_ptr);
+                }
+            }
+        }
+    }
+
+    let mut visited_vgs = HashSet::new();
+    let mut worklist: Vec<u32> = voicegroups.clone();
+    let mut sample_pointers_set = HashSet::new();
+    let mut sample_pointers = Vec::new();
+
+    while let Some(vg_ptr) = worklist.pop() {
+        if !visited_vgs.insert(vg_ptr) {
+            continue;
+        }
+        let Some(vg_off) = rom_ptr_to_offset_at(vg_ptr, base_bus_addr, rom_len) else {
+            continue;
+        };
+        if (vg_off & 3) != 0 || vg_off + 128 * 4 > rom_len {
+            continue;
+        }
+        for i in 0..128 {
+            let p_off = vg_off + i * 4;
+            let inst_ptr =
+                u32::from_le_bytes([rom[p_off], rom[p_off + 1], rom[p_off + 2], rom[p_off + 3]]);
+            let Some(inst_off) = rom_ptr_to_offset_at(inst_ptr, base_bus_addr, rom_len) else {
+                continue;
+            };
+            if (inst_off & 3) != 0 || inst_off + 24 > rom_len {
+                continue;
+            }
+            let wave_ptr = u32::from_le_bytes([
+                rom[inst_off + 0x14],
+                rom[inst_off + 0x15],
+                rom[inst_off + 0x16],
+                rom[inst_off + 0x17],
+            ]);
+            if wave_ptr == 0 {
+                for sub_disp in [0x0Cusize, 0x10usize] {
+                    let sub_ptr = u32::from_le_bytes([
+                        rom[inst_off + sub_disp],
+                        rom[inst_off + sub_disp + 1],
+                        rom[inst_off + sub_disp + 2],
+                        rom[inst_off + sub_disp + 3],
+                    ]);
+                    if rom_ptr_to_offset_at(sub_ptr, base_bus_addr, rom_len).is_some()
+                        && (sub_ptr & 3) == 0
+                        && !visited_vgs.contains(&sub_ptr)
+                    {
+                        worklist.push(sub_ptr);
+                    }
+                }
+                continue;
+            }
+            let Some(wave_off) = rom_ptr_to_offset_at(wave_ptr, base_bus_addr, rom_len) else {
+                continue;
+            };
+            if (wave_off & 3) != 0 || wave_off + 16 > rom_len {
+                continue;
+            }
+            let wave_type = u16::from_le_bytes([rom[wave_off], rom[wave_off + 1]]);
+            let stat = rom[wave_off + 2];
+            let size = u32::from_le_bytes([
+                rom[wave_off + 12],
+                rom[wave_off + 13],
+                rom[wave_off + 14],
+                rom[wave_off + 15],
+            ]) as usize;
+            if !matches!(wave_type, 0 | 1)
+                || stat != 0
+                || size == 0
+                || size > MAX_WAVEDATA_CHAIN_SIZE
+            {
+                continue;
+            }
+            let plen = if wave_type == 1 {
+                dpcm_encoded_len(size)
+            } else {
+                size
+            };
+            if wave_off
+                .checked_add(16)
+                .and_then(|v| v.checked_add(plen))
+                .is_some_and(|end| end <= rom_len)
+                && sample_pointers_set.insert(wave_ptr)
+            {
+                sample_pointers.push(wave_ptr);
+            }
+        }
+    }
+
+    if sample_pointers.is_empty() {
+        return None;
+    }
+
+    let mixer_variant = detect_mixer_variant(rom).map(|v| m4a_mixer_variant_name(v).to_string());
+    Some(M4aEngineScan {
+        song_table_offset: best_off,
+        song_table_address: offset_to_rom_ptr_at(best_off, base_bus_addr),
+        song_count: best_count,
+        playable_song_count: best_count,
+        max_tracks,
+        voicegroup_count: voicegroups.len(),
+        directsound_sample_count: sample_pointers.len(),
+        voicegroups,
+        sample_pointers,
+        mixer_variant,
+    })
 }
 
 /// Iteratively collect unique DirectSound sample ROM pointers referenced by `voicegroup_ptr`.
@@ -1970,5 +2285,66 @@ mod m4a_variant_tests {
 
         let ptrs = collect_voicegroup_sample_pointers(&rom, offset_to_rom_ptr(root_off));
         assert_eq!(ptrs, vec![offset_to_rom_ptr(sample_off)]);
+    }
+
+    #[test]
+    fn scans_contiguous_m4a_wavedata_chains() {
+        let mut rom = vec![0u8; 0x2000];
+        let mut off = 0x0200usize;
+        let mut expected = Vec::new();
+        for i in 0..10usize {
+            expected.push(offset_to_rom_ptr(off));
+            let len: u32 = 32 + (i as u32) * 4;
+            rom[off..off + 2].copy_from_slice(&0u16.to_le_bytes()); // wave_type = 0
+            rom[off + 2] = 0; // stat
+            rom[off + 3] = if i % 2 == 0 { 0x00 } else { 0x40 }; // flags
+            rom[off + 4..off + 8].copy_from_slice(&(13_379u32 * 1024).to_le_bytes());
+            rom[off + 8..off + 12].copy_from_slice(&0u32.to_le_bytes());
+            rom[off + 12..off + 16].copy_from_slice(&len.to_le_bytes());
+            // Chain with 1-byte guard on odd indices
+            let guard = i % 2;
+            off = (off + 16 + len as usize + guard + 3) & !3;
+        }
+        let found = scan_m4a_wavedata_chains(&rom, ROM_BUS_START);
+        assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn scans_stride4_song_table_with_pointer_table_vg() {
+        let mut rom = vec![0u8; 0x4000];
+        // Place M4A CLOCK_TABLE without "Smsh"
+        rom[0x0100..0x0100 + ::m4a::CLOCK_TABLE.len()].copy_from_slice(&::m4a::CLOCK_TABLE);
+
+        // Place a valid 16B WaveDataHeader + 32B PCM at 0x2000
+        let wave_off = 0x2000usize;
+        rom[wave_off + 4..wave_off + 8].copy_from_slice(&(13_379u32 * 1024).to_le_bytes());
+        rom[wave_off + 12..wave_off + 16].copy_from_slice(&32u32.to_le_bytes());
+
+        // Place a 24B instrument struct at 0x1800 with +0x14 pointing to wave_off
+        let inst_off = 0x1800usize;
+        rom[inst_off + 0x14..inst_off + 0x18]
+            .copy_from_slice(&offset_to_rom_ptr(wave_off).to_le_bytes());
+
+        // Place a 128x4B pointer-table VG at 0x1000 pointing entry 0 to inst_off
+        let vg_off = 0x1000usize;
+        rom[vg_off..vg_off + 4].copy_from_slice(&offset_to_rom_ptr(inst_off).to_le_bytes());
+
+        // Place a SongHeader at 0x0800 (1 track, vg_ptr = vg_off, track0 = 0x0900)
+        let sh_off = 0x0800usize;
+        rom[sh_off] = 1;
+        rom[sh_off + 4..sh_off + 8].copy_from_slice(&offset_to_rom_ptr(vg_off).to_le_bytes());
+        rom[sh_off + 8..sh_off + 12].copy_from_slice(&offset_to_rom_ptr(0x0900).to_le_bytes());
+        rom[0x0900] = 0xB1; // Fine
+
+        // Place 8 stride-4 SongHeader* pointers at 0x0400
+        for i in 0..8usize {
+            let p_off = 0x0400 + i * 4;
+            rom[p_off..p_off + 4].copy_from_slice(&offset_to_rom_ptr(sh_off).to_le_bytes());
+        }
+
+        let scan = scan_m4a_engine(&rom).expect("should detect stride-4 pointer-table VG engine");
+        assert_eq!(scan.song_table_offset, 0x0400);
+        assert_eq!(scan.song_count, 8);
+        assert_eq!(scan.sample_pointers, vec![offset_to_rom_ptr(wave_off)]);
     }
 }

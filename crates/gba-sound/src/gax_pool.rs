@@ -137,7 +137,7 @@ pub fn scan_gax_soundpool(rom: &[u8]) -> Vec<GaxSampleEntry> {
             // Validate contiguous chains of audio samples within this run in a single linear pass
             let mut valid_chain: Vec<(u32, usize)> = Vec::new();
             for (p, s) in entries {
-                if s == 0 {
+                if s < 32 {
                     continue;
                 }
                 if let Some(&(last_p, last_s)) = valid_chain.last() {

@@ -1565,53 +1565,10 @@ fn cmd_audio_scan_with_options(
             }
             Ok(())
         }
-        DetectedSoundEngine::Custom => {
-            // Check soundpool fallbacks so `audio scan` stays consistent with `audio export`/`soundfont`
-            let gax_samples = scan_gax_soundpool(&bytes);
-            if !gax_samples.is_empty() {
-                if as_json {
-                    let payload = serde_json::json!({
-                        "detected": true,
-                        "engine": "shinen_gax",
-                        "family": "shinen_gax",
-                        "version": "GAX (Soundpool Fallback)",
-                        "sample_count": gax_samples.len(),
-                        "rom_path": rom_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
-                    });
-                    println!("{}", serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?);
-                } else {
-                    println!("Sound Engine Scan: {}", rom_path.display());
-                    println!("  Status:                  Detected (Shin'en GAX Soundpool Fallback)");
-                    println!("  Family:                  shinen_gax");
-                    println!("  Sample Count:            {}", gax_samples.len());
-                }
-                return Ok(());
-            }
-            let musyx_samples = scan_musyx_soundpool(&bytes);
-            if !musyx_samples.is_empty() {
-                if as_json {
-                    let payload = serde_json::json!({
-                        "detected": true,
-                        "engine": "factor5_musyx",
-                        "family": "factor5_musyx",
-                        "version": "MusyX (Soundpool Fallback)",
-                        "sample_count": musyx_samples.len(),
-                        "rom_path": rom_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
-                    });
-                    println!("{}", serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?);
-                } else {
-                    println!("Sound Engine Scan: {}", rom_path.display());
-                    println!("  Status:                  Detected (Factor 5 MusyX Soundpool Fallback)");
-                    println!("  Family:                  factor5_musyx");
-                    println!("  Sample Count:            {}", musyx_samples.len());
-                }
-                return Ok(());
-            }
-            Err(format!(
-                "no known sound engine (M4A, GAX, MusyX, Krawall, Rareware, Konami KCE, Logik State, Paragon 5, R&D1 Kaede, Southpaw, EAD-SMA, Engine Software EIRE, Cosmigo Sonix) detected in {}",
-                rom_path.display()
-            ))
-        }
+        DetectedSoundEngine::Custom => Err(format!(
+            "no known sound engine (M4A, GAX, MusyX, Krawall, Rareware, Konami KCE, Logik State, Paragon 5, R&D1 Kaede, Southpaw, EAD-SMA, Engine Software EIRE, Cosmigo Sonix) detected in {}",
+            rom_path.display()
+        )),
     }
 }
 
@@ -2267,44 +2224,10 @@ fn cmd_audio_export(
             }
             Ok(())
         }
-        DetectedSoundEngine::Custom => {
-            if let Ok(wavs) = export_gax_samples_wav16(&bytes) {
-                for (_idx, filename, wav_bytes) in &wavs {
-                    let p_sub = samples_dir.join(filename);
-                    let p_root = target_dir.join(filename);
-                    let _ = fs::write(&p_sub, wav_bytes);
-                    let _ = fs::write(&p_root, wav_bytes);
-                }
-                if let Ok(sf2) = compile_gax_soundfont(&bytes, None) {
-                    let _ = fs::write(target_dir.join("soundfont.sf2"), &sf2.sf2_bytes);
-                }
-                println!("Audio Export Summary (GAX Soundpool Fallback):");
-                println!("  Output Directory:     {}", target_dir.display());
-                println!("  WAV Samples Exported: {}", wavs.len());
-                println!("  SoundFont Generated:  soundfont.sf2");
-                return Ok(());
-            }
-            if let Ok(wavs) = export_musyx_samples_wav16(&bytes) {
-                for (_idx, filename, wav_bytes) in &wavs {
-                    let p_sub = samples_dir.join(filename);
-                    let p_root = target_dir.join(filename);
-                    let _ = fs::write(&p_sub, wav_bytes);
-                    let _ = fs::write(&p_root, wav_bytes);
-                }
-                if let Ok(sf2) = compile_musyx_soundfont(&bytes, None) {
-                    let _ = fs::write(target_dir.join("soundfont.sf2"), &sf2.sf2_bytes);
-                }
-                println!("Audio Export Summary (MusyX Soundpool Fallback):");
-                println!("  Output Directory:     {}", target_dir.display());
-                println!("  WAV Samples Exported: {}", wavs.len());
-                println!("  SoundFont Generated:  soundfont.sf2");
-                return Ok(());
-            }
-            Err(format!(
-                "no supported sound engine (M4A, GAX, MusyX, Krawall, Rareware, Konami KCE, Logik State, Paragon 5, R&D1 Kaede, Southpaw, EAD-SMA, Engine Software EIRE, Cosmigo Sonix) detected in {}",
-                rom_path.display()
-            ))
-        }
+        DetectedSoundEngine::Custom => Err(format!(
+            "no supported sound engine (M4A, GAX, MusyX, Krawall, Rareware, Konami KCE, Logik State, Paragon 5, R&D1 Kaede, Southpaw, EAD-SMA, Engine Software EIRE, Cosmigo Sonix) detected in {}",
+            rom_path.display()
+        )),
     }
 }
 

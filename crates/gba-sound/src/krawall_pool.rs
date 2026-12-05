@@ -209,7 +209,34 @@ fn parse_krawall_sample_view<'a>(rom: &'a [u8], off: usize) -> Option<KrawallSam
         return None;
     }
 
+    // Reject low-diversity graphics tiles (e.g., 4bpp planar tile data with only a few palette nibbles).
+    if !has_pcm_diversity(view.pcm_u8) {
+        return None;
+    }
+
     Some(view)
+}
+
+/// Returns `true` if a candidate unsigned 0x80-centered PCM slice has enough distinct
+/// byte values and does not consist predominantly of 0x00 bytes (rejects sparse 4bpp tiles).
+fn has_pcm_diversity(pcm: &[u8]) -> bool {
+    let check_len = pcm.len().min(512);
+    if check_len == 0 {
+        return false;
+    }
+    let mut seen_bytes = [false; 256];
+    let mut distinct = 0usize;
+    let mut zeros = 0usize;
+    for &b in &pcm[..check_len] {
+        if b == 0 {
+            zeros += 1;
+        }
+        if !seen_bytes[b as usize] {
+            seen_bytes[b as usize] = true;
+            distinct += 1;
+        }
+    }
+    distinct > 8 && zeros * 2 < check_len
 }
 
 /// Scan 4-byte-aligned ROM pointer tables (`const Sample * const samples[]`) for Krawall samples.
@@ -581,7 +608,7 @@ fn scan_krawall_relocatable_samples(
                 .all(|(k, &b)| b == pcm_u8[loop_start + (k % loop_len)])
         };
 
-        if valid_tail {
+        if valid_tail && has_pcm_diversity(pcm_u8) {
             found.push((off, hdr, length));
             // Advance past this sample + tail, keeping 4-byte alignment.
             let next = tail_end & !3;
