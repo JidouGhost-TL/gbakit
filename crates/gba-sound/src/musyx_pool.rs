@@ -68,7 +68,7 @@ pub fn scan_musyx_soundpool(rom: &[u8]) -> Vec<MusyXSampleEntry> {
             let length = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]) as usize;
             let loop_raw = u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]);
             let rate = u16::from_le_bytes([rom[off + 8], rom[off + 9]]) as u32;
-            let root_key = rom[off + 10];
+            let root_key_u16 = u16::from_le_bytes([rom[off + 10], rom[off + 11]]);
             let fmt_raw = u32::from_le_bytes([rom[off + 12], rom[off + 13], rom[off + 14], rom[off + 15]]);
 
             if length == 0 || length > 500_000 {
@@ -77,9 +77,13 @@ pub fn scan_musyx_soundpool(rom: &[u8]) -> Vec<MusyXSampleEntry> {
             if !(4000..=48000).contains(&rate) {
                 break;
             }
-            if fmt_raw > 2 || root_key > 127 {
+            if (rate as usize) == length || (rate as usize) == length + 1 {
                 break;
             }
+            if fmt_raw > 2 || root_key_u16 > 127 {
+                break;
+            }
+            let root_key = root_key_u16 as u8;
             let max_loop_samples = match fmt_raw {
                 1 => length / 2,
                 2 => length * 2,

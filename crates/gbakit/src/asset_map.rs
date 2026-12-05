@@ -33,17 +33,17 @@ use gba_rom::{
     HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
-    dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, M4aEngineScan,
-    M4aSampleView,
+    dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, scan_m4a_wavedata_chains,
+    M4aEngineScan, M4aSampleView,
 };
 use gba_sound::{
     detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_soundpool,
     scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_soundpool, scan_gax_soundpool,
     scan_hudson_jp_soundpool, scan_konami_soundpool, scan_krawall_soundpool, scan_logik_soundpool,
-    scan_musyx_soundpool, scan_natsume_soundpool, scan_paragon5_soundpool, scan_rare_soundpool,
-    scan_rd1_soundpool, scan_skyworks_hybrid_soundpool, scan_skyworks_pcm_soundpool,
-    scan_sonix_soundpool, scan_southpaw_soundpool, scan_torus_soundpool, scan_webfoot_soundpool,
-    DetectedSoundEngine,
+    scan_musyx_soundpool, scan_natsume_soundpool, scan_paragon5_soundpool, scan_rare_songs,
+    scan_rare_soundpool, scan_rd1_midi_spans, scan_rd1_song_table_spans, scan_rd1_soundpool,
+    scan_skyworks_hybrid_soundpool, scan_skyworks_pcm_soundpool, scan_sonix_soundpool,
+    scan_southpaw_soundpool, scan_torus_soundpool, scan_webfoot_soundpool, DetectedSoundEngine,
 };
 use mobiclip::{scan_mobiclip_streams, scan_vxgb_streams, MobiclipStreamView, VxgbStreamView};
 use serde::{Deserialize, Serialize};
@@ -1156,8 +1156,6 @@ fn emit_m4a_scan_candidates(
     scan: &M4aEngineScan,
     out: &mut Vec<CandidateExtent>,
 ) {
-    const MAX_WAVEDATA_SAMPLES: usize = 16 * 1024 * 1024;
-
     let tbl_size = scan
         .song_count
         .saturating_mul(8)
@@ -1177,8 +1175,19 @@ fn emit_m4a_scan_candidates(
         });
     }
 
+    emit_m4a_wavedata_pointers(rom, base_bus_addr, &scan.sample_pointers, out);
+}
+
+fn emit_m4a_wavedata_pointers(
+    rom: &[u8],
+    base_bus_addr: u32,
+    sample_pointers: &[u32],
+    out: &mut Vec<CandidateExtent>,
+) -> usize {
+    const MAX_WAVEDATA_SAMPLES: usize = 16 * 1024 * 1024;
+    let mut emitted = 0usize;
     let mut seen_sample_offsets: HashSet<usize> = HashSet::new();
-    for &ptr in &scan.sample_pointers {
+    for &ptr in sample_pointers {
         let Some(off) = rom_ptr_to_offset_at(ptr, base_bus_addr, rom.len()) else {
             continue;
         };
@@ -1201,6 +1210,7 @@ fn emit_m4a_scan_candidates(
             continue;
         };
         if off.checked_add(total).is_some_and(|end| end <= rom.len()) {
+            emitted += 1;
             out.push(CandidateExtent {
                 priority: 80,
                 offset: off,
@@ -1215,6 +1225,171 @@ fn emit_m4a_scan_candidates(
             });
         }
     }
+    emitted
+}
+
+/// Scan a ROM (or sub-ROM at `base_bus_addr`) for chained 8-byte `(len, ptr)` and
+/// 60-byte multi-slot `(len, ptr, param) × 5` unsigned 8-bit PCM sample tables.
+fn collect_digital_eclipse_pcm_candidates(
+    rom: &[u8],
+    base_bus_addr: u32,
+    out: &mut Vec<CandidateExtent>,
+) {
+    let rlen = rom.len();
+    let max_sample_len = 0x20_0000usize;
+    let mut seen_pcm: HashSet<usize> = HashSet::new();
+
+    // Variant A: contiguous 8-byte `(len: u32, ptr: u32)` table with `0xFFFF_FFFF` empty slots
+    // and exact contiguous PCM chaining (`ptr[i] + len[i] == ptr[i + 1]`).
+    let mut off = 0usize;
+    while off + 32 <= rlen {
+        let l0 = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]) as usize;
+        let p0 = u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]);
+        if (16..=max_sample_len).contains(&l0)
+            && rom_ptr_to_offset_at(p0, base_bus_addr, rlen).is_some()
+        {
+            let mut cur = off;
+            let mut entries: Vec<(usize, usize)> = Vec::new();
+            let mut chained = 0usize;
+            let mut last_end: Option<usize> = None;
+
+            while cur + 8 <= rlen && entries.len() < 256 {
+                let l_raw =
+                    u32::from_le_bytes([rom[cur], rom[cur + 1], rom[cur + 2], rom[cur + 3]]);
+                let p_raw =
+                    u32::from_le_bytes([rom[cur + 4], rom[cur + 5], rom[cur + 6], rom[cur + 7]]);
+                if l_raw == 0xFFFF_FFFF {
+                    cur += 8;
+                    continue;
+                }
+                let l = l_raw as usize;
+                let Some(po) = rom_ptr_to_offset_at(p_raw, base_bus_addr, rlen) else {
+                    break;
+                };
+                if !(16..=max_sample_len).contains(&l)
+                    || po.checked_add(l).is_none_or(|end| end > rlen)
+                {
+                    break;
+                }
+                if last_end == Some(po) {
+                    chained += 1;
+                }
+                last_end = Some(po + l);
+                entries.push((po, l));
+                cur += 8;
+            }
+
+            if entries.len() >= 8 && chained * 2 >= entries.len() {
+                push_audio_sample(
+                    out,
+                    rlen,
+                    off,
+                    cur - off,
+                    "pcm_tbl_a",
+                    "audio.pcm-table",
+                );
+                for (po, l) in entries {
+                    if seen_pcm.insert(po) {
+                        push_audio_sample(out, rlen, po, l, "pcm_a", "audio.pcm8-raw");
+                    }
+                }
+                off = cur;
+                continue;
+            }
+        }
+        off += 4;
+    }
+
+    // Variant B: stride-60 tables of 5 × 12-byte `(len: u32, ptr: u32, param: u32)` slots
+    // with `0xFFFF_FFFF` sentinel entries for unused slots.
+    let mut off_b = 0usize;
+    while off_b + 8 * 60 <= rlen {
+        let l0 = u32::from_le_bytes([rom[off_b], rom[off_b + 1], rom[off_b + 2], rom[off_b + 3]]);
+        let p0 =
+            u32::from_le_bytes([rom[off_b + 4], rom[off_b + 5], rom[off_b + 6], rom[off_b + 7]]);
+        let w4 = u32::from_le_bytes([
+            rom[off_b + 16],
+            rom[off_b + 17],
+            rom[off_b + 18],
+            rom[off_b + 19],
+        ]);
+        if l0 != 0xFFFF_FFFF
+            && (16..=max_sample_len).contains(&(l0 as usize))
+            && rom_ptr_to_offset_at(p0, base_bus_addr, rlen).is_some()
+            && w4 == 0xFFFF_FFFF
+        {
+            let mut cur = off_b;
+            let mut active_rows = 0usize;
+            let mut entries: Vec<(usize, usize)> = Vec::new();
+            let mut total_rows = 0usize;
+
+            while cur + 60 <= rlen && total_rows < 256 {
+                let mut row_valid = true;
+                let mut row_active = false;
+                let mut row_has_sentinel = false;
+                let mut row_entries: Vec<(usize, usize)> = Vec::new();
+                for s in 0..5 {
+                    let s_off = cur + s * 12;
+                    let sl = u32::from_le_bytes([
+                        rom[s_off],
+                        rom[s_off + 1],
+                        rom[s_off + 2],
+                        rom[s_off + 3],
+                    ]);
+                    let sp = u32::from_le_bytes([
+                        rom[s_off + 4],
+                        rom[s_off + 5],
+                        rom[s_off + 6],
+                        rom[s_off + 7],
+                    ]);
+                    if sl == 0xFFFF_FFFF {
+                        row_has_sentinel = true;
+                        continue;
+                    }
+                    let l = sl as usize;
+                    if let Some(po) = rom_ptr_to_offset_at(sp, base_bus_addr, rlen) {
+                        if (16..=max_sample_len).contains(&l)
+                            && po.checked_add(l).is_some_and(|end| end <= rlen)
+                        {
+                            row_active = true;
+                            row_entries.push((po, l));
+                            continue;
+                        }
+                    }
+                    row_valid = false;
+                    break;
+                }
+                if !row_valid || !row_has_sentinel {
+                    break;
+                }
+                if row_active {
+                    active_rows += 1;
+                    entries.extend(row_entries);
+                }
+                total_rows += 1;
+                cur += 60;
+            }
+
+            if active_rows >= 8 {
+                push_audio_sample(
+                    out,
+                    rlen,
+                    off_b,
+                    cur - off_b,
+                    "pcm_tbl_b",
+                    "audio.pcm-table",
+                );
+                for (po, l) in entries {
+                    if seen_pcm.insert(po) {
+                        push_audio_sample(out, rlen, po, l, "pcm_b", "audio.pcm8-raw");
+                    }
+                }
+                off_b = cur;
+                continue;
+            }
+        }
+        off_b += 4;
+    }
 }
 
 fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<CandidateExtent>) {
@@ -1222,6 +1397,11 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
         if let Some(scan) = scan_m4a_engine_with_base(rom, base_bus_addr) {
             emit_m4a_scan_candidates(rom, base_bus_addr, &scan, out);
         }
+        let chain_ptrs = scan_m4a_wavedata_chains(rom, base_bus_addr);
+        if !chain_ptrs.is_empty() {
+            emit_m4a_wavedata_pointers(rom, base_bus_addr, &chain_ptrs, out);
+        }
+        collect_digital_eclipse_pcm_candidates(rom, base_bus_addr, out);
         return;
     }
 
@@ -1253,7 +1433,7 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     out,
                     rom.len(),
                     s.rom_offset,
-                    s.size,
+                    16usize.saturating_add(s.size),
                     "ead_sma",
                     "audio.ead-sma-sample",
                 );
@@ -1261,11 +1441,15 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
         }
         DetectedSoundEngine::EngineSw(_) => {
             for s in scan_engine_sw_soundpool(rom) {
+                let total_size = s
+                    .sample_start_offset
+                    .saturating_sub(s.rom_offset)
+                    .saturating_add(s.size);
                 push_audio_sample(
                     out,
                     rom.len(),
                     s.rom_offset,
-                    s.size,
+                    total_size,
                     "engine_sw",
                     "audio.engine-sw-sample",
                 );
@@ -1276,7 +1460,7 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                 push_audio_sample(
                     out,
                     rom.len(),
-                    s.rom_offset,
+                    s.sample_start_offset,
                     s.size,
                     "sonix",
                     "audio.sonix-sample",
@@ -1297,14 +1481,54 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
         }
         DetectedSoundEngine::Rare(_) => {
             for s in scan_rare_soundpool(rom) {
+                let pcm_with_guard = s
+                    .size
+                    .saturating_add(1)
+                    .min(rom.len().saturating_sub(s.sample_start_offset));
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    s.sample_start_offset,
+                    pcm_with_guard,
+                    "rare",
+                    "audio.rare-sample",
+                );
                 push_audio_sample(
                     out,
                     rom.len(),
                     s.rom_offset,
-                    s.size,
-                    "rare",
-                    "audio.rare-sample",
+                    68,
+                    "rare_desc",
+                    "audio.rare-descriptor",
                 );
+            }
+            for song in scan_rare_songs(rom) {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    song.header_offset,
+                    20,
+                    "rare_song_hdr",
+                    "audio.rare-song-header",
+                );
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    song.track_table_offset,
+                    song.track_table_size,
+                    "rare_trk_tbl",
+                    "audio.rare-track-table",
+                );
+                for (trk_off, trk_len) in song.tracks {
+                    push_audio_sample(
+                        out,
+                        rom.len(),
+                        trk_off,
+                        trk_len,
+                        "rare_seq",
+                        "audio.rare-sequence",
+                    );
+                }
             }
         }
         DetectedSoundEngine::Konami(_, _) => {
@@ -1336,7 +1560,7 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                 push_audio_sample(
                     out,
                     rom.len(),
-                    s.rom_offset,
+                    s.sample_start_offset,
                     s.size,
                     "paragon5",
                     "audio.paragon5-sample",
@@ -1345,7 +1569,45 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
         }
         DetectedSoundEngine::Rd1(_) => {
             for s in scan_rd1_soundpool(rom) {
-                push_audio_sample(out, rom.len(), s.rom_offset, s.size, "rd1", "audio.rd1-sample");
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    s.sample_start_offset,
+                    s.size,
+                    "rd1",
+                    "audio.rd1-sample",
+                );
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    s.rom_offset,
+                    24,
+                    "rd1_desc",
+                    "audio.rd1-descriptor",
+                );
+            }
+            let midi_spans = scan_rd1_midi_spans(rom);
+            let mut midi_offsets = HashSet::with_capacity(midi_spans.len());
+            for (midi_off, midi_len) in midi_spans {
+                midi_offsets.insert(midi_off);
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    midi_off,
+                    midi_len,
+                    "rd1_midi",
+                    "audio.rd1-midi",
+                );
+            }
+            for (tbl_off, tbl_len) in scan_rd1_song_table_spans(rom, &midi_offsets) {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    tbl_off,
+                    tbl_len,
+                    "rd1_song_tbl",
+                    "audio.rd1-song-table",
+                );
             }
         }
         DetectedSoundEngine::Southpaw(_) => {
@@ -1353,7 +1615,7 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                 push_audio_sample(
                     out,
                     rom.len(),
-                    s.rom_offset,
+                    s.sample_start_offset,
                     s.size,
                     "southpaw",
                     "audio.southpaw-sample",
@@ -1459,6 +1721,12 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
         DetectedSoundEngine::Custom => {}
         }
     }
+
+    let chain_ptrs = scan_m4a_wavedata_chains(rom, ROM_BUS_BASE);
+    if !chain_ptrs.is_empty() {
+        emit_m4a_wavedata_pointers(rom, ROM_BUS_BASE, &chain_ptrs, out);
+    }
+    collect_digital_eclipse_pcm_candidates(rom, ROM_BUS_BASE, out);
 }
 
 fn push_audio_sample(

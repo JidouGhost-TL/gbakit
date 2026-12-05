@@ -18,8 +18,8 @@ use std::collections::HashSet;
 
 use formatkit_core::{Error, Result};
 use rd1_kaede::{
-    KaedeMidiHeader, KaedeSampleDesc, KaedeSampleView, KAEDE_SAMPLE_DESC_SIZE, MTHD_HEADER_SIZE,
-    MTHD_MAGIC,
+    KaedeMidiHeader, KaedeSongEntry, GBA_ROM_BUS_BASE, KAEDE_SAMPLE_DESC_SIZE,
+    KAEDE_SONG_ENTRY_SIZE, MTHD_HEADER_SIZE, MTHD_MAGIC,
 };
 use serde::{Deserialize, Serialize};
 
@@ -114,7 +114,138 @@ pub fn scan_rd1_midis(rom: &[u8]) -> Vec<(usize, String, Vec<u8>)> {
     midis
 }
 
-/// Scan a GBA ROM for clustered 24-byte (`0x18`) Nintendo R&D1 `KaedeSampleDesc`
+/// Scan a GBA ROM for all structurally valid verbatim Standard MIDI (`MThd` + `MTrk`)
+/// spans, returning `(offset, total_bytes)` pairs.
+pub fn scan_rd1_midi_spans(rom: &[u8]) -> Vec<(usize, usize)> {
+    if rom.len() < MTHD_HEADER_SIZE {
+        return Vec::new();
+    }
+
+    let mut spans = Vec::new();
+    let mut pos = 0usize;
+    while let Some(idx) = find_subslice(rom, MTHD_MAGIC, pos) {
+        if let Ok(hdr) = KaedeMidiHeader::parse_and_validate(&rom[idx..]) {
+            let end = idx + hdr.total_bytes;
+            spans.push((idx, hdr.total_bytes));
+            pos = end;
+        } else {
+            pos = idx + MTHD_MAGIC.len();
+        }
+    }
+
+    spans
+}
+
+/// Scan a GBA ROM for clustered 20-byte `KaedeSongEntry` song tables whose
+/// `mthd_ptr` points to a validated MIDI offset in `midi_offsets`, returning
+/// merged `(table_offset, table_byte_len)` spans.
+pub fn scan_rd1_song_table_spans(rom: &[u8], midi_offsets: &HashSet<usize>) -> Vec<(usize, usize)> {
+    let rlen = rom.len();
+    if rlen < KAEDE_SONG_ENTRY_SIZE || midi_offsets.is_empty() {
+        return Vec::new();
+    }
+
+    let mut hit_offs = Vec::new();
+    let mut hit_set = HashSet::new();
+
+    let mut off = 0usize;
+    while off + KAEDE_SONG_ENTRY_SIZE <= rlen {
+        if let Ok(entry) = KaedeSongEntry::parse(&rom[off..off + KAEDE_SONG_ENTRY_SIZE]) {
+            if let Some(mthd_off) = entry.mthd_rom_offset() {
+                if midi_offsets.contains(&mthd_off) {
+                    hit_offs.push(off);
+                    hit_set.insert(off);
+                }
+            }
+        }
+        off += 4;
+    }
+
+    let mut visited = HashSet::new();
+    let mut spans = Vec::new();
+    for start in hit_offs {
+        if visited.contains(&start) {
+            continue;
+        }
+        // Only start at the beginning of a contiguous stride-20 run.
+        if start
+            .checked_sub(KAEDE_SONG_ENTRY_SIZE)
+            .is_some_and(|prev| hit_set.contains(&prev))
+        {
+            continue;
+        }
+
+        let mut count = 0usize;
+        let mut cur = start;
+        while hit_set.contains(&cur) {
+            visited.insert(cur);
+            count += 1;
+            cur += KAEDE_SONG_ENTRY_SIZE;
+        }
+
+        if count >= 2 {
+            spans.push((start, count * KAEDE_SONG_ENTRY_SIZE));
+        }
+    }
+
+    spans
+}
+
+/// Parsed retail 24-byte (`0x18`) Nintendo R&D1 Kaede sample descriptor:
+/// `[sample_len, sample_rate_hz, root_note, loop_start, loop_end, sample_ptr]`.
+#[derive(Debug, Clone, Copy)]
+struct RetailRd1SampleDesc {
+    sample_len: u32,
+    sample_rate_hz: u32,
+    root_note: u8,
+    loop_start: u32,
+    loop_end: u32,
+    data_off: usize,
+}
+
+fn parse_retail_rd1_desc(rom: &[u8], off: usize) -> Option<RetailRd1SampleDesc> {
+    let slice = rom.get(off..off.checked_add(KAEDE_SAMPLE_DESC_SIZE)?)?;
+    let sample_len = u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]);
+    let sample_rate_hz = u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
+    let root_note = u32::from_le_bytes([slice[8], slice[9], slice[10], slice[11]]);
+    let loop_start = u32::from_le_bytes([slice[12], slice[13], slice[14], slice[15]]);
+    let loop_end = u32::from_le_bytes([slice[16], slice[17], slice[18], slice[19]]);
+    let sample_ptr = u32::from_le_bytes([slice[20], slice[21], slice[22], slice[23]]);
+
+    let size = sample_len as usize;
+    if !(MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&size) {
+        return None;
+    }
+    if !(MIN_SAMPLE_RATE_HZ..=MAX_SAMPLE_RATE_HZ).contains(&sample_rate_hz) {
+        return None;
+    }
+    if root_note > 127 {
+        return None;
+    }
+    let valid_loop =
+        (loop_start == 0 && loop_end == 0) || (loop_start < loop_end && loop_end <= sample_len);
+    if !valid_loop {
+        return None;
+    }
+    if sample_ptr < GBA_ROM_BUS_BASE {
+        return None;
+    }
+    let data_off = (sample_ptr - GBA_ROM_BUS_BASE) as usize;
+    if data_off.checked_add(size).is_none_or(|end| end > rom.len()) {
+        return None;
+    }
+
+    Some(RetailRd1SampleDesc {
+        sample_len,
+        sample_rate_hz,
+        root_note: root_note as u8,
+        loop_start,
+        loop_end,
+        data_off,
+    })
+}
+
+/// Scan a GBA ROM for clustered 24-byte (`0x18`) Nintendo R&D1 Kaede sample
 /// descriptors and extract their signed 8-bit PCM payloads, deduplicated by PCM
 /// start offset.
 pub fn scan_rd1_soundpool(rom: &[u8]) -> Vec<Rd1SampleEntry> {
@@ -123,22 +254,15 @@ pub fn scan_rd1_soundpool(rom: &[u8]) -> Vec<Rd1SampleEntry> {
         return Vec::new();
     }
 
-    let mut raw_hits: Vec<(usize, KaedeSampleDesc)> = Vec::new();
+    let mut raw_hits: Vec<(usize, RetailRd1SampleDesc)> = Vec::new();
     let mut hit_offs = HashSet::new();
 
     let mut off = 0usize;
     while off + KAEDE_SAMPLE_DESC_SIZE <= rlen {
-        if let Ok(desc) = KaedeSampleDesc::parse(&rom[off..off + KAEDE_SAMPLE_DESC_SIZE]) {
-            let size = desc.sample_len as usize;
-            if (MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&size)
-                && (MIN_SAMPLE_RATE_HZ..=MAX_SAMPLE_RATE_HZ).contains(&desc.sample_rate_hz)
-                && KaedeSampleView::from_desc_and_rom(0, &desc, rom).is_ok()
-            {
-                hit_offs.insert(off);
-                raw_hits.push((off, desc));
-            }
+        if let Some(desc) = parse_retail_rd1_desc(rom, off) {
+            hit_offs.insert(off);
+            raw_hits.push((off, desc));
         }
-
         off += 4;
     }
 
@@ -153,27 +277,30 @@ pub fn scan_rd1_soundpool(rom: &[u8]) -> Vec<Rd1SampleEntry> {
         if !has_prev && !has_next {
             continue;
         }
-        let Some(data_off) = desc.pcm_rom_offset() else {
-            continue;
-        };
-        if !seen_data.insert(data_off) {
+        if !seen_data.insert(desc.data_off) {
             continue;
         }
 
+        let size = desc.sample_len as usize;
         let index = samples.len();
-        let Ok(view) = KaedeSampleView::from_desc_and_rom(index as u32, &desc, rom) else {
-            continue;
+        let pcm_data: Vec<i8> = rom[desc.data_off..desc.data_off + size]
+            .iter()
+            .map(|&b| b as i8)
+            .collect();
+        let loop_range = if desc.loop_end > 0 {
+            Some((desc.loop_start, desc.loop_end))
+        } else {
+            None
         };
 
-        let pcm_data: Vec<i8> = view.pcm_bytes.iter().map(|&b| b as i8).collect();
         samples.push(Rd1SampleEntry {
             index,
             rom_offset: hit_off,
-            sample_start_offset: data_off,
-            size: view.len(),
-            sample_rate: view.sample_rate_hz,
-            root_key: view.root_note,
-            loop_range: view.loop_range,
+            sample_start_offset: desc.data_off,
+            size,
+            sample_rate: desc.sample_rate_hz,
+            root_key: desc.root_note,
+            loop_range,
             pcm_data,
         });
     }
@@ -293,12 +420,12 @@ mod tests {
     ) {
         let ptr = GBA_ROM_BUS_BASE + (sample_start_off as u32);
         let words: [u32; 6] = [
-            ptr,
             sample_len as u32,
             sample_rate_hz,
             root_note,
             loop_start,
             loop_end,
+            ptr,
         ];
         for (i, w) in words.iter().enumerate() {
             rom[off + i * 4..off + (i + 1) * 4].copy_from_slice(&w.to_le_bytes());
@@ -444,6 +571,29 @@ mod tests {
         let sf2_default = compile_rd1_soundfont(&rom, None).expect("default title compile");
         let val_default = validate_soundfont(&sf2_default.sf2_bytes).expect("default sf2 valid");
         assert_eq!(val_default.bank_name, "RD1TESTROM (Nintendo R&D1)");
+    }
+
+    #[test]
+    fn scans_rd1_midi_and_song_table_spans() {
+        let mut rom = build_synthetic_rd1_rom();
+        let midi_spans = scan_rd1_midi_spans(&rom);
+        assert_eq!(midi_spans.len(), 2);
+        assert_eq!(midi_spans[0].0, 0x0200);
+        assert_eq!(midi_spans[1].0, 0x0300);
+
+        // Write 2 contiguous 20-byte KaedeSongEntry records at 0x0C00 pointing to both MIDIs
+        let tbl_off = 0x0C00usize;
+        for (idx, &(m_off, _)) in midi_spans.iter().enumerate() {
+            let e_off = tbl_off + idx * KAEDE_SONG_ENTRY_SIZE;
+            rom[e_off..e_off + 4]
+                .copy_from_slice(&(GBA_ROM_BUS_BASE + m_off as u32).to_le_bytes());
+            rom[e_off + 8..e_off + 12].copy_from_slice(&0xFFu32.to_le_bytes());
+            rom[e_off + 16..e_off + 20].copy_from_slice(&(idx as u32).to_le_bytes());
+        }
+
+        let midi_offsets: HashSet<usize> = midi_spans.iter().map(|&(off, _)| off).collect();
+        let tbl_spans = scan_rd1_song_table_spans(&rom, &midi_offsets);
+        assert_eq!(tbl_spans, vec![(tbl_off, 2 * KAEDE_SONG_ENTRY_SIZE)]);
     }
 
     #[test]

@@ -751,7 +751,7 @@ fn test_musyx_soundpool_scanning_and_export() {
     let mut rom = vec![0u8; 0x10000];
     let title = b"MUSYXTESTING";
     rom[0xA0..0xA0 + title.len()].copy_from_slice(title);
-    rom[0x300..0x304].copy_from_slice(b"MUSX");
+    rom[0x300..0x30C].copy_from_slice(b"MUSX project");
 
     // Create 4 sequential MusyX sample headers starting at 0x3000
     let mut off = 0x3000usize;
@@ -841,4 +841,22 @@ fn test_musyx_soundpool_scanning_and_export() {
     let unified = compile_rom_soundfont(&rom, None).expect("compile unified SF2");
     assert_eq!(unified.report.engine, "Factor 5 MusyX");
     assert_eq!(unified.report.total_samples, 4);
+
+    // 6. Without an engine signature, compile_rom_soundfont must not fall back to MusyX
+    let mut unsigned_rom = rom.clone();
+    unsigned_rom[0x300..0x30C].fill(0);
+    assert!(compile_rom_soundfont(&unsigned_rom, None).is_err());
+
+    // 7. Degenerate rate == length and root_key_u16 > 127 must be rejected
+    let mut bad_rom = vec![0u8; 0x1_0000];
+    let mut boff = 0x1000usize;
+    for _ in 0..4 {
+        bad_rom[boff..boff + 4].copy_from_slice(&11025u32.to_le_bytes());
+        bad_rom[boff + 4..boff + 8].copy_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
+        bad_rom[boff + 8..boff + 10].copy_from_slice(&11025u16.to_le_bytes()); // rate == length
+        bad_rom[boff + 10..boff + 12].copy_from_slice(&60u16.to_le_bytes());
+        bad_rom[boff + 12..boff + 16].copy_from_slice(&0u32.to_le_bytes());
+        boff = (boff + 16 + 11025 + 3) & !3;
+    }
+    assert!(scan_musyx_soundpool(&bad_rom).is_empty());
 }
