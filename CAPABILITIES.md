@@ -67,6 +67,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.bandai-mmm` | `studio` | parse, decode, reproduce | 3 | MMM\0 multi-table media containers with embedded multi-block MCM\0 payloads and byte-identical repacking |
 | `audio.stream53` | `audio` | parse, decode, reproduce | 3 | Chained 4-byte-aligned 0x53-tagged audio packet streams with zero-gap verification and byte-identical repacking |
 | `studio.vv-iso-level` | `studio` | parse, decode, reproduce | 3 | Vicarious Visions RLE isometric level banks (metatiles, row-indexed RLE tilemap layers, 256-color RGB555 palette, and hybrid 4bpp/8bpp/mini-palette tile banks) with byte-identical repacking |
+| `studio.mistic-burp` | `studio` | parse, decode, reproduce | 3 | Mistic Software hierarchical Burp VFS archives with 20-byte LE TOC, recursive sub-archives, Raw DEFLATE (RFC 1951), RNC2 CRC-16, and BIOS Huff+LZ77 leaf decoders |
+| `compress.rnc2` | `compress` | parse, decode, reproduce | 3 | Rob Northen Compression Method 2 (RNC\x02) codec with 18-byte BE header, dual CRC-16 (0xA001) verification, and verified ROM scanner |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
