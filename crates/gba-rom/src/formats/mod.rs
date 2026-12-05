@@ -69,6 +69,7 @@ pub mod stream53_audio;
 pub mod vv_iso_level;
 pub mod vv_tiles;
 pub mod webfoot;
+pub mod webfoot_lz;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
 pub const FORMAT_ID_PLT_ENGINE: &str = "studio.plt-engine";
@@ -202,6 +203,9 @@ pub const FORMAT_ID_MISTIC_BURP: &str = "studio.mistic-burp";
 /// Canonical format ID for standalone `RNC\x02` CRC-16 compressed streams (`compress.rnc2`).
 pub const FORMAT_ID_RNC2: &str = "compress.rnc2";
 
+/// Canonical format ID for Webfoot Technologies custom 32-bit MSB-first bitstream LZ (`compress.webfoot-lz`).
+pub const FORMAT_ID_WEBFOOT_LZ: &str = "compress.webfoot-lz";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -272,6 +276,7 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(griptonite_bg_m3::scan_griptonite_bg_m3(rom));
     found.extend(mistic_burp::scan_mistic_burp(rom));
     found.extend(rnc2::scan_rnc2(rom));
+    found.extend(webfoot_lz::scan_webfoot_lz(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -534,6 +539,11 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_RNC2 => {
             let asset = rnc2::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_WEBFOOT_LZ => {
+            let asset = webfoot_lz::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

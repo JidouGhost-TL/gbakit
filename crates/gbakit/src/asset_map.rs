@@ -15,7 +15,8 @@ use gba_compress::{
     decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
     decode_natsume_le, decode_nsp8, decode_rle, decode_rle_excl, decode_sgga, decode_shinen_mode7,
-    decode_sting_lz16, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+    decode_sting_lz16, decode_webfoot_lz, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT,
+    SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -36,7 +37,7 @@ use gba_rom::{
     FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
     FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_ISO_LEVEL, FORMAT_ID_VV_TILES,
-    FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
+    FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
     dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, scan_m4a_wavedata_chains,
@@ -4176,7 +4177,8 @@ fn test_decode_entry(
             | FORMAT_ID_BANDAI_MMM
             | FORMAT_ID_STREAM53_AUDIO
             | FORMAT_ID_MISTIC_BURP
-            | FORMAT_ID_RNC2 => {
+            | FORMAT_ID_RNC2
+            | FORMAT_ID_WEBFOOT_LZ => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_VV_ISO_LEVEL => {
@@ -4319,6 +4321,9 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         }
         "ez00" | "compress.ez00" => decode_ez00(slice, DEFAULT_MAX_OUTPUT),
         "nsp8" | "compress.nsp8" => decode_nsp8(slice, DEFAULT_MAX_OUTPUT),
+        "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
+            decode_webfoot_lz(slice, DEFAULT_MAX_OUTPUT)
+        }
         other => return Err(format!("unsupported compression codec {other:?}")),
     }
     .map_err(|e| e.to_string())?;
@@ -6008,6 +6013,7 @@ mod tests {
 
         assert!(gba_rom::formats::ez00::scan_ez00(&noise).is_empty());
         assert!(gba_rom::formats::nsp8::scan_nsp8(&noise).is_empty());
+        assert!(gba_rom::formats::webfoot_lz::scan_webfoot_lz(&noise).is_empty());
         assert!(gba_rom::formats::gif_embed::scan_gif(&noise).is_empty());
     }
 
