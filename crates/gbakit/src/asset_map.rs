@@ -32,7 +32,7 @@ use gba_rom::{
     FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE,
     FORMAT_ID_RIFF_SCR, FORMAT_ID_ROCKET_2N, FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP,
     FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO, FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA,
-    FORMAT_ID_VV_TILES, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
+    FORMAT_ID_VV_ISO_LEVEL, FORMAT_ID_VV_TILES, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
     dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, scan_m4a_wavedata_chains,
@@ -4101,6 +4101,10 @@ fn test_decode_entry(
             | FORMAT_ID_BANDAI_MMM
             | FORMAT_ID_STREAM53_AUDIO => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_VV_ISO_LEVEL => {
+                gba_rom::formats::vv_iso_level::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             "video.mobiclip-v1" => {
                 MobiclipStreamView::parse_at(rom, off).map_err(|e| e.to_string())?;

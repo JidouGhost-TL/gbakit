@@ -482,6 +482,13 @@ impl CapabilitiesManifest {
                     notes: "Chained 4-byte-aligned 0x53-tagged audio packet streams with zero-gap verification and byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.vv-iso-level",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Vicarious Visions RLE isometric level banks (metatiles, row-indexed RLE tilemap layers, 256-color RGB555 palette, and hybrid 4bpp/8bpp/mini-palette tile banks) with byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
