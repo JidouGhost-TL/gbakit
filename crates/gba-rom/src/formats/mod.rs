@@ -26,6 +26,7 @@
 
 use serde::{Deserialize, Serialize};
 
+pub mod a2m_archive;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod brow;
@@ -39,6 +40,7 @@ pub mod map0;
 pub mod marker_bundles;
 pub mod mbm_mcm;
 pub mod mto0;
+pub mod natsume_le;
 pub mod nitro_gba;
 pub mod nsq0;
 pub mod pac3;
@@ -115,6 +117,12 @@ pub const FORMAT_ID_STING_LZ16: &str = "studio.sting-lz16";
 /// Canonical format ID for Konami KCE named virtual-filesystem (VFS) archives.
 pub const FORMAT_ID_KONAMI_KCE_CARDBANK: &str = "studio.konami-kce-cardbank";
 
+/// Canonical format ID for A2M master ROM archives (`studio.a2m-archive`).
+pub const FORMAT_ID_A2M_ARCHIVE: &str = "studio.a2m-archive";
+
+/// Canonical format ID for Natsume `"Le"` 2-bit-flag LZ77 compressed streams (`compress.natsume-le`).
+pub const FORMAT_ID_NATSUME_LE: &str = "compress.natsume-le";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -159,6 +167,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(griptonite_gfx::scan_griptonite_gfx(rom));
     found.extend(sting_lz16::scan_sting_lz16(rom));
     found.extend(konami_kce_vfs::scan_konami_kce_cardbank(rom));
+    // Wave 5 (Blitz 2)
+    found.extend(a2m_archive::scan_a2m_archive(rom));
+    found.extend(natsume_le::scan_natsume_le(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -311,6 +322,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_KONAMI_KCE_CARDBANK => {
             let asset = konami_kce_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_A2M_ARCHIVE => {
+            let asset = a2m_archive::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_NATSUME_LE => {
+            let asset = natsume_le::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

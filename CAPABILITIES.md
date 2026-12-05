@@ -46,6 +46,9 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.griptonite-gfx` | `studio` | parse, decode, reproduce | 3 | Griptonite 4-mode graphics wrapper and Mode-3 Elias-gamma LZ77+dictionary-RLE banks with symmetric repacking |
 | `studio.sting-lz16` | `studio` | parse, decode, reproduce | 3 | Sting 16-bit split-stream LZ16 compressed asset streams indexed by verified ROM pointer tables with symmetric repacking |
 | `studio.konami-kce-cardbank` | `studio` | parse, decode, reproduce | 3 | Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking |
+| `studio.a2m-archive` | `studio` | parse, decode, reproduce | 3 | A2M master ROM archives with sequential 16-color palette tables, section directories, and embedded A2M-LZSS tilesets |
+| `compress.a2m-lzss` | `compress` | parse, decode, reproduce | 3 | A2M parameterized non-linear LZSS compression codec (decode and encode) |
+| `compress.natsume-le` | `compress` | parse, decode, reproduce | 3 | Natsume "Le" 2-bit-flag LZ77 compression codec and verified 4-byte-aligned ROM stream scanner |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |

@@ -356,6 +356,27 @@ impl CapabilitiesManifest {
                     notes: "Konami KCE named virtual-filesystem (VFS) archives with fixed-stride ASCII directories and symmetric repacking",
                 },
                 FormatCapability {
+                    id: "studio.a2m-archive",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "A2M master ROM archives with sequential 16-color palette tables, section directories, and embedded A2M-LZSS tilesets",
+                },
+                FormatCapability {
+                    id: "compress.a2m-lzss",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "A2M parameterized non-linear LZSS compression codec (decode and encode)",
+                },
+                FormatCapability {
+                    id: "compress.natsume-le",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Natsume \"Le\" 2-bit-flag LZ77 compression codec and verified 4-byte-aligned ROM stream scanner",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

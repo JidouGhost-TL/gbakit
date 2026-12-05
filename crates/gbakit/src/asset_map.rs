@@ -11,10 +11,10 @@ use std::fs;
 use std::path::Path;
 
 use gba_compress::{
-    decode_at4p, decode_diff_filter, decode_griptonite_m3, decode_hudson_lz, decode_huffman,
-    decode_konami_dict, decode_lz11, decode_lz77, decode_rle, decode_rle_excl, decode_sgga,
-    decode_shinen_mode7, decode_sting_lz16, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL,
-    RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+    decode_a2m_lzss, decode_at4p, decode_diff_filter, decode_griptonite_m3, decode_hudson_lz,
+    decode_huffman, decode_konami_dict, decode_lz11, decode_lz77, decode_natsume_le, decode_rle,
+    decode_rle_excl, decode_sgga, decode_shinen_mode7, decode_sting_lz16, DEFAULT_MAX_OUTPUT,
+    MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -22,13 +22,14 @@ use gba_gfx::{
 use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
-    validate_studio_format_slice, AgbHeader, ArchiveFormat, FORMAT_ID_ANIM_FRAM,
-    FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_GRIPTONITE_GFX,
-    FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR,
-    FORMAT_ID_MAP0, FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0,
-    FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSQ0, FORMAT_ID_PAC3,
-    FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_SCRP,
-    FORMAT_ID_STING_LZ16, FORMAT_ID_WEBFOOT, HEADER_SIZE, ROM_BUS_BASE,
+    validate_studio_format_slice, AgbHeader, ArchiveFormat, FORMAT_ID_A2M_ARCHIVE,
+    FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BROW, FORMAT_ID_CHUNSOFT_SIRO,
+    FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
+    FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0, FORMAT_ID_MARKER_BUNDLES,
+    FORMAT_ID_MBM_MCM, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NATSUME_LE,
+    FORMAT_ID_NITRO_GBA, FORMAT_ID_NSQ0, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE,
+    FORMAT_ID_RIFF_SCR, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16, FORMAT_ID_WEBFOOT, HEADER_SIZE,
+    ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
     dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, M4aEngineScan,
@@ -3244,7 +3245,9 @@ fn test_decode_entry(
             | FORMAT_ID_CHUNSOFT_SIRO
             | FORMAT_ID_GRIPTONITE_GFX
             | FORMAT_ID_STING_LZ16
-            | FORMAT_ID_KONAMI_KCE_CARDBANK => {
+            | FORMAT_ID_KONAMI_KCE_CARDBANK
+            | FORMAT_ID_A2M_ARCHIVE
+            | FORMAT_ID_NATSUME_LE => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             "video.mobiclip-v1" => {
@@ -3364,6 +3367,10 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         }
         "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
             decode_sting_lz16(slice, DEFAULT_MAX_OUTPUT)
+        }
+        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => decode_a2m_lzss(slice, DEFAULT_MAX_OUTPUT),
+        "natsume-le" | "natsume_le" | "compress.natsume-le" => {
+            decode_natsume_le(slice, DEFAULT_MAX_OUTPUT)
         }
         other => return Err(format!("unsupported compression codec {other:?}")),
     }

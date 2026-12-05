@@ -17,6 +17,8 @@
 //! - Chunsoft `AT4P` (`AT4PX`/`AT4PN`) & `AT3P` LZ77 + 4bpp nibble-pattern — decode & encode
 //! - Griptonite Mode-3 Elias-gamma LZ77 + dictionary RLE — decode & encode
 //! - Sting 16-bit split-stream LZ16 — decode & encode
+//! - A2M parameterized non-linear LZSS — decode & encode
+//! - Natsume `"Le"` 2-bit-flag LZ77 — decode & encode
 //!
 //! The BIOS formats are thin GBA-named wrappers over FormatKit's platform-neutral
 //! tagged-header codecs (`formatkit_codec::{tagged_lz77, tagged_huffman, rle, delta,
@@ -25,12 +27,19 @@
 
 #![deny(unsafe_code)]
 
+pub mod a2m_lzss;
 pub mod at4p;
 pub mod griptonite_m3;
+pub mod natsume_le;
 pub mod rle_excl;
 pub mod sgga;
 pub mod sting_lz16;
 
+pub use a2m_lzss::{
+    decode_a2m_lzss, decode_a2m_lzss_with_stats, encode_a2m_lzss, encode_a2m_lzss_with_param,
+    parse_a2m_lzss_header, A2mLzssHeader, A2mLzssStats, A2M_LZSS_DEFAULT_PARAM,
+    A2M_LZSS_HEADER_LEN, A2M_LZSS_MAX_OUTPUT,
+};
 pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
     At4pKind, AT3P_HEADER_LEN, AT4P_HEADER_LEN, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT3P,
@@ -39,6 +48,11 @@ pub use at4p::{
 pub use griptonite_m3::{
     decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,
     GriptoniteM3Header, GRIPTONITE_M3_MAX_DICT, GRIPTONITE_M3_MAX_OUTPUT,
+};
+pub use natsume_le::{
+    decode_natsume_le, decode_natsume_le_with_stats, detect_natsume_le, encode_natsume_le,
+    parse_natsume_le_header, NatsumeLeHeader, NatsumeLeStats, MAGIC_NATSUME_LE,
+    NATSUME_LE_HEADER_LEN, NATSUME_LE_MAX_OUTPUT,
 };
 pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,
