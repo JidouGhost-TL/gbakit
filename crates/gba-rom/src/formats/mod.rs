@@ -31,6 +31,7 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod brow;
 pub mod chunsoft_siro;
+pub mod climax_agb;
 pub mod flightplan_arc;
 pub mod gba_video_containers;
 pub mod griptonite_gfx;
@@ -47,12 +48,15 @@ pub mod natsume_le;
 pub mod nfp_vfs;
 pub mod nitro_gba;
 pub mod nsq0;
+pub mod orbital_tiles;
 pub mod pac3;
 pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod riff_scr;
+pub mod rocket_2n;
 pub mod scrp;
 pub mod sting_lz16;
+pub mod vv_tiles;
 pub mod webfoot;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
@@ -142,6 +146,18 @@ pub const FORMAT_ID_VIDEO_FVGB: &str = "video.fvgb";
 /// Canonical format ID for SVQ1 GBA video containers.
 pub const FORMAT_ID_VIDEO_SVQ1_GBA: &str = "video.svq1-gba";
 
+/// Canonical format ID for Vicarious Visions length-prefixed 4bpp/8bpp tileset packs.
+pub const FORMAT_ID_VV_TILES: &str = "studio.vicarious-visions-tiles";
+
+/// Canonical format ID for Climax Studios `AGB!` / `AGB*` 8bpp OAM meta-sprites and billboards.
+pub const FORMAT_ID_CLIMAX_AGB: &str = "studio.climax-agb";
+
+/// Canonical format ID for Rocket Company relative-`u32` bank archives (`ECD\x01` + `end\x1a`).
+pub const FORMAT_ID_ROCKET_2N: &str = "studio.rocket-2n";
+
+/// Canonical format ID for Orbital Media 8bpp isometric tile-cache banks.
+pub const FORMAT_ID_ORBITAL_TILES: &str = "studio.orbital-tiles";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -194,6 +210,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(konami_kce_cardart::scan_konami_kce_cardart(rom));
     found.extend(gba_video_containers::scan_fvgb(rom));
     found.extend(gba_video_containers::scan_svq1_gba(rom));
+    // Wave 6 (Multi-title studio graphics & archives)
+    found.extend(vv_tiles::scan_vv_tiles(rom));
+    found.extend(climax_agb::scan_climax_agb(rom));
+    found.extend(rocket_2n::scan_rocket_2n(rom));
+    found.extend(orbital_tiles::scan_orbital_tiles(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -381,6 +402,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_VIDEO_SVQ1_GBA => {
             let asset = gba_video_containers::parse_svq1_gba(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VV_TILES => {
+            let asset = vv_tiles::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CLIMAX_AGB => {
+            let asset = climax_agb::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ROCKET_2N => {
+            let asset = rocket_2n::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ORBITAL_TILES => {
+            let asset = orbital_tiles::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

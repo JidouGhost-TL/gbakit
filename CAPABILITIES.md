@@ -54,6 +54,10 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.konami-kce-cardart` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCE 6bpp/8bpp card-art mega-banks with symmetric 6bpp codec and byte-identical repacking |
 | `video.fvgb` | `video` | parse, decode, reproduce | 3 | FVGB GBA video containers with length-prefixed frames, audio track, chapter seek table, and symmetric repacking |
 | `video.svq1-gba` | `video` | parse, decode, reproduce | 3 | SVQ1 GBA video containers with frame timing flags, monotonic keyframe tables, SVQ1 bitstream, audio track, and symmetric repacking |
+| `studio.vicarious-visions-tiles` | `studio` | parse, decode, reproduce | 3 | Vicarious Visions contiguous length-prefixed 4bpp/8bpp tileset packs with blank tile #0 validation and byte-identical repacking |
+| `studio.climax-agb` | `studio` | parse, decode, reproduce | 3 | Climax Studios AGB!/AGB* 8bpp OAM meta-sprites (raw and BIOS RLE 0x30) and column-span RLE billboards with symmetric repacking |
+| `studio.rocket-2n` | `studio` | parse, decode, reproduce | 3 | Rocket Company relative-u32 bank archives with ECD\x01 chunk header inspection, end\x1a sentinels, and byte-identical repacking |
+| `studio.orbital-tiles` | `studio` | parse, decode, reproduce | 3 | Orbital Media pointer-table-anchored 8bpp isometric tile-cache banks with blank tile #0 validation and byte-identical repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
