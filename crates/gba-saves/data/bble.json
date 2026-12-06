@@ -1,0 +1,45 @@
+{
+  "id": "bble",
+  "title": "Teen Titans (USA) (En,Fr)",
+  "game_code": "BBLE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        65,
+        50,
+        67,
+        88
+      ],
+      "description": "ASCII 'A2CX' A2M engine save magic at offset 0x08 (rev8 logical)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 184,
+      "stored_offset": 2
+    },
+    {
+      "name": "slot_1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 184,
+      "covered_end": 352,
+      "stored_offset": 4
+    },
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 16,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; A2M save engine with 'A2CX' magic, two 168-byte sum16_le slots (0x10..0xB8, 0xB8..0x160), and outer header sum16_le at 0x00. Verified live."
+}

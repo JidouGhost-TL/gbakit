@@ -1,0 +1,52 @@
+{
+  "id": "axre",
+  "game_code": "AXRE",
+  "title": "Super Street Fighter II Turbo - Revival (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 256,
+      "bytes": [
+        83,
+        80,
+        50,
+        88,
+        32,
+        86,
+        48,
+        53
+      ],
+      "description": "ASCII 'SP2X V05' bank 1 signature at logical offset 0x100 verified by routine 0x080a6854"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "bank_1_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 256,
+      "covered_end": 502,
+      "stored_offset": 502
+    }
+  ],
+  "fields": [
+    {
+      "name": "bank_1_magic",
+      "offset": 256,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080a6854 verifies 'SP2X V05' from data 0x082ffbbc"
+    },
+    {
+      "name": "bank_1_checksum",
+      "offset": 502,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080a681c verifies ~sum8([+0x00..+0xF6)) at +0xF6"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080a659a, routine 0x080a681c, and routine 0x080a6854 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with dual mirrored 256-byte banks at 0x000 and 0x100. Each active bank begins with 'SP2X V05' and ends with sum8_inv over [+0x00..+0xF6) at +0xF6; initial boot populates bank 1 at 0x100."
+}

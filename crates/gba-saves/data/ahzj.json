@@ -1,0 +1,52 @@
+{
+  "id": "ahzj",
+  "game_code": "AHZJ",
+  "title": "Higanbana (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        72,
+        105,
+        103,
+        97,
+        110,
+        66,
+        97,
+        110,
+        97,
+        66,
+        97,
+        99,
+        107,
+        117,
+        112,
+        0
+      ],
+      "description": "16-byte ASCII slot header magic 'HiganBanaBackup\\0' at data 0x0805e984 checked in routine 0x0801bf90"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 24,
+      "covered_end": 2104,
+      "stored_offset": 16,
+      "xor_out": 4294967295
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801bf90 loads 0x838-byte slots, checks 'HiganBanaBackup\\0' at +0x00 and bitwise-inverted u32_le byte sum over +0x18..+0x838 stored at +0x10."
+    }
+  ]
+}

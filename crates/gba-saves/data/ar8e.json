@@ -1,0 +1,20 @@
+{
+  "id": "ar8e",
+  "game_code": "AR8E",
+  "title": "Rocky (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "rotating_career_slots",
+      "offset": 0,
+      "size": 512,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08019444 reads/writes 8 rotating 64-byte career slots across EEPROM blocks 0..63 (0x000..0x200) in reverse 8-byte block order; each populated slot has matching u16_le sequence counters at logical words 0 and 31, build tag at word 14, and two's-complement word sum (1 - sum) at word 30. Fresh boot leaves 0x000..0x200 erased (0xFF) and zeroes 0x200..0x2000."
+    }
+  ]
+}

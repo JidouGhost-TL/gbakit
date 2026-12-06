@@ -1,0 +1,28 @@
+{
+  "id": "babj",
+  "title": "Aleck Bordon Adventure - Tower & Shaft Advance (Japan)",
+  "game_code": "BABJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87
+      ],
+      "description": "Leading ASCII 'W' (0x57) magic byte at offset 0x00 (rev8 logical), verified by routine 0x0803f24c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 265,
+      "stored_offset": 266
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; shares 'W' + sum8 engine with BQYE (cluster WAVE_C_EEPROM-77). Routine 0x0803f24c validates 'W' at 0x00 and sum8 over [0x00..0x109) stored at 0x10A."
+}

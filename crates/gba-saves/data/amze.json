@@ -1,0 +1,68 @@
+{
+  "id": "amze",
+  "game_code": "AMZE",
+  "title": "Super Mario Advance (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        77,
+        65,
+        69
+      ],
+      "description": "ASCII header magic 'AMAE' at block 0 verified in routine 0x08026c0c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "global_settings_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 32,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 32,
+      "covered_end": 72,
+      "stored_offset": 6
+    },
+    {
+      "name": "slot2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 72,
+      "covered_end": 112,
+      "stored_offset": 8
+    },
+    {
+      "name": "slot3_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 112,
+      "covered_end": 152,
+      "stored_offset": 10
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08026c0c reads/writes 2-block header with 'AMAE' magic at +0x00 and u16_le byte-sum checksums at +0x04..+0x0b; live boot verified."
+    },
+    {
+      "name": "global_settings_primary",
+      "offset": 16,
+      "size": 16,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Blocks 2..3 (mirrored at blocks 0x13..0x14 = 0x98..0xa8) store Mario Bros. high scores and settings."
+    }
+  ]
+}

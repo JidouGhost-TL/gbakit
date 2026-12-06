@@ -1,0 +1,57 @@
+{
+  "id": "as3e",
+  "game_code": "AS3E",
+  "title": "Kelly Slater's Pro Surfer (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        75,
+        83,
+        83,
+        13
+      ],
+      "description": "ASCII 'KSS\\r' (0x0D53534B) header signature at logical offset 0x04 verified by routine 0x080183ec"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 4,
+      "covered_end": 512,
+      "stored_offset": 8,
+      "xor_out": 4294967295
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_counter",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801851a increments u32 counter at logical offset 0x00 on each EEPROM commit"
+    },
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017cfe writes 0x0D53534B ('KSS\\r') and routine 0x080183ec verifies it"
+    },
+    {
+      "name": "checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080183ec sums 127 u32_le words [0x04..0x200) and requires sum == 0xFFFFFFFF"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08017cfe, routine 0x080183ec, and routine 0x0801851a plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'KSS\\r' magic at 0x04 and one's-complement sum32_le_words over [0x04..0x200) stored at 0x08."
+}

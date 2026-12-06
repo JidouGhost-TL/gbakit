@@ -1,0 +1,59 @@
+{
+  "id": "bdij",
+  "title": "Koinu to Issho - Aijou Monogatari (Japan)",
+  "game_code": "BDIJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        79,
+        73,
+        78,
+        85,
+        32,
+        84,
+        79,
+        32,
+        73,
+        83,
+        83,
+        89,
+        79,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "31-byte ASCII 'KOINU TO ISSYO                 ' header magic at offset 0x00 (rev8 logical), verified by routine 0x0801c8a6 against data 0x08291984"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 112,
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; Culture Brain header verified by routine 0x0801c8a6 with 31-byte magic at 0x00 and ~sum16_le_words over [0x00..0x70) stored at 0x26. Verified live."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "ayfe",
+  "game_code": "AYFE",
+  "title": "Backyard Football (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "main_crc16_arc",
+      "algorithm": "crc16_arc",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510,
+      "seed": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "crc16",
+      "offset": 510,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800c2c8 computes reflected CRC-16/ARC (poly 0xA001 via table at 0x0807cd1c, init 0xFFFF) over [0x000..0x1FE) in routine 0x0800014c and stores it at 0x1FE"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0800014c, routine 0x0800c2c8, and routine 0x0800c2dc plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) protected by crc16_arc (seed 0xFFFF) over [0x000..0x1FE) stored at 0x1FE (live value 0x9D37)."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "avmj",
+  "game_code": "AVMJ",
+  "title": "V-Master Cross (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_data",
+      "offset": 0,
+      "size": 504,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080b85fe reads/writes 512-byte EEPROM (IdentifyEeprom(4)) and routine 0x080b9bf4 writes block 0x3F sentinel"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080b85fe and routine 0x080b9bf4 plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 64 blocks and no checksum."
+}

@@ -1,0 +1,48 @@
+{
+  "id": "aw4e",
+  "game_code": "AW4E",
+  "title": "Mortal Kombat - Tournament Edition (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 432,
+      "bytes": [
+        75,
+        77,
+        65,
+        68
+      ],
+      "description": "Byte-swapped 'MKDA' signature (0x4D4B, 0x4441 as u16_le) at logical offset 0x1B0 verified by routine 0x0803fc30"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 0,
+      "covered_end": 440,
+      "stored_offset": 452
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 432,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803fc30 verifies u16_le words 0x4D4B and 0x4441 at 0x1B0..0x1B4"
+    },
+    {
+      "name": "checksum",
+      "offset": 452,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803fbcc sums 0xDC u16_le words [0x000..0x1B8) and routine 0x0803fc30 compares against 0x1C4"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0803fbcc and routine 0x0803fc30 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'KMAD' signature at 0x1B0 and sum32_le_of_u16_le over [0x000..0x1B8) stored at 0x1C4."
+}

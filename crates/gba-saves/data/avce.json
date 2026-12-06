@@ -1,0 +1,44 @@
+{
+  "id": "avce",
+  "game_code": "AVCE",
+  "title": "Corvette (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 494,
+      "bytes": [
+        8
+      ],
+      "description": "Format version byte 0x08 at logical offset 0x1EE verified by routine 0x08014386"
+    },
+    {
+      "offset": 511,
+      "bytes": [
+        171
+      ],
+      "description": "Commit sentinel byte 0xAB at logical offset 0x1FF written by routine 0x08017efe and verified by routine 0x08014386"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "format_version",
+      "offset": 494,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08014386 requires byte 0x1EE == 0x08"
+    },
+    {
+      "name": "commit_sentinel",
+      "offset": 511,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017efe writes 0xFE before commit and 0xAB after commit; routine 0x08014386 checks 0xAB"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08014386 and routine 0x08017efe plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with format byte 0x08 at 0x1EE and commit sentinel 0xAB at 0x1FF, with no checksum."
+}

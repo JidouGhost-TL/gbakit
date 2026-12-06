@@ -1,0 +1,21 @@
+{
+  "id": "aysj",
+  "game_code": "AYSJ",
+  "title": "Gakko no Kaidan - Hyakuyoubako no Fuuin (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_data",
+      "offset": 0,
+      "size": 512,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "ROM links EEPROM_V122; static 0x0E000000 hits in routine 0x08021a24 and routine 0x08021cd4 are tile-coordinate shift arithmetic (idx * 14 << 24 >> 24), not SRAM bus access"
+    }
+  ],
+  "notes": "Static ROM analysis resolves the triage bus-mismatch flag: routine 0x08021a24 and routine 0x08021cd4 perform fixed-point arithmetic (* 0x0E000000 >> 24) rather than SRAM bus I/O, confirming genuine EEPROM_V122 media (512-byte EEPROM, eeprom_rev8=true)."
+}

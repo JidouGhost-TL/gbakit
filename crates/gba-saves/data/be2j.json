@@ -1,0 +1,35 @@
+{
+  "id": "be2j",
+  "title": "Majokko Cream-chan no Gokko Series 2 - Kisekae Angel (Japan)",
+  "game_code": "BE2J",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        73,
+        83,
+        69,
+        75,
+        65,
+        69
+      ],
+      "description": "7-byte ASCII 'KISEKAE' header magic at offset 0x00 (rev8 logical), verified by routine 0x0801d768 against data 0x0829443c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain header verified by routine 0x0801d768 with 'KISEKAE' magic at 0x00, 0x0020 marker at 0x08, and ~sum16_le_words over [0x00..0x18) stored at 0x0E."
+}

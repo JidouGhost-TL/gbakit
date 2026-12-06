@@ -1,0 +1,21 @@
+{
+  "id": "awgp",
+  "game_code": "AWGP",
+  "title": "Salt Lake 2002 (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot_0_checksum",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023dc6 stores 32-bit ROR-1 XOR hash from routine 0x080242c0 (seed 0xDEADBEEF) at +0x54 of each 0x58-byte slot"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08023dc6, routine 0x08023f2e, and routine 0x080242c0 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with five 0x58-byte slots (0x00, 0x58, 0xB0, 0x108, 0x160). Each slot is protected by a custom 32-bit ROR-1-XOR hash seeded with 0xDEADBEEF over 21 u32_le words stored at +0x54 (not yet a native checksum algorithm)."
+}

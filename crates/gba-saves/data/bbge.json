@@ -1,0 +1,45 @@
+{
+  "id": "bbge",
+  "title": "Batman Begins (USA, Europe) (En,Fr,De,Es,It,Nl)",
+  "game_code": "BBGE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        13,
+        96,
+        222,
+        192
+      ],
+      "description": "Global EEPROM initialized marker 0xC0DE600D (little-endian) at offset 0x00 (rev8 logical), matching data 0x080203e4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 4,
+      "covered_end": 104,
+      "stored_offset": 104
+    },
+    {
+      "name": "slot_1_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 108,
+      "covered_end": 208,
+      "stored_offset": 208
+    },
+    {
+      "name": "slot_2_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 212,
+      "covered_end": 312,
+      "stored_offset": 312
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine (cluster WAVE_C_EEPROM-02) with 0xC0DE600D marker at 0x00 and three 0x68-byte slots validated via CRC-16/XMODEM at +0x64 (routine 0x08020350)."
+}

@@ -1,0 +1,32 @@
+{
+  "id": "atyj",
+  "game_code": "ATYJ",
+  "title": "Tetsuya - Shinjuku Tenzoku (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        69,
+        84,
+        85
+      ],
+      "description": "ASCII 'TETU' (0x55544554) header magic at logical offset 0x00 verified by routine 0x0803540a"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08035344 writes 'TETU' and routine 0x0803540a verifies 0x55544554 across the 0x15C-byte save block"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08035344 and routine 0x0803540a plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) with a 0x15C-byte save block prefixed by ASCII 'TETU' at 0x00 and no checksum."
+}

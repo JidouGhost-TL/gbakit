@@ -1,0 +1,29 @@
+{
+  "id": "adme",
+  "game_code": "ADME",
+  "title": "Doom (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        52,
+        18
+      ],
+      "description": "Slot 0 header magic u16_le (0x1234 | slot_index) checked in routine 0x0801d854"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801d5dc/0x0801d854 stores 4 x 128-byte (16-block) slots at blocks 0, 16, 32, 48 with u16_le header (0x1234 | slot_index) and no checksum."
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "b26e",
+  "game_code": "B26E",
+  "title": "World Poker Tour (USA, Europe)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        51,
+        58,
+        53,
+        57,
+        58,
+        51,
+        54,
+        74,
+        117,
+        108,
+        32,
+        49,
+        56,
+        32,
+        50
+      ],
+      "description": "16-byte build timestamp signature from data 0x08030884 at logical offset 0x0000 verified by routine 0x08010910"
+    },
+    {
+      "offset": 2692,
+      "bytes": [
+        144,
+        10
+      ],
+      "description": "u16_le block size 0x0A90 at logical offset 0x0A84 verified by routine 0x08010910"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_crc16_kermit",
+      "algorithm": "crc16_kermit",
+      "covered_start": 0,
+      "covered_end": 2694,
+      "stored_offset": 2694
+    }
+  ],
+  "fields": [
+    {
+      "name": "build_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010910 compares 16 bytes against data 0x08030884"
+    },
+    {
+      "name": "struct_size",
+      "offset": 2692,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010910 verifies u16_le == 0x0A90 at 0x0A84"
+    },
+    {
+      "name": "crc16",
+      "offset": 2694,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010834 computes CRC-16/KERMIT (poly 0x8408, init 0x0000) over [0x0000..0x0A86) stored at 0x0A86"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08010834, routine 0x08010910, and routine 0x08010962 confirms 8 KiB EEPROM (eeprom_rev8=true) with 16-byte build timestamp at 0x0000, size 0x0A90 at 0x0A84, and crc16_kermit over [0x0000..0x0A86) stored at 0x0A86."
+}

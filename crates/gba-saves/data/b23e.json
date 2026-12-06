@@ -1,0 +1,32 @@
+{
+  "id": "b23e",
+  "game_code": "B23E",
+  "title": "Sportsman's Pack - Cabela's Big Game Hunter + Rapala Pro Fishing (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        208,
+        208,
+        173,
+        222
+      ],
+      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x00 confirmed in live libmgba boot capture"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 0xDEADD0D0 at 0x00; routine 0x08076324 and routine 0x08077028 manage two 256-byte subgame regions at 0x000 and 0x100"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0806c8aa, routine 0x08076324, and routine 0x08077028 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) split into two 256-byte subgame banks (0x000..0x0F0 and 0x100..0x1F0) with 0xDEADD0D0 header at 0x00."
+}

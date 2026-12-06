@@ -1,0 +1,35 @@
+{
+  "id": "arjj",
+  "game_code": "ARJJ",
+  "title": "Custom Robo GX (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8176,
+      "bytes": [
+        218,
+        67,
+        252,
+        23,
+        226,
+        93,
+        10,
+        60
+      ],
+      "description": "8-byte footer magic (0x17FC43DA, 0x3C0A5DE2 LE) at 0x1ff0 written in routine 0x08010d60"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "footer_magic",
+      "offset": 8176,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08010d60 writes 64-bit magic (0x17FC43DA, 0x3C0A5DE2 LE) at 0x1ff0 (block 0x3fe); live boot verified."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "a6tp",
+  "game_code": "A6TP",
+  "title": "Dr. Muto (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 26,
+      "bytes": [
+        13,
+        240
+      ],
+      "description": "Footer magic u16_le 0xF00D at slot 0 footer (+0x1a) written in routine 0x08699a62"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_words_mask15",
+      "algorithm": "sum16_le_words_mask15",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 24
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08699a62 sums 12 u16_le words (24 bytes), masks with 0x7FFF, and writes [checksum, 0xF00D] in the trailing EEPROM block."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "b4te",
+  "title": "Strawberry Shortcake - Sweet Dreams (USA)",
+  "game_code": "B4TE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        222,
+        237
+      ],
+      "description": "2-byte 0xDE 0xED formatted-EEPROM header magic at offset 0x00 (rev8 logical), checked by routine 0x0802d404"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 8,
+      "covered_end": 512,
+      "stored_offset": 4
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x0802d404 checks 0xDE 0xED magic at 0x00 and routine 0x0802d1b8 validates IEEE CRC-32 (table at data 0x082d3e0c) over [0x08..0x200) stored at 0x04. Blank boot clears block 0 to zeros until first save."
+}

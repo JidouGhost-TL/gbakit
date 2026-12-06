@@ -1,0 +1,43 @@
+{
+  "id": "bdcj",
+  "title": "Doubutsu-jima no Chobigurumi 2 - Tama-chan Monogatari (Japan)",
+  "game_code": "BDCJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        99,
+        104,
+        111,
+        98,
+        105,
+        103,
+        117,
+        114,
+        117,
+        109,
+        105,
+        50,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "16-byte ASCII 'chobigurumi2    ' header magic at offset 0x00 (rev8 logical), verified by routine 0x08005b1e against data 0x081595f8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 358,
+      "stored_offset": 358
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08005b1e checks 16-byte 'chobigurumi2    ' magic at 0x00 and sum16_le over [0x00..0x166) stored at 0x166."
+}

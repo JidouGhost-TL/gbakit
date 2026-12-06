@@ -1,0 +1,71 @@
+{
+  "id": "aocj",
+  "game_code": "AOCJ",
+  "title": "Chobits for Game Boy Advance: Atashi Dake no Hito (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        99,
+        104,
+        111,
+        98,
+        105,
+        116,
+        115,
+        0
+      ],
+      "description": "ASCII header magic 'chobits\\0' at block 0 verified on live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 76,
+      "stored_offset": 76
+    },
+    {
+      "name": "slot0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 80,
+      "covered_end": 172,
+      "stored_offset": 172
+    },
+    {
+      "name": "slot1_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 176,
+      "covered_end": 268,
+      "stored_offset": 268
+    },
+    {
+      "name": "slot2_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 272,
+      "covered_end": 364,
+      "stored_offset": 364
+    },
+    {
+      "name": "slot3_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 368,
+      "covered_end": 460,
+      "stored_offset": 460
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0803ca68 computes IEEE CRC-32 (table at data 0x0809f054) over the 80-byte header (+0x00..+0x4c -> +0x4c) and 4 x 96-byte slots (+0x50, +0xb0, +0x110, +0x170); all 5 CRC-32s live boot verified."
+    }
+  ]
+}

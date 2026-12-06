@@ -1,0 +1,21 @@
+{
+  "id": "aw3j",
+  "game_code": "AW3J",
+  "title": "Watashi no Make Salon (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_tag",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007ac4 writes ASCII 'MAKE' at block 0 (0x0000) when saving; routine 0x08007c74 clears block 0 to 0x00000000 on reset/boot"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08007ac4 and routine 0x08007c74 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) using 33 blocks (0x000..0x108). Active saves store 'MAKE' at 0x0000 (0x00000000 when cleared on fresh boot) with no checksum."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "ax2e",
+  "game_code": "AX2E",
+  "title": "Dave Mirra Freestyle BMX 3 (USA, Europe)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "main_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 1208,
+      "stored_offset": 1204,
+      "seed": 60876
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 1204,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800c494 sums 0x25C u16_le words [0x000..0x4B8) and routine 0x0800c98e requires sum == 0x1234; routine 0x0800c4bc stores (0x1234 - sum) at 0x4B4 == sum16_le_neg(seed=0xEDCC)"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0800c494, routine 0x0800c4bc, and routine 0x0800c98e confirms 8 KiB EEPROM (eeprom_rev8=true) with a 0x4B8-byte save block protected by sum16_le_neg (seed 0xEDCC so total u16_le word sum == 0x1234) stored at 0x04B4."
+}

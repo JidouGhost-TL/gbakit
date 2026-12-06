@@ -1,0 +1,39 @@
+{
+  "id": "ajwj",
+  "game_code": "AJWJ",
+  "title": "J.League Pocket (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8064,
+      "bytes": [
+        35,
+        1,
+        103,
+        69
+      ],
+      "description": "Header magic u16_le pair 0x0123, 0x4567 at block 0x3f0 (0x1f80) written in routine 0x0801c310"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "config_block_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 8064,
+      "covered_end": 8070,
+      "stored_offset": 8070
+    }
+  ],
+  "fields": [
+    {
+      "name": "config_block_magic",
+      "offset": 8064,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801c310 writes [0x0123, 0x4567, flag, sum16_le_words] to block 0x3f0 (0x1f80) of 8 KiB EEPROM."
+    }
+  ]
+}

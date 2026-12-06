@@ -1,0 +1,66 @@
+{
+  "id": "a85j",
+  "game_code": "A85J",
+  "title": "Sanrio Puroland: All Characters (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        48,
+        49,
+        45,
+        83,
+        65,
+        78,
+        82,
+        73,
+        79,
+        80,
+        89,
+        85,
+        76,
+        45,
+        48,
+        50,
+        48,
+        55,
+        50,
+        57,
+        45,
+        48,
+        48,
+        0
+      ],
+      "description": "24-byte ASCII slot header magic at data 0x083ec4ac checked in routine 0x0802bb68"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 416,
+      "stored_offset": 416
+    },
+    {
+      "name": "slot0_sum16_le_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 416,
+      "stored_offset": 418
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 24,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802b8cc/0x0802bb68 reads 3 primary + 3 backup slots (424 bytes each at blocks 0x00, 0x40, 0x80, 0xc0, 0x100, 0x140), checking 24-byte magic and complementary u16_le word sum (+0x1a0) and negated sum (+0x1a2)."
+    }
+  ]
+}

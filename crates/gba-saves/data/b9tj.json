@@ -1,0 +1,45 @@
+{
+  "id": "b9tj",
+  "title": "Shark Tale (Japan)",
+  "game_code": "B9TJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        13,
+        96,
+        222,
+        192
+      ],
+      "description": "Global EEPROM initialized marker 0xC0DE600D (little-endian) at offset 0x00 (rev8 logical)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 4,
+      "covered_end": 112,
+      "stored_offset": 112
+    },
+    {
+      "name": "slot_1_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 116,
+      "covered_end": 224,
+      "stored_offset": 224
+    },
+    {
+      "name": "slot_2_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 228,
+      "covered_end": 336,
+      "stored_offset": 336
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true sharing Vicarious Visions Shark Tale (BSUE) layout with 0xC0DE600D magic and three CRC-16/XMODEM slots; verified live."
+}

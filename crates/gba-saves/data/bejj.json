@@ -1,0 +1,40 @@
+{
+  "id": "bejj",
+  "title": "Erementar Gerad - Tozasareshi Uta (Japan)",
+  "game_code": "BEJJ",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 296,
+      "bytes": [
+        71,
+        101,
+        114,
+        97,
+        100,
+        48,
+        53,
+        48,
+        52,
+        50,
+        49,
+        97,
+        0
+      ],
+      "description": "13-byte ASCII 'Gerad050421a\\0' slot 0 footer magic at offset 0x128 (rev8 logical), verified by routine 0x080198e8 against data 0x0803d4ec"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_rfc1071",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 312,
+      "stored_offset": 310
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; routine 0x08019764 initializes 64kbit EEPROM, routine 0x080198e8 validates 3 mirrored 0x138-byte slots with 'Gerad050421a' magic at +0x128 and RFC 1071 checksum via routine 0x08019a08."
+}

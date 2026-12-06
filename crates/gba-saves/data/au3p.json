@@ -1,0 +1,21 @@
+{
+  "id": "au3p",
+  "game_code": "AU3P",
+  "title": "Moorhen 3 - The Chicken Chase! (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "highscore_block",
+      "offset": 0,
+      "size": 192,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805d7e0 reads/writes 0x18 blocks (192 bytes) of 512-byte EEPROM (IdentifyEeprom(4)) and checks four 20-byte signature entries"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0805d7e0 confirms 512-byte EEPROM (eeprom_rev8=true) using 0x18 blocks (192 bytes) for high-score tables with no checksum."
+}

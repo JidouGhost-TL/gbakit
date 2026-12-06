@@ -1,0 +1,36 @@
+{
+  "id": "awoe",
+  "game_code": "AWOE",
+  "title": "Wolfenstein 3D (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        254,
+        202,
+        173,
+        75,
+        239,
+        190,
+        173,
+        222
+      ],
+      "description": "8-byte header magic 0x4BADCAFE 0xDEADBEEF at logical offset 0x00 written by routine 0x0800251a"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800251a writes 8-byte header from data 0x083b5cfc (0x4BADCAFE, 0xDEADBEEF) to block 0"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0800251a, routine 0x080025d4, and routine 0x08002db8 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with header magic 0x4BADCAFE 0xDEADBEEF at 0x00. Six 80-byte save slots start at 0x08 (stride 0x50); occupied slots begin with 'E' and carry an adler32_le checksum over [+0x00..+0x4C) stored at +0x4C."
+}

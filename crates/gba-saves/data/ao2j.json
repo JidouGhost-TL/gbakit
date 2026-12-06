@@ -1,0 +1,67 @@
+{
+  "id": "ao2j",
+  "game_code": "AO2J",
+  "title": "Oshare Princess 2 + Doubutsu Chara Navi Uranai (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        78,
+        73,
+        77,
+        65,
+        76,
+        32,
+        78,
+        65,
+        86,
+        73,
+        32,
+        38,
+        32,
+        83,
+        84,
+        89,
+        76,
+        73,
+        83,
+        72,
+        32,
+        80,
+        82,
+        73,
+        78,
+        67,
+        69,
+        83,
+        83,
+        50
+      ],
+      "description": "31-byte Culture Brain ASCII header magic at data 0x082319c0 checked in routine 0x0801d9ec"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 104,
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801d9ec checks 31-byte magic at data 0x082319c0, version byte 3 at +0x20, and bitwise-inverted u16_le word sum over 0x34 words (0x00..0x68) stored at +0x26; routine 0x0801db1c clears full 8 KiB (0x2000 bytes)."
+    }
+  ]
+}

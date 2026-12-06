@@ -1,0 +1,30 @@
+{
+  "id": "azse",
+  "game_code": "AZSE",
+  "title": "Gem Smashers (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 22,
+      "bytes": [
+        239,
+        254
+      ],
+      "description": "u16_le footer sentinel 0xFEEF from routine 0x08000550 stored at +0x16 of slot 0 by routine 0x08000564/0x080007d4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot_0_footer_magic",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000564 stores constant 0xFEEF from routine 0x08000550 at (len>>3)*8 - 2"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08000550, routine 0x08000564, and routine 0x080007d4 plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 0x1C-byte slots tagged by constant footer 0xFEEF at +0x16."
+}

@@ -1,0 +1,30 @@
+{
+  "id": "befe",
+  "title": "Let's Ride! - Friends Forever (USA)",
+  "game_code": "BEFE",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 2,
+      "bytes": [
+        66,
+        71
+      ],
+      "description": "2-byte 0x4742 ('BG') header magic at offset 0x02 (rev8 logical), checked by routine 0x08036f90"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 2,
+      "covered_end": 760,
+      "stored_offset": 0,
+      "seed": 65535
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; routine 0x08036f90 verifies 64kbit (0x2000) EEPROM, 0x4742 magic at 0x02, and CRC-16/XMODEM (poly 0x1021, seed 0xffff, routine 0x0803ca18) over [0x02..0x2F8) stored at 0x00."
+}

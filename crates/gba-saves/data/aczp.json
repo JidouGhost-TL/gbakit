@@ -1,0 +1,35 @@
+{
+  "id": "aczp",
+  "game_code": "ACZP",
+  "title": "Comix Zone (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        79,
+        77,
+        73,
+        88,
+        48,
+        50,
+        54
+      ],
+      "description": "8-byte ASCII slot magic 'COMIX026' (0x494d4f43, 0x36323058 LE) checked in routine 0x08010c3c"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080052bc writes 4 x 64-byte (8-block) slots; routine 0x08010c3c checks 'COMIX026' at slot start with no checksum."
+    }
+  ]
+}

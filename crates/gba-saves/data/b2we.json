@@ -1,0 +1,52 @@
+{
+  "id": "b2we",
+  "game_code": "B2WE",
+  "title": "The Chronicles of Narnia - The Lion, the Witch and the Wardrobe (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        78,
+        71,
+        66,
+        65,
+        48,
+        48,
+        49,
+        53
+      ],
+      "description": "ASCII 'NGBA0015' header magic at logical offset 0x00 confirmed by live libmgba boot capture and routine 0x0802708e"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 14
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 'NGBA0015' at logical offset 0x00"
+    },
+    {
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802708e zeros u16 at 0x0E and stores -sum16_le_words([0x00..0x18)) from routine 0x08027554 (live value 0x0807)"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0802708e and routine 0x08027554 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'NGBA0015' header at 0x00 and sum16_le_neg over [0x00..0x18) stored at 0x0E."
+}

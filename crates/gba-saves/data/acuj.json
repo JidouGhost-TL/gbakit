@@ -1,0 +1,37 @@
+{
+  "id": "acuj",
+  "game_code": "ACUJ",
+  "title": "Crash Bandicoot Advance (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 504,
+      "bytes": [
+        67,
+        18
+      ],
+      "description": "Footer magic 'C' + version 0x12 at +0x1f8..+0x1f9 checked in routine 0x08002ae0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "footer_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 508,
+      "stored_offset": 508
+    }
+  ],
+  "fields": [
+    {
+      "name": "footer_magic",
+      "offset": 504,
+      "size": 2,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08002ae0 checks 'C' at +0x1f8, version 0x12 at +0x1f9, and sum32_le_words over 0x000..0x1fc (127 words) via routine 0x08002c1c stored at +0x1fc."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "b4kj",
+  "title": "Shikakui Atama o Maruku Suru. Advance - Kanji, Keisan (Japan)",
+  "game_code": "B4KJ",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        103,
+        41
+      ],
+      "description": "2-byte 0x2967 little-endian header magic at offset 0x00 (rev8 logical), written by routine 0x08015fb8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 256,
+      "stored_offset": 2
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; routine 0x080160b8 initializes 64kbit EEPROM, routine 0x08015fb8 writes 0x2967 magic at 0x00 and sum16_le over [0x04..0x100) at 0x02 via routine 0x08015ea0."
+}

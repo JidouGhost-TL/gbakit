@@ -1,0 +1,34 @@
+{
+  "id": "axte",
+  "game_code": "AXTE",
+  "title": "Island Xtreme Stunts (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        0,
+        0,
+        0,
+        0,
+        209,
+        86
+      ],
+      "description": "Header zero word + u16_le magic 0x56D1 at logical offset 0x00..0x06 verified by routine 0x08002e92"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002e92 and routine 0x08002f8a verify/write 0x56D1 at logical offset 0x04 with 0x00000000 at 0x00"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08002e92 and routine 0x08002f8a plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0x00000000 at 0x00 and u16_le signature 0x56D1 at 0x04."
+}
