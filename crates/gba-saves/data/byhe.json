@@ -1,0 +1,29 @@
+{
+  "id": "byhe",
+  "game_code": "BYHE",
+  "title": "Backyard Hockey (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 1,
+      "covered_end": 488,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08037208 computes inverted byte sum (~sum & 0xFF) over 0x001..0x1E8 stored at 0x000 (live 0x8B exact match)."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; Backyard Hockey save with sum8_inv over 0x001..0x1E8 stored at 0x000. Verified live."
+}

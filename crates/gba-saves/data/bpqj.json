@@ -1,0 +1,37 @@
+{
+  "id": "bpqj",
+  "game_code": "BPQJ",
+  "title": "Pukupuku Tennen Kairanban - Koi no Cupid Daisakusen (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "header_sum8_seed78",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 14,
+      "seed": 120
+    },
+    {
+      "name": "header_xor8_seed56",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 15,
+      "seed": 86
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0803df58 configures 64Kbit EEPROM via routine 0x080d3354(0x40); routine 0x0803df74 validates 16-byte header with dual sum8(seed=0x78) at +0x0e and xor8(seed=0x56) at +0x0f computed by routine 0x0803dd54(buf, 0x0e, 0x5678)."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "buhj",
+  "game_code": "BUHJ",
+  "title": "Ueki no Housoku - Jingi Sakuretsu! Nouryokusha Battle (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        85,
+        72
+      ],
+      "description": "2-byte ASCII 'UH' slot 0 header tag checked by routine 0x0800688c ((*ptr & 0xFF00FFFF) == 0x00004855)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080091ea initializes 4 Kbit EEPROM via routine 0x08053ce4(4); routine 0x08008f58 reads 0x40 blocks (two 0x100-byte slots) validated by routine 0x0800688c."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080091ea initializes 4 Kbit EEPROM (unused FLASH512_V131 SDK string also linked) with two 0x100-byte slots tagged 'UH'."
+}

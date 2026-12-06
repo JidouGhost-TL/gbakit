@@ -1,0 +1,41 @@
+{
+  "id": "bwle",
+  "game_code": "BWLE",
+  "title": "Wild, The (USA, Europe) (En,Fr,De,Es)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        13,
+        240,
+        173,
+        11
+      ],
+      "description": "32-bit magic 0x0BADF00D at logical offset 0x08 verified on live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_xor32_le",
+      "algorithm": "xor32_le",
+      "covered_start": 4,
+      "covered_end": 488,
+      "stored_offset": 0,
+      "xor_out": 2882343476
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08013c5c reads 0x3D blocks (488B) and compares u32_le at 0x00 against routine 0x08013b2c (xor32_le over 0x04..0x1E8 XOR 0xABCD1234; live 0x5F7EE2C6 exact match)."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Climax/Disney save engine with 0x0BADF00D magic at 0x08 and xor32_le (xor_out 0xABCD1234) over 0x04..0x1E8 stored at 0x00. Verified live."
+}

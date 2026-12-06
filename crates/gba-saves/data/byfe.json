@@ -1,0 +1,41 @@
+{
+  "id": "byfe",
+  "game_code": "BYFE",
+  "title": "Backyard Football 2006 (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        28,
+        96,
+        42,
+        94
+      ],
+      "description": "32-bit header signature 0x5E2A601C at logical offset 0x00 verified on live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_modbus",
+      "algorithm": "crc16_arc",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510,
+      "seed": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 510,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "CRC-16/MODBUS (crc16_arc, seed 0xFFFF) over 0x000..0x1FE stored at 0x1FE (live 0x9FD1 exact match)."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Backyard Football 2006 save with 0x5E2A601C header and CRC-16/MODBUS over 0x000..0x1FE at 0x1FE. Verified live."
+}

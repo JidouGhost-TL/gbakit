@@ -1,0 +1,37 @@
+{
+  "id": "bmle",
+  "game_code": "BMLE",
+  "title": "Mucha Lucha! - Mascaritas of the Lost Code (USA) (En,Fr,Es)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 26,
+      "bytes": [
+        13,
+        240
+      ],
+      "description": "u16_le trailer magic 0xF00D at logical offset 0x1a written in routine 0x083027c0 and verified in routine 0x08302930"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_mask15",
+      "algorithm": "sum16_le_words_mask15",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 24
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0830251c configures 4Kbit EEPROM via routine 0x0831c0d4(4); routines 0x083027c0/0x08302930 store 0x18-byte payload + 15-bit masked u16_le word sum (& 0x7fff) at +0x18 and 0xF00D magic at +0x1a."
+    }
+  ]
+}

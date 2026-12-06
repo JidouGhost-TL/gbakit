@@ -1,0 +1,31 @@
+{
+  "id": "brfe",
+  "game_code": "BRFE",
+  "title": "Rapala Pro Fishing (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 228,
+      "bytes": [
+        208,
+        208,
+        173,
+        222
+      ],
+      "description": "u32_le header magic 0xDEADD0D0 at logical offset 0xe4 verified on live boot"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "4Kbit EEPROM accessed via routine 0x080331f2; live boot writes 0xDEADD0D0 magic at +0xe4 and trailer word at +0x1c4; live-verified."
+    }
+  ]
+}

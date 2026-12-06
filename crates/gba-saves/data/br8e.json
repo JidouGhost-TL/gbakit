@@ -1,0 +1,31 @@
+{
+  "id": "br8e",
+  "game_code": "BR8E",
+  "title": "Ghost Rider (USA, Europe) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 496,
+      "bytes": [
+        70,
+        82,
+        69,
+        68
+      ],
+      "description": "4-byte ASCII trailer magic 'FRED' at logical offset 0x1f0 written in routine 0x080297b2"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "trailer_magic",
+      "offset": 496,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08029624 reads 0x40 blocks (512 bytes) from 4Kbit EEPROM, checks 'FRED' at +0x1f0, and validates CRC-16/ARC (poly 0xa001, routine 0x0802feec) over +0x00..+0x1f0 stored big-endian at +0x1f4; live-verified (0x8493)."
+    }
+  ]
+}

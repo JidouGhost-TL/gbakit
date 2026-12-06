@@ -1,0 +1,43 @@
+{
+  "id": "bzte",
+  "game_code": "BZTE",
+  "title": "VeggieTales - LarryBoy and the Bad Apple (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot0_adler32_le",
+      "algorithm": "adler32_le",
+      "covered_start": 0,
+      "covered_end": 12,
+      "stored_offset": 12
+    },
+    {
+      "name": "slot1_adler32_le",
+      "algorithm": "adler32_le",
+      "covered_start": 32,
+      "covered_end": 44,
+      "stored_offset": 44
+    },
+    {
+      "name": "slot2_adler32_le",
+      "algorithm": "adler32_le",
+      "covered_start": 64,
+      "covered_end": 76,
+      "stored_offset": 76
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080271ec reads 3 slots at 0x00/0x20/0x40 (16 bytes each) and verifies Adler-32 (routine 0x0800e474 -> 0x08002e98) over 0x0C payload bytes stored at +0x0C."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08027526 initializes 4 Kbit EEPROM and routine 0x080271ec validates three 16-byte slots (0x00/0x20/0x40) with Adler-32 at +0x0C."
+}

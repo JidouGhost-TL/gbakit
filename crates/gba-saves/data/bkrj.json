@@ -1,0 +1,96 @@
+{
+  "id": "bkrj",
+  "game_code": "BKRJ",
+  "title": "CHAILIEN NO ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 32,
+      "bytes": [
+        75,
+        85,
+        82,
+        85,
+        67,
+        72,
+        65,
+        73,
+        0
+      ],
+      "description": "Primary mirror 9-byte ASCII 'KURUCHAI\\0' signature at logical offset 0x020"
+    },
+    {
+      "offset": 288,
+      "bytes": [
+        75,
+        85,
+        82,
+        85,
+        67,
+        72,
+        65,
+        73,
+        0
+      ],
+      "description": "Backup mirror 9-byte ASCII 'KURUCHAI\\0' signature at logical offset 0x120"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "mirror0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 256,
+      "stored_offset": 24,
+      "exclude_ranges": [
+        [
+          24,
+          32
+        ]
+      ]
+    },
+    {
+      "name": "mirror0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 256,
+      "stored_offset": 28,
+      "exclude_ranges": [
+        [
+          24,
+          32
+        ]
+      ]
+    },
+    {
+      "name": "mirror1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 256,
+      "covered_end": 512,
+      "stored_offset": 280,
+      "exclude_ranges": [
+        [
+          280,
+          288
+        ]
+      ]
+    },
+    {
+      "name": "mirror1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 256,
+      "covered_end": 512,
+      "stored_offset": 284,
+      "exclude_ranges": [
+        [
+          280,
+          288
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08001af4, routine 0x08001eb8, and data 0x080b3b5c (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with two 0x100-byte mirrors (0x000 and 0x100), 'KURUCHAI\\0' magic at +0x20, and paired sum16_le_words (+0x18, live 0xA1D2) and xor16_le (+0x1C, live 0xFEE4) checksums excluding +0x18..+0x20."
+}

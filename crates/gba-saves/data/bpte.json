@@ -1,0 +1,29 @@
+{
+  "id": "bpte",
+  "game_code": "BPTE",
+  "title": "P. Pan - The Motion Picture Event (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        1,
+        49
+      ],
+      "description": "u16_le slot magic 0x3101 at logical offset 0x00 verified in routine 0x080226cc"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08022538 reads 3x 0xa0-byte (0x14-block) slots from 4Kbit EEPROM; routine 0x080226cc validates magic 0x3101 at +0x00 and a custom field-weighted sum8 (with byte +0x06 doubled) at +0x02."
+    }
+  ]
+}

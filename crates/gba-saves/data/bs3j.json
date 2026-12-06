@@ -1,0 +1,52 @@
+{
+  "id": "bs3j",
+  "game_code": "BS3J",
+  "title": "Simple 2960 Tomodachi Series Vol. 3 - The Itsudemo Puzzle - Massugu Soroete Straws (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        84,
+        82,
+        65,
+        87,
+        83,
+        32,
+        86,
+        69,
+        82,
+        32,
+        48,
+        48,
+        50,
+        48,
+        0
+      ],
+      "description": "16-byte null-terminated ASCII magic 'STRAWS VER 0020' from data 0x0801bc04 verified in routine 0x08009284"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le_words_xor5959",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510,
+      "xor_out": 22873
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08009284 configures 4Kbit EEPROM via routine 0x08014fa0(4), checks 'STRAWS VER 0020' against data 0x0801bc04, and validates (sum16_le_words(0..0x1fe) ^ 0x5959) via routine 0x08009144 at +0x1fe; live-verified."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "bpxe",
+  "game_code": "BPXE",
+  "title": "Polar Express, The (USA, Europe) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        72,
+        69,
+        80,
+        79,
+        76,
+        65,
+        82,
+        69,
+        88,
+        80,
+        82,
+        69,
+        83,
+        83,
+        0
+      ],
+      "description": "16-byte null-terminated ASCII magic 'THEPOLAREXPRESS' from data 0x0805ca04 at logical offset 0x00"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802106e reads 0x1a8 bytes from 4Kbit EEPROM (routine 0x0800ede0(4)); live boot writes 16-byte 'THEPOLAREXPRESS' magic at +0x00 with no checksum; live-verified."
+    }
+  ]
+}

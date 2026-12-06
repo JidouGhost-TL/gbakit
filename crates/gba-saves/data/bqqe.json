@@ -1,0 +1,49 @@
+{
+  "id": "bqqe",
+  "game_code": "BQQE",
+  "title": "SpongeBob SquarePants - Lights, Camera, Pants! (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        205,
+        171,
+        34,
+        221,
+        100,
+        252,
+        108,
+        86
+      ],
+      "description": "8-byte header magic 0xABCD + byte-sum/inv (0x22, 0xDD) + 0x566CFC64 verified in routine 0x080288c6"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 36,
+      "stored_offset": 36,
+      "exclude_ranges": [
+        [
+          2,
+          4
+        ]
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800b224 configures 4Kbit EEPROM via routine 0x080338d4(4); routine 0x080288c6 validates 0xABCD at +0x00, 0x566CFC64 at +0x04 with byte-sum/inv at +0x02..+0x04, and u16_le word sum over +0x00..+0x24 (excluding +0x02..+0x04) at +0x24."
+    }
+  ]
+}

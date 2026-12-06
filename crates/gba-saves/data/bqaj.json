@@ -1,0 +1,51 @@
+{
+  "id": "bqaj",
+  "game_code": "BQAJ",
+  "title": "Meitantei Conan - Nerawareta Tantei / Akatsuki no Monument (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        65,
+        78,
+        80,
+        82,
+        69,
+        83,
+        84,
+        79,
+        66,
+        69,
+        67,
+        48,
+        46,
+        57,
+        54
+      ],
+      "description": "16-byte ASCII magic 'BANPRESTOBEC0.96' from data 0x0826588c verified in routine 0x080357d0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 56,
+      "stored_offset": 56
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08010e28 configures 64Kbit EEPROM via routine 0x080511c4(0x40); routine 0x080357d0 reads 0x3c-byte header, validates u32_le word sum (routine 0x08010f54 via 0x08010f94) over +0x00..+0x38 at +0x38, and checks 'BANPRESTOBEC0.96' against data 0x0826588c."
+    }
+  ]
+}

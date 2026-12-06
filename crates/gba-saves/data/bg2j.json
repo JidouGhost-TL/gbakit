@@ -1,0 +1,48 @@
+{
+  "id": "bg2j",
+  "game_code": "BG2J",
+  "title": "GOEMON1&2",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 40,
+      "bytes": [
+        71,
+        79,
+        69,
+        77,
+        79,
+        78,
+        95,
+        49
+      ],
+      "description": "8-byte ASCII 'GOEMON_1' slot 0 signature at logical offset 0x28"
+    },
+    {
+      "offset": 35,
+      "bytes": [
+        49
+      ],
+      "description": "ASCII '1' format version marker at logical offset 0x23"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 56,
+      "stored_offset": 0,
+      "exclude_ranges": [
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08005b9c, routine 0x08006b8c, routine 0x08006bb0, and data 0x08134c44 (EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with 0x38-byte slots bearing 'GOEMON_1'/'GOEMON_2' at +0x28, '1' at +0x23, and sum8 over +0x01..+0x38 stored at +0x00."
+}

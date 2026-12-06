@@ -1,0 +1,39 @@
+{
+  "id": "bikj",
+  "game_code": "BIKJ",
+  "title": "OCHAKURU",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 3,
+      "bytes": [
+        84,
+        69,
+        65,
+        48,
+        52,
+        48,
+        55,
+        50,
+        55,
+        65,
+        0
+      ],
+      "description": "11-byte ASCII 'TEA040727A\\0' header signature at logical offset 0x03"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_seeded",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 14,
+      "stored_offset": 1,
+      "seed": 23
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08003684 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) using the same MTO slot format as BGSJ: slot 0 header 'TEA040727A\\0' at 0x03 with sum16_le (seed=2*11+1=23) stored LE at 0x01 (live verified 0x0266)."
+}

@@ -1,0 +1,54 @@
+{
+  "id": "bs8j",
+  "game_code": "BS8J",
+  "title": "Spyro Advance - Wakuwaku Tomodachi Daisakusen! (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        45,
+        97,
+        222,
+        192
+      ],
+      "description": "Vicarious Visions header magic 0xC0DE612D verified by routine 0x08024d74"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 8,
+      "covered_end": 164,
+      "stored_offset": 164
+    },
+    {
+      "name": "slot1_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 168,
+      "covered_end": 324,
+      "stored_offset": 324
+    },
+    {
+      "name": "slot2_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 328,
+      "covered_end": 484,
+      "stored_offset": 484
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08024d74 checks 0xC0DE612D; three 0xA0-byte slots at 0x08/0xA8/0x148 each carry CRC-16/XMODEM (routine 0x08033670) at slot+0x9C."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine with 0xC0DE612D header and three 0xA0-byte CRC-16/XMODEM slots. Verified live."
+}

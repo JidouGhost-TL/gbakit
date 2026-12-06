@@ -1,0 +1,32 @@
+{
+  "id": "bsee",
+  "game_code": "BSEE",
+  "title": "Shrek 2 (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        13,
+        96,
+        222,
+        192
+      ],
+      "description": "Vicarious Visions header magic 0xC0DE600D verified by routine 0x08012bd4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08012bd4 checks 0xC0DE600D; routine 0x0800aef4 manages three 0x98-byte slots at 0x04/0x9C/0x134 with 0x603DC0DE active / 0x9FC23F21 empty markers and no checksum."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine with 0xC0DE600D header and three 0x98-byte slots (0x04/0x9C/0x134). Verified live."
+}

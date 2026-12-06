@@ -1,0 +1,32 @@
+{
+  "id": "bf7e",
+  "game_code": "BF7E",
+  "title": "BYF 2007",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        124,
+        39,
+        43,
+        62
+      ],
+      "description": "4-byte header magic 0x3E2B277C at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "image_crc16_modbus",
+      "algorithm": "crc16_arc",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510,
+      "seed": 65535
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x0800014c, routine 0x0800c34c, and routine 0x0800c388 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with header magic 0x3E2B277C at 0x00 and CRC-16/MODBUS (crc16_arc, seed=0xFFFF) over 0x000..0x1FE stored LE at 0x1FE."
+}

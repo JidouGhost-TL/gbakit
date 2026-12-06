@@ -1,0 +1,75 @@
+{
+  "id": "bkdj",
+  "game_code": "BKDJ",
+  "title": "CRASH PURPLE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        11,
+        176,
+        222,
+        192
+      ],
+      "description": "Header signature u32_le 0xC0DEB00B at logical offset 0x000"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        244,
+        79,
+        33,
+        63
+      ],
+      "description": "Slot 0 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x008"
+    },
+    {
+      "offset": 128,
+      "bytes": [
+        244,
+        79,
+        33,
+        63
+      ],
+      "description": "Slot 1 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x080"
+    },
+    {
+      "offset": 248,
+      "bytes": [
+        244,
+        79,
+        33,
+        63
+      ],
+      "description": "Slot 2 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x0F8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 8,
+      "covered_end": 124,
+      "stored_offset": 124
+    },
+    {
+      "name": "slot1_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 128,
+      "covered_end": 244,
+      "stored_offset": 244
+    },
+    {
+      "name": "slot2_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 248,
+      "covered_end": 364,
+      "stored_offset": 364
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x0801e808, routine 0x0801e928, and routine 0x0801ea08 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte Vicarious Visions EEPROM (eeprom_rev8=true) with 0xC0DEB00B header at 0x000 and three 0x78-byte slots (0x008, 0x080, 0x0F8), each starting with 0x3F214FF4 and protected by crc16_xmodem over +0x00..+0x74 stored LE at +0x74 (live verified 0x91E9)."
+}

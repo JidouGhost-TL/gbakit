@@ -1,0 +1,50 @@
+{
+  "id": "bg4j",
+  "game_code": "BG4J",
+  "title": "SDGFORCE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        52,
+        18,
+        22,
+        0
+      ],
+      "description": "Slot 0 header magic u16_le 0x1234 and version u16_le 0x0016 at 0x000"
+    },
+    {
+      "offset": 256,
+      "bytes": [
+        52,
+        18,
+        22,
+        0
+      ],
+      "description": "Slot 1 mirror header magic u16_le 0x1234 and version u16_le 0x0016 at 0x100"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 232,
+      "stored_offset": 232,
+      "xor_out": 1045
+    },
+    {
+      "name": "slot1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 256,
+      "covered_end": 488,
+      "stored_offset": 488,
+      "xor_out": 1045
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x080020c8, routine 0x080064a8, and routine 0x08006a3c (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with two mirrored 0xF0-byte slots at 0x000 and 0x100, magic 0x1234/0x0016 at +0x00, and xor16_le over +0x00..+0xE8 XORed with 0x0415 stored at +0xE8 (live verified 0x1633)."
+}

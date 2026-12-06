@@ -1,0 +1,43 @@
+{
+  "id": "bisj",
+  "game_code": "BISJ",
+  "title": "OSANPO",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 392,
+      "bytes": [
+        65,
+        70,
+        70,
+        69,
+        67,
+        84,
+        32,
+        48,
+        57,
+        51,
+        48,
+        32,
+        86,
+        97,
+        48,
+        0
+      ],
+      "description": "16-byte ASCII 'AFFECT 0930 Va0\\0' footer signature at logical offset 0x188"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 412,
+      "stored_offset": 412
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08004b46, routine 0x08004d0e, and data 0x0804ac28 (EEPROM_V122) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) using the AFFECT layout: 'AFFECT 0930 Va0\\0' at 0x188, sum16_le_words over 0x000..0x19C stored at 0x19C, and a companion weighted word sum at 0x19E."
+}

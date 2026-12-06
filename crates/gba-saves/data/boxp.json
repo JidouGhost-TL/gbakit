@@ -1,0 +1,58 @@
+{
+  "id": "boxp",
+  "game_code": "BOXP",
+  "title": "FightBox (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        173
+      ],
+      "description": "Header magic byte 0xAD at logical offset 0x00 checked in routine 0x0800ec08"
+    },
+    {
+      "offset": 424,
+      "bytes": [
+        224,
+        1
+      ],
+      "description": "u16_le format tag 0x01E0 at logical offset 0x1a8 checked in routine 0x0800ec08"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 144,
+      "stored_offset": 426
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 144,
+      "covered_end": 284,
+      "stored_offset": 428
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 284,
+      "covered_end": 424,
+      "stored_offset": 430
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08012790 configures 4Kbit EEPROM via routine 0x08022a50(4); routine 0x0800ec08 reads 0x1b0 bytes, checks 0xAD at +0x00 and 0x01E0 at +0x1a8, and validates 3x 0x8c-byte slots with sum16_le (routine 0x0800ef68) stored at +0x1aa/+0x1ac/+0x1ae."
+    }
+  ]
+}

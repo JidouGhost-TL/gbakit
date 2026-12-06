@@ -1,0 +1,28 @@
+{
+  "id": "bpje",
+  "game_code": "BPJE",
+  "title": "Pocket Professor - Kwik Notes - Vol. 1 (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 4,
+      "covered_end": 256,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_crc16",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080069e8 configures 4Kbit EEPROM via routine 0x0800a5c8(4); routine 0x08006ae8 reads 0x100 bytes and validates CRC-16/XMODEM (routine 0x08006954) over +0x04..+0x100 against +0x00."
+    }
+  ]
+}

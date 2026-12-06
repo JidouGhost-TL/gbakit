@@ -1,0 +1,65 @@
+{
+  "id": "bkgj",
+  "game_code": "BKGJ",
+  "title": "PET GALLERY",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        84,
+        89,
+        76,
+        73,
+        83,
+        72,
+        32,
+        80,
+        82,
+        73,
+        78,
+        67,
+        69,
+        83,
+        83,
+        51,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "31-byte ASCII 'STYLISH PRINCESS3' padded header signature at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 104,
+      "stored_offset": 38,
+      "xor_out": 65535,
+      "exclude_ranges": [
+        [
+          38,
+          40
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x0801c4b4 and header data 0x08272930 (EEPROM_V122) confirms 8KB Culture Brain EEPROM (eeprom_rev8=true) with 31-byte padded header 'STYLISH PRINCESS3              ' at 0x00, version 0x10 at 0x20, and one's-complement sum16_le_words over 0x00..0x68 stored at 0x26."
+}

@@ -1,0 +1,41 @@
+{
+  "id": "brve",
+  "game_code": "BRVE",
+  "title": "That's So Raven (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        13,
+        96,
+        222,
+        192
+      ],
+      "description": "u32_le header magic 0xc0de600d at logical offset 0x00 verified by routine 0x08012cb4"
+    },
+    {
+      "offset": 4,
+      "bytes": [
+        222,
+        192,
+        13,
+        96
+      ],
+      "description": "u32_le slot 0 signature 0x600dc0de at logical offset 0x04 verified by routine 0x08012bf8"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800af62 reads 4Kbit EEPROM and validates 0xc0de600d at +0x00 (routine 0x08012cb4) and 0x600dc0de per 0x14-byte slot starting at +0x04 (routine 0x08012bf8) with no checksum; live-verified."
+    }
+  ]
+}

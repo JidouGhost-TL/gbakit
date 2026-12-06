@@ -1,0 +1,34 @@
+{
+  "id": "bg8j",
+  "game_code": "BG8J",
+  "title": "DODGEBALL",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        77,
+        165,
+        84,
+        65,
+        77
+      ],
+      "description": "7-byte save header signature 'TAM\\xA5TAM' at logical offset 0x000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "image_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 4094,
+      "stored_offset": 4094
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08006360 and routine 0x08014c50 (EEPROM_V124; unused SRAM_F_V103 string present in ROM) confirms 8KB EEPROM (eeprom_rev8=true) with 0x1000-byte save block, magic 'TAM\\xA5TAM' at 0x000, and sum16_le over 0x000..0xFFE stored LE at 0xFFE."
+}

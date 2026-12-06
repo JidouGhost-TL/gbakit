@@ -1,0 +1,38 @@
+{
+  "id": "bn7e",
+  "game_code": "BN7E",
+  "title": "Need for Speed - Carbon - Own the City (USA, Europe) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 258,
+      "bytes": [
+        9,
+        0
+      ],
+      "description": "u16_le format version 0x0009 at logical offset 0x102 checked in routine 0x08149b94"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 512,
+      "stored_offset": 256,
+      "seed": 47837
+    }
+  ],
+  "fields": [
+    {
+      "name": "version_tag",
+      "offset": 258,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08149b94 identifies 4Kbit EEPROM via routine 0x081510cc(4), reads 0x40 blocks (512 bytes), zeroes +0x100..+0x102, validates (sum16_le(0..0x200) + 0xbadd) at +0x100 and version == 9 at +0x102."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "bs5j",
+  "game_code": "BS5J",
+  "title": "Sylvanian Families - Yousei no Stick to Fushigi no Ki - Maron Inu no Onnanoko (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        83,
+        89,
+        76,
+        86,
+        65,
+        78,
+        73,
+        65
+      ],
+      "description": "8-byte ASCII magic 'SYLVANIA' from data 0x080550d8 verified at logical offset 0x08 in routine 0x08039270"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 1524,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0803932c configures 64Kbit EEPROM via routine 0x0804cdec(0x40); routine 0x08039388 sets slot length to 0x5f4 (1524 bytes, data 0x080318cc); routine 0x08039270 verifies 'SYLVANIA' at +0x08 and u32_le byte sum over +0x10..+0x5f4 at +0x00."
+    }
+  ]
+}

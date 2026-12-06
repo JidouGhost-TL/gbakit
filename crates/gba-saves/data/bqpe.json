@@ -1,0 +1,53 @@
+{
+  "id": "bqpe",
+  "game_code": "BQPE",
+  "title": "Disney's Kim Possible 3 - Team Possible (USA) (En,Fr)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        65,
+        50,
+        77,
+        87
+      ],
+      "description": "4-byte ASCII magic 'A2MW' checked at logical offset 0x08 in routine 0x08042ba0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 248,
+      "stored_offset": 2
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 248,
+      "covered_end": 480,
+      "stored_offset": 4
+    },
+    {
+      "name": "header_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 16,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 8,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08042b2e reads 0x1e0 bytes; routine 0x08042ba0 checks 'A2MW' at +0x08 and header sum16_le at +0x00; two 0xe8-byte slots at +0x10 and +0xf8 have sum16_le stored at +0x02 and +0x04 via routine 0x08042bf0; live-verified."
+    }
+  ]
+}

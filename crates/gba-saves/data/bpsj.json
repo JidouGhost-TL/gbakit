@@ -1,0 +1,43 @@
+{
+  "id": "bpsj",
+  "game_code": "BPSJ",
+  "title": "Cinnamon - Fuwafuwa Daibouken (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        95,
+        83,
+        112,
+        48,
+        57,
+        49,
+        55,
+        98
+      ],
+      "description": "8-byte ASCII magic '_Sp0917b' from data 0x080b30e8 verified at logical offset 0x00 in routine 0x08006d2c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 64,
+      "stored_offset": 12
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08007120 configures 4Kbit EEPROM via routine 0x08025b80(4); routine 0x08006e94 validates 0x40-byte slots (table at data 0x080b30f4) checking '_Sp0917b' at +0x00 and u16_le byte sum (routine 0x08006cf4) over +0x10..+0x40 at +0x0c."
+    }
+  ]
+}

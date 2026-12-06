@@ -1,0 +1,51 @@
+{
+  "id": "bqmj",
+  "game_code": "BQMJ",
+  "title": "Twin Series 3 - Konchuu Monster + Suchi-Pai (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        77,
+        78,
+        38,
+        83,
+        67,
+        76
+      ],
+      "description": "7-byte Culture Brain ASCII header magic 'MMN&SCL' from data 0x082e2ce4 verified by routine 0x0802018a"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        34,
+        0
+      ],
+      "description": "u16_le format version 0x0022 at logical offset 0x08 verified by routine 0x0802018a"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 32,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802018a validates magic against data 0x082e2ce4, version 0x0022 at +0x08, and inverted u16_le word sum over +0x00..+0x20 at +0x0e; EEPROM size configured via routine 0x08088600."
+    }
+  ]
+}

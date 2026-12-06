@@ -1,0 +1,46 @@
+{
+  "id": "bpie",
+  "game_code": "BPIE",
+  "title": "It's Mr. Pants (USA, Europe)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 20,
+      "bytes": [
+        65,
+        83,
+        80,
+        89
+      ],
+      "description": "4-byte ASCII magic 'ASPY' at logical offset 0x14 verified in routine 0x08147888"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 16,
+      "covered_end": 351,
+      "stored_offset": 8
+    },
+    {
+      "name": "main_xor32_le",
+      "algorithm": "xor32_le",
+      "covered_start": 16,
+      "covered_end": 351,
+      "stored_offset": 12
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 20,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08147a34 configures 64Kbit EEPROM via routine 0x0814be50(0x40); routine 0x08147888 checks 'ASPY' at +0x14 plus u32_le word sum (routine 0x08147838) at +0x08 and u32_le word XOR (routine 0x08147860) at +0x0c over +0x10..+0x15f; live-verified."
+    }
+  ]
+}
