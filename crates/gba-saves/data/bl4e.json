@@ -1,0 +1,151 @@
+{
+  "id": "bl4e",
+  "game_code": "BL4E",
+  "title": "Disney's Game + TV Episode - Lizzie McGuire 2 - Lizzie Diaries (USA) (En,Fr)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        65,
+        50,
+        77,
+        50
+      ],
+      "description": "ASCII 'A2M2' save header magic at 0x0004"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 8192,
+      "covered_end": 8216,
+      "stored_offset": 8
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 20480,
+      "covered_end": 20504,
+      "stored_offset": 10
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 32768,
+      "covered_end": 32792,
+      "stored_offset": 12
+    },
+    {
+      "name": "header_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 16,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_checksum",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum over header bytes 0x0000..0x0010 (excluding 0..2)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029fa0 zeroes *0x02012750 and compares routine 0x0802a028(0x02012750, 0x10) against stored u16 at +0x00; live-verified on bl4e.sav."
+    },
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "ascii",
+      "description": "4-byte ASCII save signature ('A2M2')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029fa0 compares +0x04..+0x08 against data 0x08029ff0 (0x081baed0 'A2M2')."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum of save slot 0 (0x2000..0x2018)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029fa0 verifies routine 0x0802a028(slot0, 0x18) == header_u16[4] (+0x08); routine 0x08003350 maps logical offset 0x10 >> 3 -> Flash sector 2 (0x2000)."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum of save slot 1 (0x5000..0x5018)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029fa0 verifies routine 0x0802a028(slot1, 0x18) == header_u16[5] (+0x0a); logical offset 0x28 >> 3 -> Flash sector 5 (0x5000)."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum of save slot 2 (0x8000..0x8018)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029fa0 verifies routine 0x0802a028(slot2, 0x18) == header_u16[6] (+0x0c); logical offset 0x40 >> 3 -> Flash sector 8 (0x8000)."
+    },
+    {
+      "name": "slot0_id",
+      "offset": 8204,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 index identifier (0)",
+      "confidence": "confirmed",
+      "evidence": "Observed 0x00 at 0x200c (slot 0 +0x0c) in live bl4e.sav; slot 1 = 0x01, slot 2 = 0x02."
+    },
+    {
+      "name": "slot0_data",
+      "offset": 8192,
+      "size": 24,
+      "type": "bytes",
+      "description": "Save slot 0 24-byte profile record",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029e64 reads 0x18 bytes from logical offset 0x10 (Flash sector 2) into 0x02012760."
+    },
+    {
+      "name": "slot1_id",
+      "offset": 20492,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 index identifier (1)",
+      "confidence": "confirmed",
+      "evidence": "Observed 0x01 at 0x500c (slot 1 +0x0c) in live bl4e.sav."
+    },
+    {
+      "name": "slot1_data",
+      "offset": 20480,
+      "size": 24,
+      "type": "bytes",
+      "description": "Save slot 1 24-byte profile record",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029e64 reads 0x18 bytes from logical offset 0x28 (Flash sector 5) into 0x02012778."
+    },
+    {
+      "name": "slot2_id",
+      "offset": 32780,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 index identifier (2)",
+      "confidence": "confirmed",
+      "evidence": "Observed 0x02 at 0x800c (slot 2 +0x0c) in live bl4e.sav."
+    },
+    {
+      "name": "slot2_data",
+      "offset": 32768,
+      "size": 24,
+      "type": "bytes",
+      "description": "Save slot 2 24-byte profile record",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029e64 reads 0x18 bytes from logical offset 0x40 (Flash sector 8) into 0x02012790."
+    }
+  ]
+}

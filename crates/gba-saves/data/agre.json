@@ -1,0 +1,66 @@
+{
+  "id": "agre",
+  "game_code": "AGRE",
+  "title": "ESPN Final Round Golf 2002 (USA)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        71,
+        79,
+        76,
+        70,
+        66,
+        85,
+        80,
+        0
+      ],
+      "description": "GOLFBUP\\0"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Thumb code at 0x0800ca04 and 0x0800cd42 calls ReadFlash(slot*2, 0, buf, 8) and compares against ROM[0x1fd794] = 'GOLFBUP\\0'."
+    },
+    {
+      "name": "slot0_header_u32",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Thumb code at 0x0800cd60 calls ReadFlash(slot*2, 8, dst, 4) immediately after verifying 'GOLFBUP\\0'."
+    },
+    {
+      "name": "slot0_flags_0c",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Thumb code at 0x0800cd70 calls ReadFlash(slot*2, 12, dst, 1)."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 13,
+      "size": 8179,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Thumb code at 0x0800cb0a/0x0800cb3a programs 2 consecutive 4KB sectors (sector=slot*2 and slot*2+1, 0x2000 bytes per slot)."
+    },
+    {
+      "name": "slots_1_to_7_region",
+      "offset": 8192,
+      "size": 57344,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "Remaining 14 Flash sectors (2-sector 0x2000-byte slot stride across 64KB Flash)."
+    }
+  ]
+}

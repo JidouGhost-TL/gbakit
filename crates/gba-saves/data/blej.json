@@ -1,0 +1,124 @@
+{
+  "id": "blej",
+  "game_code": "BLEJ",
+  "title": "Bleach Advance - Kurenai ni Somaru Soul Society (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        76,
+        69,
+        65,
+        67,
+        72,
+        95,
+        95,
+        95,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        0
+      ],
+      "description": "Null-terminated ASCII 'BLEACH___000000' header magic at 0x0000"
+    },
+    {
+      "offset": 16,
+      "bytes": [
+        174,
+        71,
+        129,
+        63
+      ],
+      "description": "IEEE-754 f32 version constant 0x3f8147ae (1.01f) at 0x0010"
+    },
+    {
+      "offset": 5512,
+      "bytes": [
+        140,
+        5,
+        0,
+        0
+      ],
+      "description": "u32_le 0x0000058c payload sentinel at 0x1588"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sector1_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4096,
+      "covered_end": 8192,
+      "stored_offset": 36
+    },
+    {
+      "name": "sector0_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 4096,
+      "stored_offset": 32
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Null-terminated 16-byte save signature ('BLEACH___000000')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08039f38 reads 0x2000 bytes from Flash sector 0; routine 0x08039ba8 compares +0x00 against data 0x08039bf8 (0x08050a50 'BLEACH___000000')."
+    },
+    {
+      "name": "format_version_f32",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save format version float bits (0x3f8147ae = 1.01f)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08039ba8 compares *(u32*)(buf+0x10) against data 0x08039c40 (0x3f8147ae)."
+    },
+    {
+      "name": "sector0_crc32",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32/IEEE over sector 0 (0x0000..0x1000, excluding +0x20..+0x24)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08039ba8 zeroes +0x20 and verifies routine 0x08039fec(buf, 0x1000, table) using reflected poly 0xedb88320 (routine 0x08039f78)."
+    },
+    {
+      "name": "sector1_crc32",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32/IEEE over sector 1 (0x1000..0x2000)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08039ba8 verifies routine 0x08039fec(buf+0x1000, 0x1000, table) against *(u32*)(buf+0x24)."
+    },
+    {
+      "name": "header_meta_word",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header metadata word preserved across CRC check (+0x28)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08039ba8 saves and restores *(u32*)(buf+0x28)."
+    },
+    {
+      "name": "payload_sentinel",
+      "offset": 5512,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Required payload sentinel word (0x0000058c) at +0x1588",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08039f38 rejects save if *(int*)(param_1 + 0x1588) != 0x58c."
+    }
+  ]
+}

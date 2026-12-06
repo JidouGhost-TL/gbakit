@@ -1,0 +1,73 @@
+{
+  "id": "anbj",
+  "game_code": "ANBJ",
+  "title": "Nobunaga no Yabou (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        78,
+        66,
+        52,
+        65,
+        71,
+        66,
+        0
+      ],
+      "description": "NB4AGB\\0"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080020f6 copies 7 bytes from ROM[0x2fa060] = 'NB4AGB\\0' to slot*0x5000+0x00."
+    },
+    {
+      "name": "slot0_summary_header",
+      "offset": 8,
+      "size": 24,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023d6 calls routine 0x080375c4(slot+8) on load; routine 0x080020f6 calls routine 0x080375d8(slot+8) on save to write date/turn/clan summary."
+    },
+    {
+      "name": "slot0_date_or_turn_bytes",
+      "offset": 16,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080375d8 writes 4 global state bytes to (slot+8)+8..+11 (slot+0x10..+0x13)."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 32,
+      "size": 20448,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800240a writes 5 Flash sectors (0x5000 = 20480 bytes) per slot."
+    },
+    {
+      "name": "slot1_data",
+      "offset": 20480,
+      "size": 20480,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 at sectors 5..9 (0x5000..0x9FFF), loaded by routine 0x080023d6 (0xF000 total)."
+    },
+    {
+      "name": "slot2_data",
+      "offset": 40960,
+      "size": 20480,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 at sectors 10..14 (0xA000..0xEFFF), loaded by routine 0x080023d6 (0xF000 total)."
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "id": "bkaj",
+  "game_code": "BKAJ",
+  "title": "Sennen Kazoku (Japan) (Rev 1) (Virtual Console)",
+  "media": "flash1m",
+  "size_bytes": 131072,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        69,
+        78,
+        78,
+        69,
+        78,
+        75,
+        65,
+        90,
+        79,
+        75,
+        85,
+        66,
+        75,
+        65,
+        74
+      ],
+      "description": "ASCII 'SENNENKAZOKUBKAJ' primary bank 0 magic at 0x0000"
+    },
+    {
+      "offset": 65536,
+      "bytes": [
+        83,
+        69,
+        78,
+        78,
+        69,
+        78,
+        75,
+        65,
+        90,
+        79,
+        75,
+        85,
+        66,
+        75,
+        65,
+        74
+      ],
+      "description": "ASCII 'SENNENKAZOKUBKAJ' backup bank 1 magic at 0x10000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "bank0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 64040,
+      "stored_offset": 16
+    },
+    {
+      "name": "bank1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 65536,
+      "covered_end": 129576,
+      "stored_offset": 65552
+    }
+  ],
+  "fields": [
+    {
+      "name": "bank0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Primary bank 0 16-byte save signature ('SENNENKAZOKUBKAJ')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800e3d4 reads 0xfa28 bytes from Flash sector 0 into 0x0202c010; routine 0x0800d784 memcmp-verifies first 0x10 bytes against ROM header 0x080000a0 ('SENNENKAZOKUBKAJ')."
+    },
+    {
+      "name": "bank0_checksum",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary bank 0 16-bit byte-sum checksum over 0x0000..0xfa28 (with +0x10..+0x12 zeroed)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d784 zeroes *(u16*)(0x0202c010+0x10) and compares against routine 0x0800039c(0x0202c010, 0xfa28) (sum16_le)."
+    },
+    {
+      "name": "bank1_magic",
+      "offset": 65536,
+      "size": 16,
+      "type": "ascii",
+      "description": "Backup bank 1 16-byte save signature ('SENNENKAZOKUBKAJ') at 0x10000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800e3d4 falls back to ReadFlash(0x10, 0, 0x0202c010, 0xfa28) (Flash Bank 1, sector 16) when Bank 0 fails validation."
+    },
+    {
+      "name": "bank1_checksum",
+      "offset": 65552,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup bank 1 16-bit byte-sum checksum over 0x10000..0x1fa28",
+      "confidence": "confirmed",
+      "evidence": "Validated identically by routine 0x0800d784 / routine 0x0800039c."
+    }
+  ]
+}

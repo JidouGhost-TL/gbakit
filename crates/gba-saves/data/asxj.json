@@ -1,0 +1,103 @@
+{
+  "id": "asxj",
+  "game_code": "ASXJ",
+  "title": "Sangokushi (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 45048,
+      "bytes": [
+        83,
+        65,
+        78,
+        95,
+        65,
+        71,
+        66,
+        0
+      ],
+      "description": "SAN_AGB\\0 (main save)"
+    },
+    {
+      "offset": 53240,
+      "bytes": [
+        83,
+        65,
+        78,
+        95,
+        65,
+        71,
+        66,
+        0
+      ],
+      "description": "SAN_AGB\\0 (secondary save)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 45044,
+      "stored_offset": 45044
+    },
+    {
+      "name": "secondary_save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 45056,
+      "covered_end": 53236,
+      "stored_offset": 53236
+    }
+  ],
+  "fields": [
+    {
+      "name": "main_save_payload",
+      "offset": 0,
+      "size": 45044,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800085c loads sectors 0..10 (11 sectors = 0xB000 bytes) and routine 0x08000750 sums all bytes [0x0000..0xAFF4)."
+    },
+    {
+      "name": "main_save_checksum",
+      "offset": 45044,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800051c returns sector 10 + 0xFF4 (0xAFF4); routine 0x08000794 stores sum32_le of [0..0xAFF4) here."
+    },
+    {
+      "name": "main_save_magic",
+      "offset": 45048,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000660 reads 8 bytes at sector 10 + 0xFF8 (0xAFF8) and checks ROM[0x1e1718] = 'SAN_AGB\\0'."
+    },
+    {
+      "name": "secondary_save_payload",
+      "offset": 45056,
+      "size": 8180,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000a68 writes 2 sectors at sectors 11..12 (0xB000..0xD000) with routine 0x080007c8 summing [0xB000..0xCFF4)."
+    },
+    {
+      "name": "secondary_save_checksum",
+      "offset": 53236,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800059c/routine 0x0800080c stores sum32_le of [0xB000..0xCFF4) at 0xCFF4."
+    },
+    {
+      "name": "secondary_save_magic",
+      "offset": 53240,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080006d6 reads 8 bytes at sector 12 + 0xFF8 (0xCFF8) and checks 'SAN_AGB\\0'."
+    }
+  ]
+}

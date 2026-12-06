@@ -1,0 +1,144 @@
+{
+  "id": "awre",
+  "game_code": "AWRE",
+  "title": "Advance Wars (USA) (Rev 1)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 61440,
+      "bytes": [
+        119,
+        97,
+        114,
+        115
+      ]
+    },
+    {
+      "offset": 62322,
+      "bytes": [
+        65,
+        100,
+        118,
+        97,
+        110,
+        99,
+        101,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "record_header_complement_guard_byte",
+      "algorithm": "sum8_inv",
+      "covered_start": 61446,
+      "covered_end": 61447,
+      "stored_offset": 61447
+    }
+  ],
+  "fields": [
+    {
+      "name": "record_tag_bytes_0_3",
+      "offset": 61440,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "guessed",
+      "evidence": "Positioned immediately before the confirmed header fields at +5/+6/+7; no code path in static ROM analysis writes this specific ASCII content."
+    },
+    {
+      "name": "record_unknown_byte_4",
+      "offset": 61444,
+      "size": 1,
+      "type": "u8",
+      "confidence": "unknown",
+      "evidence": "No matching offset in routine 0x0801ab60's documented header fields (which start at +5)."
+    },
+    {
+      "name": "record_header_const_9",
+      "offset": 61445,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "static ROM analysis; byte-identical in saves/cap-00-future-0.sav at offset 0xF005."
+    },
+    {
+      "name": "record_checksum_sum8",
+      "offset": 61446,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "Mechanism proven in code; exact covered range not reproducible from static sources (brute-force search over the active save region found 1153 candidate ranges matching 0xd9, too many to disambiguate without a live trace or second sample)."
+    },
+    {
+      "name": "record_checksum_complement",
+      "offset": 61447,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "static ROM analysis; 0x26 == 0xFF - 0xd9 exactly, verified against saves/cap-00-future-0.sav."
+    },
+    {
+      "name": "record_object_session_counter",
+      "offset": 61448,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "static ROM analysis; offset and write proven, semantic meaning and nonzero behavior not observed in this single sample."
+    },
+    {
+      "name": "secondary_ascii_tag_advance",
+      "offset": 62322,
+      "size": 8,
+      "type": "ascii"
+    },
+    {
+      "name": "small_int_field_f38a",
+      "offset": 62346,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "guessed",
+      "evidence": "Plausible length/version/slot integer near the 'Advance' tag; no writer function matched."
+    },
+    {
+      "name": "small_int_field_f38c",
+      "offset": 62348,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "guessed",
+      "evidence": "Same region as small_int_field_f38a; no writer function matched."
+    },
+    {
+      "name": "small_int_field_f390",
+      "offset": 62352,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "guessed",
+      "evidence": "Same region as the two preceding fields; no writer function matched."
+    },
+    {
+      "name": "sparse_stride_table",
+      "offset": 62496,
+      "size": 272,
+      "type": "bytes",
+      "confidence": "guessed",
+      "evidence": "Matches the packet's own byte-level active-range scan (single non-FF byte every 4 bytes); consistent with a sparse object-handle/bitmap table but no writer function matched."
+    },
+    {
+      "name": "high_entropy_tail_block",
+      "offset": 62768,
+      "size": 59,
+      "type": "bytes",
+      "confidence": "unknown",
+      "evidence": "Distinctly higher-entropy region than the rest of the active save area; could be a second checksummed block or RNG seed data, not mapped to any function."
+    },
+    {
+      "name": "end_of_chip_marker",
+      "offset": 65534,
+      "size": 2,
+      "type": "bytes",
+      "confidence": "unknown",
+      "evidence": "No code reference found; could be a sentinel or incidental leftover bytes."
+    }
+  ]
+}

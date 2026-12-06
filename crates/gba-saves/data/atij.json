@@ -1,0 +1,79 @@
+{
+  "id": "atij",
+  "game_code": "ATIJ",
+  "title": "Tennis no Ouji-sama - Genius Boys Academy (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 400,
+      "bytes": [
+        84,
+        78,
+        80,
+        82
+      ],
+      "description": "TNPR"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sector0_sum16_inv_seed410",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 0,
+      "covered_end": 410,
+      "stored_offset": 410,
+      "seed": 410
+    }
+  ],
+  "fields": [
+    {
+      "name": "sector0_payload",
+      "offset": 0,
+      "size": 400,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08075342 scans all 16 wear-leveled 0x1000-byte Flash sectors; active payload is 0x190 bytes before TNPR magic."
+    },
+    {
+      "name": "sector0_magic_tnpr",
+      "offset": 400,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080751a0 verifies *(u32*)(buf+0x190) == ROM[0x39fbac] ('TNPR')."
+    },
+    {
+      "name": "sector0_save_counter",
+      "offset": 404,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08075342 picks the valid sector (0..15) with highest *(u32*)(buf+0x194); routine 0x08075230 increments it and writes to (sector+1)&0xF."
+    },
+    {
+      "name": "sector0_reserved_198",
+      "offset": 408,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Covered by routine 0x08075170 byte sum over [0..0x19A)."
+    },
+    {
+      "name": "sector0_checksum",
+      "offset": 410,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08075170 computes (~sum16_le([0..0x19A)) - 0x19A) & 0xFFFF == ~(sum16_le([0..0x19A)) + 0x19A) & 0xFFFF (sum16_le_inv with seed=410)."
+    },
+    {
+      "name": "rolling_sectors_1_to_15",
+      "offset": 4096,
+      "size": 61440,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08075230/routine 0x08075342 rotates saves round-robin across all 16 Flash sectors (0x1000 bytes each)."
+    }
+  ]
+}

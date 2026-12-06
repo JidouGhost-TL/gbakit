@@ -1,0 +1,130 @@
+{
+  "id": "b6jj",
+  "game_code": "B6JJ",
+  "title": "Super Robot Taisen J (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        95,
+        83,
+        112,
+        48,
+        53,
+        48,
+        50,
+        97
+      ],
+      "description": "ASCII '_Sp0502a' system slot magic at 0x0000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 4096,
+      "stored_offset": 12
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 4112,
+      "covered_end": 8192,
+      "stored_offset": 4108
+    },
+    {
+      "name": "slot12_main_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 49168,
+      "covered_end": 65536,
+      "stored_offset": 49164
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "System/slot 0 8-byte save signature ('_Sp0502a')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08019364 passes magic pointer 0x080df668 ('_Sp0502a') and slot table 0x080df674 to routine 0x080082ec; routine 0x08008088 compares 8 bytes at +0x00."
+    },
+    {
+      "name": "slot0_mirror_token_head",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header write-completion guard token (must equal trailer at +0x0ffc)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08008278 checks *(u32*)(buf+8) == *(u32*)(buf+size-4)."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit byte sum over 0x0010..0x1000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08008050 sums bytes [0x10..size) mod 0x10000; routine 0x08008080/routine 0x08008084 read/store at +0x0c."
+    },
+    {
+      "name": "slot0_active_flag",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 initialized/active flag (0 = empty)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08008278 returns -1 if *(short*)(buf+0x0e) == 0."
+    },
+    {
+      "name": "slot0_mirror_token_tail",
+      "offset": 4092,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 trailer write-completion guard token",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08008278 compares *(u32*)(buf+0x0ffc) with *(u32*)(buf+0x0008)."
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 4096,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 save signature ('_Sp0502a')",
+      "confidence": "confirmed",
+      "evidence": "Slot offset table at 0x080df674 places slot 1 at 0x1000..0x2000."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 4108,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit byte sum over 0x1010..0x2000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08008050/routine 0x08008080."
+    },
+    {
+      "name": "slot12_main_magic",
+      "offset": 49152,
+      "size": 8,
+      "type": "ascii",
+      "description": "16KB main save slot 12 signature ('_Sp0502a') at 0xc000",
+      "confidence": "confirmed",
+      "evidence": "Slot offset table at 0x080df674 defines slot 12 as 0xc000..0x10000 (16KB)."
+    },
+    {
+      "name": "slot12_main_checksum",
+      "offset": 49164,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 12 16-bit byte sum over 0xc010..0x10000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08008050/routine 0x08008080."
+    }
+  ]
+}

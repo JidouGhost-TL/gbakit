@@ -1,0 +1,64 @@
+{
+  "id": "bhaj",
+  "game_code": "BHAJ",
+  "title": "Hanabi Hyakkei Advance (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 65485,
+      "bytes": [
+        103,
+        48,
+        48,
+        54,
+        104,
+        121,
+        97,
+        107,
+        107,
+        101,
+        105,
+        65,
+        100,
+        118,
+        97,
+        110,
+        99,
+        101,
+        50,
+        48,
+        48,
+        52,
+        48,
+        53,
+        50,
+        48,
+        0
+      ],
+      "description": "Null-terminated 'g006hyakkeiAdvance20040520' footer magic at 0xffcd"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_payload_image",
+      "offset": 0,
+      "size": 63344,
+      "type": "bytes",
+      "description": "Main pachislot statistics, replay, and machine state image (0x0000..0xf770)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805aa8c reads 0xf770 bytes from Flash offset 0x0000 into EWRAM 0x02000e30 via routine 0x08063710 when footer magic matches."
+    },
+    {
+      "name": "footer_magic",
+      "offset": 65485,
+      "size": 27,
+      "type": "ascii",
+      "description": "Save format footer signature ('g006hyakkeiAdvance20040520\\0') at 0xffcd",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805aa8c reads 0x32 bytes from Flash offset data 0x0805aad8 (0xffcd) and strcmp-compares against data 0x0805aadc (0x08067900 'g006hyakkeiAdvance20040520')."
+    }
+  ]
+}

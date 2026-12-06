@@ -1,0 +1,248 @@
+{
+  "id": "butj",
+  "game_code": "BUTJ",
+  "title": "Ultra Keibitai - Monster Attack (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        85,
+        84,
+        97,
+        48,
+        51,
+        50,
+        48,
+        97
+      ],
+      "description": "ASCII 'UTa0320a' header magic for system_slot at 0x0000"
+    },
+    {
+      "offset": 4096,
+      "bytes": [
+        85,
+        84,
+        97,
+        48,
+        51,
+        50,
+        48,
+        97
+      ],
+      "description": "ASCII 'UTa0320a' header magic for slot1_main at 0x1000"
+    },
+    {
+      "offset": 20480,
+      "bytes": [
+        85,
+        84,
+        97,
+        48,
+        51,
+        50,
+        48,
+        97
+      ],
+      "description": "ASCII 'UTa0320a' header magic for slot2 at 0x5000"
+    },
+    {
+      "offset": 28672,
+      "bytes": [
+        85,
+        84,
+        97,
+        48,
+        51,
+        50,
+        48,
+        97
+      ],
+      "description": "ASCII 'UTa0320a' header magic for slot3 at 0x7000"
+    },
+    {
+      "offset": 36864,
+      "bytes": [
+        85,
+        84,
+        97,
+        48,
+        51,
+        50,
+        48,
+        97
+      ],
+      "description": "ASCII 'UTa0320a' header magic for slot4 at 0x9000"
+    },
+    {
+      "offset": 45056,
+      "bytes": [
+        85,
+        84,
+        97,
+        48,
+        51,
+        50,
+        48,
+        97
+      ],
+      "description": "ASCII 'UTa0320a' header magic for slot5 at 0xb000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_slot_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 4096,
+      "stored_offset": 12
+    },
+    {
+      "name": "slot1_main_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 4112,
+      "covered_end": 20480,
+      "stored_offset": 4108
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 20496,
+      "covered_end": 28672,
+      "stored_offset": 20492
+    },
+    {
+      "name": "slot3_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 28688,
+      "covered_end": 36864,
+      "stored_offset": 28684
+    },
+    {
+      "name": "slot4_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 36880,
+      "covered_end": 45056,
+      "stored_offset": 36876
+    },
+    {
+      "name": "slot5_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 45072,
+      "covered_end": 53248,
+      "stored_offset": 45068
+    }
+  ],
+  "fields": [
+    {
+      "name": "system_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "System slot save signature ('UTa0320a')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf2 validates 8-byte header magic 'UTa0320a' (ROM 0x081950d8) via routine 0x08007a8c; live-verified on butj.sav."
+    },
+    {
+      "name": "system_mirror_token_head",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header write-completion guard token (must equal tail token at 0x0ffc)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf2 verifies *(u32*)(buf+8) == *(u32*)(buf+size-4)."
+    },
+    {
+      "name": "system_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System slot 16-bit byte sum over 0x0010..0x1000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007a54 sums bytes [0x10..size) mod 0x10000 and routine 0x08007bf2 compares against *(u16*)(buf+0x0c) via routine 0x08007a84."
+    },
+    {
+      "name": "system_active_flag",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System slot initialized/active flag (nonzero = active)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf2 returns -1 (empty) if *(short*)(buf+0x0e) == 0."
+    },
+    {
+      "name": "system_mirror_token_tail",
+      "offset": 4092,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Trailer write-completion guard token matching 0x0008",
+      "confidence": "confirmed",
+      "evidence": "Observed identical 0x721227c8 at 0x0008 and 0x0ffc in live butj.sav."
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 4096,
+      "size": 8,
+      "type": "ascii",
+      "description": "Main 16KB save slot 1 signature ('UTa0320a')",
+      "confidence": "confirmed",
+      "evidence": "Live butj.sav and routine 0x08007bf2 confirm 16KB slot at 0x1000..0x5000."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 4108,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit byte sum over 0x1010..0x5000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007a54/routine 0x08007a84; live-verified on butj.sav."
+    },
+    {
+      "name": "slot1_active_flag",
+      "offset": 4110,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 active flag",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf2 checks *(short*)(buf+0x0e)."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 20492,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 (8KB, 0x5000..0x7000) 16-bit byte sum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007a54/routine 0x08007a84; live-verified on butj.sav."
+    },
+    {
+      "name": "slot3_checksum",
+      "offset": 28684,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 3 (8KB, 0x7000..0x9000) 16-bit byte sum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007a54/routine 0x08007a84; live-verified on butj.sav."
+    },
+    {
+      "name": "slot4_checksum",
+      "offset": 36876,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 4 (8KB, 0x9000..0xb000) 16-bit byte sum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007a54/routine 0x08007a84; live-verified on butj.sav."
+    },
+    {
+      "name": "slot5_checksum",
+      "offset": 45068,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 5 (8KB, 0xb000..0xd000) 16-bit byte sum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007a54/routine 0x08007a84; live-verified on butj.sav."
+    }
+  ]
+}

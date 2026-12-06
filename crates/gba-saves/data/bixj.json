@@ -1,0 +1,119 @@
+{
+  "id": "bixj",
+  "game_code": "BIXJ",
+  "title": "Calciobit (Japan)",
+  "media": "flash1m",
+  "size_bytes": 131072,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        70,
+        67,
+        71,
+        66,
+        65,
+        0
+      ],
+      "description": "ASCII 'FCGBA\\0' slot 0 header magic at 0x0008"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le_neg",
+      "algorithm": "sum32_le_neg",
+      "covered_start": 0,
+      "covered_end": 26576,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot1_sum32_le_neg",
+      "algorithm": "sum32_le_neg",
+      "covered_start": 28672,
+      "covered_end": 55248,
+      "stored_offset": 28672
+    },
+    {
+      "name": "slot2_sum32_le_neg",
+      "algorithm": "sum32_le_neg",
+      "covered_start": 57344,
+      "covered_end": 83920,
+      "stored_offset": 57344
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 two's-complement sum32_le_words checksum (sum of all u32 words 0x0000..0x67d0 == 0)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88 reads 7 sectors (0x67d0 bytes) and requires routine 0x0801b8a0(buf, 0x67d0) == 0 (wrapping sum of u32_le words)."
+    },
+    {
+      "name": "slot0_generation_and_type",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 packed generation counter (bits 0..29) and save type (bits 30..31)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023bb4/routine 0x08023c44 extract *(u32*)(buf+4) & 0x3fffffff as monotonic counter and >> 30 as slot type (0 or 1)."
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 8,
+      "size": 6,
+      "type": "ascii",
+      "description": "Slot 0 save signature ('FCGBA\\0')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88 strcmp-verifies buf+8 against data 0x08023e24 (0x080743d8 'FCGBA')."
+    },
+    {
+      "name": "slot0_format_version",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 format version word (must equal 0x0047)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88 checks *(short*)(buf+0xe) == 0x47."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 28672,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 (sectors 7..13, 0x7000..0xd7d0) sum32_le_neg checksum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88 addresses slot param_1 at sector param_1*7 (slot 1 = 0x7000)."
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 28680,
+      "size": 6,
+      "type": "ascii",
+      "description": "Slot 1 save signature ('FCGBA\\0')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 57344,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 (sectors 14..20, 0xe000..0x147d0 across Bank 0/1) sum32_le_neg checksum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88 addresses slot 2 at sector 14 (0xe000), spanning into Bank 1 via 1Mbit Flash bank switching in routine 0x08056024."
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 57352,
+      "size": 6,
+      "type": "ascii",
+      "description": "Slot 2 save signature ('FCGBA\\0')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023d88."
+    }
+  ]
+}
