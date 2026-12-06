@@ -15,6 +15,7 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `compress.bios-huffman` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x13 4-bit and 8-bit Huffman codecs |
 | `compress.bios-diff` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x16/0x18 8-bit and 16-bit differential filters |
 | `compress.studio-codecs` | `compress` | parse, decode, reproduce | 2 | Third-party GBA studio codecs (Hudson LZ, Konami dictionary, Shin'en Mode 7, RLE! byte/halfword RLE, SGGA LZ+Huffman/Elias-gamma, Chunsoft AT4P/AT3P, Griptonite Mode-3 Elias-gamma LZ/RLE, Sting 16-bit split-stream LZ16) |
+| `compress.yaz0-raw` | `compress` | parse, decode, reproduce | 3 | Headerless Yaz0-style LZSS codec (used by Classic NES / Famicom Mini Stage 2 payloads) |
 | `gfx.gba-tiles-palettes` | `gfx` | parse, decode, reproduce, edit | 3 | BGR555 palettes, 4bpp/8bpp 8x8 tiles, OBJ sprites, and BG screenblock tilemaps (SCR/TMX) |
 | `audio.m4a-sappy` | `audio` | parse, decode, reproduce, edit | 3 | MP2000/M4A voicegroups, song tables, PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export |
 | `audio.arm-sound-engines` | `audio` | parse, decode | 2 | 21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX, MusyX, Krawall, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction |
@@ -77,6 +78,7 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
 | `save.gba-schema-v2` | `save` | parse, decode, reproduce, edit | 3 | Declarative Schema v2 save inspection, JSON export/import, field editing, checksum verification/repair, and canonical trimming across EEPROM 512B/8KB, SRAM 32KB, and Flash 64KB/128KB |
 | `patch.ips-bps-ups` | `patch` | parse, decode, reproduce, author | 3 | IPS, BPS, and UPS binary patch creation and CRC-verified application |
+| `patch.classic-nes-unlock` | `patch` | parse, decode, reproduce, author | 3 | Generic Classic NES / Famicom Mini (F***) Stage 2 anti-piracy unlock (ROM-mirror, SRAM, EEPROM, SMC) with in-place Yaz0 recompression or boot trampoline and IPS generation |
 | `link.gba-protocols` | `link` | parse, decode | 3 | Multi-Play 16-bit, MultiBoot, Normal SPI, GameCube JOYBus, and Wireless Adapter (AGB-015 / RFU) capture dissection and virtual link bridge |
 | `map.asset-map-v1` | `map` | parse, decode, reproduce, author | 2 | Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export |
 

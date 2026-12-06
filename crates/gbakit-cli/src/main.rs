@@ -2526,6 +2526,86 @@ fn cmd_patch_apply(patch: &Path, input: &Path, output: &Path) -> Result<(), Stri
     fs::write(output, &patched).map_err(|e| format!("write {}: {e}", output.display()))
 }
 
+fn cmd_patch_classic_nes_unlock(
+    rom_path: &Path,
+    out_path: &Path,
+    force_ips: bool,
+    mirror_only: bool,
+    as_json: bool,
+) -> Result<(), String> {
+    let rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
+    let is_ips = force_ips
+        || out_path
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("ips"));
+    let opts = gbakit::patches::ClassicNesUnlockOptions { mirror_only };
+
+    let (output_bytes, report) = if is_ips {
+        gbakit::patches::generate_classic_nes_unlock_ips(&rom, opts)
+            .map_err(|e| format!("classic-nes-unlock (ips): {e}"))?
+    } else {
+        gbakit::patches::unlock_classic_nes_rom(&rom, opts)
+            .map_err(|e| format!("classic-nes-unlock (rom): {e}"))?
+    };
+
+    fs::write(out_path, &output_bytes)
+        .map_err(|e| format!("write {}: {e}", out_path.display()))?;
+
+    if as_json {
+        #[derive(serde::Serialize)]
+        struct CliClassicNesUnlockOutput<'a> {
+            #[serde(flatten)]
+            report: &'a gbakit::patches::ClassicNesUnlockReport,
+            output: String,
+            output_bytes: usize,
+        }
+        let payload = CliClassicNesUnlockOutput {
+            report: &report,
+            output: out_path.display().to_string(),
+            output_bytes: output_bytes.len(),
+        };
+        let json = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?;
+        println!("{json}");
+    } else {
+        let kind = match report.output_kind {
+            gbakit::patches::ClassicNesOutputKind::Rom => "ROM",
+            gbakit::patches::ClassicNesOutputKind::Ips => "IPS",
+        };
+        if !report.protected {
+            println!(
+                "Classic NES unlock: {} [{}] — unprotected (0 checks found); wrote unchanged {} ({} bytes) to {}",
+                report.title,
+                report.game_code,
+                kind,
+                output_bytes.len(),
+                out_path.display()
+            );
+        } else {
+            let placement = if report.relocated_via_trampoline {
+                "trampoline"
+            } else {
+                "in-place"
+            };
+            println!(
+                "Classic NES unlock: {} [{}] — patched {} check(s) [{}], Stage 2 @ 0x{:X} ({} -> {} bytes, {}), wrote {} ({} bytes) to {}",
+                report.title,
+                report.game_code,
+                report.checks_patched.len(),
+                report.checks_patched.join(", "),
+                report.stage2_rom_offset,
+                report.stage2_orig_comp_size,
+                report.stage2_new_comp_size,
+                placement,
+                kind,
+                output_bytes.len(),
+                out_path.display()
+            );
+        }
+    }
+    Ok(())
+}
+
 fn cmd_patch_debug_menu(rom_path: &Path, out_path: Option<&Path>) -> Result<(), String> {
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let patch = gbakit::patches::find_for_rom(&bytes).ok_or_else(|| {
@@ -4242,6 +4322,29 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
             }
         }
         "multiboot" => Err("usage: `gbakit multiboot serve <payload.mb.gba> [--socket <path>] [--baud <n>] [--palette <hex>] [--mock] [--json]`".into()),
+        "patch" if args.len() >= 2 && args[1] == "classic-nes-unlock" => {
+            let as_json = args[2..].iter().any(|a| a == "--json");
+            let force_ips = args[2..].iter().any(|a| a == "--ips");
+            let mirror_only = args[2..].iter().any(|a| a == "--mirror-only");
+            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"]);
+            let file_arg = parse_positional_arg(&args[2..], &[&["-o", "--output"]]);
+            match (file_arg, out_opt) {
+                (Some(rom), Some(out)) => cmd_patch_classic_nes_unlock(
+                    Path::new(rom),
+                    Path::new(out),
+                    force_ips,
+                    mirror_only,
+                    as_json,
+                ),
+                (None, _) => {
+                    Err("missing required <rom.gba> for `patch classic-nes-unlock`".into())
+                }
+                (_, None) => Err(
+                    "missing required -o <out.ips|out.gba> option for `patch classic-nes-unlock`"
+                        .into(),
+                ),
+            }
+        }
         "patch" if args.len() >= 3 && args[1] == "debug-menu" => {
             let out_opt = parse_flag_value(&args[3..], &["-o", "--output"]);
             cmd_patch_debug_menu(Path::new(&args[2]), out_opt.map(Path::new))
@@ -4277,7 +4380,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
             }
         }
         "patch" => {
-            Err("usage: `gbakit patch test <rom.gba> [--json]`, `gbakit patch debug-menu <rom.gba> [-o <out.gba>]`, `gbakit patch list-debug-menus [--json]`, `gbakit patch apply <patch> <input> <new-output>`, or `gbakit patch create <orig> <modified> -o <out.bps|ups|ips> [--format <format>]`".into())
+            Err("usage: `gbakit patch test <rom.gba> [--json]`, `gbakit patch classic-nes-unlock <rom.gba> -o <out.ips|out.gba> [--ips] [--mirror-only] [--json]`, `gbakit patch debug-menu <rom.gba> [-o <out.gba>]`, `gbakit patch list-debug-menus [--json]`, `gbakit patch apply <patch> <input> <new-output>`, or `gbakit patch create <orig> <modified> -o <out.bps|ups|ips> [--format <format>]`".into())
         }
         "cheat" if args.len() >= 2 && args[1] == "list" => {
             let as_json = args[2..].iter().any(|a| a == "--json");

@@ -139,6 +139,13 @@ impl CapabilitiesManifest {
                     notes: "Third-party GBA studio codecs (Hudson LZ, Konami dictionary, Shin'en Mode 7, RLE! byte/halfword RLE, SGGA LZ+Huffman/Elias-gamma, Chunsoft AT4P/AT3P, Griptonite Mode-3 Elias-gamma LZ/RLE, Sting 16-bit split-stream LZ16)",
                 },
                 FormatCapability {
+                    id: "compress.yaz0-raw",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Headerless Yaz0-style LZSS codec (used by Classic NES / Famicom Mini Stage 2 payloads)",
+                },
+                FormatCapability {
                     id: "gfx.gba-tiles-palettes",
                     category: "gfx",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
@@ -571,6 +578,13 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode", "reproduce", "author"],
                     tier: 3,
                     notes: "IPS, BPS, and UPS binary patch creation and CRC-verified application",
+                },
+                FormatCapability {
+                    id: "patch.classic-nes-unlock",
+                    category: "patch",
+                    capabilities: vec!["parse", "decode", "reproduce", "author"],
+                    tier: 3,
+                    notes: "Generic Classic NES / Famicom Mini (F***) Stage 2 anti-piracy unlock (ROM-mirror, SRAM, EEPROM, SMC) with in-place Yaz0 recompression or boot trampoline and IPS generation",
                 },
                 FormatCapability {
                     id: "link.gba-protocols",
