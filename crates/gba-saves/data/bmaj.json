@@ -1,0 +1,97 @@
+{
+  "id": "bmaj",
+  "game_code": "BMAJ",
+  "title": "Mermaid Melody Pichi Pichi Pitch (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        80,
+        73,
+        67,
+        72,
+        73,
+        32,
+        48,
+        49
+      ],
+      "description": "Header magic 'PICHI 01' verified in live bmaj.sav"
+    },
+    {
+      "offset": 32256,
+      "bytes": [
+        1,
+        0,
+        255,
+        126,
+        0,
+        0,
+        31,
+        68,
+        0,
+        1,
+        255,
+        17,
+        68,
+        0,
+        101,
+        7
+      ],
+      "description": "Primary 0x100-byte SRAM integrity signature at 0x7e00 checked by routine 0x08003304"
+    },
+    {
+      "offset": 32512,
+      "bytes": [
+        1,
+        0,
+        255,
+        126,
+        0,
+        0,
+        31,
+        68,
+        0,
+        1,
+        255,
+        17,
+        68,
+        0,
+        101,
+        7
+      ],
+      "description": "Backup 0x100-byte SRAM integrity signature at 0x7f00 checked by routine 0x08003304"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 8,
+      "type": "ascii",
+      "description": "Header signature 'PICHI 01'",
+      "confidence": "confirmed",
+      "evidence": "Verified at 0x0004 in live libmgba boot capture bmaj.sav"
+    },
+    {
+      "name": "tail_sig_primary",
+      "offset": 32256,
+      "size": 256,
+      "type": "bytes",
+      "description": "Primary 256-byte ROM signature block at 0x7e00",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003304 compares 0x100 bytes at 0x0e007e00 against 0x08c681ae; live-verified in bmaj.sav"
+    },
+    {
+      "name": "tail_sig_backup",
+      "offset": 32512,
+      "size": 256,
+      "type": "bytes",
+      "description": "Backup 256-byte ROM signature block at 0x7f00",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003304 checks second copy at 0x0e007f00; live-verified in bmaj.sav"
+    }
+  ]
+}

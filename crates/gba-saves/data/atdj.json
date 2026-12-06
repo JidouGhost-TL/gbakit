@@ -1,0 +1,72 @@
+{
+  "id": "atdj",
+  "game_code": "ATDJ",
+  "title": "Daisuki Teddy (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        84,
+        69,
+        68,
+        68,
+        89,
+        32,
+        77,
+        49
+      ],
+      "description": "Slot 0 8-byte ASCII magic 'TEDDY M1' at 0x0004 checked by routine 0x0800b350 (0x0816c528)"
+    },
+    {
+      "offset": 8196,
+      "bytes": [
+        84,
+        69,
+        68,
+        68,
+        89,
+        32,
+        77,
+        50
+      ],
+      "description": "Slot 1 8-byte ASCII magic 'TEDDY M2' at 0x2004 checked by routine 0x0800b350 (0x0816c530)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_checksum_or_id",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800b350 verifies *(u32*)0 == -*(u32*)0xC."
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 4,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800b350 compares 8 bytes at +4 against 'TEDDY M1'."
+    },
+    {
+      "name": "slot0_neg_id",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Two's complement partner of +0 checked by routine 0x0800b350."
+    },
+    {
+      "name": "slot0_header_payload",
+      "offset": 16,
+      "size": 256,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800b350 reads 0x110-byte slot headers at 0x0000 and 0x2000."
+    }
+  ]
+}

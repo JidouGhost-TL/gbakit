@@ -1,0 +1,129 @@
+{
+  "id": "bamj",
+  "game_code": "BAMJ",
+  "title": "Ashita no Joe - Makka ni Moeagare! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        71,
+        66,
+        95,
+        75,
+        79,
+        78,
+        65,
+        77,
+        73,
+        95,
+        65,
+        83,
+        72,
+        73,
+        84,
+        65,
+        78,
+        79,
+        74,
+        79,
+        69,
+        95,
+        77,
+        65,
+        75,
+        75,
+        65,
+        78,
+        73,
+        77,
+        79,
+        69,
+        65,
+        71,
+        65,
+        82,
+        69,
+        33,
+        33,
+        49,
+        53,
+        49,
+        51,
+        49,
+        51,
+        53,
+        52,
+        56,
+        55,
+        54,
+        53,
+        49,
+        50,
+        56,
+        52,
+        95,
+        95,
+        69,
+        78,
+        68
+      ],
+      "description": "61-byte ASCII header magic checked/written by routine 0x08050640/routine 0x080506c4 (0x08ba67d0)"
+    },
+    {
+      "offset": 64,
+      "bytes": [
+        18,
+        0,
+        0,
+        0
+      ],
+      "description": "Version u32 0x00000012 checked by routine 0x080506c4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 61,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080506c4 compares 0x3D bytes against 0x08ba67d0."
+    },
+    {
+      "name": "header_version",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080506c4 checks *(u32*)0x40 == 0x12."
+    },
+    {
+      "name": "stats_table_payload",
+      "offset": 128,
+      "size": 420,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08050230/routine 0x08050470 17-entry mixed u16/u8 stats table [0x80..0x224)."
+    },
+    {
+      "name": "stats_field_sum32",
+      "offset": 548,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08050470 custom mixed u16/u8 field sum stored at 0x224."
+    },
+    {
+      "name": "options_flags",
+      "offset": 568,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080506c4 loads 7 option bytes from 0x238..0x23E."
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "id": "bb9j",
+  "game_code": "BB9J",
+  "title": "Boboboubo Boubobo - 9 Kyoku Senshi Gag Yuugou (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        48,
+        66,
+        51
+      ],
+      "description": "Slot 0 header magic 'B0B3' (0x33423042) written by routine 0x08000f94 / checked by routine 0x080010f8"
+    },
+    {
+      "offset": 236,
+      "bytes": [
+        69,
+        78,
+        68,
+        63
+      ],
+      "description": "Slot 0 footer magic 'END?' (0x3f444e45) at 0xEC"
+    },
+    {
+      "offset": 8192,
+      "bytes": [
+        66,
+        48,
+        66,
+        51
+      ],
+      "description": "Slot 2 header magic 'B0B3' at 0x2000"
+    },
+    {
+      "offset": 10384,
+      "bytes": [
+        69,
+        78,
+        68,
+        63
+      ],
+      "description": "Slot 2 footer magic 'END?' at 0x2890"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 240,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot2_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 8192,
+      "covered_end": 10388,
+      "stored_offset": 8196
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000f94 writes 0x33423042 ('B0B3') at +0."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000df8/routine 0x08000e30 RFC 1071 16-bit one's complement over [0..0xF0) stored at +4."
+    },
+    {
+      "name": "slot0_footer",
+      "offset": 236,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000f94 writes 0x3F444E45 ('END?') at +0xEC."
+    },
+    {
+      "name": "slot2_block",
+      "offset": 8192,
+      "size": 2196,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000f94(param_1=2) writes 0x894-byte game slot at 0x2000 ('B0B3'..'END?')."
+    }
+  ]
+}

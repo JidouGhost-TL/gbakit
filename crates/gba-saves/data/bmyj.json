@@ -1,0 +1,55 @@
+{
+  "id": "bmyj",
+  "game_code": "BMYJ",
+  "title": "Wagamama Fairy Mirumo de Pon! - 8-nin no Toki no Yousei (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot1_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 196,
+      "covered_end": 400,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_block",
+      "offset": 0,
+      "size": 196,
+      "type": "bytes",
+      "description": "Global header block (0xc4 bytes, stores slot checksums and metadata)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800a18c writes 0xc4 bytes from 0x03001130 to 0x0e000000"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 196,
+      "size": 204,
+      "type": "bytes",
+      "description": "Save slot 1 (0xcc bytes, checksummed via routine 0x0800a2f0 sum32_le_words)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800a18c writes 0xcc bytes to 0x0e0000c4 + (slot-1)*0xcc"
+    },
+    {
+      "name": "slot2_data",
+      "offset": 400,
+      "size": 204,
+      "type": "bytes",
+      "description": "Save slot 2 (0xcc bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot stride 0xcc from 0x0e0000c4"
+    },
+    {
+      "name": "slot3_data",
+      "offset": 604,
+      "size": 204,
+      "type": "bytes",
+      "description": "Save slot 3 (0xcc bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot stride 0xcc from 0x0e0000c4"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "askj",
+  "game_code": "ASKJ",
+  "title": "Sutakomi - Star Communicator (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        84,
+        65,
+        82,
+        95,
+        67,
+        79,
+        77
+      ],
+      "description": "8-byte ASCII magic 'STAR_COM' checked/written by routine 0x08001c24 (0x0806dd20)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001c24 compares/writes 'STAR_COM' at 0x0E000000; confirmed in live askj.sav."
+    },
+    {
+      "name": "main_save_block",
+      "offset": 8,
+      "size": 1496,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001c24 reads/writes 0x5D8 bytes at 0x0E000008."
+    },
+    {
+      "name": "system_block",
+      "offset": 2056,
+      "size": 24,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001c24 reads/writes 0x14..0x18 bytes at 0x0E000808."
+    }
+  ]
+}

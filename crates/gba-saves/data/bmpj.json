@@ -1,0 +1,126 @@
+{
+  "id": "bmpj",
+  "game_code": "BMPJ",
+  "title": "Wagamama Fairy Mirumo de Pon! - Taisen Mahoudama (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        77,
+        80,
+        85,
+        90,
+        49,
+        45,
+        48,
+        54
+      ],
+      "description": "Slot 0 magic 'MPUZ1-06' checked by routine 0x080065f4"
+    },
+    {
+      "offset": 1032,
+      "bytes": [
+        77,
+        80,
+        85,
+        90,
+        50,
+        45,
+        48,
+        54
+      ],
+      "description": "Slot 1 magic 'MPUZ2-06'"
+    },
+    {
+      "offset": 2056,
+      "bytes": [
+        77,
+        80,
+        85,
+        90,
+        51,
+        45,
+        48,
+        54
+      ],
+      "description": "Slot 2 magic 'MPUZ3-06'"
+    },
+    {
+      "offset": 3080,
+      "bytes": [
+        77,
+        80,
+        85,
+        90,
+        52,
+        45,
+        48,
+        54
+      ],
+      "description": "System block magic 'MPUZ4-06'"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8,
+      "covered_end": 1024,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1032,
+      "covered_end": 2048,
+      "stored_offset": 1024
+    },
+    {
+      "name": "slot2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 2056,
+      "covered_end": 3072,
+      "stored_offset": 2048
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 sum32_le over 0x0008..0x0400",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080065f4 sums 0x3f8 bytes from +8 and checks *slot==sum && slot[1]==~sum+1"
+    },
+    {
+      "name": "slot0_checksum_neg",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Two's complement (-sum) of slot0_checksum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080065f4 checks *(slot+4) == ~sum + 1"
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 magic 'MPUZ1-06'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080065f4 compares against 0x082ce74c"
+    },
+    {
+      "name": "system_magic",
+      "offset": 3080,
+      "size": 8,
+      "type": "ascii",
+      "description": "System block magic 'MPUZ4-06'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080065f4 compares against data 0x0800672c (0x082ce764)"
+    }
+  ]
+}

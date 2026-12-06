@@ -1,0 +1,100 @@
+{
+  "id": "ar7j",
+  "game_code": "AR7J",
+  "title": "Advance Rally (Japan) (En)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "block0_config_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 4,
+      "covered_end": 88,
+      "stored_offset": 0,
+      "seed": 1313688903
+    },
+    {
+      "name": "block1_records_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 92,
+      "covered_end": 2672,
+      "stored_offset": 88,
+      "seed": 1313688903
+    },
+    {
+      "name": "block2_flags_a_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 2676,
+      "covered_end": 2708,
+      "stored_offset": 2672,
+      "seed": 1313688903
+    },
+    {
+      "name": "block3_flags_b_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 2712,
+      "covered_end": 2744,
+      "stored_offset": 2708,
+      "seed": 1313688903
+    },
+    {
+      "name": "block6_progress_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 19140,
+      "covered_end": 19324,
+      "stored_offset": 19136,
+      "seed": 1313688903
+    }
+  ],
+  "fields": [
+    {
+      "name": "block0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080047b4/routine 0x080047d8 sum32_le_words(seed=0x4E4D4D47 'GMMN') over 0x54 bytes."
+    },
+    {
+      "name": "block0_config_payload",
+      "offset": 4,
+      "size": 84,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801aab0 registers block 0 (0x54 bytes) via routine 0x08004780."
+    },
+    {
+      "name": "block1_records_payload",
+      "offset": 92,
+      "size": 2580,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801aab0 registers block 1 (0xA14 bytes) via routine 0x08004780."
+    },
+    {
+      "name": "block2_flags_a",
+      "offset": 2676,
+      "size": 32,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801aab0 registers block 2 (0x20 bytes) via routine 0x08004780."
+    },
+    {
+      "name": "block3_flags_b",
+      "offset": 2712,
+      "size": 32,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801aab0 registers block 3 (0x20 bytes) via routine 0x08004780."
+    },
+    {
+      "name": "block6_progress_payload",
+      "offset": 19140,
+      "size": 184,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801aab0 registers block 6 (0xB8 bytes) after two 0x2000-byte replay blocks."
+    }
+  ]
+}

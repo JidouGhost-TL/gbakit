@@ -1,0 +1,68 @@
+{
+  "id": "bree",
+  "game_code": "BREE",
+  "title": "Riviera - The Promised Land (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        65,
+        71,
+        66,
+        82,
+        73,
+        86,
+        73,
+        69,
+        82,
+        65,
+        45,
+        83,
+        89,
+        83,
+        49
+      ],
+      "description": "15-byte system block magic 'AGBRIVIERA-SYS1' checked by routine 0x08074e18"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_crc32_bzip2",
+      "algorithm": "crc32_bzip2",
+      "covered_start": 4,
+      "covered_end": 2536,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "system_crc32",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32/BZIP2 (MSB-first, poly=0x04c11db7, init=0xFFFFFFFF, xorout=0xFFFFFFFF) over 0x0004..0x09e8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08074f5c computes MSB-first CRC-32 poly 0x04c11db7, init ~0, ~crc over 0x9e4 bytes"
+    },
+    {
+      "name": "system_magic",
+      "offset": 4,
+      "size": 15,
+      "type": "ascii",
+      "description": "System header magic 'AGBRIVIERA-SYS1'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08074e18 compares 15 bytes against 0x08093abc 'AGBRIVIERA-SYS1'"
+    },
+    {
+      "name": "system_data",
+      "offset": 19,
+      "size": 2517,
+      "type": "bytes",
+      "description": "Riviera system save block (0x09e8 bytes total)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0807557c reads 0x09e8 bytes from 0x0e000000"
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "checksums": [],
+  "copy_groups": [],
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "likely",
+      "description": "Global save magic (expected by routine 0x08001b08, set to ROM default by routine 0x08001b20 during boot init in routine 0x08001b2c)",
+      "evidence": "routine 0x08001b08 compares savebase u16 at +0 to ROM word; routine 0x08001b20 writes ROM default there; routine 0x08001b2c runs this init when load/verify fails. Baseline logical u16 = 0xFAEE.",
+      "name": "save_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "File 0 stored CRC32-IEEE of file bytes [4, 0x70). Schema v2 has no crc32 algorithm, so stored as data (see SPEC.md).",
+      "evidence": "routine 0x080072d4 computes CRC32 (init 0xFFFFFFFF, table at data 0x08007308, final invert) over slotbase+4 len 0x68; routine 0x080015d4 stores it at slotbase+0; routine 0x08001a68 verifies it. Recomputed over baseline: 0xAD62CF3D match.",
+      "name": "slot0_crc32",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 in-use flag: 0 = empty slot (game falls back to ROM defaults), nonzero = saved file present",
+      "evidence": "routine 0x08001af0 returns (u32 at savebase+8+slot*0x6c) != 0; routine 0x0801bc64 branches on it (empty -> defaults, used -> load graphics pointer); baseline = 0 (fresh save).",
+      "name": "slot0_used_flag",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 puppy variant selector: indexes ROM asset table with stride 0x48 and picks graphics path 0 vs 1",
+      "evidence": "routine 0x0801c5a4 reads short at savebase+slot*0x6c+0x16, uses it as (index * 0x48) into ROM table and branches 0 vs 1; routine 0x0801bc64 uses it the same way; routine 0x080015d4 inits it to 0; baseline = 0.",
+      "name": "slot0_variant",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 puppy appearance snapshot (16 bytes copied from ROM defaults at init, loaded into sprite/VRAM buffers on slot load)",
+      "evidence": "routine 0x080015d4 copies 16 ROM bytes to savebase+slot*0x6c+0x18 via CpuSet (routine 0x0803c72c = SWI 0xB); routine 0x0801c5a4 copies those 16 bytes to stack and on to VRAM via routine 0x08000d10 on slot load; baseline holds ROM defaults.",
+      "name": "slot0_appearance",
+      "offset": 24,
+      "size": 16,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 graphics asset selector A (u16 index scaled by 4 into ROM pointer table)",
+      "evidence": "routine 0x0801c5a4 and routine 0x0801bc64 read ushort at savebase+slot*0x6c+0x38 and scale by 4 as a ROM table index for the slot puppy graphics; routine 0x080015d4 inits it to 0; baseline = 0.",
+      "name": "slot0_select_a",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 graphics asset selector B (u16 index scaled by 4 into ROM pointer table)",
+      "evidence": "routine 0x0801c5a4 reads ushort at savebase+slot*0x6c+0x3a and scales by 4 as a ROM table index for the slot puppy graphics; routine 0x080015d4 inits it to 1; baseline = 1.",
+      "name": "slot0_select_b",
+      "offset": 58,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "File 1 stored CRC32-IEEE of file bytes [0x74, 0xDC). Schema v2 has no crc32 algorithm, so stored as data (see SPEC.md).",
+      "evidence": "Same routine chain as slot0 (routine 0x080072d4 / routine 0x080015d4 / routine 0x08001a68) with slot index 1. Recomputed over baseline: 0xAD62CF3D match.",
+      "name": "slot1_crc32",
+      "offset": 112,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 in-use flag: 0 = empty slot, nonzero = saved file present",
+      "evidence": "routine 0x08001af0 reads u32 at savebase+8+1*0x6c; routine 0x0801bc64 per-slot empty/used branch; baseline = 0.",
+      "name": "slot1_used_flag",
+      "offset": 116,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 puppy variant selector (ROM asset table index, stride 0x48; graphics path 0 vs 1)",
+      "evidence": "routine 0x0801c5a4 / routine 0x0801bc64 read short at savebase+1*0x6c+0x16 as table index and 0-vs-1 branch; routine 0x080015d4 inits to 0; baseline = 0.",
+      "name": "slot1_variant",
+      "offset": 130,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 puppy appearance snapshot (16 bytes; ROM defaults at init, loaded to sprite/VRAM buffers on slot load)",
+      "evidence": "routine 0x080015d4 CpuSet 16 ROM bytes to savebase+1*0x6c+0x18; routine 0x0801c5a4 copies them to stack/VRAM (routine 0x08000d10) on load; baseline holds ROM defaults.",
+      "name": "slot1_appearance",
+      "offset": 132,
+      "size": 16,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 graphics asset selector A (u16 index scaled by 4 into ROM pointer table)",
+      "evidence": "routine 0x0801c5a4 and routine 0x0801bc64 read ushort at savebase+1*0x6c+0x38 as ROM table index; init 0; baseline = 0.",
+      "name": "slot1_select_a",
+      "offset": 164,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 graphics asset selector B (u16 index scaled by 4 into ROM pointer table)",
+      "evidence": "routine 0x0801c5a4 reads ushort at savebase+1*0x6c+0x3a as ROM table index; init 1; baseline = 1.",
+      "name": "slot1_select_b",
+      "offset": 166,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "File 2 stored CRC32-IEEE of file bytes [0xE0, 0x148). Schema v2 has no crc32 algorithm, so stored as data (see SPEC.md).",
+      "evidence": "Same routine chain as slot0 (routine 0x080072d4 / routine 0x080015d4 / routine 0x08001a68) with slot index 2. Recomputed over baseline: 0xAD62CF3D match.",
+      "name": "slot2_crc32",
+      "offset": 220,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 in-use flag: 0 = empty slot, nonzero = saved file present",
+      "evidence": "routine 0x08001af0 reads u32 at savebase+8+2*0x6c; routine 0x0801bc64 per-slot empty/used branch; baseline = 0.",
+      "name": "slot2_used_flag",
+      "offset": 224,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 puppy variant selector (ROM asset table index, stride 0x48; graphics path 0 vs 1)",
+      "evidence": "routine 0x0801c5a4 / routine 0x0801bc64 read short at savebase+2*0x6c+0x16 as table index and 0-vs-1 branch; routine 0x080015d4 inits to 0; baseline = 0.",
+      "name": "slot2_variant",
+      "offset": 238,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 puppy appearance snapshot (16 bytes; ROM defaults at init, loaded to sprite/VRAM buffers on slot load)",
+      "evidence": "routine 0x080015d4 CpuSet 16 ROM bytes to savebase+2*0x6c+0x18; routine 0x0801c5a4 copies them to stack/VRAM (routine 0x08000d10) on load; baseline holds ROM defaults.",
+      "name": "slot2_appearance",
+      "offset": 240,
+      "size": 16,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 graphics asset selector A (u16 index scaled by 4 into ROM pointer table)",
+      "evidence": "routine 0x0801c5a4 and routine 0x0801bc64 read ushort at savebase+2*0x6c+0x38 as ROM table index; init 0; baseline = 0.",
+      "name": "slot2_select_a",
+      "offset": 272,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 graphics asset selector B (u16 index scaled by 4 into ROM pointer table)",
+      "evidence": "routine 0x0801c5a4 reads ushort at savebase+2*0x6c+0x3a as ROM table index; init 1; baseline = 1.",
+      "name": "slot2_select_b",
+      "offset": 274,
+      "size": 2,
+      "type": "u16_le"
+    }
+  ],
+  "game_code": "BCGE",
+  "id": "bcge",
+  "magic_signatures": [
+    {
+      "bytes": [
+        238,
+        250
+      ],
+      "description": "Global save magic u16 0xFAEE expected by routine 0x08001b08, written by routine 0x08001b20",
+      "offset": 0
+    }
+  ],
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Cabbage Patch Kids - The Patch Puppy Rescue (USA)"
+}

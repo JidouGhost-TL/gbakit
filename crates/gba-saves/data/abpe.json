@@ -1,0 +1,46 @@
+{
+  "id": "abpe",
+  "game_code": "ABPE",
+  "title": "Baseball Advance (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        2,
+        49,
+        20,
+        73
+      ],
+      "description": "Header magic u32 0x49143102 written by routine 0x08041d44"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08041d44 writes 0x49143102 at 0x0E000000 (shared Sega baseball engine with AG9J)."
+    },
+    {
+      "name": "main_season_block",
+      "offset": 4,
+      "size": 24812,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08041d44 writes 0x60F0 bytes total at 0x0E000000 via SRAM_F_V102 routine 0x08041cec."
+    },
+    {
+      "name": "quick_records_base",
+      "offset": 24816,
+      "size": 64,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08041e70 writes 0x40-byte records at 0x0E0060F0 + idx*0x40."
+    }
+  ]
+}

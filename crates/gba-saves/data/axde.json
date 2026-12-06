@@ -1,0 +1,155 @@
+{
+  "id": "axde",
+  "game_code": "AXDE",
+  "title": "Mortal Kombat - Deadly Alliance (USA) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 168,
+      "bytes": [
+        75,
+        77,
+        65,
+        68
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum32",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 0,
+      "covered_end": 56,
+      "stored_offset": 176
+    },
+    {
+      "name": "slot_1_sum32",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 56,
+      "covered_end": 112,
+      "stored_offset": 180
+    },
+    {
+      "name": "slot_2_sum32",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 112,
+      "covered_end": 168,
+      "stored_offset": 184
+    },
+    {
+      "name": "global_sum32",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 0,
+      "covered_end": 176,
+      "stored_offset": 188
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot_0_koins",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08040668 initializes u32_le at profile+0x0c to 0; routine 0x08028ed4 loads 3x0x38-byte profiles from EEPROM blocks 0..23 and routine 0x08029528 verifies slot_0_sum32 over 0x00..0x38."
+    },
+    {
+      "name": "slot_0_unlock_flags",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08040668 initializes u32_le at profile+0x10 to 0; routine 0x080407c4 copies 0x38-byte slot 0 from EEPROM buffer into WRAM profile array."
+    },
+    {
+      "name": "slot_0_audio_setting_a",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08040668 initializes u16_le at profile+0x20 to 0x0100; covered by routine 0x080294c4(buf, 0, 0x1c) and global routine 0x080294c4(buf, 0, 0x58)."
+    },
+    {
+      "name": "slot_0_audio_setting_b",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08040668 initializes u16_le at profile+0x22 to 0x0100; persisted across EEPROM save/load in routine 0x08028760 / routine 0x08028ed4."
+    },
+    {
+      "name": "slot_0_mode_setting",
+      "offset": 36,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08040668 initializes u8 at profile+0x24 to 0; covered by slot 0 and global sum32_le_of_u16_le checksums."
+    },
+    {
+      "name": "slot_0_name_raw",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08040668 fills profile+0x00..+0x07 with 0x0a; routine 0x0802978c enforces non-zero first byte (default 0x0a)."
+    },
+    {
+      "name": "magic_header",
+      "offset": 168,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08029528 verifies 4-byte signature 'KMAD' (byte-swapped 'MKDA' halfwords) at +0xa8..+0xab."
+    },
+    {
+      "name": "global_language_word",
+      "offset": 172,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802978c and routine 0x080407c4 read u16_le at +0xac (validated against 0x10..0x14 with sentinel at +0xae)."
+    },
+    {
+      "name": "global_sentinel",
+      "offset": 174,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802978c and routine 0x080407c4 compare u16_le at +0xae against constant 0xbead."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 176,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080294c4 sums 28 u16_le halfwords (0x00..0x38) as u32_le; routine 0x08029528 verifies against +0xb0."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 180,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080294c4 sums 28 u16_le halfwords (0x38..0x70) as u32_le; routine 0x08029528 verifies against +0xb4."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 184,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080294c4 sums 28 u16_le halfwords (0x70..0xa8) as u32_le; routine 0x08029528 verifies against +0xb8."
+    },
+    {
+      "name": "global_checksum",
+      "offset": 188,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080294c4 sums 88 u16_le halfwords (0x00..0xb0) as u32_le; routine 0x08029528 verifies non-zero match against +0xbc."
+    }
+  ]
+}

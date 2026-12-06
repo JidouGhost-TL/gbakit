@@ -1,0 +1,113 @@
+{
+  "id": "an8e",
+  "game_code": "AN8E",
+  "title": "Tales of Phantasia (USA, Australia)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        76,
+        69,
+        83,
+        79,
+        70,
+        80,
+        72,
+        65,
+        78,
+        84,
+        65,
+        83,
+        73,
+        65
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 28,
+      "covered_end": 4088,
+      "stored_offset": 18
+    },
+    {
+      "name": "slot_1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 4124,
+      "covered_end": 8184,
+      "stored_offset": 4114
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot_0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801212c compares 16 bytes at slot+0x00 against 'TALESOFPHANTASIA' (at 0x0829bd44 in AN8P retail ROM, referenced at 0x08012ddc/0x08013b64)."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012168 zeroes +0x00..+0x1c, computes 16-bit byte sum over +0x00..slot_size (effectively +0x1c..slot_size), and compares against u16_le at +0x12; routine 0x080121f8 writes it."
+    },
+    {
+      "name": "slot_0_block_size",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012168 reads u32_le at slot+0x14 as the checksum byte length (uVar9); routine 0x080121f8 writes param_2 at +0x14."
+    },
+    {
+      "name": "slot_0_payload_size",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012250 stores the total packed payload size returned by routine 0x080024b8/routine 0x080023a4 (0x0f78 = 0x334+0x15+5+8+0xbf4+0x2c, with 0xbf4 confirmed at 0x080024b0 in AN8P ROM) at slot+0x18."
+    },
+    {
+      "name": "slot_0_party_world_state",
+      "offset": 28,
+      "size": 820,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023a4/routine 0x0800243c copies 0x334-byte main save block 0 starting at slot+0x1c (28)."
+    },
+    {
+      "name": "slot_0_inventory_flags_state",
+      "offset": 888,
+      "size": 3060,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023a4/routine 0x0800243c copies 0xbf4-byte block 4 (size 0xbf4 confirmed at 0x080024b0 in AN8P ROM) at slot+0x1c + 0x334 + 0x18 + 8 + 8 = slot+0x378 (888)."
+    },
+    {
+      "name": "slot_0_trailer_state",
+      "offset": 3948,
+      "size": 44,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023a4/routine 0x0800243c copies 0x2c-byte block 5 at slot+0xf6c (3948)."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 4114,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08028b78 loads slot 1 at +0x1000 (blocks 0x200..0x3ff) and validates sum16_le at 0x1012 via routine 0x08012168."
+    }
+  ]
+}

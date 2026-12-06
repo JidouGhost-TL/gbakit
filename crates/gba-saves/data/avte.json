@@ -1,0 +1,181 @@
+{
+  "id": "avte",
+  "game_code": "AVTE",
+  "title": "Virtua Tennis (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87
+      ]
+    },
+    {
+      "offset": 425,
+      "bytes": [
+        87
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_byte_sum",
+      "algorithm": "sum8",
+      "covered_start": 1,
+      "covered_end": 425,
+      "stored_offset": 426
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic_w",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 reads param_1[0] into *(u8*)(0x030011d0+0x12) and checks == 'W' (0x57); routine 0x080742ac reads 64 EEPROM blocks via routine 0x0807cb54 (eeprom_rev8=true)."
+    },
+    {
+      "name": "player_1_career_profile",
+      "offset": 1,
+      "size": 68,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 copies 0x44 bytes from EEPROM[0x01..0x45) to IWRAM 0x03004070."
+    },
+    {
+      "name": "player_2_career_profile",
+      "offset": 69,
+      "size": 68,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 copies 0x44 bytes from EEPROM[0x45..0x89) to IWRAM 0x030040b4."
+    },
+    {
+      "name": "global_records_header",
+      "offset": 137,
+      "size": 16,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 copies 16 bytes from EEPROM[0x89..0x99) to IWRAM 0x03004100."
+    },
+    {
+      "name": "tournament_history_table",
+      "offset": 153,
+      "size": 96,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 copies 0x60 bytes from EEPROM[0x99..0xf9) to IWRAM 0x03001290."
+    },
+    {
+      "name": "world_tour_state",
+      "offset": 249,
+      "size": 168,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 copies 0xa8 bytes from EEPROM[0xf9..0x1a1) to IWRAM 0x03001110 when param_2 != 0."
+    },
+    {
+      "name": "option_difficulty",
+      "offset": 417,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a1] (data 0x080746f0) into *(u8*)(0x030011d0 + 4)."
+    },
+    {
+      "name": "option_match_length",
+      "offset": 418,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a2] into *(u8*)(0x030011d0 + 5)."
+    },
+    {
+      "name": "option_sound_mode",
+      "offset": 419,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a3] into *(u8*)(0x030011d0 + 6)."
+    },
+    {
+      "name": "option_camera_or_display",
+      "offset": 420,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a4] into *(u8*)(0x030011d0 + 8)."
+    },
+    {
+      "name": "option_language",
+      "offset": 421,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 4
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a5] into *(u8*)(0x030011d0 + 9)."
+    },
+    {
+      "name": "option_extra_a",
+      "offset": 422,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a6] into *(u8*)(0x030011d0 + 10)."
+    },
+    {
+      "name": "option_extra_b",
+      "offset": 423,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a7] into *(u8*)(0x030011d0 + 12)."
+    },
+    {
+      "name": "option_extra_c",
+      "offset": 424,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 unpacks EEPROM[0x1a8] into *(u8*)0x03004064."
+    },
+    {
+      "name": "trailer_magic_w",
+      "offset": 425,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 copies EEPROM[0x1a9] into *(u8*)(0x030011d0+0x12) when byte 0 == 'W'; routine 0x080742ac then checks *(u8*)(0x030011d0+0x12) == 'W'."
+    },
+    {
+      "name": "save_checksum_value",
+      "offset": 426,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080745d8 computes wrapping 8-bit sum over EEPROM[0x01..0x1a9) and compares against EEPROM[0x1aa]."
+    }
+  ]
+}

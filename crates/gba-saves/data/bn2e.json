@@ -1,0 +1,92 @@
+{
+  "id": "bn2e",
+  "game_code": "BN2E",
+  "title": "Naruto - Ninja Council 2 (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        78,
+        82,
+        84,
+        50
+      ],
+      "description": "Primary header magic 'NRT2' checked by routine 0x08037c60"
+    },
+    {
+      "offset": 512,
+      "bytes": [
+        78,
+        82,
+        84,
+        50
+      ],
+      "description": "Backup header magic 'NRT2' at 0x0200 checked by routine 0x08037c60"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_sum8",
+      "algorithm": "sum8",
+      "covered_start": 4,
+      "covered_end": 55,
+      "stored_offset": 55
+    },
+    {
+      "name": "backup_slot_sum8",
+      "algorithm": "sum8",
+      "covered_start": 516,
+      "covered_end": 567,
+      "stored_offset": 567
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Primary header magic 'NRT2'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08037c60 compares 4 bytes at 0x0e000000 against 0x085093bc 'NRT2'"
+    },
+    {
+      "name": "primary_save_data",
+      "offset": 4,
+      "size": 51,
+      "type": "bytes",
+      "description": "Primary 0x33-byte save data",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000a80 reads 0x34 bytes via routine 0x08037b80 from 0x0e000004"
+    },
+    {
+      "name": "primary_checksum",
+      "offset": 55,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary 8-bit sum over 0x0004..0x0037",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08037ab8 sums 0x33 bytes and compares against byte 0x33"
+    },
+    {
+      "name": "backup_magic",
+      "offset": 512,
+      "size": 4,
+      "type": "ascii",
+      "description": "Backup header magic 'NRT2'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08037c60 fallback at 0x0e000200"
+    },
+    {
+      "name": "backup_checksum",
+      "offset": 567,
+      "size": 1,
+      "type": "u8",
+      "description": "Backup 8-bit sum over 0x0204..0x0237",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08037b4c/routine 0x08037b80 mirror at 0x0e000204"
+    }
+  ]
+}

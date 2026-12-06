@@ -1,0 +1,56 @@
+{
+  "id": "adrj",
+  "game_code": "ADRJ",
+  "title": "Doraemon - Midori no Wakusei Dokidoki Daikyuushutsu! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 2,
+      "covered_end": 384,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 514,
+      "covered_end": 896,
+      "stored_offset": 512
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 1026,
+      "covered_end": 1408,
+      "stored_offset": 1024
+    },
+    {
+      "name": "slot3_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 1538,
+      "covered_end": 1920,
+      "stored_offset": 1536
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800070c/routine 0x0800062c/routine 0x08000684 sum16_le over [0x002..0x180) stored at 0x000."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 2,
+      "size": 382,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800062c/routine 0x08000684 0x180-byte slots at 0x000, 0x200, 0x400, 0x600 (table 0x084f8f94)."
+    }
+  ]
+}

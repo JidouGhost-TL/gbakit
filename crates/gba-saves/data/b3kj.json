@@ -1,0 +1,104 @@
+{
+  "id": "b3kj",
+  "game_code": "B3KJ",
+  "title": "Croket! 3 - Granu Oukoku no Nazo (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 112,
+      "bytes": [
+        186,
+        219,
+        175,
+        185,
+        51,
+        32,
+        86,
+        101,
+        114,
+        49,
+        46,
+        48,
+        48,
+        48,
+        48
+      ],
+      "description": "Shift-JIS 'ｺﾛｯｹ3 Ver1.0000' directory magic at 0x70 (routine 0x08050680 / 0x0871bd14)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "dir_block_0_sum8_pos_xor",
+      "algorithm": "sum8_pos_xor",
+      "covered_start": 0,
+      "covered_end": 127,
+      "stored_offset": 127
+    },
+    {
+      "name": "data_block_1_sum8_pos_xor",
+      "algorithm": "sum8_pos_xor",
+      "covered_start": 128,
+      "covered_end": 255,
+      "stored_offset": 255
+    }
+  ],
+  "fields": [
+    {
+      "name": "dir_block_flags",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Croket! 128-byte FAT directory header (same engine as A6CJ); live b3kj.sav 0xC0."
+    },
+    {
+      "name": "dir_entry_0_start_block",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Directory entry 0 start block index; live b3kj.sav 0x01."
+    },
+    {
+      "name": "dir_entry_0_size",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Directory entry 0 payload size; live b3kj.sav 0x0008."
+    },
+    {
+      "name": "dir_magic",
+      "offset": 112,
+      "size": 15,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08050680 compares 15-byte magic at 0x70 against 0x0871bd14 ('ｺﾛｯｹ3 Ver1.0000')."
+    },
+    {
+      "name": "dir_block_0_checksum",
+      "offset": 127,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "sum8_pos_xor over [0x00..0x7F) stored at 0x7F; verified on live b3kj.sav."
+    },
+    {
+      "name": "data_block_1_payload",
+      "offset": 128,
+      "size": 127,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "First 128-byte data block payload [0x80..0xFF)."
+    },
+    {
+      "name": "data_block_1_checksum",
+      "offset": 255,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "sum8_pos_xor over [0x80..0xFF) stored at 0xFF; verified on live b3kj.sav."
+    }
+  ]
+}

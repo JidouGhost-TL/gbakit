@@ -1,0 +1,68 @@
+{
+  "id": "brnj",
+  "game_code": "BRNJ",
+  "title": "Licca-chan no Oshare Nikki (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        83,
+        75,
+        72,
+        154,
+        0
+      ],
+      "description": "Header magic 'KSKH' + version u16 0x009a checked by routine 0x0801a8f8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 96,
+      "stored_offset": 96
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Header magic 'KSKH' (0x484b534b)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801a8f8 checks *piVar1 == 0x484b534b"
+    },
+    {
+      "name": "header_version",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Format version constant 0x009a",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801a8f8 checks (short)piVar1[1] == 0x9a"
+    },
+    {
+      "name": "header_data",
+      "offset": 6,
+      "size": 90,
+      "type": "bytes",
+      "description": "Licca-chan header and profile metadata",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801a8f8 reads 100 (0x64) bytes from 0x0e000000"
+    },
+    {
+      "name": "header_crc32",
+      "offset": 96,
+      "size": 4,
+      "type": "u32_le",
+      "description": "IEEE CRC-32 over 0x0000..0x0060",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801aa94 computes reflected CRC-32 over 0x60 bytes and checks piVar1[0x18]"
+    }
+  ]
+}

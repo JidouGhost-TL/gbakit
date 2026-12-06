@@ -1,0 +1,113 @@
+{
+  "id": "ak5j",
+  "game_code": "AK5J",
+  "title": "Kinniku Banzuke - Kimero! Kiseki no Kanzen Seiha (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4056,
+      "bytes": [
+        75,
+        73,
+        78,
+        66,
+        65,
+        78,
+        65,
+        71,
+        66,
+        50
+      ],
+      "description": "Primary system record magic 'KINBANAGB2' at 0x0FD8 (routine 0x08008358 / 0x08035444)"
+    },
+    {
+      "offset": 4076,
+      "bytes": [
+        75,
+        73,
+        78,
+        66,
+        65,
+        78,
+        65,
+        71,
+        66,
+        50
+      ],
+      "description": "Backup system record magic 'KINBANAGB2' at 0x0FEC"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sys0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 4048,
+      "covered_end": 4066,
+      "stored_offset": 4066
+    },
+    {
+      "name": "sys0_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 4048,
+      "covered_end": 4066,
+      "stored_offset": 4067
+    },
+    {
+      "name": "sys1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 4068,
+      "covered_end": 4086,
+      "stored_offset": 4086
+    },
+    {
+      "name": "sys1_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 4068,
+      "covered_end": 4086,
+      "stored_offset": 4087
+    }
+  ],
+  "fields": [
+    {
+      "name": "slots_table_16x72b",
+      "offset": 0,
+      "size": 1152,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080082e0/routine 0x08008358 16x 0x48-byte slots (8 primary + 8 backup), init sentinel 0x55 0x55 at +0x43..+0x45."
+    },
+    {
+      "name": "sys0_data",
+      "offset": 4048,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Primary system record payload [0x0FD0..0x0FD8) preceding 'KINBANAGB2' magic."
+    },
+    {
+      "name": "sys0_magic",
+      "offset": 4056,
+      "size": 10,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "ASCII 'KINBANAGB2' at 0x0FD8; confirmed in live ak5j.sav."
+    },
+    {
+      "name": "sys0_sum8",
+      "offset": 4066,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "8-bit byte sum over [0x0FD0..0x0FE2); observed 0xAF in live ak5j.sav."
+    },
+    {
+      "name": "sys0_sum8_inv",
+      "offset": 4067,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "Bitwise NOT of sum8 over [0x0FD0..0x0FE2); observed 0x50 == ~0xAF in live ak5j.sav."
+    }
+  ]
+}

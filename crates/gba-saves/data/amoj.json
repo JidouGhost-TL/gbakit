@@ -1,0 +1,66 @@
+{
+  "id": "amoj",
+  "game_code": "AMOJ",
+  "title": "EX Monopoly (Japan) (Rev 1)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        69,
+        88,
+        95,
+        77,
+        79,
+        78,
+        79,
+        80,
+        79,
+        76,
+        89,
+        32,
+        48,
+        53,
+        48,
+        54
+      ],
+      "description": "16-byte ASCII header magic checked/written by routine 0x08003dd8 (0x080473d8)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_flags",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003dd8 clears 4-byte flags word at 0x0E000000."
+    },
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003dd8 compares/writes 'EX_MONOPOLY 0506' at 0x0E000004."
+    },
+    {
+      "name": "mode0_slots_base",
+      "offset": 20,
+      "size": 352,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080040a4 writes 0x160-byte slot blocks starting at 0x0E000014."
+    },
+    {
+      "name": "board_state_slots_base",
+      "offset": 1780,
+      "size": 716,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080040a4 writes 0x2CC-byte board blocks starting at 0x0E0006F4."
+    }
+  ]
+}

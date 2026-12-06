@@ -1,0 +1,47 @@
+{
+  "id": "brxj",
+  "game_code": "BRXJ",
+  "title": "Vattroller X (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_active_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot active/valid flag (non-zero when populated)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802e8c8 rejects slot if *param_1 == 0"
+    },
+    {
+      "name": "slot0_checksum_a",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary 16-bit integrity value computed by routine 0x0802e900",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802e8c8 checks *(short*)(param_1+2) == local_10[0]"
+    },
+    {
+      "name": "slot0_checksum_b",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Secondary 32-bit integrity value computed by routine 0x0802e900",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802e8c8 checks *(int*)(param_1+4) == local_c"
+    },
+    {
+      "name": "slot0_block_id",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Expected block identifier checked by routine 0x0802e8b4",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802e8b4 checks *(int*)(param_1+8) == param_5"
+    }
+  ]
+}

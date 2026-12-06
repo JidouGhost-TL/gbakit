@@ -1,0 +1,44 @@
+{
+  "id": "btqj",
+  "game_code": "BTQJ",
+  "title": "Tantei Gakuen Q - Meitantei wa Kimi da! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        78,
+        84,
+        69,
+        73,
+        81,
+        0
+      ],
+      "description": "Header magic 'TANTEIQ\\0' checked by routine 0x08304424 and verified in live btqj.sav"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Save header magic 'TANTEIQ\\0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08304424 compares against 0x089a49a4 'TANTEIQ\\0'; live-verified in btqj.sav"
+    },
+    {
+      "name": "save_header_flags",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save header metadata word",
+      "confidence": "confirmed",
+      "evidence": "Initialized by routine 0x0830446e; live btqj.sav has 0x00000218"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "a2ce",
+  "game_code": "A2CE",
+  "title": "Castlevania - Aria of Sorrow (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        65,
+        83,
+        84,
+        76,
+        69,
+        86,
+        65,
+        78,
+        73,
+        65,
+        50,
+        45,
+        48,
+        49,
+        48
+      ]
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "magic_signature",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "static ROM analysis:404-431 (routine 0x08001094 compare routine) and static ROM analysis:359-397 (routine 0x08001004 writer); byte-identical 16-byte ASCII run at offset 0 in both saves/cap-00-future-0.sav and saves/cap-01-future-1.sav per saves/hexdump_and_diffs.txt"
+    },
+    {
+      "name": "unknown_mutating_byte_0x1afc",
+      "offset": 6908,
+      "size": 1,
+      "type": "u8",
+      "confidence": "guessed",
+      "evidence": "saves/hexdump_and_diffs.txt diff section (only non-magic byte that differs between saves/cap-00-future-0.sav and saves/cap-01-future-1.sav); corroborated by PACKET.md Section 1 mutation_probe metadata at the same offset. Empirically verified via headless mGBA boundary fuzzing (save rejection boundary: unsigned-range [1, 255]).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "unused_sram_tail",
+      "offset": 6909,
+      "size": 25859,
+      "type": "bytes"
+    }
+  ]
+}

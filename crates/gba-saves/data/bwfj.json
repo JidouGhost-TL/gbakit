@@ -1,0 +1,100 @@
+{
+  "id": "bwfj",
+  "game_code": "BWFJ",
+  "title": "Wagamama Fairy Mirumo de Pon! - Yume no Kakera (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        73,
+        82,
+        85,
+        80,
+        79,
+        78,
+        52
+      ],
+      "description": "Primary bank magic 'MIRUPON4' checked by routine 0x0803c508"
+    },
+    {
+      "offset": 16384,
+      "bytes": [
+        77,
+        73,
+        82,
+        85,
+        80,
+        79,
+        78,
+        52
+      ],
+      "description": "Backup bank magic 'MIRUPON4' at 0x4000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "bank0_sum16_be",
+      "algorithm": "sum16_be",
+      "covered_start": 0,
+      "covered_end": 16382,
+      "stored_offset": 16382
+    },
+    {
+      "name": "bank1_sum16_be",
+      "algorithm": "sum16_be",
+      "covered_start": 16384,
+      "covered_end": 32766,
+      "stored_offset": 32766
+    }
+  ],
+  "fields": [
+    {
+      "name": "bank0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Primary bank magic 'MIRUPON4'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803c508 compares 8 bytes against *0x087b87ac -> 0x085d3f40 'MIRUPON4'"
+    },
+    {
+      "name": "bank0_payload",
+      "offset": 8,
+      "size": 16374,
+      "type": "bytes",
+      "description": "Primary bank save data",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803c508 reads 0x4000 bytes from 0x0e000000"
+    },
+    {
+      "name": "bank0_checksum",
+      "offset": 16382,
+      "size": 2,
+      "type": "bytes",
+      "description": "Primary bank big-endian sum16 over 0x0000..0x3ffe",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803c4dc sums 0x3ffe bytes; routine 0x0803c508 checks hi==b[0] && lo==b[1] at +0x3ffe"
+    },
+    {
+      "name": "bank1_magic",
+      "offset": 16384,
+      "size": 8,
+      "type": "ascii",
+      "description": "Backup bank magic 'MIRUPON4'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803c1c4 validates backup bank at 0x0e004000"
+    },
+    {
+      "name": "bank1_checksum",
+      "offset": 32766,
+      "size": 2,
+      "type": "bytes",
+      "description": "Backup bank big-endian sum16 over 0x4000..0x7ffe",
+      "confidence": "confirmed",
+      "evidence": "Mirror at 0x4000+0x3ffe"
+    }
+  ]
+}

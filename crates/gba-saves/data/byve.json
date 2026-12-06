@@ -1,0 +1,63 @@
+{
+  "id": "byve",
+  "game_code": "BYVE",
+  "title": "Yu-Gi-Oh! Double Pack 2 (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 1,
+      "bytes": [
+        49,
+        48,
+        48,
+        51,
+        48,
+        53,
+        95,
+        68,
+        77,
+        50,
+        105,
+        110,
+        49,
+        95,
+        75,
+        68,
+        69,
+        72
+      ],
+      "description": "18-byte Double Pack 2 menu magic '100305_DM2in1_KDEH' written by routine 0x080023f4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "init_status",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Initialization commit byte (3 during clear, 0 when ready)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023bc writes 3 and routine 0x08002428 writes 0 to 0x0e000000"
+    },
+    {
+      "name": "pack_magic",
+      "offset": 1,
+      "size": 18,
+      "type": "ascii",
+      "description": "Double Pack 2 header magic '100305_DM2in1_KDEH'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023f4 writes 0x12 bytes from 0x08070cf0 to 0x0e000001"
+    },
+    {
+      "name": "active_game_index",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Last selected sub-game index",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800240c writes 1 byte to 0x0e000013"
+    }
+  ]
+}

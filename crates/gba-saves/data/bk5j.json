@@ -1,0 +1,70 @@
+{
+  "id": "bk5j",
+  "game_code": "BK5J",
+  "title": "Croket! Great - Jikuu no Boukensha (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 25096,
+      "bytes": [
+        67,
+        82,
+        53,
+        48,
+        52,
+        45,
+        50,
+        49
+      ],
+      "description": "System block magic 'CR504-21' checked by routine 0x08007e1e and written by routine 0x08007bf8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_block_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 25096,
+      "covered_end": 25216,
+      "stored_offset": 25088
+    }
+  ],
+  "fields": [
+    {
+      "name": "system_checksum",
+      "offset": 25088,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte sum over 0x6208..0x6280 (0x78 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf8/routine 0x08007e1e sum 0x78 bytes at +0x6208; verified 0x1be on live bk5j.sav"
+    },
+    {
+      "name": "system_checksum_neg",
+      "offset": 25092,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Two's complement (-sum) of system_checksum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf8 stores ~uVar5 + 1 at +0x6204; verified 0xfffffe42 on live bk5j.sav"
+    },
+    {
+      "name": "system_magic",
+      "offset": 25096,
+      "size": 8,
+      "type": "ascii",
+      "description": "System block magic 'CR504-21'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007e1e compares against 0x0843a408 'CR504-21'; live-verified in bk5j.sav"
+    },
+    {
+      "name": "system_data",
+      "offset": 25104,
+      "size": 112,
+      "type": "bytes",
+      "description": "System configuration and flags payload",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007bf8 copies from 0x03003988 to +0x6210"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "id": "aoee",
+  "game_code": "AOEE",
+  "title": "Drome Racers (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_word_sum",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 428,
+      "stored_offset": 428,
+      "seed": 844659883
+    }
+  ],
+  "fields": [
+    {
+      "name": "player_initials",
+      "offset": 0,
+      "size": 3,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076ce4 calls routine 0x08076e1c(0x02000000) which initializes 3-byte player initials via func_0x08076e48; routine 0x08076d1c reads 0x1b0 bytes via routine 0x080b0108 (eeprom_rev8=true)."
+    },
+    {
+      "name": "control_option",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076e1c initializes *(u8*)(0x02000000 + 3) = 0."
+    },
+    {
+      "name": "difficulty_option",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076e1c initializes *(u8*)(0x02000000 + 4) = 0."
+    },
+    {
+      "name": "music_volume",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 10
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076e1c initializes *(u8*)(0x02000000 + 5) = 10."
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 10
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076e1c initializes *(u8*)(0x02000000 + 6) = 6."
+    },
+    {
+      "name": "language_setting",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 3
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076e1c initializes *(u8*)(0x02000000 + 7) = 0."
+    },
+    {
+      "name": "display_option",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076e1c initializes *(u8*)(0x02000000 + 8) = 0."
+    },
+    {
+      "name": "championship_progress_records",
+      "offset": 12,
+      "size": 102,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076ce4 calls routine 0x08076bac(0x02000000 + 0x0c) which initializes 6 championship records of 0x11 (17) bytes each (102 bytes)."
+    },
+    {
+      "name": "time_trial_records",
+      "offset": 125,
+      "size": 300,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076ce4 calls routine 0x08076e84(0x02000000 + 0x7d) which initializes 60 five-byte (3-char initials + u16 time) leaderboard entries across 0x7d..0x1a9."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 428,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08076cb4 computes seeded sum32_le_words (seed 0x32587cab from data 0x08076cdc) over 0x1ac bytes (107 u32 words) at 0x02000000; routine 0x08076d1c validates against *(u32*)0x020001ac."
+    }
+  ]
+}

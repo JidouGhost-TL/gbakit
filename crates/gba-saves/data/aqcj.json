@@ -1,0 +1,62 @@
+{
+  "id": "aqcj",
+  "game_code": "AQCJ",
+  "title": "Combat Choro Q - Advance Daisakusen (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        79,
+        77,
+        66,
+        65,
+        84,
+        67,
+        81,
+        0,
+        0,
+        0,
+        0
+      ],
+      "description": "Slot 0 12-byte ROM header magic checked by routine 0x0805c944 (0x080000a0)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 386,
+      "stored_offset": 386
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805c944 compares 12 bytes at +0 against ROM header 0x080000a0 ('COMBATCQ')."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 12,
+      "size": 374,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805c944 0x184-byte slot at 0x0E000000 (slots at 0x0, 0x184, 0x308 per 0x0809b628)."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 386,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805c844 crc16_xmodem (poly_raw=0x1102100) stored at +0x182."
+    }
+  ]
+}

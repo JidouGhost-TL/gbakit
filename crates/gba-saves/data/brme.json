@@ -1,0 +1,106 @@
+{
+  "id": "brme",
+  "game_code": "BRME",
+  "title": "Rave Master - Special Attack Force! (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        27
+      ],
+      "description": "Copy 0 magic byte 0x1b verified in live brme.sav"
+    },
+    {
+      "offset": 1936,
+      "bytes": [
+        27
+      ],
+      "description": "Copy 1 magic byte 0x1b"
+    },
+    {
+      "offset": 3872,
+      "bytes": [
+        27
+      ],
+      "description": "Copy 2 magic byte 0x1b"
+    },
+    {
+      "offset": 5808,
+      "bytes": [
+        27
+      ],
+      "description": "Copy 3 magic byte 0x1b"
+    },
+    {
+      "offset": 7744,
+      "bytes": [
+        27
+      ],
+      "description": "Copy 4 magic byte 0x1b"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "copy0_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 1932,
+      "stored_offset": 1932,
+      "xor_out": 65535
+    },
+    {
+      "name": "copy1_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 1936,
+      "covered_end": 3868,
+      "stored_offset": 3868,
+      "xor_out": 65535
+    },
+    {
+      "name": "copy2_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 3872,
+      "covered_end": 5804,
+      "stored_offset": 5804,
+      "xor_out": 65535
+    },
+    {
+      "name": "copy3_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 5808,
+      "covered_end": 7740,
+      "stored_offset": 7740,
+      "xor_out": 65535
+    },
+    {
+      "name": "copy4_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 7744,
+      "covered_end": 9676,
+      "stored_offset": 9676,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "copy0_magic",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Format magic byte 0x1b (5 redundant 0x790-byte copies)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801891c writes 5 copies of 0x790 bytes; live-verified in brme.sav"
+    },
+    {
+      "name": "copy0_checksum",
+      "offset": 1932,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Inverted 16-bit LE word sum (~sum16_le_words) over 0x0000..0x078c",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801891c writes ~sum16_le_words at +0x78c; verified 0xc0c1 on all 5 copies of live brme.sav"
+    }
+  ]
+}

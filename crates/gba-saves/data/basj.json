@@ -1,0 +1,79 @@
+{
+  "id": "basj",
+  "game_code": "BASJ",
+  "title": "Gakuen Alice - Dokidoki Fushigi Taiken (Japan) (Rev 1)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        76,
+        67,
+        49
+      ],
+      "description": "Slot 0 header magic 'ALC1' (0x31434c41) checked by routine 0x0800324c"
+    },
+    {
+      "offset": 28,
+      "bytes": [
+        69,
+        78,
+        68,
+        63
+      ],
+      "description": "Slot 0 footer magic 'END?' (0x3f444e45) checked by routine 0x0800324c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 32,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot2_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 8192,
+      "covered_end": 8592,
+      "stored_offset": 8196
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800324c checks *(u32*)0 == 0x31434C41 ('ALC1')."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002f88 RFC 1071 16-bit one's complement over [0..0x20) stored at +4."
+    },
+    {
+      "name": "slot0_footer",
+      "offset": 28,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800324c checks *(u32*)0x1C == 0x3F444E45 ('END?')."
+    },
+    {
+      "name": "slot2_block",
+      "offset": 8192,
+      "size": 400,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800324c(param_1=2) reads 400-byte block at 0x2000 ('ALC1'..'END?', sum16_ones_comp_le at +4)."
+    }
+  ]
+}

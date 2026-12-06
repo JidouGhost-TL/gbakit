@@ -1,0 +1,125 @@
+{
+  "id": "bd5j",
+  "game_code": "BD5J",
+  "title": "Duel Masters 2 - Kirifuda Shoubu Ver. (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        117,
+        101,
+        108,
+        77,
+        97,
+        115,
+        116,
+        101,
+        114,
+        115,
+        50,
+        53,
+        86,
+        101,
+        114,
+        46,
+        48,
+        49,
+        0
+      ],
+      "description": "Primary 20-byte ASCII magic checked by routine 0x0806a8fc (0x08764128)"
+    },
+    {
+      "offset": 16384,
+      "bytes": [
+        68,
+        117,
+        101,
+        108,
+        77,
+        97,
+        115,
+        116,
+        101,
+        114,
+        115,
+        50,
+        53,
+        86,
+        101,
+        114,
+        46,
+        48,
+        49,
+        0
+      ],
+      "description": "Mirror 20-byte ASCII magic at 0x4000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 6872,
+      "stored_offset": 20
+    },
+    {
+      "name": "primary_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 24,
+      "covered_end": 6872,
+      "stored_offset": 22
+    },
+    {
+      "name": "mirror_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16408,
+      "covered_end": 23256,
+      "stored_offset": 16404
+    },
+    {
+      "name": "mirror_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 16408,
+      "covered_end": 23256,
+      "stored_offset": 16406
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 20,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806a8fc compares 0x14 bytes against 0x08764128 ('DuelMasters25Ver.01\\0')."
+    },
+    {
+      "name": "primary_checksum",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806a8cc sum16_le over 0x1AC0 bytes [0x18..0x1AD8) stored at 0x14."
+    },
+    {
+      "name": "primary_checksum_inv",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806a8fc checks *(u16*)0x16 == ~sum16_le."
+    },
+    {
+      "name": "primary_payload",
+      "offset": 24,
+      "size": 6848,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806a8fc reads 0x1AC0-byte save payload into 0x02013104."
+    }
+  ]
+}

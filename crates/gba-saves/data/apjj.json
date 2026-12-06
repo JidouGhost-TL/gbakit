@@ -1,0 +1,177 @@
+{
+  "id": "apjj",
+  "game_code": "APJJ",
+  "title": "Bouken Yuuki Pluster World - Densetsu no Plust Gate (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 7840,
+      "bytes": [
+        80,
+        76,
+        85,
+        83,
+        95,
+        82,
+        80,
+        71,
+        95,
+        73,
+        78,
+        73,
+        84,
+        0
+      ],
+      "description": "Slot 0 footer magic (routine 0x080d3e94/routine 0x080d3a84)"
+    },
+    {
+      "offset": 15680,
+      "bytes": [
+        80,
+        76,
+        85,
+        83,
+        95,
+        82,
+        80,
+        71,
+        95,
+        73,
+        78,
+        73,
+        84,
+        0
+      ],
+      "description": "Slot 1 footer magic (routine 0x080d3e94/routine 0x080d3a84)"
+    },
+    {
+      "offset": 23520,
+      "bytes": [
+        80,
+        76,
+        85,
+        83,
+        95,
+        82,
+        80,
+        71,
+        95,
+        73,
+        78,
+        73,
+        84,
+        0
+      ],
+      "description": "Slot 2 footer magic (routine 0x080d3e94/routine 0x080d3a84)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 14,
+      "seed": 120
+    },
+    {
+      "name": "header_xor8",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 15,
+      "seed": 86
+    },
+    {
+      "name": "slot0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16,
+      "covered_end": 7840,
+      "stored_offset": 7854,
+      "seed": 120
+    },
+    {
+      "name": "slot0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 16,
+      "covered_end": 7840,
+      "stored_offset": 7855,
+      "seed": 86
+    },
+    {
+      "name": "slot1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 7856,
+      "covered_end": 15680,
+      "stored_offset": 15694,
+      "seed": 120
+    },
+    {
+      "name": "slot1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 7856,
+      "covered_end": 15680,
+      "stored_offset": 15695,
+      "seed": 86
+    },
+    {
+      "name": "slot2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 15696,
+      "covered_end": 23520,
+      "stored_offset": 23534,
+      "seed": 120
+    },
+    {
+      "name": "slot2_xor8",
+      "algorithm": "xor8",
+      "covered_start": 15696,
+      "covered_end": 23520,
+      "stored_offset": 23535,
+      "seed": 86
+    }
+  ],
+  "fields": [
+    {
+      "name": "active_slot_id",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080d3e94/routine 0x080d3a84 16-byte header: active slot index at +0x0."
+    },
+    {
+      "name": "slot_payload_size",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080d3e94/routine 0x080d3a84 16-byte header: slot payload byte size at +0x4."
+    },
+    {
+      "name": "header_checksum_sum8",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080d3e94/routine 0x080d3a84 low byte of 0x5678 seeded sum8/xor8 checksum over [0..0xE)."
+    },
+    {
+      "name": "header_checksum_xor8",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080d3e94/routine 0x080d3a84 high byte of 0x5678 seeded sum8/xor8 checksum over [0..0xE)."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 7824,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 payload (0x1ea0-byte aligned block with 16-byte footer)."
+    }
+  ]
+}

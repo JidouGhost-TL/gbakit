@@ -1,0 +1,47 @@
+{
+  "id": "by7e",
+  "game_code": "BY7E",
+  "title": "Yu-Gi-Oh! - 7 Trials to Glory - World Championship Tournament 2005 (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum16_inv_step",
+      "algorithm": "sum16_le_words_inv_step",
+      "covered_start": 0,
+      "covered_end": 18408,
+      "stored_offset": 18408,
+      "seed": 1395
+    }
+  ],
+  "fields": [
+    {
+      "name": "language_and_flags",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header language index (bits 0..2, 0..5) and flags",
+      "confidence": "confirmed",
+      "evidence": "Save loader checks (*pbVar1 & 7) <= 5 on SRAM 0x0000"
+    },
+    {
+      "name": "save_payload",
+      "offset": 4,
+      "size": 18404,
+      "type": "bytes",
+      "description": "Player profile, decks, card trunk, and tournament progress",
+      "confidence": "confirmed",
+      "evidence": "Save loader reads 0x47e8 bytes from 0x0e000000 to 0x02000000"
+    },
+    {
+      "name": "save_checksum",
+      "offset": 18408,
+      "size": 2,
+      "type": "u16_le",
+      "description": "sum16_le_words_inv_step (seed=0x0573) over 0x23f4 u16 words (0x47e8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0811efa8 computes acc=(acc+w)^0xFFFF with init 0x0573 over 0x23f4 words, stored at 0x0e0047e8"
+    }
+  ]
+}

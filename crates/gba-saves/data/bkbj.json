@@ -1,0 +1,95 @@
+{
+  "id": "bkbj",
+  "game_code": "BKBJ",
+  "title": "Konjiki no Gashbell!! - Makai no Bookmark (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        69,
+        67,
+        40,
+        66,
+        69,
+        67,
+        41,
+        32,
+        47,
+        32,
+        66,
+        65,
+        78,
+        80,
+        82,
+        69,
+        83,
+        84,
+        79,
+        32,
+        32,
+        67,
+        79,
+        46,
+        44,
+        76,
+        84,
+        68,
+        32,
+        32,
+        0
+      ],
+      "description": "32-byte header magic verified in live bkbj.sav"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 32,
+      "type": "ascii",
+      "description": "32-byte Banpresto/BEC signature 'BEC(BEC) / BANPRESTO  CO.,LTD  \\0'",
+      "confidence": "confirmed",
+      "evidence": "Verified at 0x0000 in live libmgba boot capture bkbj.sav"
+    },
+    {
+      "name": "save_present_flag",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Non-zero when save data has been written (0 on fresh boot)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080047fc reads u32 at 0x0e000020 before validating active slot"
+    },
+    {
+      "name": "active_slot_index",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active ping-pong slot index (0 or 1)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004720 toggles u32 at 0x0e000024 between 0 and 1"
+    },
+    {
+      "name": "slot0_sum32",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 sum32_le over 0x0ae4 bytes at 0x0030..0x0b14 (active when save_present_flag!=0)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080047fc sums 0xae4 bytes at 0x0030+slot*0xae4 and compares against 0x0028+slot*4"
+    },
+    {
+      "name": "slot1_sum32",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 sum32_le over 0x0ae4 bytes at 0x0b14..0x15f8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080047fc ping-pong backup slot checksum"
+    }
+  ]
+}

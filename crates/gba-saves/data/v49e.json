@@ -1,0 +1,105 @@
+{
+  "id": "v49e",
+  "game_code": "V49E",
+  "title": "Drill Dozer (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 740,
+      "bytes": [
+        239,
+        190,
+        173,
+        222
+      ],
+      "description": "Primary slot footer magic 0xdeadbeef checked by routine 0x0802c264"
+    },
+    {
+      "offset": 17124,
+      "bytes": [
+        239,
+        190,
+        173,
+        222
+      ],
+      "description": "Backup slot footer magic 0xdeadbeef at 0x4000+0x2e4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_crc16",
+      "algorithm": "crc16_kermit",
+      "covered_start": 0,
+      "covered_end": 748,
+      "stored_offset": 744,
+      "seed": 4385,
+      "xor_out": 65535
+    },
+    {
+      "name": "backup_slot_crc16",
+      "algorithm": "crc16_kermit",
+      "covered_start": 16384,
+      "covered_end": 17132,
+      "stored_offset": 17128,
+      "seed": 4385,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_save_data",
+      "offset": 0,
+      "size": 740,
+      "type": "bytes",
+      "description": "Primary Drill Dozer save data (0x2e4 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c3cc reads 0x2ec bytes from 0x0e000000"
+    },
+    {
+      "name": "primary_magic",
+      "offset": 740,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Primary slot magic 0xdeadbeef",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c264 checks *(u32*)(param_1+0x2e4) == 0xdeadbeef"
+    },
+    {
+      "name": "primary_crc16",
+      "offset": 744,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary CRC-16/KERMIT (poly=0x8408, init=0x1121, xorout=0xFFFF) over 0x2ec bytes with +0x2e8 zeroed",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080051f0/routine 0x0802c264 compute reflected poly 0x8408, init 0x1121, ~crc"
+    },
+    {
+      "name": "backup_save_data",
+      "offset": 16384,
+      "size": 740,
+      "type": "bytes",
+      "description": "Backup Drill Dozer save data mirrored at 0x4000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c458 writes identical 0x2ec-byte block to both slot 0 (0x0000) and slot 1 (0x4000)"
+    },
+    {
+      "name": "backup_magic",
+      "offset": 17124,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Backup slot magic 0xdeadbeef",
+      "confidence": "confirmed",
+      "evidence": "Mirror at 0x4000+0x2e4"
+    },
+    {
+      "name": "backup_crc16",
+      "offset": 17128,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup CRC-16/KERMIT",
+      "confidence": "confirmed",
+      "evidence": "Mirror at 0x4000+0x2e8"
+    }
+  ]
+}

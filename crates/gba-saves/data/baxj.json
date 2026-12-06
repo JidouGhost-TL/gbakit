@@ -1,0 +1,111 @@
+{
+  "id": "baxj",
+  "game_code": "BAXJ",
+  "title": "Animal Yokochou - Doki Doki Shinkyuu Shiken! no Maki (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        78,
+        73,
+        89,
+        79,
+        75,
+        79,
+        32,
+        50,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        0
+      ],
+      "description": "Primary 16-byte magic written by routine 0x080085e0 (0x08367f74)"
+    },
+    {
+      "offset": 16384,
+      "bytes": [
+        65,
+        78,
+        73,
+        89,
+        79,
+        75,
+        79,
+        32,
+        50,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        0
+      ],
+      "description": "Mirror 16-byte magic written by routine 0x0800860c at 0x4000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_sum16_be",
+      "algorithm": "sum16_be",
+      "covered_start": 16,
+      "covered_end": 526,
+      "stored_offset": 526
+    },
+    {
+      "name": "mirror_sum16_be",
+      "algorithm": "sum16_be",
+      "covered_start": 16400,
+      "covered_end": 16910,
+      "stored_offset": 16910
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080085e0 writes 16-byte 'ANIYOKO 2      \\0' at 0x0E000000."
+    },
+    {
+      "name": "primary_payload",
+      "offset": 16,
+      "size": 510,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080085e0/routine 0x080086ac 0x200-byte save block at 0x0E000010."
+    },
+    {
+      "name": "primary_checksum",
+      "offset": 526,
+      "size": 2,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080086ac big-endian 16-bit byte sum over [0x10..0x20E) stored at 0x20E."
+    },
+    {
+      "name": "mirror_magic",
+      "offset": 16384,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800860c writes mirror magic at 0x0E004000."
+    },
+    {
+      "name": "mirror_checksum",
+      "offset": 16910,
+      "size": 2,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Mirror big-endian 16-bit byte sum over [0x4010..0x420E) stored at 0x420E."
+    }
+  ]
+}

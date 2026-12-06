@@ -1,0 +1,75 @@
+{
+  "id": "arij",
+  "game_code": "ARIJ",
+  "title": "Groove Adventure Rave - Hikari to Yami no Daikessen 2 (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        27
+      ],
+      "description": "Slot 0 magic byte 0x1B checked by routine 0x080189be"
+    },
+    {
+      "offset": 1080,
+      "bytes": [
+        27
+      ],
+      "description": "Backup copy 1 magic byte 0x1B at 0x438"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "copy0_not_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 1076,
+      "stored_offset": 1076,
+      "xor_out": 65535
+    },
+    {
+      "name": "copy1_not_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 1080,
+      "covered_end": 2156,
+      "stored_offset": 2156,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "copy0_magic",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080189be checks *(u8*)buf == 0x1B; live arij.sav byte 0 is 0x1B."
+    },
+    {
+      "name": "copy0_version_byte",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08018918 writes version/slot byte at +1; live arij.sav byte 1 is 0x01."
+    },
+    {
+      "name": "copy0_payload",
+      "offset": 2,
+      "size": 1074,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08018918/routine 0x080189be 0x438-byte SRAM save block."
+    },
+    {
+      "name": "copy0_checksum",
+      "offset": 1076,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080189be ~sum16_le_words over [0x000..0x434) stored at 0x434."
+    }
+  ]
+}

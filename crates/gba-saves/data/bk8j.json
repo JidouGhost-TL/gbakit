@@ -1,0 +1,65 @@
+{
+  "id": "bk8j",
+  "game_code": "BK8J",
+  "title": "Kappa no Kaikata - How to Breed Kappas (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        65,
+        80,
+        80,
+        65,
+        95,
+        86,
+        69,
+        82,
+        53,
+        0
+      ],
+      "description": "Header magic 'KAPPA_VER5\\0' checked by routine 0x0802b2a0 and verified in live bk8j.sav"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 11,
+      "type": "ascii",
+      "description": "Save format magic 'KAPPA_VER5\\0'",
+      "confidence": "confirmed",
+      "evidence": "Checked via strcmp against 0x08251294 'KAPPA_VER5'; live-verified in bk8j.sav"
+    },
+    {
+      "name": "header_flag_a",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Validated header flag (< 2)",
+      "confidence": "confirmed",
+      "evidence": "Save loader checks *(byte*)(buf+0xc) < 2; live bk8j.sav has 0x00"
+    },
+    {
+      "name": "header_flag_b",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Validated header flag (2..3)",
+      "confidence": "confirmed",
+      "evidence": "Save loader checks (buf[0xd]-2) < 2; live bk8j.sav has 0x02"
+    },
+    {
+      "name": "header_flag_c",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Validated header flag (4..5)",
+      "confidence": "confirmed",
+      "evidence": "Save loader checks (buf[0xe]-4) < 2; live bk8j.sav has 0x04"
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "id": "akpj",
+  "game_code": "AKPJ",
+  "title": "Nakayoshi Mahjong - KabuReach (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "chunk0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 32,
+      "covered_end": 48,
+      "stored_offset": 168
+    },
+    {
+      "name": "chunk1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 48,
+      "covered_end": 64,
+      "stored_offset": 169
+    },
+    {
+      "name": "chunk2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 64,
+      "covered_end": 80,
+      "stored_offset": 170
+    },
+    {
+      "name": "chunk3_sum8",
+      "algorithm": "sum8",
+      "covered_start": 80,
+      "covered_end": 96,
+      "stored_offset": 171
+    },
+    {
+      "name": "chunk4_sum8",
+      "algorithm": "sum8",
+      "covered_start": 96,
+      "covered_end": 112,
+      "stored_offset": 172
+    },
+    {
+      "name": "chunk5_sum8",
+      "algorithm": "sum8",
+      "covered_start": 112,
+      "covered_end": 128,
+      "stored_offset": 173
+    },
+    {
+      "name": "chunk6_sum8",
+      "algorithm": "sum8",
+      "covered_start": 128,
+      "covered_end": 144,
+      "stored_offset": 174
+    },
+    {
+      "name": "chunk7_sum8",
+      "algorithm": "sum8",
+      "covered_start": 144,
+      "covered_end": 160,
+      "stored_offset": 175
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080329e8 writes 'KCET-AGB-MAJ-XX0' (0x08224c94) on save; zeroed by routine 0x080328e8 on blank boot."
+    },
+    {
+      "name": "payload_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080329e8 writes 0x20 at +0x10."
+    },
+    {
+      "name": "payload_size",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080329e8 writes 0x88 at +0x14."
+    },
+    {
+      "name": "checksum_table_offset",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080329e8 writes 0xA8 at +0x18."
+    },
+    {
+      "name": "checksum_chunk_count",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08032ae8 returns chunk count (9) stored at +0x1C."
+    },
+    {
+      "name": "save_payload",
+      "offset": 32,
+      "size": 136,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08032700 packs 0x88-byte payload at +0x20."
+    },
+    {
+      "name": "chunk_sum8_table",
+      "offset": 168,
+      "size": 9,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08032ae8 computes 16-byte chunk sum8s stored at +0xA8..+0xB1."
+    }
+  ]
+}

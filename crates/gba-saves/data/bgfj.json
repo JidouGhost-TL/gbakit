@@ -1,0 +1,118 @@
+{
+  "id": "bgfj",
+  "game_code": "BGFJ",
+  "title": "GetBackers Dakkanya - Jagan Fuuin! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 16,
+      "bytes": [
+        71,
+        66
+      ],
+      "description": "Slot 0 primary magic 'GB' checked by routine 0x08003380 and written by routine 0x08003434"
+    },
+    {
+      "offset": 8208,
+      "bytes": [
+        71,
+        66
+      ],
+      "description": "Slot 0 backup magic 'GB' written by routine 0x08003434"
+    },
+    {
+      "offset": 16400,
+      "bytes": [
+        71,
+        66
+      ],
+      "description": "Slot 1 primary magic 'GB' checked by routine 0x08003380"
+    },
+    {
+      "offset": 24592,
+      "bytes": [
+        71,
+        66
+      ],
+      "description": "Slot 1 backup magic 'GB' written by routine 0x08003434"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_primary_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 6750,
+      "stored_offset": 6750
+    },
+    {
+      "name": "slot0_backup_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 8208,
+      "covered_end": 14942,
+      "stored_offset": 14942
+    },
+    {
+      "name": "slot1_primary_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 16400,
+      "covered_end": 23134,
+      "stored_offset": 23134
+    },
+    {
+      "name": "slot1_backup_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 24592,
+      "covered_end": 31326,
+      "stored_offset": 31326
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 16,
+      "size": 2,
+      "type": "ascii",
+      "description": "Slot 0 primary header magic 'GB'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003380 checks *pcVar1=='G' && pcVar1[1]=='B' at SRAM 0x0010"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 18,
+      "size": 6728,
+      "type": "bytes",
+      "description": "Slot 0 save payload copied to WRAM 0x02000b6c",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003434 copies 0x1a4c bytes from 0x02000b6c to SRAM 0x0012"
+    },
+    {
+      "name": "slot0_version_marker",
+      "offset": 6746,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 format version marker (0x6502)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003380 checks *0x02004002 == 0x6502; routine 0x08003434 writes 0x6502 at payload+0x1a48"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 6750,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 primary sum16_le over 0x1a4e bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003528 / routine 0x08003560 sums 0x1a4e bytes and stores u16_le at +0x1a4e"
+    },
+    {
+      "name": "slot1_version_marker",
+      "offset": 23130,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 format version marker (0x6502)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003380 reads slot 1 at 0x4010 with identical layout"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "ampj",
+  "game_code": "AMPJ",
+  "title": "Mahjong Keiji (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        79,
+        80,
+        89,
+        82,
+        73,
+        71,
+        72,
+        84,
+        32,
+        72,
+        85,
+        68,
+        83,
+        79,
+        78,
+        32,
+        83,
+        79,
+        70,
+        84,
+        32,
+        50,
+        48,
+        48,
+        49
+      ],
+      "description": "Header ASCII magic at 0x0000 checked by routine 0x0804d594 (0x080e472c)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 64,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0804d594 verifies 0x40-byte Hudson header at 0x0E000000 against 0x080e472c (mirror at 0x0E000040)."
+    },
+    {
+      "name": "header_mirror",
+      "offset": 64,
+      "size": 64,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table 0x080e463c lists primary=0x0E000000, mirror=0x0E000040, size=0x40."
+    }
+  ]
+}

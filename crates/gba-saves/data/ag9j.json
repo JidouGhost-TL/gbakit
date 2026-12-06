@@ -1,0 +1,46 @@
+{
+  "id": "ag9j",
+  "game_code": "AG9J",
+  "title": "Greatest Nine (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        2,
+        49,
+        20,
+        73
+      ],
+      "description": "Header magic u32 0x49143102 written by routine 0x0805d330"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805d330 writes 0x49143102 at 0x0E000000 (shared Sega baseball engine with ABPE)."
+    },
+    {
+      "name": "main_season_block",
+      "offset": 4,
+      "size": 10476,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805d330 writes 0x28F0 bytes total at 0x0E000000 via SRAM_F_V102 routine 0x0805d2d8."
+    },
+    {
+      "name": "quick_record",
+      "offset": 10480,
+      "size": 68,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0805d490 writes 0x44-byte record at 0x0E0028F0."
+    }
+  ]
+}

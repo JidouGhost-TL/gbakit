@@ -1,0 +1,120 @@
+{
+  "id": "bvaj",
+  "game_code": "BVAJ",
+  "title": "bit Generations - Coloris (Japan) (En)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        79,
+        76,
+        79,
+        82,
+        73,
+        83,
+        32,
+        80,
+        82,
+        79,
+        70,
+        73,
+        76,
+        69,
+        48
+      ],
+      "description": "Primary slot magic 'COLORIS PROFILE0' checked by routine 0x08004bf0"
+    },
+    {
+      "offset": 31180,
+      "bytes": [
+        67,
+        79,
+        76,
+        79,
+        82,
+        73,
+        83,
+        32,
+        80,
+        82,
+        79,
+        70,
+        73,
+        76,
+        69,
+        48
+      ],
+      "description": "Backup slot magic 'COLORIS PROFILE0' at 0x8000-0x634"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 1584,
+      "stored_offset": 1584,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "backup_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 31180,
+      "covered_end": 32764,
+      "stored_offset": 32764,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Primary profile header magic 'COLORIS PROFILE0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004bf0 compares against data 0x08004c9c -> 0x0803c0bc 'COLORIS PROFILE0'"
+    },
+    {
+      "name": "primary_profile_data",
+      "offset": 16,
+      "size": 1568,
+      "type": "bytes",
+      "description": "Primary Coloris profile and stage/high-score data",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004bf0 reads 0x634 bytes from 0x0e000000; routine 0x08004ca4 CRCs 0x630 bytes"
+    },
+    {
+      "name": "primary_crc16",
+      "offset": 1584,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary CRC-16/XMODEM (init=0xFFFF, xorout=0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004ca4 computes poly 0x1021, init 0xFFFF, ~crc over 0x630 bytes"
+    },
+    {
+      "name": "backup_magic",
+      "offset": 31180,
+      "size": 16,
+      "type": "ascii",
+      "description": "Backup profile header magic 'COLORIS PROFILE0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004bf0/routine 0x08004cfc mirror 0x634 bytes at 0x0e0079cc"
+    },
+    {
+      "name": "backup_crc16",
+      "offset": 32764,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup CRC-16/XMODEM (init=0xFFFF, xorout=0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "Mirror of primary_crc16 at 0x79cc+0x630"
+    }
+  ]
+}

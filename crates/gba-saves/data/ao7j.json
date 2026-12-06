@@ -1,0 +1,57 @@
+{
+  "id": "ao7j",
+  "game_code": "AO7J",
+  "title": "From TV Animation One Piece - Nanatsu-jima no Daihihou (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        79,
+        110,
+        101,
+        32,
+        80,
+        101,
+        97,
+        99,
+        101,
+        32,
+        65,
+        71,
+        66,
+        32,
+        32
+      ],
+      "description": "Slot 0 15-byte ASCII magic 'One Peace AGB  ' checked by routine 0x08045aa0 (0x082114f8)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 15,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08045aa0/routine 0x08045d30 compares/writes 15-byte 'One Peace AGB  ' at slot*0x1000."
+    },
+    {
+      "name": "slot0_checksum_sum8",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08045aa0 verifies byte[0x0F] == sum8 over dynamic payload length starting at +0x10."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 3824,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08045aa0 reads 0xF00 bytes from slot*0x1000 (4 slots at 0x0000, 0x1000, 0x2000, 0x3000)."
+    }
+  ]
+}

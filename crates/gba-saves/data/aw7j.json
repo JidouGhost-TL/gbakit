@@ -1,0 +1,51 @@
+{
+  "id": "aw7j",
+  "game_code": "AW7J",
+  "title": "Minna no Shiiku Series 2 - Boku no Kuwagata (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "region1_system_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 12316,
+      "covered_end": 12426,
+      "stored_offset": 12339
+    }
+  ],
+  "fields": [
+    {
+      "name": "region0_slot_base",
+      "offset": 0,
+      "size": 12316,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023cc0/routine 0x08023d24 region 0 at 0x0000 (0x1C header + payload, sum8_inv at +0x17)."
+    },
+    {
+      "name": "region1_header",
+      "offset": 12316,
+      "size": 28,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Region 1 at 0x301C (table 0x083c1bec); initialized on boot in live aw7j.sav."
+    },
+    {
+      "name": "region1_checksum_sum8_inv",
+      "offset": 12339,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08023c7c/routine 0x08023d24 ~sum8 over [0x301C..0x308A) excl 0x3033; live aw7j.sav 0x15."
+    },
+    {
+      "name": "region1_payload",
+      "offset": 12344,
+      "size": 82,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Region 1 0x52-byte payload [0x3038..0x308A)."
+    }
+  ]
+}

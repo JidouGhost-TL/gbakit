@@ -1,0 +1,57 @@
+{
+  "id": "bobj",
+  "game_code": "BOBJ",
+  "title": "Boboboubo Boubobo - Majide!! Shinken Shoubu (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        9,
+        5,
+        81,
+        0
+      ],
+      "description": "System header magic 0x00510509"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_slot_ones_comp16",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 140,
+      "stored_offset": 4
+    }
+  ],
+  "fields": [
+    {
+      "name": "system_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block magic 0x00510509",
+      "confidence": "confirmed",
+      "evidence": "Verified in static ROM analysis SRAM loader/writer"
+    },
+    {
+      "name": "system_checksum",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "RFC 1071 16-bit one's complement checksum over 0x0000..0x8c",
+      "confidence": "confirmed",
+      "evidence": "End-around-carry u16 word sum inverted; live-verified on BZ2J & BZGJ"
+    },
+    {
+      "name": "system_payload",
+      "offset": 8,
+      "size": 132,
+      "type": "bytes",
+      "description": "System block data (slot 1+ at stride 0x2000, size 0x914)",
+      "confidence": "confirmed",
+      "evidence": "Verified slot geometry in static ROM analysis"
+    }
+  ]
+}

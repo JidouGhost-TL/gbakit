@@ -1,0 +1,66 @@
+{
+  "id": "axhj",
+  "game_code": "AXHJ",
+  "title": "Dan Doh!! Xi (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        65,
+        78,
+        68,
+        79,
+        72,
+        33,
+        33,
+        88,
+        105,
+        32,
+        79,
+        75,
+        32,
+        32,
+        32
+      ],
+      "description": "16-byte ASCII header magic checked/written by routine 0x080023ca (0x08050b0c)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_block_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 944,
+      "stored_offset": 944
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080023ca checks/writes 'DANDOH!!Xi OK   ' at 0x00..0x10; confirmed in live axhj.sav."
+    },
+    {
+      "name": "main_block_payload",
+      "offset": 16,
+      "size": 928,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002578 reads 0x3C0 bytes from SRAM 0x10 and checks sum16_le at +0x3A0."
+    },
+    {
+      "name": "main_block_checksum",
+      "offset": 944,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002fa4 16-bit byte sum over [0x10..0x3B0) stored at 0x3B0."
+    }
+  ]
+}

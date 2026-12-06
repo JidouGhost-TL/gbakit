@@ -1,0 +1,96 @@
+{
+  "id": "bvcj",
+  "game_code": "BVCJ",
+  "title": "bit Generations - Dotstream (Japan) (En)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        74,
+        67,
+        86,
+        66
+      ],
+      "description": "Primary slot magic 0x4256434a ('JCVB' LE) written by routine 0x0800f418"
+    },
+    {
+      "offset": 32460,
+      "bytes": [
+        74,
+        67,
+        86,
+        66
+      ],
+      "description": "Backup slot magic 0x4256434a at 0x8000-0x134"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 306,
+      "stored_offset": 306,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "backup_slot_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 32460,
+      "covered_end": 32766,
+      "stored_offset": 32766,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Primary slot magic 0x4256434a",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800f418 writes data 0x0800f460 = 0x4256434a at +0x00"
+    },
+    {
+      "name": "primary_save_data",
+      "offset": 4,
+      "size": 302,
+      "type": "bytes",
+      "description": "Primary Dotstream course records and unlocks",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004808 calls routine 0x0800fbe8(0, buf, 0x134)"
+    },
+    {
+      "name": "primary_crc16",
+      "offset": 306,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary CRC-16/XMODEM (init=0xFFFF, xorout=0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800f418 computes poly 0x1021, init 0xFFFF, ~crc over 0x132 bytes"
+    },
+    {
+      "name": "backup_magic",
+      "offset": 32460,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Backup slot magic 0x4256434a at 0x8000-0x134",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800f418 mirrors to 0x0e008000 - 0x134"
+    },
+    {
+      "name": "backup_crc16",
+      "offset": 32766,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup CRC-16/XMODEM",
+      "confidence": "confirmed",
+      "evidence": "Mirror at 0x7ecc+0x132"
+    }
+  ]
+}

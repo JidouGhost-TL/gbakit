@@ -1,0 +1,66 @@
+{
+  "id": "adoj",
+  "game_code": "ADOJ",
+  "title": "Domo-kun no Fushigi Television (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot0_sub0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 40,
+      "covered_end": 160,
+      "stored_offset": 7
+    },
+    {
+      "name": "slot3_sub0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 15400,
+      "covered_end": 15520,
+      "stored_offset": 15367
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_header_id",
+      "offset": 0,
+      "size": 7,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0809b92c/routine 0x0809b984 7-byte header prefix preceding 32-byte sub-record sum8 table."
+    },
+    {
+      "name": "slot0_sub0_checksum",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0809b92c sum8 over [0x28..0xA0) stored at 0x07; live adoj.sav 0x03 == byte[0x58]=0x03."
+    },
+    {
+      "name": "slot0_subrecord_checksums",
+      "offset": 8,
+      "size": 31,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0809b984/routine 0x0809b9c8 per-0xA0-subrecord sum8 table [0x08..0x27)."
+    },
+    {
+      "name": "slot0_sub0_payload",
+      "offset": 40,
+      "size": 120,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "First 0xA0 sub-record payload [0x28..0xA0)."
+    },
+    {
+      "name": "slot3_header_id",
+      "offset": 15360,
+      "size": 7,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Mirror/slot 3 at 3 * 0x1400 = 0x3C00; observed initialized in live adoj.sav."
+    }
+  ]
+}

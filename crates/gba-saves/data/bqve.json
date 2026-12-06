@@ -1,0 +1,182 @@
+{
+  "id": "bqve",
+  "game_code": "BQVE",
+  "title": "Paws & Claws - Pet Vet (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        0,
+        240,
+        32,
+        208,
+        64,
+        176,
+        96,
+        144,
+        128,
+        112,
+        160,
+        80,
+        192,
+        48,
+        224,
+        16
+      ],
+      "description": "Slot 0 16-byte alternating pattern header validated by routine 0x0801910c and written at 0x08019304"
+    },
+    {
+      "offset": 2048,
+      "bytes": [
+        1,
+        239,
+        33,
+        207,
+        65,
+        175,
+        97,
+        143,
+        129,
+        111,
+        161,
+        79,
+        193,
+        47,
+        225,
+        15
+      ],
+      "description": "Slot 1 16-byte alternating pattern header at offset 0x0800 validated by routine 0x0801910c"
+    },
+    {
+      "offset": 4096,
+      "bytes": [
+        2,
+        238,
+        34,
+        206,
+        66,
+        174,
+        98,
+        142,
+        130,
+        110,
+        162,
+        78,
+        194,
+        46,
+        226,
+        14
+      ],
+      "description": "Slot 2 16-byte alternating pattern header at offset 0x1000 validated by routine 0x0801910c"
+    },
+    {
+      "offset": 6144,
+      "bytes": [
+        3,
+        237,
+        35,
+        205,
+        67,
+        173,
+        99,
+        141,
+        131,
+        109,
+        163,
+        77,
+        195,
+        45,
+        227,
+        13
+      ],
+      "description": "Slot 3 16-byte alternating pattern header at offset 0x1800 validated by routine 0x0801910c"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_profile_name",
+      "offset": 16,
+      "size": 20,
+      "type": "ascii",
+      "description": "Slot 0 20-byte ASCII player/clinic name",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801910c reads 0x14 bytes from slot+0x10 into 0x03005cb0; serializer at 0x08019358 copies 0x14 bytes from 0x03000880"
+    },
+    {
+      "name": "slot0_clinic_stat_a",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 clinic state/money counter A (RAM 0x03000dd8)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x08019370 stores halfword from 0x03000dd8 to slot+0x24"
+    },
+    {
+      "name": "slot0_clinic_stat_b",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 clinic state counter B (RAM 0x03000de0)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x08019376 stores halfword from 0x03000de0 to slot+0x26"
+    },
+    {
+      "name": "slot0_day_or_time",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/progress halfword (RAM 0x030008bc)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x0801937c stores halfword from 0x030008bc to slot+0x28"
+    },
+    {
+      "name": "slot0_clinic_stat_c",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 clinic state counter C (RAM 0x03000ddc)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x08019382 stores halfword from 0x03000ddc to slot+0x2a"
+    },
+    {
+      "name": "slot0_clinic_stat_d",
+      "offset": 44,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 clinic state counter D (RAM 0x03000d64)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x08019388 stores halfword from 0x03000d64 to slot+0x2c"
+    },
+    {
+      "name": "slot0_inventory_flags",
+      "offset": 46,
+      "size": 22,
+      "type": "bytes",
+      "description": "Slot 0 22-byte inventory/status array (RAM 0x03000d70)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x0801938e copies 0x16 bytes from 0x03000d70 to slot+0x2e..0x43"
+    },
+    {
+      "name": "slot0_reputation_stat",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 reputation/rank counter (RAM 0x03000d68)",
+      "confidence": "confirmed",
+      "evidence": "Serializer at 0x080193a6 stores halfword from 0x03000d68 to slot+0x44"
+    },
+    {
+      "name": "slot1_profile_name",
+      "offset": 2064,
+      "size": 20,
+      "type": "ascii",
+      "description": "Slot 1 20-byte ASCII player/clinic name (offset 0x800 + 0x10)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801910c reads slot 1 at EEPROM offset 1<<0xb = 0x800 (+0x10 name)"
+    }
+  ]
+}

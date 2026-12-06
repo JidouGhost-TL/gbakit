@@ -1,0 +1,66 @@
+{
+  "id": "aiyj",
+  "game_code": "AIYJ",
+  "title": "Inuyasha - Naraku no Wana! Mayoi no Mori no Shoutaijou (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        73,
+        78,
+        85,
+        89,
+        65,
+        83,
+        89,
+        65,
+        32,
+        70,
+        105,
+        108,
+        101,
+        115,
+        32,
+        65
+      ],
+      "description": "Slot 0 16-byte magic 'INUYASYA Files A' checked by routine 0x08011d68 (0x086f95d0)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 8192,
+      "stored_offset": 2668
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08011d68 compares 16 bytes against 0x086f95d0 ('INUYASYA Files A')."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 1336,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08011e34 copies 0x538-byte game state from 0x030023b0 to buf+0x10."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 2668,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08011d68/routine 0x08011e34 sum16_le_words over 0x1000 halfwords with +0x0A6C zeroed."
+    }
+  ]
+}

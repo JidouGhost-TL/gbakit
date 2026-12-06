@@ -1,0 +1,72 @@
+{
+  "id": "arhj",
+  "game_code": "ARHJ",
+  "title": "Recca no Honoo - The Game (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        82,
+        67,
+        65,
+        33
+      ],
+      "description": "4-byte magic 'RCA!' (0x21414352) checked by routine 0x08010aa4"
+    },
+    {
+      "offset": 4,
+      "bytes": [
+        5,
+        16,
+        1,
+        32
+      ],
+      "description": "Version/date u32 0x20011005 checked by routine 0x08010aa4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 600,
+      "stored_offset": 600
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010aa4 checks *(u32*)0 == 0x21414352 ('RCA!')."
+    },
+    {
+      "name": "header_version",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010aa4 checks *(u32*)4 == 0x20011005."
+    },
+    {
+      "name": "save_payload",
+      "offset": 8,
+      "size": 592,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010aa4/routine 0x08010b14 0x25C-byte save block."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 600,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010aa4/routine 0x08010b14 sum32_le over [0x000..0x258) stored at 0x258."
+    }
+  ]
+}

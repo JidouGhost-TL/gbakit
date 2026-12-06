@@ -1,0 +1,76 @@
+{
+  "id": "aokj",
+  "game_code": "AOKJ",
+  "title": "Okumanchouja Game - Nottori Daisakusen! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        79,
+        75,
+        85,
+        77,
+        65,
+        78,
+        0,
+        0
+      ],
+      "description": "Slot 0 ASCII magic 'OKUMAN\\0\\0' checked by routine 0x0800103c (0x0804ac18)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 16384,
+      "stored_offset": 8,
+      "exclude_ranges": [
+        [
+          8,
+          12
+        ],
+        [
+          6140,
+          6144
+        ]
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800103c/routine 0x08001098 checks/writes 'OKUMAN\\0\\0' at 0x0000."
+    },
+    {
+      "name": "slot0_checksum_sum32",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080012d4 sum32_le over [0..0x4000) with +8 and +0x17FC zeroed; live aokj.sav 0x000001CB."
+    },
+    {
+      "name": "slot0_secondary_hash",
+      "offset": 6140,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080012fc pointer-offset secondary checksum stored at 0x17FC."
+    },
+    {
+      "name": "slot1_block",
+      "offset": 16384,
+      "size": 16384,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800103c(param_1=1) accesses second 0x4000-byte slot at 0x0E004000."
+    }
+  ]
+}

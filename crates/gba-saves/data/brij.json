@@ -1,0 +1,65 @@
+{
+  "id": "brij",
+  "game_code": "BRIJ",
+  "title": "Rhythm Tengoku (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "bank0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Ping-pong bank 0 magic 'RIQ\\0' (active bank alternates between 0x0000 and 0x4000)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000868 compares first 4 bytes against 0x08935f8c 'RIQ\\0'"
+    },
+    {
+      "name": "bank0_size",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 block size (0x3b04)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800081c writes data 0x0800085c = 0x3b04 at +4"
+    },
+    {
+      "name": "bank0_checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 custom unrolled u32 word sum (routine 0x08000794 skips every 4th word words[16*k+3] and excludes +0x08)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000794/routine 0x08000868 verified exact match 0x11698c74 on live brij.sav bank 1"
+    },
+    {
+      "name": "bank1_magic",
+      "offset": 16384,
+      "size": 4,
+      "type": "ascii",
+      "description": "Ping-pong bank 1 magic 'RIQ\\0' (active in live brij.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified 'RIQ\\0' at 0x4000 in live brij.sav"
+    },
+    {
+      "name": "bank1_size",
+      "offset": 16388,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 1 block size (0x3b04 in live brij.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified 0x3b04 at 0x4004 in live brij.sav"
+    },
+    {
+      "name": "bank1_checksum",
+      "offset": 16392,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 1 custom unrolled u32 word sum (0x11698c74 in live brij.sav)",
+      "confidence": "confirmed",
+      "evidence": "Exact match 0x11698c74 verified against routine 0x08000794 on live brij.sav"
+    }
+  ]
+}

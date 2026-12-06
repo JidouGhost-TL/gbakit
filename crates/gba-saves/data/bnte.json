@@ -1,0 +1,98 @@
+{
+  "id": "bnte",
+  "game_code": "BNTE",
+  "title": "Teenage Mutant Ninja Turtles (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        72,
+        68,
+        95,
+        48,
+        55,
+        48,
+        50
+      ],
+      "description": "7-byte ASCII magic 'HD_0702' from ROM 0x49168"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ec88 reads 0x180 bytes via routine 0x0800ed88 and compares bytes +0x00..+0x07 against 'HD_0801'; mismatch triggers default init routine 0x0800ee00."
+    },
+    {
+      "name": "active_slot_index",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800eedc reads *(save_base + 7) & 0xf and passes it to routine 0x0800eec8 to select one of 3 save slots (stride 0x5c)."
+    },
+    {
+      "name": "slot_0_progress_flags",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ef88 packs active flag (bit 0), character/stage/difficulty fields into u16_le at slot_0+0x00 (offset 0x08)."
+    },
+    {
+      "name": "slot_0_options_flags",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800eef4 and routine 0x0800ef10 set/clear bit 2 of slot_0+0x03 (offset 0x0b)."
+    },
+    {
+      "name": "slot_0_score",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ef2c stores u32_le score returned by routine 0x0802a8e4 into slot_0+0x04 (offset 0x0c)."
+    },
+    {
+      "name": "slot_0_stat_byte",
+      "offset": 96,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ee00 initializes slot_0+0x58 (offset 0x60), slot_1+0x58 (0xbc), and slot_2+0x58 (0x118) to 0x48; routine 0x0800ef2c updates it from routine 0x0802a71c."
+    },
+    {
+      "name": "best_time_0_minutes",
+      "offset": 288,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ee00 initializes 5 time-attack record blocks (stride 0x14 starting at +0x120) with minutes=0x3b (59), seconds=0x3b (59), centiseconds=99."
+    },
+    {
+      "name": "best_time_0_seconds",
+      "offset": 289,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ee00 initializes +0x121 to 0x3b (59 seconds)."
+    },
+    {
+      "name": "best_time_0_centiseconds",
+      "offset": 290,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800ee00 initializes +0x122 to 99 centiseconds."
+    }
+  ]
+}

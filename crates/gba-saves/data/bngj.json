@@ -1,0 +1,109 @@
+{
+  "id": "bngj",
+  "game_code": "BNGJ",
+  "title": "Mahou Sensei Negima! - Private Lesson Dame Desu Toshokan-jima (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        78,
+        69,
+        71,
+        73,
+        48,
+        45,
+        48,
+        52
+      ],
+      "description": "Slot 0 magic 'NEGI0-04' written by routine 0x0800d488"
+    },
+    {
+      "offset": 8200,
+      "bytes": [
+        78,
+        69,
+        71,
+        73,
+        50,
+        45,
+        48,
+        52
+      ],
+      "description": "System block magic 'NEGI2-04' written by routine 0x0800d4e6"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_header_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8,
+      "covered_end": 16,
+      "stored_offset": 0
+    },
+    {
+      "name": "system_header_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8200,
+      "covered_end": 8208,
+      "stored_offset": 8192
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 sum32_le over 8 bytes at 0x0008..0x0010",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d488 sums 8 bytes at +8; verified 0x1e4 on live bngj.sav"
+    },
+    {
+      "name": "slot0_checksum_neg",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Two's complement (-sum) of slot0_checksum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d488 writes ~uVar5+1 at +4; verified 0xfffffe1c on live bngj.sav"
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 magic 'NEGI0-04'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d488 copies 0x08124030 'NEGI0-04'; live-verified in bngj.sav"
+    },
+    {
+      "name": "system_checksum",
+      "offset": 8192,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block sum32_le over 8 bytes at 0x2008..0x2010",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d4e6 sums 8 bytes at +8; verified 0x1e6 on live bngj.sav"
+    },
+    {
+      "name": "system_checksum_neg",
+      "offset": 8196,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Two's complement (-sum) of system_checksum",
+      "confidence": "confirmed",
+      "evidence": "Verified 0xfffffe1a on live bngj.sav"
+    },
+    {
+      "name": "system_magic",
+      "offset": 8200,
+      "size": 8,
+      "type": "ascii",
+      "description": "System block magic 'NEGI2-04'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d4e6 copies 'NEGI2-04'; live-verified in bngj.sav"
+    }
+  ]
+}

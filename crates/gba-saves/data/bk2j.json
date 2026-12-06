@@ -1,0 +1,77 @@
+{
+  "id": "bk2j",
+  "game_code": "BK2J",
+  "title": "Croket! 2 - Yami no Bank to Banqueen (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 112,
+      "bytes": [
+        186,
+        219,
+        175,
+        185,
+        50,
+        32,
+        86,
+        101,
+        114,
+        49,
+        46,
+        48,
+        48,
+        48,
+        48
+      ],
+      "description": "Shift-JIS header signature 'ｺﾛｯｹ2 Ver1.0000' at 0x0070 checked by routine 0x0806521c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_block_sum8_pos_xor",
+      "algorithm": "sum8_pos_xor",
+      "covered_start": 0,
+      "covered_end": 127,
+      "stored_offset": 127
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_flags",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Save directory header flag byte (0xc0 when initialized)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08064d24 sets *buf=0xc0; verified in live bk2j.sav"
+    },
+    {
+      "name": "directory_entries",
+      "offset": 1,
+      "size": 111,
+      "type": "bytes",
+      "description": "37 x 3-byte save directory entries",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08064d24 initializes 0x25 entries of 3 bytes (0x00, 0xff, 0xff)"
+    },
+    {
+      "name": "version_magic",
+      "offset": 112,
+      "size": 15,
+      "type": "bytes",
+      "description": "Shift-JIS version string 'ｺﾛｯｹ2 Ver1.0000'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806521c compares 15 bytes at 0x0e000070 against 0x0879d894; live-verified in bk2j.sav"
+    },
+    {
+      "name": "header_checksum",
+      "offset": 127,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit sum8_pos_xor over 0x0000..0x007f",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080651d8 computes sum((b^i)&0xff); verified 0xe7 on live bk2j.sav"
+    }
+  ]
+}

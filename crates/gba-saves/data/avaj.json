@@ -1,0 +1,36 @@
+{
+  "id": "avaj",
+  "game_code": "AVAJ",
+  "title": "Tennis no Ouji-sama - Aim at the Victory! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 1820,
+      "bytes": [
+        57,
+        87
+      ],
+      "description": "Init sentinel u16 0x5739 written by routine 0x0802d3cc at offset 0x71C"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_payload",
+      "offset": 0,
+      "size": 1820,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802cad4/routine 0x0802cc88 reads/writes 0x724 bytes from 0x0E000000 to 0x0200bc20."
+    },
+    {
+      "name": "init_sentinel",
+      "offset": 1820,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802d3cc writes fixed 0x5739 at 0x71C; confirmed in live avaj.sav."
+    }
+  ]
+}

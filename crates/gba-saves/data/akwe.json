@@ -1,0 +1,50 @@
+{
+  "id": "akwe",
+  "game_code": "AKWE",
+  "title": "Konami Krazy Racers (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        82,
+        65,
+        90,
+        89,
+        32,
+        32,
+        65,
+        67,
+        69,
+        82,
+        83,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "16-byte ASCII header magic checked/written by routine 0x080174ac (0x08052740)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080174ac checks/writes 16-byte 'KRAZY  ACERS    ' at 0x0E000000."
+    },
+    {
+      "name": "save_payload",
+      "offset": 16,
+      "size": 1788,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080174ac reads/writes 0x70C bytes total from 0x0E000000 into 0x02015390."
+    }
+  ]
+}

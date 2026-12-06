@@ -1,0 +1,103 @@
+{
+  "id": "bm9j",
+  "game_code": "BM9J",
+  "title": "MAR Heaven - Knockin' on Heaven's Door (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        65,
+        82,
+        72,
+        69,
+        65,
+        86,
+        69,
+        78,
+        48,
+        48,
+        48,
+        48,
+        48,
+        48,
+        0
+      ],
+      "description": "16-byte header magic 'MARHEAVEN000000\\0' checked by routine 0x0806e438"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 44,
+      "covered_end": 16172,
+      "stored_offset": 36
+    },
+    {
+      "name": "header_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 44,
+      "stored_offset": 32
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Header magic 'MARHEAVEN000000\\0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806e438 compares against 0x08089328"
+    },
+    {
+      "name": "version_float",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save format version float (0x3f828f5c = 1.02f)",
+      "confidence": "confirmed",
+      "evidence": "Save writer writes data 0x0806e5a8 = 0x3f828f5c at +0x10"
+    },
+    {
+      "name": "save_counter",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic save counter",
+      "confidence": "confirmed",
+      "evidence": "Save writer increments param_1[5] (+0x14) on each write"
+    },
+    {
+      "name": "header_crc32",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "IEEE CRC-32 over 0x0000..0x002c with +0x20 zeroed",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806e438 zeroes +0x20 and calls routine 0x0806e4e8 (poly 0xedb88320, init 0xffffffff, ~crc)"
+    },
+    {
+      "name": "payload_crc32",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "IEEE CRC-32 over 0x002c..0x3f2c (0x3f00 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806e438 verifies routine 0x0806e4e8(param_1+0x2c, 0x3f00) against +0x24"
+    },
+    {
+      "name": "save_payload",
+      "offset": 44,
+      "size": 16128,
+      "type": "bytes",
+      "description": "MAR Heaven game save payload",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806e5ac reads 0x3f2c bytes from 0x0e000000"
+    }
+  ]
+}

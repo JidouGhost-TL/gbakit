@@ -1,0 +1,37 @@
+{
+  "id": "by3j",
+  "game_code": "BY3J",
+  "title": "Yu-Gi-Oh! Duel Monsters Expert 3 (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 5294,
+      "stored_offset": 5294
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_payload",
+      "offset": 0,
+      "size": 5294,
+      "type": "bytes",
+      "description": "Duel Monsters Expert 3 profile, deck, and card trunk data",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08083230 reads 0x14b0 bytes from 0x0e000000 to 0x02010010"
+    },
+    {
+      "name": "save_checksum",
+      "offset": 5294,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Two's-complement 16-bit word sum over 0x0000..0x14ae",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080854f8 sums 0xa57 u16_le words and writes ~uVar1+1 at +0x14ae"
+    }
+  ]
+}
