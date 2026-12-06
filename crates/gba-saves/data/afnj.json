@@ -1,11 +1,20 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "header_slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 22,
+      "stored_offset": 1,
+      "seed": 24
+    }
+  ],
   "eeprom_rev8": true,
   "fields": [
     {
       "confidence": "likely",
       "description": "First word of EEPROM block 0. High byte 0xF7 is a fixed integrity tag written with the header block; low byte 0x00 observed zero in the live baseline. Carried as a raw word because no Schema v2 checksum algorithm reproduces it (see SPEC.md).",
-      "evidence": "FUN_08037978 decodes each 8-byte EEPROM block (param_1 = block index) into 4 LE u16 words at the RAM dest; FUN_08037b5c writes block 0 via FUN_08037a28 with FUN_08037b04 4-word verify. Baseline rev8-logical bytes are 00 F7 at save offsets 0-1 (tools/bin_peek.py --rev8).",
+      "evidence": "routine 0x08037978 decodes each 8-byte EEPROM block (param_1 = block index) into 4 LE u16 words at the RAM dest; routine 0x08037b5c writes block 0 via routine 0x08037a28 with routine 0x08037b04 4-word verify. Baseline rev8-logical bytes are 00 F7 at save offsets 0-1 (tools/bin_peek.py --rev8).",
       "name": "save_validity_tag",
       "offset": 0,
       "size": 2,
@@ -14,7 +23,7 @@
     {
       "confidence": "likely",
       "description": "Save-format generation byte in EEPROM block 0, observed 0x04 next to the title string in the live baseline.",
-      "evidence": "FUN_08037b5c / FUN_08037a28 write EEPROM block 0 byte-by-byte (third header byte at save offset 2); baseline rev8-logical byte is 0x04 per tools/bin_peek.py --rev8.",
+      "evidence": "routine 0x08037b5c / routine 0x08037a28 write EEPROM block 0 byte-by-byte (third header byte at save offset 2); baseline rev8-logical byte is 0x04 per tools/bin_peek.py --rev8.",
       "name": "save_format_version",
       "offset": 2,
       "size": 1,
@@ -23,7 +32,7 @@
     {
       "confidence": "confirmed",
       "description": "Game title / save ID string 'FASHIONGBA1 Ver1.0' spanning EEPROM blocks 0-2.",
-      "evidence": "FUN_08037978 reads EEPROM blocks 0-2 (8 bytes each) into the RAM save buffer; rev8-logical save offsets 3-21 read 'FASHIONGBA1 Ver1.0' in samples/baseline.sav, verified by tools/bin_peek.py --rev8 and gbakit save verify.",
+      "evidence": "routine 0x08037978 reads EEPROM blocks 0-2 (8 bytes each) into the RAM save buffer; rev8-logical save offsets 3-21 read 'FASHIONGBA1 Ver1.0' in samples/baseline.sav, verified by tools/bin_peek.py --rev8 and gbakit save verify.",
       "name": "fashion_title_id",
       "offset": 3,
       "size": 19,
@@ -32,7 +41,7 @@
     {
       "confidence": "guessed",
       "description": "Gameplay/config option word at the tail of EEPROM block 2; zero (default) in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 2 into 4 LE u16 words covering save offsets 16-23; offsets 22-23 are the last word of that block. Baseline rev8-logical value is 0x0000.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 2 into 4 LE u16 words covering save offsets 16-23; offsets 22-23 are the last word of that block. Baseline rev8-logical value is 0x0000.",
       "name": "player_options_bits",
       "offset": 22,
       "size": 2,
@@ -41,7 +50,7 @@
     {
       "confidence": "guessed",
       "description": "First gameplay state longword of EEPROM block 3; zero (fresh-save default) in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 3 into save offsets 24-31 (4 LE u16 words, lines 6703-6717); FUN_08037b5c persists the same block via FUN_08037a28. Baseline rev8-logical bytes 24-27 are zero.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 3 into save offsets 24-31 (4 LE u16 words, lines 6703-6717); routine 0x08037b5c persists the same block via routine 0x08037a28. Baseline rev8-logical bytes 24-27 are zero.",
       "name": "slot_a_status",
       "offset": 24,
       "size": 4,
@@ -50,7 +59,7 @@
     {
       "confidence": "guessed",
       "description": "Second gameplay state longword of EEPROM block 3; zero (fresh-save default) in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 3 into save offsets 24-31; FUN_08037b5c persists the same block via FUN_08037a28 with FUN_08037b04 verify. Baseline rev8-logical bytes 28-31 are zero.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 3 into save offsets 24-31; routine 0x08037b5c persists the same block via routine 0x08037a28 with routine 0x08037b04 verify. Baseline rev8-logical bytes 28-31 are zero.",
       "name": "slot_a_options",
       "offset": 28,
       "size": 4,
@@ -59,7 +68,7 @@
     {
       "confidence": "guessed",
       "description": "Currency/progress counter longword in EEPROM block 4; zero in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 4 into save offsets 32-39 (4 LE u16 words); FUN_08037b5c persists the same block via FUN_08037a28. Baseline rev8-logical bytes 32-35 are zero.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 4 into save offsets 32-39 (4 LE u16 words); routine 0x08037b5c persists the same block via routine 0x08037a28. Baseline rev8-logical bytes 32-35 are zero.",
       "name": "player_currency",
       "offset": 32,
       "size": 4,
@@ -68,7 +77,7 @@
     {
       "confidence": "guessed",
       "description": "Unlock/progress flag word in EEPROM block 4; all bits clear in the live baseline. Mutable bitflags for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 4 into save offsets 32-39; FUN_08037b04 verifies the block as 4 short compares. Baseline rev8-logical bytes 36-39 are zero.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 4 into save offsets 32-39; routine 0x08037b04 verifies the block as 4 short compares. Baseline rev8-logical bytes 36-39 are zero.",
       "name": "story_unlock_flags",
       "offset": 36,
       "size": 4,
@@ -77,7 +86,7 @@
     {
       "confidence": "guessed",
       "description": "Collection/inventory flag longword in EEPROM block 5; zero in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 5 into save offsets 40-47 (4 LE u16 words); FUN_08037b5c persists the same block via FUN_08037a28. Baseline rev8-logical bytes 40-43 are zero.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 5 into save offsets 40-47 (4 LE u16 words); routine 0x08037b5c persists the same block via routine 0x08037a28. Baseline rev8-logical bytes 40-43 are zero.",
       "name": "collection_flags_a",
       "offset": 40,
       "size": 4,
@@ -86,7 +95,7 @@
     {
       "confidence": "guessed",
       "description": "Second collection/inventory flag longword in EEPROM block 5; zero in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 decodes EEPROM block 5 into save offsets 40-47; FUN_08037b04 verifies the block as 4 short compares. Baseline rev8-logical bytes 44-47 are zero.",
+      "evidence": "routine 0x08037978 decodes EEPROM block 5 into save offsets 40-47; routine 0x08037b04 verifies the block as 4 short compares. Baseline rev8-logical bytes 44-47 are zero.",
       "name": "collection_flags_b",
       "offset": 44,
       "size": 4,
@@ -95,7 +104,7 @@
     {
       "confidence": "guessed",
       "description": "Backup-state flag word in EEPROM block 7 (block 6 is untouched 0xFF, so block 7 is a separately written slot); all bits clear in the baseline. Mutable bitflags for live testing.",
-      "evidence": "FUN_08037978 reads EEPROM block 7 into save offsets 56-63; FUN_08037b5c write+verify path via FUN_08037a28/FUN_08037b04. Baseline rev8-logical bytes 56-59 are zero while block 6 (48-55) is erased 0xFF.",
+      "evidence": "routine 0x08037978 reads EEPROM block 7 into save offsets 56-63; routine 0x08037b5c write+verify path via routine 0x08037a28/routine 0x08037b04. Baseline rev8-logical bytes 56-59 are zero while block 6 (48-55) is erased 0xFF.",
       "name": "backup_state_flags",
       "offset": 56,
       "size": 4,
@@ -104,7 +113,7 @@
     {
       "confidence": "guessed",
       "description": "Backup-state value longword in EEPROM block 7; zero in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 reads EEPROM block 7 into save offsets 56-63 (4 LE u16 words, lines 6703-6717). Baseline rev8-logical bytes 60-63 are zero.",
+      "evidence": "routine 0x08037978 reads EEPROM block 7 into save offsets 56-63 (4 LE u16 words, lines 6703-6717). Baseline rev8-logical bytes 60-63 are zero.",
       "name": "backup_state_value",
       "offset": 60,
       "size": 4,
@@ -113,7 +122,7 @@
     {
       "confidence": "guessed",
       "description": "Low longword of the separately written EEPROM block 68 data record; zero in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 can address EEPROM block 68 (param_1 < *(ushort *)(*_DAT_08037990 + 4) bound) into save offsets 544-551; FUN_08037b5c persists it via FUN_08037a28. Baseline rev8-logical bytes 544-547 are zero.",
+      "evidence": "routine 0x08037978 can address EEPROM block 68 (param_1 < *(ushort *)(*data 0x08037990 + 4) bound) into save offsets 544-551; routine 0x08037b5c persists it via routine 0x08037a28. Baseline rev8-logical bytes 544-547 are zero.",
       "name": "outfit_data_low",
       "offset": 544,
       "size": 4,
@@ -122,7 +131,7 @@
     {
       "confidence": "guessed",
       "description": "High longword of the separately written EEPROM block 68 data record; zero in the live baseline. Mutable scalar for live testing.",
-      "evidence": "FUN_08037978 reads EEPROM block 68 into save offsets 544-551 (4 LE u16 words); FUN_08037b04 verifies it as 4 short compares. Baseline rev8-logical bytes 548-551 are zero.",
+      "evidence": "routine 0x08037978 reads EEPROM block 68 into save offsets 544-551 (4 LE u16 words); routine 0x08037b04 verifies it as 4 short compares. Baseline rev8-logical bytes 548-551 are zero.",
       "name": "outfit_data_high",
       "offset": 548,
       "size": 4,

@@ -6,6 +6,13 @@
       "covered_start": 0,
       "name": "footer_checksum",
       "stored_offset": 204
+    },
+    {
+      "name": "secondary_sum16_odd_word_doubled",
+      "algorithm": "sum16_odd_word_doubled",
+      "covered_start": 0,
+      "covered_end": 204,
+      "stored_offset": 206
     }
   ],
   "eeprom_rev8": true,
@@ -24,7 +31,7 @@
         ]
       },
       "description": "Nonzero save-exists flag at start of EEPROM image; the only nonzero byte in 0x00..0xAF.",
-      "evidence": "Logical-domain byte 0x00 = 0x01 in samples/baseline.sav (rev8 logical domain, verified by readable footer ASCII at 0xB8). No EEPROM 0x0D00xxxx save routine exists in this 109-function decomp slice (save-io scan: single false positive FUN_08030bdc, an arithmetic helper); ROM-side buffer primitives in-slice are FUN_08030cfc (fill, used by init paths FUN_08009f5c/FUN_0801209c/FUN_08013490/FUN_08015bc8) and FUN_08030c9c (copy).",
+      "evidence": "Logical-domain byte 0x00 = 0x01 in samples/baseline.sav (rev8 logical domain, verified by readable footer ASCII at 0xB8). No EEPROM 0x0D00xxxx save routine exists in this 109-function decomp slice (save-io scan: single false positive routine 0x08030bdc, an arithmetic helper); ROM-side buffer primitives in-slice are routine 0x08030cfc (fill, used by init paths routine 0x08009f5c/routine 0x0801209c/routine 0x08013490/routine 0x08015bc8) and routine 0x08030c9c (copy).",
       "name": "save_present_flag",
       "offset": 0,
       "size": 1,
@@ -33,7 +40,7 @@
     {
       "confidence": "likely",
       "description": "First word of the 32-byte system footer block at end of written region; small nonzero id word.",
-      "evidence": "Logical-domain u16_le at 0xB0 = 0x0002 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are FUN_08030cfc / FUN_08030c9c (see save_present_flag evidence).",
+      "evidence": "Logical-domain u16_le at 0xB0 = 0x0002 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are routine 0x08030cfc / routine 0x08030c9c (see save_present_flag evidence).",
       "name": "sys_block_id",
       "offset": 176,
       "size": 2,
@@ -42,7 +49,7 @@
     {
       "confidence": "likely",
       "description": "Second word of the system footer block; reads zero in the live capture.",
-      "evidence": "Logical-domain u16_le at 0xB2 = 0x0000 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are FUN_08030cfc / FUN_08030c9c.",
+      "evidence": "Logical-domain u16_le at 0xB2 = 0x0000 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are routine 0x08030cfc / routine 0x08030c9c.",
       "name": "sys_block_param",
       "offset": 178,
       "size": 2,
@@ -51,7 +58,7 @@
     {
       "confidence": "likely",
       "description": "32-bit config word of the system footer block; large nonzero constant in the live capture.",
-      "evidence": "Logical-domain u32_le at 0xB4 = 0x00462002 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are FUN_08030cfc / FUN_08030c9c.",
+      "evidence": "Logical-domain u32_le at 0xB4 = 0x00462002 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are routine 0x08030cfc / routine 0x08030c9c.",
       "name": "sys_config_word",
       "offset": 180,
       "size": 4,
@@ -65,7 +72,7 @@
         "max_len": 16
       },
       "description": "Fixed engine/library version stamp; only ASCII-readable in the rev8 logical domain, proving eeprom_rev8=true.",
-      "evidence": "Logical-domain bytes 0xB8..0xC8 read 'AFFECT Ver0.92  ' in samples/baseline.sav (raw domain shows the same bytes reversed per 8-byte block). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are FUN_08030cfc / FUN_08030c9c.",
+      "evidence": "Logical-domain bytes 0xB8..0xC8 read 'AFFECT Ver0.92  ' in samples/baseline.sav (raw domain shows the same bytes reversed per 8-byte block). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are routine 0x08030cfc / routine 0x08030c9c.",
       "name": "engine_version_stamp",
       "offset": 184,
       "size": 16,
@@ -74,7 +81,7 @@
     {
       "confidence": "likely",
       "description": "Always-zero spacer word between the version stamp and the checksum trailer.",
-      "evidence": "Logical-domain u32_le at 0xC8 = 0x00000000 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are FUN_08030cfc / FUN_08030c9c.",
+      "evidence": "Logical-domain u32_le at 0xC8 = 0x00000000 in samples/baseline.sav (rev8 logical domain). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are routine 0x08030cfc / routine 0x08030c9c.",
       "name": "footer_zero_word",
       "offset": 200,
       "size": 4,
@@ -83,7 +90,7 @@
     {
       "confidence": "likely",
       "description": "High trailer word after the sum16 checksum; nonzero tag constant in the live capture.",
-      "evidence": "Logical-domain u16_le at 0xCE = 0x331F in samples/baseline.sav (rev8 logical domain). Adjacent low word at 0xCC is footer_checksum (sum16_le over [0, 0xCC)). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are FUN_08030cfc / FUN_08030c9c.",
+      "evidence": "Logical-domain u16_le at 0xCE = 0x331F in samples/baseline.sav (rev8 logical domain). Adjacent low word at 0xCC is footer_checksum (sum16_le over [0, 0xCC)). No EEPROM save routine in this decomp slice; nearest in-slice transfer primitives are routine 0x08030cfc / routine 0x08030c9c.",
       "name": "footer_tag",
       "offset": 206,
       "size": 2,

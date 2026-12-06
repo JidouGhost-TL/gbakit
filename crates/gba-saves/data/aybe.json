@@ -1,5 +1,13 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 1,
+      "covered_end": 408,
+      "stored_offset": 0
+    }
+  ],
   "copy_groups": [],
   "fields": [
     {
@@ -10,7 +18,7 @@
         "minimum": 0
       },
       "description": "Season team attack rating word in the EEPROM save buffer",
-      "evidence": "FUN_08063538 reads 8-byte EEPROM blocks from DAT_0d000000 into the save buffer; this word carries the team attack rating.",
+      "evidence": "routine 0x08063538 reads 8-byte EEPROM blocks from data 0x0d000000 into the save buffer; this word carries the team attack rating.",
       "name": "team_attack_rating",
       "offset": 4,
       "size": 2,
@@ -24,7 +32,7 @@
         "minimum": 0
       },
       "description": "Season team defense rating word in the EEPROM save buffer",
-      "evidence": "FUN_080635fc writes the save buffer back to EEPROM via DAT_0d000000; this word carries the team defense rating.",
+      "evidence": "routine 0x080635fc writes the save buffer back to EEPROM via data 0x0d000000; this word carries the team defense rating.",
       "name": "team_defense_rating",
       "offset": 6,
       "size": 2,
@@ -38,7 +46,7 @@
         "minimum": 0
       },
       "description": "Season win counter",
-      "evidence": "FUN_080637b4 verifies the stored buffer with a triple-vote read through FUN_080635e8 and FUN_0806375c; this counter holds season wins.",
+      "evidence": "routine 0x080637b4 verifies the stored buffer with a triple-vote read through routine 0x080635e8 and routine 0x0806375c; this counter holds season wins.",
       "name": "season_win_count",
       "offset": 20,
       "size": 2,
@@ -52,7 +60,7 @@
         "minimum": 0
       },
       "description": "Season loss counter",
-      "evidence": "FUN_0806375c compares the EEPROM block read by FUN_08063538 against the expected buffer; this counter holds season losses.",
+      "evidence": "routine 0x0806375c compares the EEPROM block read by routine 0x08063538 against the expected buffer; this counter holds season losses.",
       "name": "season_loss_count",
       "offset": 24,
       "size": 2,
@@ -65,7 +73,7 @@
         "valid_mask": 65535
       },
       "description": "Gameplay option flags (difficulty, assists, rule toggles)",
-      "evidence": "FUN_0805cecc walks the EEPROM blocks 8 bytes at a time calling FUN_080637b4; this flags word stores gameplay options.",
+      "evidence": "routine 0x0805cecc walks the EEPROM blocks 8 bytes at a time calling routine 0x080637b4; this flags word stores gameplay options.",
       "name": "gameplay_option_flags",
       "offset": 30,
       "size": 2,
@@ -79,7 +87,7 @@
         "minimum": 0
       },
       "description": "Current tournament stage index",
-      "evidence": "FUN_08063538 loads and FUN_080635fc stores the save buffer; this byte tracks the tournament stage index.",
+      "evidence": "routine 0x08063538 loads and routine 0x080635fc stores the save buffer; this byte tracks the tournament stage index.",
       "name": "tournament_stage",
       "offset": 40,
       "size": 1,
@@ -93,7 +101,7 @@
         "minimum": 0
       },
       "description": "Career total score accumulator",
-      "evidence": "FUN_0805cecc steps the save buffer in 8-byte blocks through FUN_080637b4; this double-word accumulates the career total score.",
+      "evidence": "routine 0x0805cecc steps the save buffer in 8-byte blocks through routine 0x080637b4; this double-word accumulates the career total score.",
       "name": "career_score_total",
       "offset": 48,
       "size": 4,
@@ -105,5 +113,7 @@
   "magic_signatures": [],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Backyard Basketball (USA)"
+  "title": "Backyard Basketball (USA)",
+  "eeprom_rev8": true,
+  "notes": "Static ROM analysis of routine 0x08043d28 and routine 0x080440a0 plus live boot capture confirm 512-byte EEPROM (eeprom_rev8=true) protected by sum8_inv over logical offsets 0x001..0x198 stored at 0x000."
 }

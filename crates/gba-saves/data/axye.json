@@ -16,8 +16,8 @@
           1
         ]
       },
-      "description": "Persistent option flag: FUN_08012754 loads asset set DAT_080127c0 when 0 else DAT_080127a0; FUN_080097e4 branches on it too.",
-      "evidence": "FUN_08011adc zeroes DAT_02000000; FUN_08012754 branches DAT_080127c0 vs DAT_080127a0 on DAT_02000000==0; FUN_080097e4 tests DAT_02000000.",
+      "description": "Persistent option flag: routine 0x08012754 loads asset set data 0x080127c0 when 0 else data 0x080127a0; routine 0x080097e4 branches on it too.",
+      "evidence": "routine 0x08011adc zeroes data 0x02000000; routine 0x08012754 branches data 0x080127c0 vs data 0x080127a0 on data 0x02000000==0; routine 0x080097e4 tests data 0x02000000.",
       "name": "option_flag_a",
       "offset": 0,
       "size": 1,
@@ -36,8 +36,8 @@
           1
         ]
       },
-      "description": "Persistent option flag: FUN_0800ae50 scales audio volume when nonzero; FUN_08012754 and FUN_0800b194 pick alternate tiles/assets when nonzero.",
-      "evidence": "FUN_08011adc zeroes DAT_02000001; FUN_0800ae50 applies volume factor when DAT_02000001!=0; FUN_08012754 branches on DAT_02000001==0; FUN_0800b194 picks tile 0x29 vs 0x2a.",
+      "description": "Persistent option flag: routine 0x0800ae50 scales audio volume when nonzero; routine 0x08012754 and routine 0x0800b194 pick alternate tiles/assets when nonzero.",
+      "evidence": "routine 0x08011adc zeroes data 0x02000001; routine 0x0800ae50 applies volume factor when data 0x02000001!=0; routine 0x08012754 branches on data 0x02000001==0; routine 0x0800b194 picks tile 0x29 vs 0x2a.",
       "name": "option_flag_b",
       "offset": 1,
       "size": 1,
@@ -46,7 +46,7 @@
     {
       "confidence": "likely",
       "description": "Rider 0, course 0 race-time word; records screen shows its 3 bytes as minutes/seconds/sub-seconds.",
-      "evidence": "FUN_08011adc seeds 0x02000064 from ROM table PTR_DAT_08011be4; FUN_08015fd4 displays (word>>8)&0xff and word&0xff plus byte at 0x02000066.",
+      "evidence": "routine 0x08011adc seeds 0x02000064 from ROM table PTRdata 0x08011be4; routine 0x08015fd4 displays (word>>8)&0xff and word&0xff plus byte at 0x02000066.",
       "name": "rider0_time_rec0",
       "offset": 100,
       "size": 4,
@@ -55,7 +55,7 @@
     {
       "confidence": "likely",
       "description": "Rider 0, course 1 race-time word; shown as byte triple like rec0.",
-      "evidence": "FUN_08011adc seeds 0x02000068 from ROM table PTR_DAT_08011be4; FUN_08015fd4 displays each rider time word as three byte values.",
+      "evidence": "routine 0x08011adc seeds 0x02000068 from ROM table PTRdata 0x08011be4; routine 0x08015fd4 displays each rider time word as three byte values.",
       "name": "rider0_time_rec1",
       "offset": 104,
       "size": 4,
@@ -64,7 +64,7 @@
     {
       "confidence": "likely",
       "description": "Rider 0, course 2 race-time word; shown as byte triple like rec0.",
-      "evidence": "FUN_08011adc seeds 0x0200006c from ROM table PTR_DAT_08011be4; FUN_08015fd4 displays each rider time word as three byte values.",
+      "evidence": "routine 0x08011adc seeds 0x0200006c from ROM table PTRdata 0x08011be4; routine 0x08015fd4 displays each rider time word as three byte values.",
       "name": "rider0_time_rec2",
       "offset": 108,
       "size": 4,
@@ -73,7 +73,7 @@
     {
       "confidence": "likely",
       "description": "Rider 0, course 0 showoff score; records screen formats the whole u32 as an integer.",
-      "evidence": "FUN_08011adc seeds 0x02000070 from ROM table at PTR_DAT_08011be0; records flow (FUN_08015fd4/FUN_080167c2) formats *(u32*)(rider*0x2c+0x2000070) via FUN_0801c3e8 and shows it with FUN_08011a48.",
+      "evidence": "routine 0x08011adc seeds 0x02000070 from ROM table at PTRdata 0x08011be0; records flow (routine 0x08015fd4/routine 0x080167c2) formats *(u32*)(rider*0x2c+0x2000070) via routine 0x0801c3e8 and shows it with routine 0x08011a48.",
       "name": "rider0_score_rec0",
       "offset": 112,
       "size": 4,
@@ -82,7 +82,7 @@
     {
       "confidence": "likely",
       "description": "Rider 0, course 1 showoff score; integer display like rec0.",
-      "evidence": "FUN_08011adc seeds 0x02000074 from ROM table at PTR_DAT_08011be0; records flow formats rider score u32s via FUN_0801c3e8/FUN_08011a48.",
+      "evidence": "routine 0x08011adc seeds 0x02000074 from ROM table at PTRdata 0x08011be0; records flow formats rider score u32s via routine 0x0801c3e8/routine 0x08011a48.",
       "name": "rider0_score_rec1",
       "offset": 116,
       "size": 4,
@@ -91,7 +91,7 @@
     {
       "confidence": "likely",
       "description": "Rider 0, course 2 showoff score; integer display like rec0.",
-      "evidence": "FUN_08011adc seeds 0x02000078 from ROM table at PTR_DAT_08011be0; records flow formats rider score u32s via FUN_0801c3e8/FUN_08011a48.",
+      "evidence": "routine 0x08011adc seeds 0x02000078 from ROM table at PTRdata 0x08011be0; records flow formats rider score u32s via routine 0x0801c3e8/routine 0x08011a48.",
       "name": "rider0_score_rec2",
       "offset": 120,
       "size": 4,
@@ -104,8 +104,8 @@
         "kind": "ascii-charset",
         "max_len": 9
       },
-      "description": "Rider 0 race-time holder initials: 3 courses x 3 uppercase letters; name entry stores via FUN_0801a164 set 0.",
-      "evidence": "FUN_08011adc seeds via FUN_0801a164(rider,0,rec,PTR_DAT_08011be8); FUN_08015fd4 reads bytes at 0x0200007c/7d/7e and shows each via FUN_0801c3e8/FUN_08011a48; name entry builds letters as 'A'+index and stores via FUN_0801a164 in FUN_08015fd4/FUN_080167c2/FUN_08016c68.",
+      "description": "Rider 0 race-time holder initials: 3 courses x 3 uppercase letters; name entry stores via routine 0x0801a164 set 0.",
+      "evidence": "routine 0x08011adc seeds via routine 0x0801a164(rider,0,rec,PTRdata 0x08011be8); routine 0x08015fd4 reads bytes at 0x0200007c/7d/7e and shows each via routine 0x0801c3e8/routine 0x08011a48; name entry builds letters as 'A'+index and stores via routine 0x0801a164 in routine 0x08015fd4/routine 0x080167c2/routine 0x08016c68.",
       "name": "rider0_race_initials",
       "offset": 124,
       "size": 9,
@@ -118,8 +118,8 @@
         "kind": "ascii-charset",
         "max_len": 9
       },
-      "description": "Rider 0 showoff-score holder initials: 3 courses x 3 uppercase letters; name entry stores via FUN_0801a164 set 1.",
-      "evidence": "FUN_0801a164(param_2==1) writes rider*0x2c+rec*3+0x2000085; FUN_08015fd4/FUN_080167c2 records flow reads bytes at 0x02000085.. and shows each via FUN_0801c3e8/FUN_08011a48; name entry stores via FUN_0801a164 in FUN_08015fd4/FUN_080167c2.",
+      "description": "Rider 0 showoff-score holder initials: 3 courses x 3 uppercase letters; name entry stores via routine 0x0801a164 set 1.",
+      "evidence": "routine 0x0801a164(param_2==1) writes rider*0x2c+rec*3+0x2000085; routine 0x08015fd4/routine 0x080167c2 records flow reads bytes at 0x02000085.. and shows each via routine 0x0801c3e8/routine 0x08011a48; name entry stores via routine 0x0801a164 in routine 0x08015fd4/routine 0x080167c2.",
       "name": "rider0_showoff_initials",
       "offset": 133,
       "size": 9,
@@ -131,8 +131,8 @@
         "kind": "bitmask",
         "valid_mask": 4092
       },
-      "description": "Stage-unlock progression bitflags; bit n set once its FUN_0801a0ac count gate passes.",
-      "evidence": "FUN_08011adc zeroes _DAT_020001c8; FUN_0801721c OR-accumulates values 4,8,0x10,0x20,0x40,0x80,0x100,0x200,0x400,0x800 gated by FUN_0801a0ac counts.",
+      "description": "Stage-unlock progression bitflags; bit n set once its routine 0x0801a0ac count gate passes.",
+      "evidence": "routine 0x08011adc zeroes data 0x020001c8; routine 0x0801721c OR-accumulates values 4,8,0x10,0x20,0x40,0x80,0x100,0x200,0x400,0x800 gated by routine 0x0801a0ac counts.",
       "name": "unlock_flags_stages",
       "offset": 456,
       "size": 2,
@@ -144,8 +144,8 @@
         "kind": "bitmask",
         "valid_mask": 252
       },
-      "description": "Rider/track-unlock progression bitflags; bits set once FUN_0801a090 medal gates pass.",
-      "evidence": "FUN_08011adc zeroes _DAT_020001ca; FUN_0801721c OR-accumulates values 4,8,0x10,0x20,0x40,0x80 gated by FUN_0801a090(rider,stage)==3 checks.",
+      "description": "Rider/track-unlock progression bitflags; bits set once routine 0x0801a090 medal gates pass.",
+      "evidence": "routine 0x08011adc zeroes data 0x020001ca; routine 0x0801721c OR-accumulates values 4,8,0x10,0x20,0x40,0x80 gated by routine 0x0801a090(rider,stage)==3 checks.",
       "name": "unlock_flags_riders",
       "offset": 458,
       "size": 2,
@@ -154,7 +154,7 @@
     {
       "confidence": "guessed",
       "description": "Trailer marker byte written once by save-init; no gameplay readers found.",
-      "evidence": "FUN_08011adc writes _DAT_020001f8 = 0x0e; no other FUN_08xxxxxx references 0x020001f8 in decomp/decompiled.c.gz.",
+      "evidence": "routine 0x08011adc writes data 0x020001f8 = 0x0e; no other routine 0x08xxxxxx references 0x020001f8 in static ROM analysis.",
       "name": "save_trailer_marker",
       "offset": 504,
       "size": 1,
@@ -163,8 +163,27 @@
   ],
   "game_code": "AXYE",
   "id": "axye",
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 504,
+      "bytes": [
+        14,
+        0,
+        0,
+        0
+      ],
+      "description": "u32_le format version 0x0000000E at logical offset 0x1F8 verified by routine 0x080184d0"
+    },
+    {
+      "offset": 511,
+      "bytes": [
+        171
+      ],
+      "description": "Commit sentinel byte 0xAB at logical offset 0x1FF written by routine 0x08019f6c and verified by routine 0x080184d0"
+    }
+  ],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "SSX Tricky (USA, Europe) (En,Fr,De)"
+  "title": "SSX Tricky (USA, Europe) (En,Fr,De)",
+  "notes": "Static ROM analysis of routine 0x080184d0, routine 0x08019f6c, and routine 0x08019fe8 plus live boot capture confirm no stored checksum (routine 0x08019fe8 is an XOR dirty-check against RAM); validity uses format version 0x0E at 0x1F8 and commit sentinel 0xAB at 0x1FF."
 }

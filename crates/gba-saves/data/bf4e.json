@@ -1,5 +1,14 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_crc16_arc",
+      "algorithm": "crc16_arc",
+      "covered_start": 0,
+      "covered_end": 72,
+      "stored_offset": 68,
+      "seed": 65535
+    }
+  ],
   "copy_groups": [],
   "eeprom_rev8": true,
   "fields": [
@@ -65,5 +74,6 @@
   ],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Fantastic 4 (USA)"
+  "title": "Fantastic 4 (USA)",
+  "notes": "Static ROM analysis of routine 0x08001914 and routine 0x080664a4 confirms CRC-16/ARC (poly 0xA001, seed 0xFFFF) over [0x00..0x48) with [0x44..0x46) zeroed, stored LE at 0x44."
 }

@@ -1,5 +1,20 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 32,
+      "covered_end": 256,
+      "stored_offset": 28
+    },
+    {
+      "name": "slot1_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 272,
+      "covered_end": 496,
+      "stored_offset": 268
+    }
+  ],
   "copy_groups": [
     {
       "fields": [
@@ -145,6 +160,20 @@
       ],
       "description": "ASCII 'BA0C': first 4 bytes of the 12-byte header validation stamp in the rev8 logical domain",
       "offset": 0
+    },
+    {
+      "offset": 4,
+      "bytes": [
+        75,
+        49,
+        85,
+        80,
+        48,
+        73,
+        68,
+        53
+      ],
+      "description": "Remaining 8 bytes of 12-byte header validation stamp 'BA0CK1UP0ID5' checked by routine 0x08011a00"
     }
   ],
   "media": "eeprom512",

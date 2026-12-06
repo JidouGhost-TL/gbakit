@@ -6,7 +6,72 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_part0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 63,
+      "stored_offset": 63,
+      "seed": 255
+    },
+    {
+      "name": "slot0_part1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 64,
+      "covered_end": 87,
+      "stored_offset": 87,
+      "seed": 255
+    },
+    {
+      "name": "slot1_part0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 88,
+      "covered_end": 151,
+      "stored_offset": 151,
+      "seed": 255
+    },
+    {
+      "name": "slot1_part1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 152,
+      "covered_end": 175,
+      "stored_offset": 175,
+      "seed": 255
+    },
+    {
+      "name": "slot2_part0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 176,
+      "covered_end": 239,
+      "stored_offset": 239,
+      "seed": 255
+    },
+    {
+      "name": "slot2_part1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 240,
+      "covered_end": 263,
+      "stored_offset": 263,
+      "seed": 255
+    },
+    {
+      "name": "slot3_part0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 264,
+      "covered_end": 327,
+      "stored_offset": 327,
+      "seed": 255
+    },
+    {
+      "name": "slot3_part1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 328,
+      "covered_end": 351,
+      "stored_offset": 351,
+      "seed": 255
+    }
+  ],
   "fields": [
     {
       "name": "save_slots",
@@ -17,5 +82,5 @@
       "evidence": "routine 0x08020986 initializes 512-byte EEPROM (IdentifyEeprom(4)); routine 0x0800f3c0 and routine 0x0800f488 read/write 0x58-byte pilot slots"
     }
   ],
-  "notes": "Static ROM analysis of routine 0x0800f3c0, routine 0x0800f488, and routine 0x08020986 plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 0x58-byte pilot save slots and no checksum."
+  "notes": "Static ROM analysis of routine 0x0800f3c0, routine 0x0800f488, routine 0x0800f63c, routine 0x08020a34, and routine 0x08020b9c confirms 512-byte EEPROM (eeprom_rev8=true) with four 0x58-byte pilot slots (0x000, 0x058, 0x0B0, 0x108), each split into a 0x40-byte and 0x18-byte chunk protected by trailing xor8 (seed 0xFF) at +0x3F and +0x57."
 }

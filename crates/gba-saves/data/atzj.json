@@ -23,7 +23,36 @@
       "description": "11-byte ASCII magic 'ZOIDS-SAGA\\0' checked/written by routine 0x08005ec0/routine 0x08005f4a (0x08666e48)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_main_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 11,
+      "covered_end": 16155,
+      "stored_offset": 16155
+    },
+    {
+      "name": "slot0_meta_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 16159,
+      "covered_end": 16163,
+      "stored_offset": 16163
+    },
+    {
+      "name": "slot1_main_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 16167,
+      "covered_end": 32311,
+      "stored_offset": 32311
+    },
+    {
+      "name": "slot1_meta_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 32315,
+      "covered_end": 32319,
+      "stored_offset": 32319
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -41,5 +70,6 @@
       "confidence": "likely",
       "evidence": "routine 0x08005ec0/routine 0x08005f4a manages save slots starting after 0x10-byte header."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08005ec0, routine 0x080593b8, routine 0x08059410, and descriptor table data 0x08666e54 confirms two 0x3f1c-byte slots after the 11-byte 'ZOIDS-SAGA\\0' header, each with a 0x3f10-byte main section and 4-byte metadata section independently protected by trailing sum32_le byte sums. Live boot capture initializes both metadata sections (0x3f1f..0x3f27, 0x7e3b..0x7e43) while main sections remain 0xFF until first in-game save."
 }

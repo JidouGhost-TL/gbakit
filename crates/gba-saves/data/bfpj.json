@@ -1,5 +1,20 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "primary_checksum",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 8,
+      "covered_end": 136,
+      "stored_offset": 0
+    },
+    {
+      "name": "backup_checksum",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 144,
+      "covered_end": 272,
+      "stored_offset": 136
+    }
+  ],
   "copy_groups": [
     {
       "fields": [
@@ -28,7 +43,7 @@
     {
       "confidence": "confirmed",
       "description": "32-bit little-endian sum of the 64 payload halfwords that follow (custom algorithm, see SPEC.md).",
-      "evidence": "FUN_08019ee4 accumulates local_38[0] as the sum of 64 LE halfwords over the 128-byte payload (data words) and stores it with FUN_080224e4/FUN_080224f8 at EEPROM word param_1. Verified: LE u32 at logical offset 0 is 0x359d60, exactly the halfword sum of logical bytes [8,136).",
+      "evidence": "routine 0x08019ee4 accumulates local_38[0] as the sum of 64 LE halfwords over the 128-byte payload (data words) and stores it with routine 0x080224e4/routine 0x080224f8 at EEPROM word param_1. Verified: LE u32 at logical offset 0 is 0x359d60, exactly the halfword sum of logical bytes [8,136).",
       "name": "checksum_value",
       "offset": 0,
       "size": 4,
@@ -37,7 +52,7 @@
     {
       "confidence": "confirmed",
       "description": "Upper 32 bits of the 8-byte checksum word; always zero.",
-      "evidence": "FUN_08019ee4 zeroes local_38[1] alongside the checksum (initialization before the sum loop) and writes both words via FUN_080224e4; 0x00000000 in baseline primary and backup copies.",
+      "evidence": "routine 0x08019ee4 zeroes local_38[1] alongside the checksum (initialization before the sum loop) and writes both words via routine 0x080224e4; 0x00000000 in baseline primary and backup copies.",
       "name": "checksum_pad",
       "offset": 4,
       "size": 4,
@@ -46,7 +61,7 @@
     {
       "confidence": "confirmed",
       "description": "4-byte header tag at the start of the save payload.",
-      "evidence": "First payload word written by FUN_08019ee4's data loop (EEPROM words param_1+1 onward). Bytes 0x50 0x52 0x43 0x52 ('PRCR') verified at logical offsets 8 and 0x90 in samples/baseline.sav.",
+      "evidence": "First payload word written by routine 0x08019ee4's data loop (EEPROM words param_1+1 onward). Bytes 0x50 0x52 0x43 0x52 ('PRCR') verified at logical offsets 8 and 0x90 in samples/baseline.sav.",
       "name": "save_magic",
       "offset": 8,
       "size": 4,
@@ -55,7 +70,7 @@
     {
       "confidence": "likely",
       "description": "Structural zero byte ahead of the status byte; writer not in recovered decomp.",
-      "evidence": "Inside FUN_08019ee4's 16-word data region (payload byte 4); observed 0x00 in baseline primary and backup copies.",
+      "evidence": "Inside routine 0x08019ee4's 16-word data region (payload byte 4); observed 0x00 in baseline primary and backup copies.",
       "name": "status_byte_a",
       "offset": 12,
       "size": 1,
@@ -64,7 +79,7 @@
     {
       "confidence": "confirmed",
       "description": "Mutable payload status byte; bit 1 is cleared by the save task immediately before the EEPROM write.",
-      "evidence": "FUN_08008fc0 executes *(byte *)(save_buffer + 5) &= 0xfd (file offset 13) and then calls FUN_08019ee4(0,0x80,...) / FUN_08019ee4(0x11,0x80,...). Live value 0xfa in baseline (both copies).",
+      "evidence": "routine 0x08008fc0 executes *(byte *)(save_buffer + 5) &= 0xfd (file offset 13) and then calls routine 0x08019ee4(0,0x80,...) / routine 0x08019ee4(0x11,0x80,...). Live value 0xfa in baseline (both copies).",
       "name": "save_status_flags",
       "offset": 13,
       "size": 1,
@@ -73,7 +88,7 @@
     {
       "confidence": "likely",
       "description": "Structural zero halfword after the status byte; writer not in recovered decomp.",
-      "evidence": "Inside FUN_08019ee4's 16-word data region (payload bytes 6-7); observed 0x0000 in baseline primary and backup copies.",
+      "evidence": "Inside routine 0x08019ee4's 16-word data region (payload bytes 6-7); observed 0x0000 in baseline primary and backup copies.",
       "name": "status_byte_b",
       "offset": 14,
       "size": 2,
@@ -82,7 +97,7 @@
     {
       "confidence": "likely",
       "description": "Unused zero block (payload data words 2-3); writer not in recovered decomp.",
-      "evidence": "Inside FUN_08019ee4's 16-word data region (payload bytes 8-23); all 0x00 in baseline primary and backup copies.",
+      "evidence": "Inside routine 0x08019ee4's 16-word data region (payload bytes 8-23); all 0x00 in baseline primary and backup copies.",
       "name": "reserved_zero_block",
       "offset": 16,
       "size": 16,
@@ -91,7 +106,7 @@
     {
       "confidence": "likely",
       "description": "Boundary byte between the written header area and the erased fill; exact role unknown.",
-      "evidence": "Payload byte 24 at the edge of FUN_08019ee4's data region; observed 0x00 followed by 0xff fill in baseline primary and backup copies. Writer not in recovered decomp.",
+      "evidence": "Payload byte 24 at the edge of routine 0x08019ee4's data region; observed 0x00 followed by 0xff fill in baseline primary and backup copies. Writer not in recovered decomp.",
       "name": "data_end_marker",
       "offset": 32,
       "size": 1,
@@ -100,7 +115,7 @@
     {
       "confidence": "confirmed",
       "description": "Unwritten region; reads back erased EEPROM state.",
-      "evidence": "FUN_08019ee4 with param_2=0x80 writes only 17 EEPROM words (8-byte checksum word + 16 data words) per copy, so payload bytes 25-127 are never written; 0xff throughout logical offsets 33-135 and 0xAB-0x10F in baseline.",
+      "evidence": "routine 0x08019ee4 with param_2=0x80 writes only 17 EEPROM words (8-byte checksum word + 16 data words) per copy, so payload bytes 25-127 are never written; 0xff throughout logical offsets 33-135 and 0xAB-0x10F in baseline.",
       "name": "erased_fill",
       "offset": 33,
       "size": 103,
@@ -109,7 +124,7 @@
     {
       "confidence": "confirmed",
       "description": "Backup copy of the checksum; same logical data as checksum_value.",
-      "evidence": "FUN_08008fc0 writes the identical RAM buffer a second time via FUN_08019ee4(0x11,0x80,...), i.e. EEPROM word 0x11 (byte 0x88); LE u32 at logical offset 0x88 is 0x359d60, matching the primary and the halfword sum of logical bytes [0x90,0x110).",
+      "evidence": "routine 0x08008fc0 writes the identical RAM buffer a second time via routine 0x08019ee4(0x11,0x80,...), i.e. EEPROM word 0x11 (byte 0x88); LE u32 at logical offset 0x88 is 0x359d60, matching the primary and the halfword sum of logical bytes [0x90,0x110).",
       "name": "checksum_value_backup",
       "offset": 136,
       "size": 4,
@@ -118,7 +133,7 @@
     {
       "confidence": "confirmed",
       "description": "Backup copy of the header tag; same logical data as save_magic.",
-      "evidence": "Written by the second FUN_08019ee4(0x11,0x80,...) call in FUN_08008fc0; bytes 0x50 0x52 0x43 0x52 ('PRCR') verified at logical offset 0x90 in baseline.",
+      "evidence": "Written by the second routine 0x08019ee4(0x11,0x80,...) call in routine 0x08008fc0; bytes 0x50 0x52 0x43 0x52 ('PRCR') verified at logical offset 0x90 in baseline.",
       "name": "save_magic_backup",
       "offset": 144,
       "size": 4,
@@ -127,7 +142,7 @@
     {
       "confidence": "confirmed",
       "description": "Backup copy of the payload status byte; same logical data as save_status_flags.",
-      "evidence": "Written by the second FUN_08019ee4(0x11,0x80,...) call in FUN_08008fc0; observed 0xfa at logical offset 0x95 in baseline, identical to the primary.",
+      "evidence": "Written by the second routine 0x08019ee4(0x11,0x80,...) call in routine 0x08008fc0; observed 0xfa at logical offset 0x95 in baseline, identical to the primary.",
       "name": "save_status_flags_backup",
       "offset": 149,
       "size": 1,
@@ -160,5 +175,6 @@
   ],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Futari wa Pretty Cure - Arienaai! Yume no Sono wa Daimeikyuu (Japan)"
+  "title": "Futari wa Pretty Cure - Arienaai! Yume no Sono wa Daimeikyuu (Japan)",
+  "notes": "Static ROM analysis of routine 0x08019e36 and routine 0x08019dfa confirms sum32_le_of_u16_le checksums for primary [0x08..0x88)->0x00 and backup [0x90..0x110)->0x88."
 }

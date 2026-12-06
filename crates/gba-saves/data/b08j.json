@@ -49,6 +49,62 @@
         101
       ],
       "description": "ASCII 'opgb.sre' footer at raw offset 0x198"
+    },
+    {
+      "offset": 136,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        100,
+        101
+      ],
+      "description": "ASCII 'opgb.sde' section 1 end tag at offset 0x088 verified by routine 0x0800aa50"
+    },
+    {
+      "offset": 144,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        111,
+        115
+      ],
+      "description": "ASCII 'opgb.sos' section 2 start tag at offset 0x090 verified by routine 0x0800aae8"
+    },
+    {
+      "offset": 168,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        111,
+        101
+      ],
+      "description": "ASCII 'opgb.soe' section 2 end tag at offset 0x0A8 verified by routine 0x0800aae8"
+    },
+    {
+      "offset": 176,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        114,
+        115
+      ],
+      "description": "ASCII 'opgb.srs' section 3 start tag at offset 0x0B0 verified by routine 0x0800ab70"
     }
   ],
   "checksums": [],
@@ -70,5 +126,5 @@
       "evidence": "live libmgba boot capture writes 'opgb.sre' at raw offset 0x198"
     }
   ],
-  "notes": "Static ROM analysis of routine 0x08006b06 plus live libmgba boot capture confirm 512-byte EEPROM with eeprom_rev8=false (game pre-swaps 8-byte blocks), header 'one-p:gb\\0savedatopgb.sds' at 0x00, and footer 'opgb.sre' at 0x198."
+  "notes": "Static ROM analysis of routine 0x08006b06 plus live libmgba boot capture confirm 512-byte EEPROM with eeprom_rev8=false (game pre-swaps 8-byte blocks), header 'one-p:gb\\0savedatopgb.sds' at 0x00, and footer 'opgb.sre' at 0x198. Static ROM analysis of routine 0x08006cf8, routine 0x0800aa50, routine 0x0800aae8, and routine 0x0800ab70 confirms no checksum; all sections are validated strictly by paired 8-byte ASCII boundary tags."
 }

@@ -5,8 +5,91 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        77,
+        85,
+        83,
+        72,
+        73,
+        75,
+        82,
+        83
+      ],
+      "description": "Slot 0 8-byte ASCII magic \"MUSHIKRS\" verified by routine 0x08001594"
+    },
+    {
+      "offset": 2716,
+      "bytes": [
+        77,
+        85,
+        83,
+        72,
+        73,
+        75,
+        82,
+        83
+      ],
+      "description": "Slot 1 8-byte ASCII magic \"MUSHIKRS\" verified by routine 0x08001594"
+    },
+    {
+      "offset": 5428,
+      "bytes": [
+        77,
+        85,
+        83,
+        72,
+        73,
+        75,
+        82,
+        83
+      ],
+      "description": "Slot 2 8-byte ASCII magic \"MUSHIKRS\" verified by routine 0x08001594"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 2716,
+      "stored_offset": 2712,
+      "exclude_ranges": [
+        [
+          2712,
+          2714
+        ]
+      ]
+    },
+    {
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 2716,
+      "covered_end": 5428,
+      "stored_offset": 5424,
+      "exclude_ranges": [
+        [
+          5424,
+          5426
+        ]
+      ]
+    },
+    {
+      "name": "slot2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 5428,
+      "covered_end": 8140,
+      "stored_offset": 8136,
+      "exclude_ranges": [
+        [
+          8136,
+          8138
+        ]
+      ]
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x0800132a and routine 0x0800147c (allocating 0x2000-byte save buffer, EEPROM_V122) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true)."
+  "notes": "Static ROM analysis of routine 0x0800132a and routine 0x0800147c (allocating 0x2000-byte save buffer, EEPROM_V122) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true). 3 slots at 0x0004/0x0a9c/0x1534 (stride 0xa98, routine 0x0800147a), each with \"MUSHIKRS\" magic at +0x00 and sum16_le over full 0xa98B slot excluding +0xa94..+0xa96 stored at +0xa94 (routine 0x08001594)."
 }

@@ -17,36 +17,7 @@
       ]
     }
   ],
-  "checksums": [
-    {
-      "name": "block_checksum_logical_1",
-      "algorithm": "sum16_le_inv",
-      "covered_start": 2048,
-      "covered_end": 4096,
-      "stored_offset": 8
-    },
-    {
-      "name": "block_checksum_logical_2",
-      "algorithm": "sum16_le_inv",
-      "covered_start": 4096,
-      "covered_end": 6144,
-      "stored_offset": 10
-    },
-    {
-      "name": "block_checksum_backup_1",
-      "algorithm": "sum16_le_inv",
-      "covered_start": 10240,
-      "covered_end": 12288,
-      "stored_offset": 16
-    },
-    {
-      "name": "block_checksum_backup_2",
-      "algorithm": "sum16_le_inv",
-      "covered_start": 12288,
-      "covered_end": 14336,
-      "stored_offset": 18
-    }
-  ],
+  "checksums": [],
   "fields": [
     {
       "name": "magic_3110a",
@@ -54,7 +25,7 @@
       "size": 6,
       "type": "ascii",
       "confidence": "confirmed",
-      "evidence": "FUN_08001a44 6-byte compare + FUN_080019ec template copy; identical bytes in both .sav"
+      "evidence": "the save routine 6-byte compare + the save routine template copy; identical bytes in both .sav"
     },
     {
       "name": "checksum_table_0_reserved",
@@ -62,7 +33,7 @@
       "size": 2,
       "type": "u16_le",
       "confidence": "likely",
-      "evidence": "FUN_08001b5c stores at header+6+2*slot; entry0 over zero buffer in init; file block0 recompute mismatches by construction (report 4.4)"
+      "evidence": "the save routine stores at header+6+2*slot; entry0 over zero buffer in init; file block0 recompute mismatches by construction (report 4.4)"
     },
     {
       "name": "checksum_table_1_block1",
@@ -94,7 +65,7 @@
       "size": 2,
       "type": "u16_le",
       "confidence": "confirmed",
-      "evidence": "Second store in same FUN_08001b5c call; fallback compare in FUN_08001a9c; matches recompute over block5"
+      "evidence": "Second store in same the save routine call; fallback compare in the save routine; matches recompute over block5"
     },
     {
       "name": "checksum_table_6_backup2",

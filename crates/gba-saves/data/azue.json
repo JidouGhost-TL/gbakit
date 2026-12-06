@@ -147,8 +147,20 @@
   ],
   "game_code": "AZUE",
   "id": "azue",
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        1,
+        1,
+        17,
+        16
+      ],
+      "description": "u32_le header magic 0x10110101 at logical offset 0x00 verified by routine 0x080da930"
+    }
+  ],
   "media": "eeprom8k",
   "size_bytes": 8192,
-  "title": "Street Fighter Alpha 3 (USA)"
+  "title": "Street Fighter Alpha 3 (USA)",
+  "notes": "Static ROM analysis of routine 0x080da930, routine 0x080daa44, and routine 0x080dab14 plus live boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) with u32_le magic 0x10110101 at 0x00 and a bespoke stride-8 u16_le sum into u32_le for three regions (0x0018..0x1398 -> 0x0008, 0x1408..0x1F58 -> 0x000C, 0x13A0..0x1400 -> 0x0010)."
 }

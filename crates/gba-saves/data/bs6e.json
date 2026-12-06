@@ -6,7 +6,16 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 4,
+      "covered_end": 512,
+      "stored_offset": 0,
+      "seed": 1263753539
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08033f42 initializes 4 Kbit EEPROM via routine 0x08051b4c(4) and reads/writes 8-byte blocks via routines 0x08033ff4/0x08033f58."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08033f42 initializes 4 Kbit EEPROM via routine 0x08051b4c(4) and reads/writes 8-byte blocks via routines 0x08033ff4/0x08033f58. Static ROM analysis of routine 0x08034080 confirms sum32_le over [0x004, 0x200) with seed 0x4B535943 ('CYSK') stored at 0x000."
 }

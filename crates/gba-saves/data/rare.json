@@ -4,7 +4,7 @@
   "title": "Diddy Kong Pilot (Unknown) (Proto) (2003)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "eeprom_rev8": true,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 4,
@@ -40,7 +40,7 @@
       "size": 4,
       "type": "ascii",
       "confidence": "confirmed",
-      "evidence": "Byte-identical in both real .sav files; matching write site located in decompiled.c"
+      "evidence": "Byte-identical in both real .sav files; matching write site located in ROM disassembly"
     },
     {
       "name": "nibble_pack_block",
@@ -80,7 +80,7 @@
       "size": 1,
       "type": "u8",
       "confidence": "confirmed",
-      "evidence": "Constant 0x16 in both samples; decompiled source line has a known +/-1 byte offset ambiguity (file offset 0x1b is always 0x00, file offset 0x1c is the real constant) attributed to Ghidra's own flagged overlapping-globals warning for this binary"
+      "evidence": "Constant 0x16 in both samples; decompiled source line has a known +/-1 byte offset ambiguity (file offset 0x1b is always 0x00, file offset 0x1c is the real constant) attributed to static analysis's own flagged overlapping-globals warning for this binary"
     },
     {
       "name": "trailer_field_c",

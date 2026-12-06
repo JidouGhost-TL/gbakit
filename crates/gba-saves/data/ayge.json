@@ -1,11 +1,19 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 12,
+      "covered_end": 236,
+      "stored_offset": 8
+    }
+  ],
   "eeprom_rev8": true,
   "fields": [
     {
       "confidence": "likely",
-      "description": "Persistent word 0 of EEPROM block 0 (first 8 bytes of the 236-byte persistent save struct). Factory default copied from ROM by FUN_0801b3f4; observed value 1 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 0 of the ushort[4] block payload.",
-      "evidence": "FUN_0801b3f4 copies 8 ROM-default bytes via FUN_080274cc(dst, DAT_0801b444, 8) then FUN_0801b360(buf, 0, 1) writes them as EEPROM block 0; FUN_0802713c serializes ushort[4] (loop bVar2 < 4, 16 bits LSB-first each); FUN_0802708c deserializes 4xu16; block stride is 8 bytes (param_1 + 8) in FUN_0801b360/FUN_0801b2f4.",
+      "description": "Persistent word 0 of EEPROM block 0 (first 8 bytes of the 236-byte persistent save struct). Factory default copied from ROM by routine 0x0801b3f4; observed value 1 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 0 of the ushort[4] block payload.",
+      "evidence": "routine 0x0801b3f4 copies 8 ROM-default bytes via routine 0x080274cc(dst, data 0x0801b444, 8) then routine 0x0801b360(buf, 0, 1) writes them as EEPROM block 0; routine 0x0802713c serializes ushort[4] (loop bVar2 < 4, 16 bits LSB-first each); routine 0x0802708c deserializes 4xu16; block stride is 8 bytes (param_1 + 8) in routine 0x0801b360/routine 0x0801b2f4.",
       "name": "block0_word_0",
       "offset": 0,
       "size": 2,
@@ -13,8 +21,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Persistent word 1 of EEPROM block 0. Factory default copied from ROM by FUN_0801b3f4; observed value 4 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 1 of the ushort[4] block payload.",
-      "evidence": "Same block-0 path as block0_word_0: FUN_0801b3f4 + FUN_080274cc (8 bytes from DAT_0801b444) + FUN_0801b360(addr 0, count 1); element 1 of the ushort[4] serialized by FUN_0802713c (bVar2 < 4) and read back by FUN_0802708c (bVar1 < 4).",
+      "description": "Persistent word 1 of EEPROM block 0. Factory default copied from ROM by routine 0x0801b3f4; observed value 4 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 1 of the ushort[4] block payload.",
+      "evidence": "Same block-0 path as block0_word_0: routine 0x0801b3f4 + routine 0x080274cc (8 bytes from data 0x0801b444) + routine 0x0801b360(addr 0, count 1); element 1 of the ushort[4] serialized by routine 0x0802713c (bVar2 < 4) and read back by routine 0x0802708c (bVar1 < 4).",
       "name": "block0_word_1",
       "offset": 2,
       "size": 2,
@@ -22,8 +30,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Persistent word 2 of EEPROM block 0. Factory default copied from ROM by FUN_0801b3f4; observed value 9 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 2 of the ushort[4] block payload.",
-      "evidence": "Same block-0 path: FUN_0801b3f4 init (FUN_080274cc 8 bytes from DAT_0801b444, FUN_0801b360 count 1 at address 0); element 2 of the ushort[4] written by FUN_0802713c and read by FUN_0802708c; full saves/loads move it as part of block index 0 in FUN_0801b360/FUN_0801b2f4 (count 0x1d from address 0).",
+      "description": "Persistent word 2 of EEPROM block 0. Factory default copied from ROM by routine 0x0801b3f4; observed value 9 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 2 of the ushort[4] block payload.",
+      "evidence": "Same block-0 path: routine 0x0801b3f4 init (routine 0x080274cc 8 bytes from data 0x0801b444, routine 0x0801b360 count 1 at address 0); element 2 of the ushort[4] written by routine 0x0802713c and read by routine 0x0802708c; full saves/loads move it as part of block index 0 in routine 0x0801b360/routine 0x0801b2f4 (count 0x1d from address 0).",
       "name": "block0_word_2",
       "offset": 4,
       "size": 2,
@@ -31,8 +39,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Persistent word 3 of EEPROM block 0. Factory default copied from ROM by FUN_0801b3f4; observed value 16 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 3 of the ushort[4] block payload.",
-      "evidence": "Same block-0 path: FUN_0801b3f4 (FUN_080274cc 8 bytes from DAT_0801b444, FUN_0801b360 count 1 at address 0); element 3 of the ushort[4] serialized by FUN_0802713c (bVar2 < 4) and deserialized by FUN_0802708c (bVar1 < 4); carried as block index 0 by FUN_0801b360/FUN_0801b2f4.",
+      "description": "Persistent word 3 of EEPROM block 0. Factory default copied from ROM by routine 0x0801b3f4; observed value 16 in samples/baseline.sav (logical domain). Round-trips on every save/load as element 3 of the ushort[4] block payload.",
+      "evidence": "Same block-0 path: routine 0x0801b3f4 (routine 0x080274cc 8 bytes from data 0x0801b444, routine 0x0801b360 count 1 at address 0); element 3 of the ushort[4] serialized by routine 0x0802713c (bVar2 < 4) and deserialized by routine 0x0802708c (bVar1 < 4); carried as block index 0 by routine 0x0801b360/routine 0x0801b2f4.",
       "name": "block0_word_3",
       "offset": 6,
       "size": 2,
@@ -40,8 +48,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Stored 32-bit checksum slot at save-struct offset 8. FUN_0801b470 stores the FUN_0801b3dc byte-sum (length 0xe0) here as u32; FUN_0801b4d8 recomputes and compares against this slot before accepting a load. Reads 0xFFFFFFFF in samples/baseline.sav (erased: no 29-block full save has run yet), so no checksum entry is declared.",
-      "evidence": "FUN_0801b470: uVar5 = FUN_0801b3dc(DAT_0801b4d0, 0xe0) then *(undefined4 *)(iVar2 + -4) = uVar5 with iVar2 = DAT_0801b4d0 (slot = buffer start + 8 = file offset 8); FUN_0801b4d8: iVar4 = FUN_0801b3dc(DAT_0801b54c, 0xe0) compared with *(int *)(iVar5 + -4).",
+      "description": "Stored 32-bit checksum slot at save-struct offset 8. routine 0x0801b470 stores the routine 0x0801b3dc byte-sum (length 0xe0) here as u32; routine 0x0801b4d8 recomputes and compares against this slot before accepting a load. Reads 0xFFFFFFFF in samples/baseline.sav (erased: no 29-block full save has run yet), so no checksum entry is declared.",
+      "evidence": "routine 0x0801b470: uVar5 = routine 0x0801b3dc(data 0x0801b4d0, 0xe0) then *(undefined4 *)(iVar2 + -4) = uVar5 with iVar2 = data 0x0801b4d0 (slot = buffer start + 8 = file offset 8); routine 0x0801b4d8: iVar4 = routine 0x0801b3dc(data 0x0801b54c, 0xe0) compared with *(int *)(iVar5 + -4).",
       "name": "save_checksum_slot",
       "offset": 8,
       "size": 4,
@@ -49,8 +57,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Persistent gameplay-data region: file bytes 12..232 (EEPROM blocks 1..28 plus the tail of block 1). Written by the 29-block full save in FUN_0801b470 and read back by FUN_0801b4d8; covered by the FUN_0801b3dc byte-sum. All 0xFF in samples/baseline.sav because only the 1-block init (FUN_0801b3f4) has run, so no per-field semantics are claimed for this region yet.",
-      "evidence": "FUN_0801b470: FUN_0801b360(iVar2 + -0xc, 0, 0x1d) writes 29 blocks (232 bytes) from the RAM save struct; FUN_0801b4d8: FUN_0801b2f4(DAT_0801b52c, 0, 0x1d) reads 29 blocks; FUN_0801b470 is triggered from the name-entry confirm path in FUN_080074dc and FUN_0801b4d8 from the boot path in FUN_08018d3c.",
+      "description": "Persistent gameplay-data region: file bytes 12..232 (EEPROM blocks 1..28 plus the tail of block 1). Written by the 29-block full save in routine 0x0801b470 and read back by routine 0x0801b4d8; covered by the routine 0x0801b3dc byte-sum. All 0xFF in samples/baseline.sav because only the 1-block init (routine 0x0801b3f4) has run, so no per-field semantics are claimed for this region yet.",
+      "evidence": "routine 0x0801b470: routine 0x0801b360(iVar2 + -0xc, 0, 0x1d) writes 29 blocks (232 bytes) from the RAM save struct; routine 0x0801b4d8: routine 0x0801b2f4(data 0x0801b52c, 0, 0x1d) reads 29 blocks; routine 0x0801b470 is triggered from the name-entry confirm path in routine 0x080074dc and routine 0x0801b4d8 from the boot path in routine 0x08018d3c.",
       "name": "save_data_area",
       "offset": 12,
       "size": 220,
@@ -59,7 +67,7 @@
     {
       "confidence": "confirmed",
       "description": "Never-written EEPROM area. The save layer only ever addresses blocks 0..28 (29 x 8 = 232 bytes), so offsets 232..512 stay erased (0xFF) in every capture.",
-      "evidence": "FUN_0801b360 and FUN_0801b2f4 are only ever called with counts 1 (FUN_0801b3f4 init at address 0) and 0x1d (FUN_0801b470 full save / FUN_0801b4d8 full load from address 0); no call site addresses EEPROM block 29 or higher, and samples/baseline.sav reads 0xFF throughout 232..512.",
+      "evidence": "routine 0x0801b360 and routine 0x0801b2f4 are only ever called with counts 1 (routine 0x0801b3f4 init at address 0) and 0x1d (routine 0x0801b470 full save / routine 0x0801b4d8 full load from address 0); no call site addresses EEPROM block 29 or higher, and samples/baseline.sav reads 0xFF throughout 232..512.",
       "name": "never_written_erased_tail",
       "offset": 232,
       "size": 280,
@@ -71,5 +79,6 @@
   "magic_signatures": [],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Gauntlet - Dark Legacy (USA)"
+  "title": "Gauntlet - Dark Legacy (USA)",
+  "notes": "Static ROM analysis of routine 0x0801b3dc, routine 0x0801b470, and routine 0x0801b4d8 confirms a sum32_le byte sum over logical offsets 0x00C..0x0EC stored at 0x008. Boot-only capture only initializes block 0 via routine 0x0801b3f4 while blocks 1..28 remain 0xFF until first full save."
 }

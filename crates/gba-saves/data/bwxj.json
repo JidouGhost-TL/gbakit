@@ -6,7 +6,29 @@
   "size_bytes": 8192,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510
+    },
+    {
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 512,
+      "covered_end": 1022,
+      "stored_offset": 1022
+    },
+    {
+      "name": "aux_block_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 8016,
+      "covered_end": 8044,
+      "stored_offset": 8044
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08002b54 reads/writes block 1000 (offset 0x1F40) with complementary u16 pairs (u16[0]+u16[1]==0xFFFF, u16[2]+u16[3]==0xFFFF)."
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08002b54 reads/writes block 1000 (offset 0x1F40) with complementary u16 pairs (u16[0]+u16[1]==0xFFFF, u16[2]+u16[3]==0xFFFF). 2 main 0x200B slots at 0x0000 and 0x0200 with sum16_le over [+0x00..+0x1fe) stored at +0x1fe (routine 0x08025fc8), plus 0x20B aux record at block 0x3ea (0x1f50) with sum16_le_words over [0x1f50..0x1f6c) stored at 0x1f6c (routine 0x0800a38c)."
 }

@@ -4,7 +4,7 @@
   "title": "Brother Bear (USA)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "eeprom_rev8": true,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 4,
@@ -25,15 +25,7 @@
       ]
     }
   ],
-  "checksums": [
-    {
-      "name": "payload_checksum",
-      "algorithm": "sum32_le",
-      "covered_start": 16,
-      "covered_end": 508,
-      "stored_offset": 508
-    }
-  ],
+  "checksums": [],
   "fields": [
     {
       "name": "header_word0",
@@ -41,7 +33,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "confirmed",
-      "evidence": "Bytes 00 00 00 00 at 0x00 in both .sav (Python-verified); FUN_0801239c calls FUN_08019a3c(param_1+4) after FUN_0802100c(param_1+4). RAM absolute address unknown: save object base is _DAT_0800c330 literal, absent from corpus; image at base+4."
+      "evidence": "Bytes 00 00 00 00 at 0x00 in both .sav (Python-verified); routine 0x0801239c calls routine 0x08019a3c(param_1+4) after routine 0x0802100c(param_1+4). RAM absolute address unknown: save object base is symbol_0x0800c330 literal, absent from corpus; image at base+4."
     },
     {
       "name": "header_magic_or_id",
@@ -49,7 +41,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "guessed",
-      "evidence": "Bytes 60 0d d0 62 at 0x04 in both files, duplicated at 0x0c (Python-verified equal). Code-verification incomplete: 0x08019a6c compares one header dword but corpus lacks _DAT_08019a7c/_DAT_08019a80 values, so which word/constant cannot be proven. Non-ASCII binary value."
+      "evidence": "Bytes 60 0d d0 62 at 0x04 in both files, duplicated at 0x0c (Python-verified equal). Code-verification incomplete: 0x08019a6c compares one header dword but corpus lacks symbol_0x08019a7c/symbol_0x08019a80 values, so which word/constant cannot be proven. Non-ASCII binary value."
     },
     {
       "name": "header_sentinel_reserved",
@@ -57,7 +49,7 @@
       "size": 2,
       "type": "u16_le",
       "confidence": "confirmed",
-      "evidence": "Bytes ff ff at 0x08 in both files; no function in decompiled.c tests this offset individually (only bulk read)."
+      "evidence": "Bytes ff ff at 0x08 in both files; no function in ROM disassembly tests this offset individually (only bulk read)."
     },
     {
       "name": "header_reserved_zero",

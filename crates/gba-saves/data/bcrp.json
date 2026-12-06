@@ -6,7 +6,23 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 300,
+      "stored_offset": 300
+    },
+    {
+      "name": "slot0_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 300,
+      "stored_offset": 304,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080067f0 writes 0x29-block (328-byte) slot records. Confirmed 512-byte EEPROM via headless emulator probe."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080067f0 writes 0x29-block (328-byte) slot records. Confirmed 512-byte EEPROM via headless emulator probe. Static ROM analysis of routine 0x08006738 confirms dual 32-bit byte-sum checksums over [0x000..0x12C): sum32_le at 0x12C and bitwise complement (~sum32_le) at 0x130."
 }

@@ -17,7 +17,81 @@
       "description": "ASCII 'SEED' header magic at offset 0x00 (raw EEPROM order)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "header_block_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 0,
+      "covered_end": 6,
+      "stored_offset": 6
+    },
+    {
+      "name": "block1_3_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 10,
+      "covered_end": 32,
+      "stored_offset": 8
+    },
+    {
+      "name": "block4_6_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 32,
+      "covered_end": 56,
+      "stored_offset": 48,
+      "exclude_ranges": [
+        [
+          48,
+          50
+        ]
+      ]
+    },
+    {
+      "name": "block7_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 58,
+      "covered_end": 64,
+      "stored_offset": 56
+    },
+    {
+      "name": "block8_1d_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 64,
+      "covered_end": 240,
+      "stored_offset": 232,
+      "exclude_ranges": [
+        [
+          232,
+          234
+        ]
+      ]
+    },
+    {
+      "name": "block1e_21_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 240,
+      "covered_end": 272,
+      "stored_offset": 264,
+      "exclude_ranges": [
+        [
+          264,
+          266
+        ]
+      ]
+    },
+    {
+      "name": "block22_25_checksum",
+      "algorithm": "sum16_be_words",
+      "covered_start": 272,
+      "covered_end": 304,
+      "stored_offset": 296,
+      "exclude_ranges": [
+        [
+          296,
+          298
+        ]
+      ]
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=false; Dimps/Bandai layout with 'SEED' header magic at 0x00. Verified live against headless emulator capture."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=false; Dimps/Bandai layout with 'SEED' header magic at 0x00. Verified live against headless emulator capture. Static ROM analysis of routine 0x0802b8c4 and verify routines 0x0802ad5c-0x0802b608 confirms 7 16-bit word-sum checksums (sum16_be_words in raw EEPROM order, equivalent to sum16_le_words in rev8-logical order)."
 }

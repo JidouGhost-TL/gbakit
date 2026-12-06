@@ -7,50 +7,23 @@
   "eeprom_rev8": true,
   "magic_signatures": [
     {
-      "offset": 0,
+      "offset": 44,
       "bytes": [
         208,
         208,
         173,
         222
       ],
-      "description": "Little-endian 0xDEADD0D0 save header magic checked in FUN_08001cd4 (DAT_08001de8)"
+      "description": "4-byte little-endian signature 0xDEADD0D0 at global record offset 0x2C."
     }
   ],
   "checksums": [
     {
-      "name": "slot0_crc16",
-      "algorithm": "crc16_arc",
-      "covered_start": 16,
-      "covered_end": 24,
-      "stored_offset": 22,
-      "seed": 65535,
-      "xor_out": 0
-    },
-    {
-      "name": "slot1_crc16",
-      "algorithm": "crc16_arc",
-      "covered_start": 24,
-      "covered_end": 32,
-      "stored_offset": 30,
-      "seed": 65535,
-      "xor_out": 0
-    },
-    {
-      "name": "slot2_crc16",
-      "algorithm": "crc16_arc",
-      "covered_start": 32,
-      "covered_end": 40,
-      "stored_offset": 38,
-      "seed": 65535,
-      "xor_out": 0
-    },
-    {
       "name": "global_crc16",
       "algorithm": "crc16_arc",
-      "covered_start": 0,
-      "covered_end": 44,
-      "stored_offset": 40,
+      "covered_start": 44,
+      "covered_end": 88,
+      "stored_offset": 84,
       "seed": 65535,
       "xor_out": 0
     }
@@ -63,7 +36,7 @@
       "type": "u8",
       "description": "Global option/setting byte stored at save+0x04",
       "confidence": "confirmed",
-      "evidence": "FUN_08002fec copies *(byte*)(*DAT_08003078 + 0xc) into save struct offset +0x04 (iVar3+0xc), recomputes CRC16 via FUN_08038468, and writes 0x2c bytes to EEPROM offset 0 via FUN_08043730.",
+      "evidence": "routine 0x08002fec copies *(byte*)(*symbol 0x08003078 + 0xc) into save struct offset +0x04 (iVar3+0xc), recomputes CRC16 via routine 0x08038468, and writes 0x2c bytes to EEPROM offset 0 via routine 0x08043730.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -77,7 +50,7 @@
       "type": "bytes",
       "description": "11-byte array of per-stage/gallery unlock flags (0=locked, 1=unlocked)",
       "confidence": "confirmed",
-      "evidence": "FUN_08036c10 sets individual bytes at save+0x05+param_2 to 1; FUN_08012de0 sets all 11 bytes at iVar3+0x0d..0x17 to 1 and writes to EEPROM via FUN_08043730."
+      "evidence": "routine 0x08036c10 sets individual bytes at save+0x05+param_2 to 1; routine 0x08012de0 sets all 11 bytes at iVar3+0x0d..0x17 to 1 and writes to EEPROM via routine 0x08043730."
     },
     {
       "name": "slot0_stage_index",
@@ -86,7 +59,7 @@
       "type": "u8",
       "description": "Save slot 0 stage/level index",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 writes stage value from FUN_080018d4 to save+0x10 (iVar6+0x18); FUN_080017d8 restores it via FUN_080018c0.",
+      "evidence": "routine 0x08001710 writes stage value from routine 0x080018d4 to save+0x10 (iVar6+0x18); routine 0x080017d8 restores it via routine 0x080018c0.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -100,7 +73,7 @@
       "type": "u8",
       "description": "Save slot 0 difficulty/mode byte",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 writes value from FUN_08003198 to save+0x11 (iVar6+0x19); FUN_080017d8 restores it via FUN_080018c4.",
+      "evidence": "routine 0x08001710 writes value from routine 0x08003198 to save+0x11 (iVar6+0x19); routine 0x080017d8 restores it via routine 0x080018c4.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -114,7 +87,7 @@
       "type": "u16_le",
       "description": "Save slot 0 active flag (0=empty, 1=occupied)",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 sets iVar6+0x1c (save+0x14) to 1 on save; FUN_0800ec7c clears it to 0; FUN_0800e94c tests it for slot validity.",
+      "evidence": "routine 0x08001710 sets iVar6+0x1c (save+0x14) to 1 on save; routine 0x0800ec7c clears it to 0; routine 0x0800e94c tests it for slot validity.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -128,7 +101,7 @@
       "type": "u8",
       "description": "Save slot 1 stage/level index",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 writes stage value from FUN_080018d4 to save+0x18 (slot 1, iVar7+8+0x18); FUN_080017d8 restores it via FUN_080018c0.",
+      "evidence": "routine 0x08001710 writes stage value from routine 0x080018d4 to save+0x18 (slot 1, iVar7+8+0x18); routine 0x080017d8 restores it via routine 0x080018c0.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -142,7 +115,7 @@
       "type": "u8",
       "description": "Save slot 1 difficulty/mode byte",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 writes value from FUN_08003198 to save+0x19 (slot 1); FUN_080017d8 restores it via FUN_080018c4.",
+      "evidence": "routine 0x08001710 writes value from routine 0x08003198 to save+0x19 (slot 1); routine 0x080017d8 restores it via routine 0x080018c4.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -156,7 +129,7 @@
       "type": "u16_le",
       "description": "Save slot 1 active flag (0=empty, 1=occupied)",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 sets slot 1 active flag at save+0x1c to 1 on save; FUN_0800ec7c clears it to 0; FUN_0800e94c validates slot 1.",
+      "evidence": "routine 0x08001710 sets slot 1 active flag at save+0x1c to 1 on save; routine 0x0800ec7c clears it to 0; routine 0x0800e94c validates slot 1.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -170,7 +143,7 @@
       "type": "u8",
       "description": "Save slot 2 stage/level index",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 writes stage value from FUN_080018d4 to save+0x20 (slot 2, iVar7+16+0x18); FUN_080017d8 restores it via FUN_080018c0.",
+      "evidence": "routine 0x08001710 writes stage value from routine 0x080018d4 to save+0x20 (slot 2, iVar7+16+0x18); routine 0x080017d8 restores it via routine 0x080018c0.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -184,7 +157,7 @@
       "type": "u8",
       "description": "Save slot 2 difficulty/mode byte",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 writes value from FUN_08003198 to save+0x21 (slot 2); FUN_080017d8 restores it via FUN_080018c4.",
+      "evidence": "routine 0x08001710 writes value from routine 0x08003198 to save+0x21 (slot 2); routine 0x080017d8 restores it via routine 0x080018c4.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,
@@ -198,7 +171,7 @@
       "type": "u16_le",
       "description": "Save slot 2 active flag (0=empty, 1=occupied)",
       "confidence": "confirmed",
-      "evidence": "FUN_08001710 sets slot 2 active flag at save+0x24 to 1 on save; FUN_0800ec7c clears it to 0; FUN_0800e94c validates slot 2.",
+      "evidence": "routine 0x08001710 sets slot 2 active flag at save+0x24 to 1 on save; routine 0x0800ec7c clears it to 0; routine 0x0800e94c validates slot 2.",
       "constraint": {
         "kind": "unsigned-range",
         "minimum": 0,

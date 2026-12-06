@@ -1,5 +1,86 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 48,
+      "stored_offset": 4,
+      "seed": 17493
+    },
+    {
+      "name": "slot1_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 56,
+      "covered_end": 96,
+      "stored_offset": 52,
+      "seed": 17493
+    },
+    {
+      "name": "slot2_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 104,
+      "covered_end": 144,
+      "stored_offset": 100,
+      "seed": 17493
+    },
+    {
+      "name": "slot3_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 152,
+      "covered_end": 192,
+      "stored_offset": 148,
+      "seed": 17493
+    },
+    {
+      "name": "slot4_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 200,
+      "covered_end": 240,
+      "stored_offset": 196,
+      "seed": 17493
+    },
+    {
+      "name": "slot5_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 248,
+      "covered_end": 288,
+      "stored_offset": 244,
+      "seed": 17493
+    },
+    {
+      "name": "slot6_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 296,
+      "covered_end": 336,
+      "stored_offset": 292,
+      "seed": 17493
+    },
+    {
+      "name": "slot7_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 344,
+      "covered_end": 384,
+      "stored_offset": 340,
+      "seed": 17493
+    },
+    {
+      "name": "slot8_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 392,
+      "covered_end": 432,
+      "stored_offset": 388,
+      "seed": 17493
+    },
+    {
+      "name": "slot9_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 440,
+      "covered_end": 480,
+      "stored_offset": 436,
+      "seed": 17493
+    }
+  ],
   "copy_groups": [],
   "eeprom_rev8": true,
   "fields": [
@@ -78,8 +159,110 @@
   ],
   "game_code": "BSLE",
   "id": "bsle",
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 0 header magic 0x00224455 at offset 0x0 verified by routine 0x08078120"
+    },
+    {
+      "offset": 48,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 1 header magic 0x00224455 at offset 0x30 verified by routine 0x08078120"
+    },
+    {
+      "offset": 96,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 2 header magic 0x00224455 at offset 0x60 verified by routine 0x08078120"
+    },
+    {
+      "offset": 144,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 3 header magic 0x00224455 at offset 0x90 verified by routine 0x08078120"
+    },
+    {
+      "offset": 192,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 4 header magic 0x00224455 at offset 0xc0 verified by routine 0x08078120"
+    },
+    {
+      "offset": 240,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 5 header magic 0x00224455 at offset 0xf0 verified by routine 0x08078120"
+    },
+    {
+      "offset": 288,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 6 header magic 0x00224455 at offset 0x120 verified by routine 0x08078120"
+    },
+    {
+      "offset": 336,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 7 header magic 0x00224455 at offset 0x150 verified by routine 0x08078120"
+    },
+    {
+      "offset": 384,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 8 header magic 0x00224455 at offset 0x180 verified by routine 0x08078120"
+    },
+    {
+      "offset": 432,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 9 header magic 0x00224455 at offset 0x1b0 verified by routine 0x08078120"
+    }
+  ],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Tom Clancy's Splinter Cell - Pandora Tomorrow (USA) (En,Fr,Es)"
+  "title": "Tom Clancy's Splinter Cell - Pandora Tomorrow (USA) (En,Fr,Es)",
+  "notes": "Static ROM analysis of routine 0x08078120 confirms ten 0x30-byte Ubisoft Montreal slots with 0x00224455 header and sum16_le_inv (seed 0x4455) over [+0x08, +0x30) at +0x04; live-verified."
 }

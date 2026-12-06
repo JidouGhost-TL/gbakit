@@ -19,7 +19,15 @@
       ]
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_xor16_checksum",
+      "algorithm": "xor16_le",
+      "covered_start": 2,
+      "covered_end": 504,
+      "stored_offset": 0
+    }
+  ],
   "fields": [
     {
       "name": "magic_signature",
@@ -37,5 +45,6 @@
       "confidence": "likely",
       "evidence": "Mapped across remaining EEPROM blocks."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08016976 and routine 0x08016a26 confirms 16-bit XOR checksum over header+payload (0x1F8 bytes), stored at raw offset 0x00 (rev8-logical offset 0x06)."
 }

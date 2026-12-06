@@ -13,9 +13,83 @@
         49
       ],
       "description": "u16_le slot magic 0x3101 at logical offset 0x00 verified in routine 0x080226cc"
+    },
+    {
+      "offset": 160,
+      "bytes": [
+        1,
+        49
+      ],
+      "description": "u16_le slot 1 magic 0x3101 at logical offset 0xa0 verified in routine 0x080226cc"
+    },
+    {
+      "offset": 320,
+      "bytes": [
+        1,
+        49
+      ],
+      "description": "u16_le slot 2 magic 0x3101 at logical offset 0x140 verified in routine 0x080226cc"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 3,
+      "covered_end": 110,
+      "stored_offset": 2,
+      "exclude_ranges": [
+        [
+          11,
+          12
+        ]
+      ],
+      "extra_ranges": [
+        [
+          6,
+          7
+        ]
+      ]
+    },
+    {
+      "name": "slot1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 163,
+      "covered_end": 270,
+      "stored_offset": 162,
+      "exclude_ranges": [
+        [
+          171,
+          172
+        ]
+      ],
+      "extra_ranges": [
+        [
+          166,
+          167
+        ]
+      ]
+    },
+    {
+      "name": "slot2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 323,
+      "covered_end": 430,
+      "stored_offset": 322,
+      "exclude_ranges": [
+        [
+          331,
+          332
+        ]
+      ],
+      "extra_ranges": [
+        [
+          326,
+          327
+        ]
+      ]
+    }
+  ],
   "fields": [
     {
       "name": "slot0_magic",
@@ -25,5 +99,6 @@
       "confidence": "confirmed",
       "evidence": "Routine 0x08022538 reads 3x 0xa0-byte (0x14-block) slots from 4Kbit EEPROM; routine 0x080226cc validates magic 0x3101 at +0x00 and a custom field-weighted sum8 (with byte +0x06 doubled) at +0x02."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x080226cc confirms three 0xA0-byte slots each carrying u16_le magic 0x3101 at +0x00 and a sum8 checksum at +0x02 over [+0x03, +0x6E) excluding padding byte +0x0B and double-counting byte +0x06."
 }

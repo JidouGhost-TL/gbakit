@@ -5,8 +5,136 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        202,
+        21,
+        7,
+        120,
+        40,
+        225,
+        217,
+        213
+      ],
+      "description": "rec0 (pri) 8-byte record signature verified by routine 0x08005392"
+    },
+    {
+      "offset": 328,
+      "bytes": [
+        202,
+        21,
+        7,
+        120,
+        40,
+        225,
+        217,
+        213
+      ],
+      "description": "rec0 (bak) 8-byte record signature verified by routine 0x08005392"
+    },
+    {
+      "offset": 648,
+      "bytes": [
+        235,
+        93,
+        244,
+        98,
+        249,
+        87,
+        176,
+        226
+      ],
+      "description": "rec1 (pri) 8-byte record signature verified by routine 0x08005392"
+    },
+    {
+      "offset": 1240,
+      "bytes": [
+        235,
+        93,
+        244,
+        98,
+        249,
+        87,
+        176,
+        226
+      ],
+      "description": "rec1 (bak) 8-byte record signature verified by routine 0x08005392"
+    },
+    {
+      "offset": 1832,
+      "bytes": [
+        252,
+        126,
+        196,
+        133,
+        214,
+        247,
+        248,
+        212
+      ],
+      "description": "rec2 (pri) 8-byte record signature verified by routine 0x08005392"
+    },
+    {
+      "offset": 1904,
+      "bytes": [
+        252,
+        126,
+        196,
+        133,
+        214,
+        247,
+        248,
+        212
+      ],
+      "description": "rec2 (bak) 8-byte record signature verified by routine 0x08005392"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "rec0_pri_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 8,
+      "covered_end": 320,
+      "stored_offset": 0
+    },
+    {
+      "name": "rec0_bak_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 328,
+      "covered_end": 640,
+      "stored_offset": 320
+    },
+    {
+      "name": "rec1_pri_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 648,
+      "covered_end": 1228,
+      "stored_offset": 640
+    },
+    {
+      "name": "rec1_bak_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 1240,
+      "covered_end": 1820,
+      "stored_offset": 1232
+    },
+    {
+      "name": "rec2_pri_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 1832,
+      "covered_end": 1896,
+      "stored_offset": 1824
+    },
+    {
+      "name": "rec2_bak_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 1904,
+      "covered_end": 1968,
+      "stored_offset": 1896
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; routine 0x08004fb4 performs u16-word additive checksum over dynamic-length EEPROM records. Confirmed 8192-byte EEPROM via headless emulator probe."
+  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; routine 0x08004fb4 performs u16-word additive checksum over dynamic-length EEPROM records. Confirmed 8192-byte EEPROM via headless emulator probe. 3 mirrored record pairs at blocks 0x00/0x28 (0x138B), 0x50/0x9a (0x244B), 0xe4/0xed (0x40B) via routine 0x08005392: each has 8B EEPROM header with sum32_le_of_u16_le at +0x00 (routines 0x08004f06, 0x08004fb4) and 8B signature at +0x08 (plus inner BE CRC-16 via routine 0x080061fc)."
 }

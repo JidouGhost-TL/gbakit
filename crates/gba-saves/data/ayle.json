@@ -5,7 +5,7 @@
     {
       "confidence": "confirmed",
       "description": "Header block identifier/version word of the 0x24-byte SRAM header at 0x0000.",
-      "evidence": "First word of the 0x24-byte block written by FUN_080027e4 via FUN_080027a4(0x0E000000, 0x02000000, 0x24) and re-written/verified by FUN_08002860 / FUN_08002918 with param_1 bit 0; baseline value 8.",
+      "evidence": "First word of the 0x24-byte block written by routine 0x080027e4 via routine 0x080027a4(0x0E000000, 0x02000000, 0x24) and re-written/verified by routine 0x08002860 / routine 0x08002918 with param_1 bit 0; baseline value 8.",
       "name": "save_id",
       "offset": 0,
       "size": 4,
@@ -14,7 +14,7 @@
     {
       "confidence": "likely",
       "description": "Second header word (RNG/seed field) of the 0x24-byte SRAM header.",
-      "evidence": "Bytes 0x04-0x07 of the 0x24-byte header block written by FUN_080027e4 via FUN_080027a4(0x0E000000, 0x02000000, 0x24); baseline value 0x00F841C1.",
+      "evidence": "Bytes 0x04-0x07 of the 0x24-byte header block written by routine 0x080027e4 via routine 0x080027a4(0x0E000000, 0x02000000, 0x24); baseline value 0x00F841C1.",
       "name": "save_seed",
       "offset": 4,
       "size": 4,
@@ -23,7 +23,7 @@
     {
       "confidence": "likely",
       "description": "First option byte in the header block (byte 0x18); mutated through the option-save path.",
-      "evidence": "Byte 0x18 of the 0x24-byte header persisted by FUN_08002860 (bit 0) and verified by FUN_08002918 (bit 1,0); option bytes are staged by FUN_0800ed4c (DAT_0800edb0+0x10 masked with 0xF, DAT_0800edb0+0x58 array) and unpacked by FUN_08002bc8; baseline value 1.",
+      "evidence": "Byte 0x18 of the 0x24-byte header persisted by routine 0x08002860 (bit 0) and verified by routine 0x08002918 (bit 1,0); option bytes are staged by routine 0x0800ed4c (data 0x0800edb0+0x10 masked with 0xF, data 0x0800edb0+0x58 array) and unpacked by routine 0x08002bc8; baseline value 1.",
       "name": "opt_value_a",
       "offset": 24,
       "size": 1,
@@ -32,7 +32,7 @@
     {
       "confidence": "likely",
       "description": "Second option byte in the header block (byte 0x19); mutated through the option-save path.",
-      "evidence": "Byte 0x19 of the 0x24-byte header persisted by FUN_08002860 (bit 0) and verified by FUN_08002918 (bit 1,0); option bytes are staged by FUN_0800ed4c and unpacked by FUN_08002bc8; baseline value 0x0D.",
+      "evidence": "Byte 0x19 of the 0x24-byte header persisted by routine 0x08002860 (bit 0) and verified by routine 0x08002918 (bit 1,0); option bytes are staged by routine 0x0800ed4c and unpacked by routine 0x08002bc8; baseline value 0x0D.",
       "name": "opt_value_b",
       "offset": 25,
       "size": 1,
@@ -41,7 +41,7 @@
     {
       "confidence": "likely",
       "description": "Stored 32-bit word at the end of the 0x24-byte header (no Schema-v2 checksum algorithm verified against baseline, so kept as a plain field).",
-      "evidence": "Bytes 0x20-0x23 of the 0x24-byte header block written by FUN_080027e4 via FUN_080027a4(0x0E000000, 0x02000000, 0x24); baseline value 0x90867342; sum8/sum16/sum32/crc32 hypotheses over bytes 0x00-0x1F do not match, so no checksums[] entry is emitted.",
+      "evidence": "Bytes 0x20-0x23 of the 0x24-byte header block written by routine 0x080027e4 via routine 0x080027a4(0x0E000000, 0x02000000, 0x24); baseline value 0x90867342; sum8/sum16/sum32/crc32 hypotheses over bytes 0x00-0x1F do not match, so no checksums[] entry is emitted.",
       "name": "header_check",
       "offset": 32,
       "size": 4,
@@ -63,7 +63,7 @@
         ]
       },
       "description": "Mode selector byte of leaderboard record 0 in the 400-byte block at 0x0040.",
-      "evidence": "Byte 0 of the 16-byte record at save offset 0x40 inside the 400-byte block written by FUN_08002860 (param_1 bit 1, size 400) and verified by FUN_08002918 (bit 1); all 25 records use 16-byte stride; baseline value 2.",
+      "evidence": "Byte 0 of the 16-byte record at save offset 0x40 inside the 400-byte block written by routine 0x08002860 (param_1 bit 1, size 400) and verified by routine 0x08002918 (bit 1); all 25 records use 16-byte stride; baseline value 2.",
       "name": "board0_mode",
       "offset": 64,
       "size": 1,
@@ -83,7 +83,7 @@
         ]
       },
       "description": "Option selector byte of leaderboard record 0 in the 400-byte block at 0x0040.",
-      "evidence": "Byte 1 of the 16-byte record at save offset 0x40 inside the 400-byte block written by FUN_08002860 (param_1 bit 1, size 400) and verified by FUN_08002918 (bit 1); baseline value 0.",
+      "evidence": "Byte 1 of the 16-byte record at save offset 0x40 inside the 400-byte block written by routine 0x08002860 (param_1 bit 1, size 400) and verified by routine 0x08002918 (bit 1); baseline value 0.",
       "name": "board0_opt",
       "offset": 65,
       "size": 1,
@@ -97,7 +97,7 @@
         "max_len": 4
       },
       "description": "Driver tag of leaderboard record 0 (default 'SEGA').",
-      "evidence": "Bytes 2-5 of the 16-byte record at save offset 0x40 inside the 400-byte block written by FUN_08002860 (param_1 bit 1, size 400); baseline reads 'SEGA'.",
+      "evidence": "Bytes 2-5 of the 16-byte record at save offset 0x40 inside the 400-byte block written by routine 0x08002860 (param_1 bit 1, size 400); baseline reads 'SEGA'.",
       "name": "board0_name",
       "offset": 66,
       "size": 4,
@@ -106,7 +106,7 @@
     {
       "confidence": "likely",
       "description": "Score value of leaderboard record 0 (low 16 bits carry the score; high 16 bits are zero in baseline).",
-      "evidence": "Bytes 12-15 of the 16-byte record at save offset 0x40 inside the 400-byte block written by FUN_08002860 (param_1 bit 1, size 400) and verified by FUN_08002918 (bit 1); baseline value 39000.",
+      "evidence": "Bytes 12-15 of the 16-byte record at save offset 0x40 inside the 400-byte block written by routine 0x08002860 (param_1 bit 1, size 400) and verified by routine 0x08002918 (bit 1); baseline value 39000.",
       "name": "board0_score",
       "offset": 76,
       "size": 4,
@@ -123,7 +123,7 @@
         "valid_mask": 3
       },
       "description": "Status flags of ghost/time-attack slot 0 (bit 0 = active entry, bit 1 = dirty marker maintained by the save routines).",
-      "evidence": "Byte 0 of the 0x14-byte record at save offset 0x680 inside the 0xDC-byte block written by FUN_08002860 (param_1 bit 3, size 0xDC) and verified by FUN_08002918 (bit 3); FUN_080027e4 iterates 11 records with stride 0x14 clearing bit 1 (& 0xFD), FUN_08002860 sets bit 1 (| 2) on persist, and FUN_0801c66c tests bit 0 (& 1) before unpacking via the (param_2 * 0x14) record select; baseline value 0.",
+      "evidence": "Byte 0 of the 0x14-byte record at save offset 0x680 inside the 0xDC-byte block written by routine 0x08002860 (param_1 bit 3, size 0xDC) and verified by routine 0x08002918 (bit 3); routine 0x080027e4 iterates 11 records with stride 0x14 clearing bit 1 (& 0xFD), routine 0x08002860 sets bit 1 (| 2) on persist, and routine 0x0801c66c tests bit 0 (& 1) before unpacking via the (param_2 * 0x14) record select; baseline value 0.",
       "name": "ghost0_flags",
       "offset": 1664,
       "size": 1,
@@ -132,7 +132,7 @@
     {
       "confidence": "likely",
       "description": "Time value of ghost/time-attack slot 0 (bytes 6-9 of the 0x14-byte record).",
-      "evidence": "Bytes 6-9 of the 0x14-byte record at save offset 0x680 inside the 0xDC-byte block written by FUN_08002860 (param_1 bit 3, size 0xDC) and verified by FUN_08002918 (bit 3); per-record select uses (param_2 & 0xFFFF) * 0x14 in FUN_08002860 / FUN_0801c66c; baseline value 2250.",
+      "evidence": "Bytes 6-9 of the 0x14-byte record at save offset 0x680 inside the 0xDC-byte block written by routine 0x08002860 (param_1 bit 3, size 0xDC) and verified by routine 0x08002918 (bit 3); per-record select uses (param_2 & 0xFFFF) * 0x14 in routine 0x08002860 / routine 0x0801c66c; baseline value 2250.",
       "name": "ghost0_time",
       "offset": 1670,
       "size": 4,
@@ -146,7 +146,7 @@
         "max_len": 4
       },
       "description": "Driver tag of ghost/time-attack slot 0 (default 'SEGA').",
-      "evidence": "Bytes 10-13 of the 0x14-byte record at save offset 0x680 inside the 0xDC-byte block written by FUN_08002860 (param_1 bit 3, size 0xDC); baseline reads 'SEGA'.",
+      "evidence": "Bytes 10-13 of the 0x14-byte record at save offset 0x680 inside the 0xDC-byte block written by routine 0x08002860 (param_1 bit 3, size 0xDC); baseline reads 'SEGA'.",
       "name": "ghost0_name",
       "offset": 1674,
       "size": 4,
@@ -155,8 +155,20 @@
   ],
   "game_code": "AYLE",
   "id": "ayle",
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 32,
+      "bytes": [
+        66,
+        115,
+        134,
+        144
+      ],
+      "description": "u32_le header magic 0x90867342 at offset 0x20 verified by routine 0x080027e4"
+    }
+  ],
   "media": "sram",
   "size_bytes": 32768,
-  "title": "SEGA Rally Championship (USA)"
+  "title": "SEGA Rally Championship (USA)",
+  "notes": "Static ROM analysis of routine 0x080027e4, routine 0x08002860, and routine 0x08002918 plus live boot capture confirm SRAM has no checksum (routine 0x08004cc8 is a multiplayer packet checksum) and validates saves via u32_le magic 0x90867342 at offset 0x20."
 }

@@ -1,12 +1,27 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_sum8",
+      "algorithm": "sum8",
+      "covered_start": 12,
+      "covered_end": 448,
+      "stored_offset": 8
+    },
+    {
+      "name": "main_xor8",
+      "algorithm": "xor8",
+      "covered_start": 12,
+      "covered_end": 448,
+      "stored_offset": 9
+    }
+  ],
   "copy_groups": [],
   "eeprom_rev8": true,
   "fields": [
     {
       "confidence": "guessed",
       "description": "32-bit header/status word after the magic; no Schema v2 checksum algorithm over any covered range reproduces it, so it is kept as a plain field",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x08 (first payload word after 8-byte magic); baseline.sav holds 0x01B86F9D; write path FUN_0803a3a8/FUN_0803a4dc. No checksum formula verified (see SPEC.md).",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x08 (first payload word after 8-byte magic); baseline.sav holds 0x01B86F9D; write path routine 0x0803a3a8/routine 0x0803a4dc. No checksum formula verified (see SPEC.md).",
       "name": "header_word",
       "offset": 8,
       "size": 4,
@@ -15,7 +30,7 @@
     {
       "confidence": "likely",
       "description": "Table A rank 1 score (11-byte records, top-5 ranked entries 50000..10000)",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x50; baseline.sav holds LE u16 50000 (0xC350) with 11-byte record stride through 0x86; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x50; baseline.sav holds LE u16 50000 (0xC350) with 11-byte record stride through 0x86; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_a_rank1_score",
       "offset": 80,
       "size": 2,
@@ -24,7 +39,7 @@
     {
       "confidence": "likely",
       "description": "Table A rank 2 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x5B; baseline.sav holds LE u16 40000 (0x9C40) on the 11-byte record stride from 0x50; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x5B; baseline.sav holds LE u16 40000 (0x9C40) on the 11-byte record stride from 0x50; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_a_rank2_score",
       "offset": 91,
       "size": 2,
@@ -33,7 +48,7 @@
     {
       "confidence": "likely",
       "description": "Table A rank 3 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x66; baseline.sav holds LE u16 30000 (0x7530) on the 11-byte record stride from 0x50; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x66; baseline.sav holds LE u16 30000 (0x7530) on the 11-byte record stride from 0x50; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_a_rank3_score",
       "offset": 102,
       "size": 2,
@@ -42,7 +57,7 @@
     {
       "confidence": "likely",
       "description": "Table A rank 4 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x71; baseline.sav holds LE u16 20000 (0x4E20) on the 11-byte record stride from 0x50; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x71; baseline.sav holds LE u16 20000 (0x4E20) on the 11-byte record stride from 0x50; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_a_rank4_score",
       "offset": 113,
       "size": 2,
@@ -51,7 +66,7 @@
     {
       "confidence": "likely",
       "description": "Table A rank 5 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x7C; baseline.sav holds LE u16 10000 (0x2710) on the 11-byte record stride from 0x50; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x7C; baseline.sav holds LE u16 10000 (0x2710) on the 11-byte record stride from 0x50; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_a_rank5_score",
       "offset": 124,
       "size": 2,
@@ -60,7 +75,7 @@
     {
       "confidence": "likely",
       "description": "Table B rank 1 score (9-byte records, second ranked table 50000..10000)",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x87; baseline.sav holds LE u16 50000 (0xC350) with 9-byte record stride through 0xB3; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x87; baseline.sav holds LE u16 50000 (0xC350) with 9-byte record stride through 0xB3; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_b_rank1_score",
       "offset": 135,
       "size": 2,
@@ -69,7 +84,7 @@
     {
       "confidence": "likely",
       "description": "Table B rank 2 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x90; baseline.sav holds LE u16 40000 (0x9C40) on the 9-byte record stride from 0x87; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x90; baseline.sav holds LE u16 40000 (0x9C40) on the 9-byte record stride from 0x87; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_b_rank2_score",
       "offset": 144,
       "size": 2,
@@ -78,7 +93,7 @@
     {
       "confidence": "likely",
       "description": "Table B rank 3 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0x99; baseline.sav holds LE u16 30000 (0x7530) on the 9-byte record stride from 0x87; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0x99; baseline.sav holds LE u16 30000 (0x7530) on the 9-byte record stride from 0x87; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_b_rank3_score",
       "offset": 153,
       "size": 2,
@@ -87,7 +102,7 @@
     {
       "confidence": "likely",
       "description": "Table B rank 4 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xA2; baseline.sav holds LE u16 20000 (0x4E20) on the 9-byte record stride from 0x87; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xA2; baseline.sav holds LE u16 20000 (0x4E20) on the 9-byte record stride from 0x87; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_b_rank4_score",
       "offset": 162,
       "size": 2,
@@ -96,7 +111,7 @@
     {
       "confidence": "likely",
       "description": "Table B rank 5 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xAB; baseline.sav holds LE u16 10000 (0x2710) on the 9-byte record stride from 0x87; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xAB; baseline.sav holds LE u16 10000 (0x2710) on the 9-byte record stride from 0x87; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_b_rank5_score",
       "offset": 171,
       "size": 2,
@@ -105,7 +120,7 @@
     {
       "confidence": "likely",
       "description": "Table C rank 1 score (8-byte records, third ranked table 600..3000)",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xB4; baseline.sav holds LE u16 600 (0x0258) with 8-byte record stride through 0xDB; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xB4; baseline.sav holds LE u16 600 (0x0258) with 8-byte record stride through 0xDB; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_c_rank1_score",
       "offset": 180,
       "size": 2,
@@ -114,7 +129,7 @@
     {
       "confidence": "likely",
       "description": "Table C rank 2 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xBC; baseline.sav holds LE u16 1200 (0x04B0) on the 8-byte record stride from 0xB4; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xBC; baseline.sav holds LE u16 1200 (0x04B0) on the 8-byte record stride from 0xB4; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_c_rank2_score",
       "offset": 188,
       "size": 2,
@@ -123,7 +138,7 @@
     {
       "confidence": "likely",
       "description": "Table C rank 3 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xC4; baseline.sav holds LE u16 1800 (0x0708) on the 8-byte record stride from 0xB4; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xC4; baseline.sav holds LE u16 1800 (0x0708) on the 8-byte record stride from 0xB4; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_c_rank3_score",
       "offset": 196,
       "size": 2,
@@ -132,7 +147,7 @@
     {
       "confidence": "likely",
       "description": "Table C rank 4 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xCC; baseline.sav holds LE u16 2400 (0x0960) on the 8-byte record stride from 0xB4; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xCC; baseline.sav holds LE u16 2400 (0x0960) on the 8-byte record stride from 0xB4; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_c_rank4_score",
       "offset": 204,
       "size": 2,
@@ -141,7 +156,7 @@
     {
       "confidence": "likely",
       "description": "Table C rank 5 score",
-      "evidence": "FUN_0803a2f8 EEPROM block-read maps logical save offset 0xD4; baseline.sav holds LE u16 3000 (0x0BB8) on the 8-byte record stride from 0xB4; written via FUN_0803a3a8/FUN_0803a4dc.",
+      "evidence": "routine 0x0803a2f8 EEPROM block-read maps logical save offset 0xD4; baseline.sav holds LE u16 3000 (0x0BB8) on the 8-byte record stride from 0xB4; written via routine 0x0803a3a8/routine 0x0803a4dc.",
       "name": "table_c_rank5_score",
       "offset": 212,
       "size": 2,
@@ -163,6 +178,14 @@
       ],
       "description": "ASCII 'KOF2000' title magic at start of save (logical domain)",
       "offset": 0
+    },
+    {
+      "offset": 10,
+      "bytes": [
+        184,
+        1
+      ],
+      "description": "Payload size marker u16_le 0x01b8 (440) verified by routine 0x080173b4"
     }
   ],
   "media": "eeprom512",

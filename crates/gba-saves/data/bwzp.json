@@ -12,23 +12,66 @@
         85,
         68,
         34,
-        0,
-        170,
-        187
+        0
       ],
-      "description": "Ubisoft save header signature 0x00224455 + 0xBBAA at logical offset 0x00 verified on live boot"
+      "description": "Ubisoft Montreal slot 0 header magic 0x00224455 at offset 0x00 verified on live boot"
+    },
+    {
+      "offset": 152,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 1 header magic 0x00224455 at offset 0x98 verified by routine 0x088b0b68"
+    },
+    {
+      "offset": 304,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 2 header magic 0x00224455 at offset 0x130 verified by routine 0x088b0b68"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 152,
+      "stored_offset": 4,
+      "seed": 17493
+    },
+    {
+      "name": "slot1_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 160,
+      "covered_end": 304,
+      "stored_offset": 156,
+      "seed": 17493
+    },
+    {
+      "name": "slot2_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 312,
+      "covered_end": 456,
+      "stored_offset": 308,
+      "seed": 17493
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
       "offset": 0,
-      "size": 6,
+      "size": 4,
       "type": "bytes",
       "confidence": "confirmed",
-      "evidence": "2-in-1 compilation (Winnie the Pooh's Rumbly Tumbly Adventure & Rayman 3); live boot initializes 512B EEPROM with Ubisoft header 55 44 22 00 AA BB at 0x00."
+      "evidence": "2-in-1 compilation (Winnie the Pooh's Rumbly Tumbly Adventure & Rayman 3); live boot initializes 512B EEPROM with Ubisoft header 55 44 22 00 at 0x00 (followed by slot 0 checksum at 0x04)."
     }
   ],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Ubisoft 2-in-1 compilation with 55 44 22 00 AA BB header at 0x00. Verified live."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Ubisoft 2-in-1 compilation with 55 44 22 00 AA BB header at 0x00. Verified live. Static ROM analysis confirms only Rayman 3 uses EEPROM (single EEPROM_V driver at data 0x08a0d85c); routine 0x088b0b68 validates three 0x98-byte Ubisoft Montreal slots with sum16_le_inv (seed 0x4455) over [+0x08, +0x98) at +0x04."
 }

@@ -5,8 +5,31 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 7680,
+      "bytes": [
+        72,
+        80,
+        71,
+        66,
+        65,
+        48,
+        48,
+        82
+      ],
+      "description": "Sub-game 1 header magic \"HPGBA00R\" at block 0x3c0 (0x1e00) verified by routine 0x0804d3a8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "subgame1_header_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 7680,
+      "covered_end": 7694,
+      "stored_offset": 7694
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x0804d3a8 and routine 0x0804d648 (3x EEPROM_V126 3-in-1 compilation) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true)."
+  "notes": "Static ROM analysis of routine 0x0804d3a8 and routine 0x0804d648 (3x EEPROM_V126 3-in-1 compilation) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true). Sub-game 1 header at block 0x3c0 (0x1e00..0x1e10) verified by routine 0x0804d3a8: ASCII magic \"HPGBA00R\" at 0x1e00 and zero-sum 16-bit halfword checksum (sum16_le_neg over 0x1e00..0x1e0e stored at 0x1e0e). Sub-game 3 (routine 0x0880dd74) uses a bespoke backward carry-XOR hash (routine 0x0880da60)."
 }

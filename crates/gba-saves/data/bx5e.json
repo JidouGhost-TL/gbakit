@@ -5,8 +5,64 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 0 header magic 0x00224455 at offset 0x0 verified by routine 0x080b1468"
+    },
+    {
+      "offset": 152,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 1 header magic 0x00224455 at offset 0x98 verified by routine 0x080b1468"
+    },
+    {
+      "offset": 304,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Ubisoft Montreal slot 2 header magic 0x00224455 at offset 0x130 verified by routine 0x080b1468"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 152,
+      "stored_offset": 4,
+      "seed": 17493
+    },
+    {
+      "name": "slot1_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 160,
+      "covered_end": 304,
+      "stored_offset": 156,
+      "seed": 17493
+    },
+    {
+      "name": "slot2_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 312,
+      "covered_end": 456,
+      "stored_offset": 308,
+      "seed": 17493
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Rayman 10th Anniversary 2-in-1, routine 0x080b41b2 uses 512B (0x40 blocks) EEPROM geometry."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Rayman 10th Anniversary 2-in-1, routine 0x080b41b2 uses 512B (0x40 blocks) EEPROM geometry. Static ROM analysis confirms only Rayman 3 uses EEPROM (single EEPROM_V driver at data 0x08265104); routine 0x080b1468 validates three 0x98-byte Ubisoft Montreal slots with 0x00224455 header and sum16_le_inv (seed 0x4455) over [+0x08, +0x98) at +0x04."
 }

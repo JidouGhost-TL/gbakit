@@ -42,9 +42,62 @@
         0
       ],
       "description": "32-byte header magic verified in live bkbj.sav"
+    },
+    {
+      "offset": 5624,
+      "bytes": [
+        86,
+        69,
+        82,
+        83,
+        73,
+        79,
+        78,
+        32,
+        50,
+        48,
+        48,
+        52,
+        47,
+        48,
+        53,
+        47,
+        50,
+        49,
+        32,
+        50,
+        48,
+        58,
+        48,
+        48,
+        32,
+        86,
+        69,
+        82,
+        48,
+        57,
+        51,
+        57
+      ],
+      "description": "ASCII version footer 'VERSION 2004/05/21 20:00 VER0939' at 0x15F8 verified in live cold-boot SRAM save"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 48,
+      "covered_end": 2836,
+      "stored_offset": 40
+    },
+    {
+      "name": "slot1_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 2836,
+      "covered_end": 5624,
+      "stored_offset": 44
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -91,5 +144,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x080047fc ping-pong backup slot checksum"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x080047fc confirms two 0xAE4-byte SRAM save slots at 0x30..0xB14 and 0xB14..0x15F8 protected by u32_le byte-sum (sum32_le) checksums at 0x28 and 0x2C."
 }

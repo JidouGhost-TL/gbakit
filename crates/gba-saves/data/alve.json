@@ -1,51 +1,30 @@
 {
   "id": "alve",
   "game_code": "ALVE",
-  "title": "Golden Sun - The Lost Age (USA, Europe)",
-  "media": "flash512",
-  "size_bytes": 65536,
-  "magic_signatures": [],
-  "checksums": [
+  "title": "The Lost Vikings (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
     {
-      "name": "sector_sum32",
-      "algorithm": "sum32_le",
-      "covered_start": 0,
-      "covered_end": 12272,
-      "stored_offset": 12272
+      "offset": 0,
+      "bytes": [
+        239,
+        190,
+        0,
+        0
+      ]
     }
   ],
+  "checksums": [],
   "fields": [
     {
-      "name": "party_leader_name",
+      "name": "save_magic",
       "offset": 0,
-      "size": 8,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "Party leader name string"
-    },
-    {
-      "name": "party_coins",
-      "offset": 16,
       "size": 4,
       "type": "u32_le",
       "confidence": "confirmed",
-      "evidence": "Party currency in coins"
-    },
-    {
-      "name": "djinn_collection",
-      "offset": 32,
-      "size": 8,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "Venus, Mercury, Mars, Jupiter Djinn collection flags"
-    },
-    {
-      "name": "slot_checksum",
-      "offset": 12272,
-      "size": 4,
-      "type": "u32_le",
-      "confidence": "confirmed",
-      "evidence": "Sector trailer sum32"
+      "evidence": "4-byte little-endian signature 0x0000BEEF validated at EEPROM block 0 before reading 27 blocks (216 bytes) of save state."
     }
   ]
 }

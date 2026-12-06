@@ -15,9 +15,328 @@
         73
       ],
       "description": "4-byte ASCII 'INTI' slot 0 header magic at logical offset 0x000"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        172,
+        3,
+        0,
+        0
+      ],
+      "description": "Slot 0 (pri) payload length 0x3ac (routine 0x08032a4c)"
+    },
+    {
+      "offset": 13,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 0 (pri) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 1024,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 1 (pri) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 1032,
+      "bytes": [
+        172,
+        3,
+        0,
+        0
+      ],
+      "description": "Slot 1 (pri) payload length 0x3ac (routine 0x08032a4c)"
+    },
+    {
+      "offset": 1037,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 1 (pri) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 2048,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 2 (pri) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 2056,
+      "bytes": [
+        172,
+        3,
+        0,
+        0
+      ],
+      "description": "Slot 2 (pri) payload length 0x3ac (routine 0x08032a4c)"
+    },
+    {
+      "offset": 2061,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 2 (pri) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 3072,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 3 (pri) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 3080,
+      "bytes": [
+        8,
+        0,
+        0,
+        0
+      ],
+      "description": "Slot 3 (pri) payload length 0x8 (routine 0x08032a4c)"
+    },
+    {
+      "offset": 3085,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 3 (pri) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 4096,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 0 (bak) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 4104,
+      "bytes": [
+        172,
+        3,
+        0,
+        0
+      ],
+      "description": "Slot 0 (bak) payload length 0x3ac (routine 0x08032a4c)"
+    },
+    {
+      "offset": 4109,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 0 (bak) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 5120,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 1 (bak) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 5128,
+      "bytes": [
+        172,
+        3,
+        0,
+        0
+      ],
+      "description": "Slot 1 (bak) payload length 0x3ac (routine 0x08032a4c)"
+    },
+    {
+      "offset": 5133,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 1 (bak) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 6144,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 2 (bak) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 6152,
+      "bytes": [
+        172,
+        3,
+        0,
+        0
+      ],
+      "description": "Slot 2 (bak) payload length 0x3ac (routine 0x08032a4c)"
+    },
+    {
+      "offset": 6157,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 2 (bak) \"R\" marker at +0x0d (routine 0x08002200)"
+    },
+    {
+      "offset": 7168,
+      "bytes": [
+        73,
+        78,
+        84,
+        73
+      ],
+      "description": "Slot 3 (bak) \"INTI\" header magic (routine 0x08002200)"
+    },
+    {
+      "offset": 7176,
+      "bytes": [
+        8,
+        0,
+        0,
+        0
+      ],
+      "description": "Slot 3 (bak) payload length 0x8 (routine 0x08032a4c)"
+    },
+    {
+      "offset": 7181,
+      "bytes": [
+        82
+      ],
+      "description": "Slot 3 (bak) \"R\" marker at +0x0d (routine 0x08002200)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_pri_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 956,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot0_pri_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 16,
+      "covered_end": 956,
+      "stored_offset": 12
+    },
+    {
+      "name": "slot1_pri_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1040,
+      "covered_end": 1980,
+      "stored_offset": 1028
+    },
+    {
+      "name": "slot1_pri_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 1040,
+      "covered_end": 1980,
+      "stored_offset": 1036
+    },
+    {
+      "name": "slot2_pri_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 2064,
+      "covered_end": 3004,
+      "stored_offset": 2052
+    },
+    {
+      "name": "slot2_pri_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 2064,
+      "covered_end": 3004,
+      "stored_offset": 2060
+    },
+    {
+      "name": "slot3_pri_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 3088,
+      "covered_end": 3096,
+      "stored_offset": 3076
+    },
+    {
+      "name": "slot3_pri_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 3088,
+      "covered_end": 3096,
+      "stored_offset": 3084
+    },
+    {
+      "name": "slot0_bak_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 4112,
+      "covered_end": 5052,
+      "stored_offset": 4100
+    },
+    {
+      "name": "slot0_bak_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 4112,
+      "covered_end": 5052,
+      "stored_offset": 4108
+    },
+    {
+      "name": "slot1_bak_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 5136,
+      "covered_end": 6076,
+      "stored_offset": 5124
+    },
+    {
+      "name": "slot1_bak_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 5136,
+      "covered_end": 6076,
+      "stored_offset": 5132
+    },
+    {
+      "name": "slot2_bak_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 6160,
+      "covered_end": 7100,
+      "stored_offset": 6148
+    },
+    {
+      "name": "slot2_bak_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 6160,
+      "covered_end": 7100,
+      "stored_offset": 6156
+    },
+    {
+      "name": "slot3_bak_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 7184,
+      "covered_end": 7192,
+      "stored_offset": 7172
+    },
+    {
+      "name": "slot3_bak_xor8_rol",
+      "algorithm": "xor8_desc_rol_mod8",
+      "covered_start": 7184,
+      "covered_end": 7192,
+      "stored_offset": 7180
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x08002200 and routine 0x08002538 (EEPROM_V124) plus libmgba probe confirm 8KB EEPROM (eeprom_rev8=true) with 4 primary 0x400-byte slots (0x000..0xFFF) and 4 mirrored 0x400-byte slots (0x1000..0x1FFF), each starting with 'INTI' magic and marker 'R' at +0x0D."
+  "notes": "Static ROM analysis of routine 0x08002200 and routine 0x08002538 (EEPROM_V124) plus libmgba probe confirm 8KB EEPROM (eeprom_rev8=true) with 4 primary 0x400-byte slots (0x000..0xFFF) and 4 mirrored 0x400-byte slots (0x1000..0x1FFF), each starting with 'INTI' magic and marker 'R' at +0x0D. 4 primary (0x0000..0x0fff) + 4 mirror (0x1000..0x1fff) slots (0x3acB payload for slots 0..2, 0x8B for slot 3 via routine 0x08032a4c), each protected by sum32_le at +0x04 and xor8_desc_rol_mod8 at +0x0c (routines 0x0800239c, 0x08002538)."
 }

@@ -32,7 +32,22 @@
       "description": "20-byte ASCII footer magic observed in live azgj.sav at 0x23E8..0x23FC"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 4,
+      "covered_end": 3504,
+      "stored_offset": 3504
+    },
+    {
+      "name": "slot1_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 3508,
+      "covered_end": 7008,
+      "stored_offset": 7008
+    }
+  ],
   "fields": [
     {
       "name": "save_body",
@@ -50,5 +65,6 @@
       "confidence": "confirmed",
       "evidence": "Observed 'TAKARA2002 LIFE00-03' at 0x23E8..0x23FC in live azgj.sav."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08002720 and routine 0x08007638 plus live boot capture confirm two 0xDB0-byte slots at 0x0004 and 0x0DB4, each protected by sum32_le_words over 875 u32_le words (0xDAC bytes) stored at +0xDAC."
 }

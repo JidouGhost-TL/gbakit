@@ -4,8 +4,58 @@
   "title": "Vattroller X (Japan)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        86,
+        88,
+        49,
+        83
+      ],
+      "description": "Main primary record magic 0x53315856 at 0x0008 (routine 0x0802e8b4)"
+    },
+    {
+      "offset": 1760,
+      "bytes": [
+        86,
+        88,
+        49,
+        83
+      ],
+      "description": "Main backup record magic 0x53315856 at 0x06E0 (routine 0x0802e8b4)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_primary_xor16_le",
+      "algorithm": "xor16_le",
+      "covered_start": 12,
+      "covered_end": 1752,
+      "stored_offset": 2
+    },
+    {
+      "name": "main_primary_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 12,
+      "covered_end": 1752,
+      "stored_offset": 4
+    },
+    {
+      "name": "main_backup_xor16_le",
+      "algorithm": "xor16_le",
+      "covered_start": 1764,
+      "covered_end": 3504,
+      "stored_offset": 1754
+    },
+    {
+      "name": "main_backup_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 1764,
+      "covered_end": 3504,
+      "stored_offset": 1756
+    }
+  ],
   "fields": [
     {
       "name": "slot0_active_flag",
@@ -43,5 +93,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x0802e8b4 checks *(int*)(param_1+8) == param_5"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x0802e900 (called by verifier routine 0x0802e8c8 and writer routine 0x0802e854) confirms each mirrored SRAM record stores a u16_le XOR (xor16_le) at +0x02, a u32_le sum of u16_le words (sum32_le_of_u16_le) at +0x04, and a u32_le magic at +0x08 covering +0x0C..+size (main pair 0x6D8B at 0x0000/0x06D8; 8 sub-slot pairs 0x2F8B at 0x0DB0)."
 }

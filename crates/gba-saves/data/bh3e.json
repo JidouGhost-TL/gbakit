@@ -6,43 +6,44 @@
   "size_bytes": 512,
   "magic_signatures": [
     {
-      "offset": 108,
+      "offset": 104,
       "bytes": [
-        49,
-        77,
+        65,
         50,
-        65
-      ]
+        77,
+        49
+      ],
+      "description": "ASCII 'A2M1' magic at logical rev8 offset 0x68"
     }
   ],
   "checksums": [
     {
       "name": "slot0_sum16",
-      "algorithm": "sum16_be",
+      "algorithm": "sum16_le",
       "covered_start": 120,
       "covered_end": 184,
-      "stored_offset": 0
-    },
-    {
-      "name": "slot1_sum16",
-      "algorithm": "sum16_be",
-      "covered_start": 184,
-      "covered_end": 248,
       "stored_offset": 2
     },
     {
-      "name": "slot2_sum16",
-      "algorithm": "sum16_be",
-      "covered_start": 248,
-      "covered_end": 312,
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 184,
+      "covered_end": 248,
       "stored_offset": 4
     },
     {
+      "name": "slot2_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 248,
+      "covered_end": 312,
+      "stored_offset": 6
+    },
+    {
       "name": "header_sum16",
-      "algorithm": "sum16_be",
+      "algorithm": "sum16_le",
       "covered_start": 0,
       "covered_end": 120,
-      "stored_offset": 6
+      "stored_offset": 0
     }
   ],
   "fields": [
@@ -174,5 +175,6 @@
       "confidence": "confirmed",
       "evidence": "All 0xFF in both files; length constants 0x138/0x78 in routine 0x080192c8/routine 0x08019420/routine 0x080192a0; no traced block index >= 39."
     }
-  ]
+  ],
+  "eeprom_rev8": true
 }

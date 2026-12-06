@@ -1,5 +1,38 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 120,
+      "stored_offset": 4,
+      "seed": 17493
+    },
+    {
+      "name": "slot1_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 128,
+      "covered_end": 240,
+      "stored_offset": 124,
+      "seed": 17493
+    },
+    {
+      "name": "slot2_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 248,
+      "covered_end": 360,
+      "stored_offset": 244,
+      "seed": 17493
+    },
+    {
+      "name": "slot3_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 368,
+      "covered_end": 480,
+      "stored_offset": 364,
+      "seed": 17493
+    }
+  ],
   "eeprom_rev8": true,
   "fields": [
     {
@@ -357,9 +390,20 @@
       ],
       "description": "Record header magic u32 0x00224455 (slot 2, rev8-logical domain)",
       "offset": 240
+    },
+    {
+      "offset": 360,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "Record header magic u32 0x00224455 (slot 3, rev8-logical domain) verified by routine 0x0804ed3c"
     }
   ],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Surf's Up (USA) (En,Fr,Es)"
+  "title": "Surf's Up (USA) (En,Fr,Es)",
+  "notes": "Static ROM analysis of routine 0x0804ed3c confirms four 0x78-byte Ubisoft Montreal slots with 0x00224455 header and sum16_le_inv (seed 0x4455) over [+0x08, +0x78) at +0x04; live-verified."
 }

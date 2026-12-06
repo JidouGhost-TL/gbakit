@@ -5,8 +5,24 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 509,
+      "bytes": [
+        174
+      ],
+      "description": "0xAE save-valid sentinel stamped at logical offset 0x1FD by routine 0x080177fc (0xFE while writing)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 508,
+      "stored_offset": 510
+    }
+  ],
   "fields": [
     {
       "name": "unmapped_payload_region",
@@ -14,7 +30,7 @@
       "size": 504,
       "type": "bytes",
       "confidence": "unknown",
-      "evidence": "ghidra/decompiled.c FUN_080177fc main loop; both saves/*.sav show this entire range at the 0xFF fill value"
+      "evidence": "static ROM analysis/static ROM analysis routine 0x080177fc main loop; both saves/*.sav show this entire range at the 0xFF fill value"
     },
     {
       "name": "unattributed_tail_bytes_1f8_1f9",
@@ -22,7 +38,7 @@
       "size": 2,
       "type": "bytes",
       "confidence": "unknown",
-      "evidence": "No match found in ghidra/decompiled.c for a writer targeting this offset; byte change observed only via saves/hexdump_and_diffs.txt diff between the two samples"
+      "evidence": "No match found in static ROM analysis/static ROM analysis for a writer targeting this offset; byte change observed only via saves/hexdump_and_diffs.txt diff between the two samples"
     },
     {
       "name": "dirty_clean_marker",
@@ -30,7 +46,7 @@
       "size": 1,
       "type": "u8",
       "confidence": "confirmed",
-      "evidence": "ghidra/decompiled.c FUN_080177fc; observed terminal byte 0xae at offset 0x1fa in saves/cap-01-future-1.sav matches the traced 'clean' write"
+      "evidence": "static ROM analysis/static ROM analysis routine 0x080177fc; observed terminal byte 0xae at offset 0x1fa in saves/cap-01-future-1.sav matches the traced 'clean' write"
     },
     {
       "name": "unattributed_byte_1fb",
@@ -54,7 +70,8 @@
       "size": 2,
       "type": "u16_le",
       "confidence": "guessed",
-      "evidence": "ghidra/decompiled.c FUN_080177fc and FUN_0800d1dc; Python verification in SAVE-FORMAT-REPORT.md section 4 against saves/cap-01-future-1.sav"
+      "evidence": "static ROM analysis/static ROM analysis routine 0x080177fc and routine 0x0800d1dc; Python verification in SAVE-FORMAT-REPORT.md section 4 against saves/cap-01-future-1.sav"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x080177fc and routine 0x0800d1dc confirms crc16_xmodem over [0x000, 0x1FC) stored at 0x1FE and 0xAE valid sentinel at 0x1FD; live-verified."
 }

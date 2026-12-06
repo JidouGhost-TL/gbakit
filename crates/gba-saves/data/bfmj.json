@@ -5,8 +5,112 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        80,
+        82,
+        67,
+        50
+      ],
+      "description": "Slot 0 (pri) ASCII magic \"PRC2\" verified by routine 0x08004d42"
+    },
+    {
+      "offset": 64,
+      "bytes": [
+        80,
+        82,
+        67,
+        50
+      ],
+      "description": "Slot 0 (bak) ASCII magic \"PRC2\" verified by routine 0x08004d42"
+    },
+    {
+      "offset": 120,
+      "bytes": [
+        80,
+        82,
+        67,
+        50
+      ],
+      "description": "Slot 1 (pri) ASCII magic \"PRC2\" verified by routine 0x08004d42"
+    },
+    {
+      "offset": 176,
+      "bytes": [
+        80,
+        82,
+        67,
+        50
+      ],
+      "description": "Slot 1 (bak) ASCII magic \"PRC2\" verified by routine 0x08004d42"
+    },
+    {
+      "offset": 232,
+      "bytes": [
+        80,
+        82,
+        67,
+        50
+      ],
+      "description": "Slot 2 (pri) ASCII magic \"PRC2\" verified by routine 0x08004d42"
+    },
+    {
+      "offset": 288,
+      "bytes": [
+        80,
+        82,
+        67,
+        50
+      ],
+      "description": "Slot 2 (bak) ASCII magic \"PRC2\" verified by routine 0x08004d42"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_pri_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 8,
+      "covered_end": 52,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot0_bak_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 64,
+      "covered_end": 108,
+      "stored_offset": 56
+    },
+    {
+      "name": "slot1_pri_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 120,
+      "covered_end": 164,
+      "stored_offset": 112
+    },
+    {
+      "name": "slot1_bak_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 176,
+      "covered_end": 220,
+      "stored_offset": 168
+    },
+    {
+      "name": "slot2_pri_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 232,
+      "covered_end": 276,
+      "stored_offset": 224
+    },
+    {
+      "name": "slot2_bak_sum32_u16",
+      "algorithm": "sum32_le_of_u16_le",
+      "covered_start": 288,
+      "covered_end": 332,
+      "stored_offset": 280
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x08004bb0 and routine 0x08004c3e (calling 64-kbit EEPROM configuration routine 0x08040f90(0x40), EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with u16-word additive 32-bit checksum validation."
+  "notes": "Static ROM analysis of routine 0x08004bb0 and routine 0x08004c3e (calling 64-kbit EEPROM configuration routine 0x08040f90(0x40), EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with u16-word additive 32-bit checksum validation. 3 mirrored slot pairs at 0x000/0x038, 0x070/0x0a8, 0x0e0/0x118 (0x2cB payload, routines 0x08004d42, 0x08004e08): each has 8B header with sum32_le_of_u16_le at +0x00 (routines 0x08004b02, 0x08004bb0) and \"PRC2\" magic at +0x08."
 }

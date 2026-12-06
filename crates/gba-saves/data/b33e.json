@@ -15,7 +15,29 @@
       "description": "u16_le magic 0xABAB at logical offset 0x00 verified by routine 0x080063b4"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 8,
+      "covered_end": 136,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot1_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 140,
+      "covered_end": 268,
+      "stored_offset": 136
+    },
+    {
+      "name": "slot2_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 272,
+      "covered_end": 400,
+      "stored_offset": 268
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -26,5 +48,5 @@
       "evidence": "routine 0x080063b4 verifies u16_le == 0xABAB at logical offset 0x00"
     }
   ],
-  "notes": "Static ROM analysis of routine 0x08005de4, routine 0x080062dc, and routine 0x080063b4 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with u16_le magic 0xABAB at 0x00 and three 0x84-byte profile slots."
+  "notes": "Static ROM analysis of routine 0x08005de4, routine 0x080062dc, and routine 0x080063b4 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with u16_le magic 0xABAB at 0x00 and three 0x84-byte profile slots. Static ROM analysis of routine 0x08005e5c and routine 0x08006e40 plus live boot capture confirm each of the three 0x84-byte profile slots (0x004, 0x088, 0x10C) begins with a crc32_ieee checksum covering its 0x80-byte payload."
 }

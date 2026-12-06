@@ -6,7 +6,15 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080002d4 initializes 4 Kbit EEPROM via routine 0x080256ec(4), confirmed by live mGBA boot."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080002d4 initializes 4 Kbit EEPROM via routine 0x080256ec(4), confirmed by live mGBA boot. Static ROM analysis of routine 0x080003ba confirms sum16_le over [0x000, 0x1FE) stored at 0x1FE."
 }

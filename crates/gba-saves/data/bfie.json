@@ -6,7 +6,24 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "options_header_checksum",
+      "algorithm": "sum8_desc_weighted_bytes",
+      "covered_start": 0,
+      "covered_end": 8,
+      "stored_offset": 8,
+      "seed": 17
+    },
+    {
+      "name": "profile_header_checksum",
+      "algorithm": "sum8_desc_weighted_bytes",
+      "covered_start": 9,
+      "covered_end": 15,
+      "stored_offset": 15,
+      "seed": 17
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x08017f5c, routine 0x0802e4c0, and routine 0x0802e5c4 (EEPROM_V122) plus libmgba probe confirm 512-byte EEPROM (eeprom_rev8=true) with a 0x10-byte global header (with 8-bit checksum via routine 0x08018e68 at +0x08) followed by two 0xF8-byte slots."
+  "notes": "Static ROM analysis of routine 0x08017f5c, routine 0x0802e4c0, and routine 0x0802e5c4 (EEPROM_V122) plus libmgba probe confirm 512-byte EEPROM (eeprom_rev8=true) with a 0x10-byte global header (with 8-bit checksum via routine 0x08018e68 at +0x08) followed by two 0xF8-byte slots. Static ROM analysis of routine 0x08018e68, routine 0x0802e4c0, and routine 0x0802e720 confirms sum8_desc_weighted_bytes (seed 0x11) for header blocks [0x00..0x08)->0x08 and [0x09..0x0F)->0x0F (career slots at 0x10/0x108 use variable lengths)."
 }

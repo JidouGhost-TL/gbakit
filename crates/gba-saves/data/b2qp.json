@@ -1,5 +1,38 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 104,
+      "stored_offset": 4,
+      "seed": 17493
+    },
+    {
+      "name": "slot1_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 112,
+      "covered_end": 208,
+      "stored_offset": 108,
+      "seed": 17493
+    },
+    {
+      "name": "slot2_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 216,
+      "covered_end": 312,
+      "stored_offset": 212,
+      "seed": 17493
+    },
+    {
+      "name": "slot3_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 320,
+      "covered_end": 416,
+      "stored_offset": 316,
+      "seed": 17493
+    }
+  ],
   "copy_groups": [],
   "fields": [
     {
@@ -10,7 +43,7 @@
         "minimum": 0
       },
       "description": "First halfword of the 104-byte block; zero in a fresh image",
-      "evidence": "FUN_083a3a7a clears slot-relative halfwords during block init (e.g. *(undefined2 *)(iVar5 + 0x26) = 0); baseline block 0 starts with 0x0000 here.",
+      "evidence": "routine 0x083a3a7a clears slot-relative halfwords during block init (e.g. *(undefined2 *)(iVar5 + 0x26) = 0); baseline block 0 starts with 0x0000 here.",
       "name": "block0_base_word",
       "offset": 0,
       "size": 2,
@@ -24,7 +57,7 @@
         "minimum": 0
       },
       "description": "First sync word of the per-block 6-byte marker (0xaabb in every populated block)",
-      "evidence": "FUN_083a3a7a and FUN_083a3a7c step slot state by +0x68 per block and store halfword markers; baseline repeats 0xaabb at raw offsets 0x02, 0x6a, 0xd2, 0x13a.",
+      "evidence": "routine 0x083a3a7a and routine 0x083a3a7c step slot state by +0x68 per block and store halfword markers; baseline repeats 0xaabb at raw offsets 0x02, 0x6a, 0xd2, 0x13a.",
       "name": "block0_sync_a",
       "offset": 2,
       "size": 2,
@@ -38,7 +71,7 @@
         "minimum": 0
       },
       "description": "Second sync word of the per-block marker (0x2200 in every populated block)",
-      "evidence": "FUN_083a3a7c writes the second marker halfword after the +0x68 stride advance; baseline repeats 0x2200 at raw offsets 0x04, 0x6c, 0xd4, 0x13c.",
+      "evidence": "routine 0x083a3a7c writes the second marker halfword after the +0x68 stride advance; baseline repeats 0x2200 at raw offsets 0x04, 0x6c, 0xd4, 0x13c.",
       "name": "block0_sync_b",
       "offset": 4,
       "size": 2,
@@ -52,7 +85,7 @@
         "minimum": 0
       },
       "description": "Third sync word of the per-block marker (0x5544 in every populated block)",
-      "evidence": "FUN_083a3b6e stores the trailing marker halfword per 0x68-byte block; baseline repeats 0x5544 at raw offsets 0x06, 0x6e, 0xd6, 0x13e.",
+      "evidence": "routine 0x083a3b6e stores the trailing marker halfword per 0x68-byte block; baseline repeats 0x5544 at raw offsets 0x06, 0x6e, 0xd6, 0x13e.",
       "name": "block0_sync_c",
       "offset": 6,
       "size": 2,
@@ -83,7 +116,7 @@
         "valid_mask": 65535
       },
       "description": "Config/option flags immediately after the block marker; all clear in a fresh image",
-      "evidence": "FUN_083a3c62 writes config halfwords at slot-relative offsets after the marker words; baseline holds 0x0000 here while marker words are set.",
+      "evidence": "routine 0x083a3c62 writes config halfwords at slot-relative offsets after the marker words; baseline holds 0x0000 here while marker words are set.",
       "name": "option_flags",
       "offset": 8,
       "size": 2,
@@ -97,7 +130,7 @@
         "minimum": 0
       },
       "description": "Gameplay progress counter after the option flags; zero in a fresh image",
-      "evidence": "FUN_083a3a7a accumulates a per-block counter halfword (extraout_r1 + 0x68 stride) into slot state; baseline holds 0x0000 at this counter slot.",
+      "evidence": "routine 0x083a3a7a accumulates a per-block counter halfword (extraout_r1 + 0x68 stride) into slot state; baseline holds 0x0000 at this counter slot.",
       "name": "progress_counter",
       "offset": 10,
       "size": 2,
@@ -106,7 +139,7 @@
     {
       "confidence": "guessed",
       "description": "Zero gameplay payload following the block header; untouched in a fresh image",
-      "evidence": "FUN_083a3c62 and FUN_083a3b70 leave the payload region after the header words cleared; baseline bytes 0x0c..0x67 are all 0x00.",
+      "evidence": "routine 0x083a3c62 and routine 0x083a3b70 leave the payload region after the header words cleared; baseline bytes 0x0c..0x67 are all 0x00.",
       "name": "block0_payload",
       "offset": 12,
       "size": 8,
@@ -115,7 +148,7 @@
     {
       "confidence": "likely",
       "description": "Erased EEPROM tail (unwritten 8-byte cells read back as 0xFF)",
-      "evidence": "FUN_083a4152 block-write loop stops before the tail region; baseline bytes 0x1a0..0x1ff are all 0xFF, the erased EEPROM cell value.",
+      "evidence": "routine 0x083a4152 block-write loop stops before the tail region; baseline bytes 0x1a0..0x1ff are all 0xFF, the erased EEPROM cell value.",
       "name": "erased_tail",
       "offset": 416,
       "size": 16,
@@ -124,8 +157,51 @@
   ],
   "game_code": "B2QP",
   "id": "b2qp",
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "u32_le slot 0 magic 0x00224455 at logical offset 0x000 verified by routine 0x08890c3c"
+    },
+    {
+      "offset": 104,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "u32_le slot 1 magic 0x00224455 at logical offset 0x068 verified by routine 0x08890c3c"
+    },
+    {
+      "offset": 208,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "u32_le slot 2 magic 0x00224455 at logical offset 0x0D0 verified by routine 0x08890c3c"
+    },
+    {
+      "offset": 312,
+      "bytes": [
+        85,
+        68,
+        34,
+        0
+      ],
+      "description": "u32_le slot 3 magic 0x00224455 at logical offset 0x138 verified by routine 0x08890c3c"
+    }
+  ],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Prince of Persia - The Sands of Time & Lara Croft Tomb Raider - The Prophecy (Europe) (En,Fr,De,Es,It)"
+  "title": "Prince of Persia - The Sands of Time & Lara Croft Tomb Raider - The Prophecy (Europe) (En,Fr,De,Es,It)",
+  "eeprom_rev8": true,
+  "notes": "Static ROM analysis of routine 0x08890ea4 and routine 0x08890c3c confirms 512-byte EEPROM (eeprom_rev8=true) with 0x68-byte slots at 0x000, 0x068, 0x0D0, 0x138, each starting with u32_le magic 0x00224455 and sum16_le_inv (seed 0x4455) over payload +0x08..+0x68 stored at +0x04."
 }

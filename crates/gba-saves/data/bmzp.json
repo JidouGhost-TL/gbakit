@@ -1,11 +1,61 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "z_time_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 12,
+      "stored_offset": 12
+    },
+    {
+      "name": "z_rank0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 348,
+      "stored_offset": 348
+    },
+    {
+      "name": "z_rank1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 352,
+      "covered_end": 684,
+      "stored_offset": 684
+    },
+    {
+      "name": "z_rank2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 688,
+      "covered_end": 1020,
+      "stored_offset": 1020
+    },
+    {
+      "name": "z_rank3_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1024,
+      "covered_end": 1356,
+      "stored_offset": 1356
+    },
+    {
+      "name": "z_rank4_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1360,
+      "covered_end": 1692,
+      "stored_offset": 1692
+    },
+    {
+      "name": "z_opt_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1696,
+      "covered_end": 1708,
+      "stored_offset": 1708
+    }
+  ],
   "eeprom_rev8": true,
   "fields": [
     {
       "confidence": "likely",
       "description": "Accumulated play-time counter from Z_TIME block payload word 1 (baseline 552).",
-      "evidence": "Save offset 0x0c = EEPROM block 1, payload word 1 of Z_TIME entry. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x0c = EEPROM block 1, payload word 1 of Z_TIME entry. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "total_playtime",
       "offset": 12,
       "size": 4,
@@ -14,7 +64,7 @@
     {
       "confidence": "likely",
       "description": "Z_RANK0 table parameter word 0 (baseline 7680); per-mode/stage constant shared by most entries.",
-      "evidence": "Save offset 0x18 = EEPROM block 3, Z_RANK0 header payload word 0. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x18 = EEPROM block 3, Z_RANK0 header payload word 0. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank0_table_param",
       "offset": 24,
       "size": 4,
@@ -23,7 +73,7 @@
     {
       "confidence": "likely",
       "description": "Top ranked score/time of rank table 0 (baseline 570000; table descends in 30000 steps).",
-      "evidence": "Save offset 0x2c = EEPROM block 5, word 3 (last u32 of first 16-byte rank entry at 0x20). EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x2c = EEPROM block 5, word 3 (last u32 of first 16-byte rank entry at 0x20). EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank0_top_score",
       "offset": 44,
       "size": 4,
@@ -32,7 +82,7 @@
     {
       "confidence": "likely",
       "description": "Z_RANK1 table parameter word 0 (baseline 7680).",
-      "evidence": "Save offset 0x168 = EEPROM block 45, Z_RANK1 header payload word 0. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x168 = EEPROM block 45, Z_RANK1 header payload word 0. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank1_table_param",
       "offset": 360,
       "size": 4,
@@ -41,7 +91,7 @@
     {
       "confidence": "likely",
       "description": "Top ranked score/time of rank table 1 (baseline 480000).",
-      "evidence": "Save offset 0x17c = EEPROM block 47, word 3 (last u32 of first 16-byte rank entry at 0x170). EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x17c = EEPROM block 47, word 3 (last u32 of first 16-byte rank entry at 0x170). EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank1_top_score",
       "offset": 380,
       "size": 4,
@@ -50,7 +100,7 @@
     {
       "confidence": "likely",
       "description": "Z_RANK2 table parameter word 0 (baseline 1024; distinct per table).",
-      "evidence": "Save offset 0x2b8 = EEPROM block 87, Z_RANK2 header payload word 0. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x2b8 = EEPROM block 87, Z_RANK2 header payload word 0. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank2_table_param",
       "offset": 696,
       "size": 4,
@@ -59,7 +109,7 @@
     {
       "confidence": "likely",
       "description": "Top ranked score/time of rank table 2 (baseline 200000).",
-      "evidence": "Save offset 0x2cc = EEPROM block 89, word 3 (last u32 of first 16-byte rank entry at 0x2c0). EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x2cc = EEPROM block 89, word 3 (last u32 of first 16-byte rank entry at 0x2c0). EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank2_top_score",
       "offset": 716,
       "size": 4,
@@ -68,7 +118,7 @@
     {
       "confidence": "likely",
       "description": "Z_RANK3 table parameter word 0 (baseline 1536; distinct per table).",
-      "evidence": "Save offset 0x408 = EEPROM block 129, Z_RANK3 header payload word 0. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x408 = EEPROM block 129, Z_RANK3 header payload word 0. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank3_table_param",
       "offset": 1032,
       "size": 4,
@@ -77,7 +127,7 @@
     {
       "confidence": "likely",
       "description": "Top ranked score/time of rank table 3 (baseline 480000).",
-      "evidence": "Save offset 0x41c = EEPROM block 131, word 3 (last u32 of first 16-byte rank entry at 0x410). EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x41c = EEPROM block 131, word 3 (last u32 of first 16-byte rank entry at 0x410). EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank3_top_score",
       "offset": 1052,
       "size": 4,
@@ -86,7 +136,7 @@
     {
       "confidence": "likely",
       "description": "Z_RANK4 table parameter word 0 (baseline 7680).",
-      "evidence": "Save offset 0x558 = EEPROM block 171, Z_RANK4 header payload word 0. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x558 = EEPROM block 171, Z_RANK4 header payload word 0. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank4_table_param",
       "offset": 1368,
       "size": 4,
@@ -95,7 +145,7 @@
     {
       "confidence": "likely",
       "description": "Top ranked score/time of rank table 4 (baseline 380000).",
-      "evidence": "Save offset 0x56c = EEPROM block 173, word 3 (last u32 of first 16-byte rank entry at 0x560). EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x56c = EEPROM block 173, word 3 (last u32 of first 16-byte rank entry at 0x560). EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "rank4_top_score",
       "offset": 1388,
       "size": 4,
@@ -104,7 +154,7 @@
     {
       "confidence": "likely",
       "description": "Z_OPT config/options word 0 (baseline 2059).",
-      "evidence": "Save offset 0x6a8 = EEPROM block 213, Z_OPT payload word 0. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x6a8 = EEPROM block 213, Z_OPT payload word 0. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "options_flags_a",
       "offset": 1704,
       "size": 4,
@@ -113,7 +163,7 @@
     {
       "confidence": "likely",
       "description": "Z_OPT config/options word 1 (baseline 543).",
-      "evidence": "Save offset 0x6ac = EEPROM block 213, Z_OPT payload word 1. EEPROM 64-bit block I/O via FUN_080276a0 (read, assembles 4x u16 from bit stream) / FUN_08027764 + FUN_08027750 (write) / FUN_0802791c (write+verify, 3 retries) / FUN_08027620 (bit-bang transfer through DAT_0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
+      "evidence": "Save offset 0x6ac = EEPROM block 213, Z_OPT payload word 1. EEPROM 64-bit block I/O via routine 0x080276a0 (read, assembles 4x u16 from bit stream) / routine 0x08027764 + routine 0x08027750 (write) / routine 0x0802791c (write+verify, 3 retries) / routine 0x08027620 (bit-bang transfer through data 0x0d000000); logical offset = block_index*8 + word (eeprom_rev8).",
       "name": "options_flags_b",
       "offset": 1708,
       "size": 4,
@@ -224,5 +274,6 @@
   ],
   "media": "eeprom8k",
   "size_bytes": 8192,
-  "title": "Zooo - Action Puzzle Game (Europe) (En,Fr,De,Es,It)"
+  "title": "Zooo - Action Puzzle Game (Europe) (En,Fr,De,Es,It)",
+  "notes": "7 per-section sum32_le checksums (Z_TIME at 0x000c, Z_RANK0..4 at 0x015c/0x02ac/0x03fc/0x054c/0x069c, Z_OPT at 0x06ac) verified by routines 0x08000cd0, 0x08000e48, 0x08000dcc and live libmgba capture."
 }

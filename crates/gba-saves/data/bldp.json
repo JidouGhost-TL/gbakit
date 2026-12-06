@@ -5,7 +5,18 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        79,
+        67,
+        75
+      ],
+      "description": "Disney Princess save header magic \"SOCK\" verified by routine 0x08814928"
+    }
+  ],
   "checksums": [],
   "fields": [
     {
@@ -16,5 +27,6 @@
       "confidence": "confirmed",
       "evidence": "2-in-1 compilation cart (multigame launcher at 0x08bf0d34, Lizzie McGuire sub-ROM at 0x08800000); routine 0x08814928 configures 64Kbit EEPROM via routine 0x0881525c(0x40)."
     }
-  ]
+  ],
+  "notes": "No checksum in retail ROM; Disney Princess sub-game (routine 0x08814928) validates ASCII magic \"SOCK\" at 0x0000 and mirrors bytes 0..7 at the tail."
 }

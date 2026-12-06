@@ -5,8 +5,31 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        75,
+        73,
+        83,
+        83,
+        75,
+        73,
+        83,
+        83
+      ],
+      "description": "ASCII 'KISSKISS' 8-byte header magic at logical offset 0x00 verified by routine 0x0802101c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 2712,
+      "stored_offset": 2708
+    }
+  ],
   "fields": [
     {
       "name": "save_data",
@@ -17,5 +40,5 @@
       "evidence": "routine 0x080004b2 initializes 8 KiB EEPROM (IdentifyEeprom(0x40)); routine 0x0800868e manages save slots"
     }
   ],
-  "notes": "Static ROM analysis of routine 0x080004b2 and routine 0x0800868e plus libmgba boot probe confirm 8 KiB EEPROM (eeprom_rev8=true)."
+  "notes": "Static ROM analysis of routine 0x08020f4c, routine 0x0802101c, and routine 0x080211d0 confirms 8 KiB EEPROM (eeprom_rev8=true) with ASCII 'KISSKISS' magic at 0x000 and sum16_le over 0x000..0xA98 stored at 0xA94 (checksum field zeroed during computation)."
 }
