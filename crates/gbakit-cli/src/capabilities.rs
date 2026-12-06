@@ -78,9 +78,9 @@ impl CapabilitiesManifest {
                 FormatCapability {
                     id: "rom.agb-header",
                     category: "rom",
-                    capabilities: vec!["parse", "decode"],
+                    capabilities: vec!["parse", "decode", "edit"],
                     tier: 3,
-                    notes: "192-byte AGB cartridge header, complement checksum, SDK save tags, trailing padding, and peripheral signatures",
+                    notes: "192-byte AGB cartridge header, complement checksum, SDK save tags, trailing padding, peripheral signatures, and safe power-of-2 ROM expansion up to 32 MiB",
                 },
                 FormatCapability {
                     id: "rom.multiboot",

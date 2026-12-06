@@ -17,8 +17,9 @@ use gbakit::compress::{
 use gbakit::gfx::{decode_palette, render_tile_4bpp_rgba};
 use gbakit::patches::{apply_patch_unified, BpsPatch, PatchFormat, UpsPatch};
 use gbakit::rom::{
-    analyze_callgraph, analyze_trace, detect_peripherals, detect_rom_padding,
-    scan_embedded_multiboot, scan_pointer_tables, scan_sdk_save_tags, AgbHeader,
+    analyze_callgraph, analyze_trace, detect_peripherals, detect_rom_padding, expand_rom,
+    next_power_of_two_rom_size, parse_rom_size_spec, scan_embedded_multiboot, scan_pointer_tables,
+    scan_sdk_save_tags, AgbHeader, ExpandOptions, DEFAULT_EXPAND_FILL_BYTE,
 };
 use gbakit::save::{
     decode_save, fix_checksums, probe_loose_save, trim_to_canonical_with_force, verify_save,
@@ -582,6 +583,125 @@ fn cmd_rom_multiboot(
         println!(
             "\nUse `gbakit rom multiboot <rom.gba> -o <out.mb.gba> [--index <n>]` to extract."
         );
+    }
+    Ok(())
+}
+
+fn parse_fill_byte(s: &str) -> Result<u8, String> {
+    let trimmed = s.trim();
+    if let Some(hex) = trimmed
+        .strip_prefix("0x")
+        .or_else(|| trimmed.strip_prefix("0X"))
+    {
+        u8::from_str_radix(hex, 16).map_err(|e| format!("invalid --fill {s:?}: {e}"))
+    } else if trimmed
+        .bytes()
+        .any(|b| matches!(b, b'a'..=b'f' | b'A'..=b'F'))
+    {
+        u8::from_str_radix(trimmed, 16).map_err(|e| format!("invalid --fill {s:?}: {e}"))
+    } else {
+        trimmed
+            .parse::<u8>()
+            .map_err(|e| format!("invalid --fill {s:?}: {e}"))
+    }
+}
+
+fn format_size_human(bytes: usize) -> String {
+    const MIB: usize = 1024 * 1024;
+    if bytes.is_multiple_of(MIB) {
+        format!("{} MiB", bytes / MIB)
+    } else if bytes.is_multiple_of(1024) {
+        format!("{} KiB", bytes / 1024)
+    } else {
+        format!("{bytes} B")
+    }
+}
+
+fn cmd_rom_expand(
+    rom_path: &Path,
+    output_path: &Path,
+    size_spec: Option<&str>,
+    next_pow2: bool,
+    fill_byte: u8,
+    allow_non_pow2: bool,
+    as_json: bool,
+) -> Result<(), String> {
+    let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
+    let target_size = if next_pow2 {
+        next_power_of_two_rom_size(bytes.len()).map_err(|e| format!("invalid target size: {e}"))?
+    } else if let Some(spec) = size_spec {
+        parse_rom_size_spec(spec).map_err(|e| format!("invalid --size {spec:?}: {e}"))?
+    } else {
+        return Err("missing required --size <spec> or --next-pow2 for `rom expand`".into());
+    };
+
+    let (expanded, report) = expand_rom(
+        &bytes,
+        ExpandOptions {
+            target_size,
+            fill_byte,
+            allow_non_pow2,
+        },
+    )
+    .map_err(|e| format!("invalid target size: {e}"))?;
+
+    if let Some(parent) = output_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+    }
+    fs::write(output_path, &expanded)
+        .map_err(|e| format!("write {}: {e}", output_path.display()))?;
+
+    if as_json {
+        let payload = serde_json::json!({
+            "input_path": rom_path.display().to_string(),
+            "output_path": output_path.display().to_string(),
+            "original_size": report.original_size,
+            "expanded_size": report.expanded_size,
+            "added_bytes": report.added_bytes,
+            "free_space_start": format!("0x{:08X}", report.free_space_start),
+            "free_space_end": format!("0x{:08X}", report.free_space_end),
+            "free_space_bus_start": format!("0x{:08X}", report.free_space_bus_start),
+            "free_space_bus_end": format!("0x{:08X}", report.free_space_bus_end),
+            "fill_byte": format!("0x{:02X}", report.fill_byte),
+            "game_code": report.game_code,
+            "title": report.title,
+            "warnings": report.warnings,
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "Expanded ROM:   {} -> {}",
+            rom_path.display(),
+            output_path.display()
+        );
+        if let (Some(title), Some(code)) = (report.title.as_deref(), report.game_code.as_deref()) {
+            println!("Title / Code:   {title} ({code})");
+        }
+        println!(
+            "Original Size:  {} bytes ({})",
+            report.original_size,
+            format_size_human(report.original_size)
+        );
+        println!(
+            "Expanded Size:  {} bytes ({})",
+            report.expanded_size,
+            format_size_human(report.expanded_size)
+        );
+        println!(
+            "Free Space:     0x{:08X}..0x{:08X} ({} bytes, bus 0x{:08X}..0x{:08X})",
+            report.free_space_start,
+            report.free_space_end,
+            report.added_bytes,
+            report.free_space_bus_start,
+            report.free_space_bus_end
+        );
+        println!("Fill Byte:      0x{:02X}", report.fill_byte);
+        for w in &report.warnings {
+            println!("Warning:        {w}");
+        }
     }
     Ok(())
 }
@@ -3822,7 +3942,7 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// ROM pointer tables and embedded MultiBoot payload operations
+    /// ROM expansion, pointer tables, and embedded MultiBoot payload operations
     Rom {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
@@ -4039,7 +4159,42 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                 (None, _) => Err("missing required <rom.gba> for `rom multiboot`".into()),
             }
         }
-        "rom" => Err("usage: `gbakit rom tables <rom.gba> [--min-entries 8]` or `gbakit rom multiboot <rom.gba> [-o <out.mb.gba>] [--index <n>] [--json]`".into()),
+        "rom" if args.len() >= 2 && args[1] == "expand" => {
+            let as_json = args[2..].iter().any(|a| a == "--json");
+            let next_pow2 = args[2..].iter().any(|a| a == "--next-pow2");
+            let allow_non_pow2 = args[2..].iter().any(|a| a == "--exact");
+            let size_opt = parse_flag_value(&args[2..], &["--size", "-s"]);
+            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"]);
+            let fill_res = match parse_flag_value(&args[2..], &["--fill"]) {
+                Some(v) => parse_fill_byte(v),
+                None => Ok(DEFAULT_EXPAND_FILL_BYTE),
+            };
+            let file_arg = parse_positional_arg(
+                &args[2..],
+                &[&["-o", "--output"], &["--size", "-s"], &["--fill"]],
+            );
+            if size_opt.is_some() && next_pow2 {
+                Err("cannot specify both --size and --next-pow2 for `rom expand`".into())
+            } else if size_opt.is_none() && !next_pow2 {
+                Err("missing required --size <spec> or --next-pow2 for `rom expand`".into())
+            } else {
+                match (file_arg, out_opt, fill_res) {
+                    (Some(in_path), Some(out_path), Ok(fill_byte)) => cmd_rom_expand(
+                        Path::new(in_path),
+                        Path::new(out_path),
+                        size_opt,
+                        next_pow2,
+                        fill_byte,
+                        allow_non_pow2,
+                        as_json,
+                    ),
+                    (_, _, Err(e)) => Err(e),
+                    (None, _, _) => Err("missing required <input.gba> for `rom expand`".into()),
+                    (_, None, _) => Err("missing required -o <output.gba> for `rom expand`".into()),
+                }
+            }
+        }
+        "rom" => Err("usage: `gbakit rom expand <input.gba> (--size <spec> | --next-pow2) -o <output.gba> [--fill <0xff|0x00|hex|dec>] [--exact] [--json]`, `gbakit rom tables <rom.gba> [--min-entries 8]`, or `gbakit rom multiboot <rom.gba> [-o <out.mb.gba>] [--index <n>] [--json]`".into()),
         "multiboot" if args.len() >= 3 && args[1] == "serve" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
             let mock = args[2..].iter().any(|a| a == "--mock");

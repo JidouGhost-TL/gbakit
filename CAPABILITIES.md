@@ -6,7 +6,7 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 
 | ID | Category | Capabilities | Tier | Notes |
 |---|---|---|---:|---|
-| `rom.agb-header` | `rom` | parse, decode | 3 | 192-byte AGB cartridge header, complement checksum, SDK save tags, trailing padding, and peripheral signatures |
+| `rom.agb-header` | `rom` | parse, decode, edit | 3 | 192-byte AGB cartridge header, complement checksum, SDK save tags, trailing padding, peripheral signatures, and safe power-of-2 ROM expansion up to 32 MiB |
 | `rom.multiboot` | `rom` | parse, decode, reproduce | 3 | Embedded 256 KiB EWRAM MultiBoot payload scanning, extraction, and serial link server |
 | `rom.multicart` | `rom` | parse, decode | 3 | Bank-aligned (64 KiB) multi-cart compilation sub-ROM detection and recursive asset-map dispatch |
 | `code.arm-thumb-analysis` | `code` | parse, decode | 2 | ARM/Thumb pointer-table scanning, boot reachability trace, and callgraph extraction |
