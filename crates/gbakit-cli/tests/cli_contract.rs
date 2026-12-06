@@ -528,3 +528,105 @@ fn asset_map_generate_merge_verify_markdown_and_export_cli() {
     ]);
     assert_eq!(exp_forced.status.code(), Some(0));
 }
+
+#[test]
+fn rom_expand_cli_size_next_pow2_exact_and_json() {
+    let dir = TempDir::new("rom_expand");
+    let orig = make_synthetic_rom();
+    let in_path = dir.path().join("orig.gba");
+    fs::write(&in_path, &orig).unwrap();
+
+    // 1. --size 8m (human-readable output)
+    let out_8m = dir.path().join("expanded_8m.gba");
+    let res_8m = run_cli(&[
+        "rom",
+        "expand",
+        in_path.to_str().unwrap(),
+        "--size",
+        "8m",
+        "-o",
+        out_8m.to_str().unwrap(),
+    ]);
+    assert_eq!(
+        res_8m.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&res_8m.stderr)
+    );
+    let stdout_8m = String::from_utf8(res_8m.stdout).unwrap();
+    assert!(stdout_8m.contains("8388608 bytes (8 MiB)"));
+    assert!(stdout_8m.contains("0x00000200..0x00800000"));
+    assert!(stdout_8m.contains("0xFF"));
+    let expanded_8m = fs::read(&out_8m).unwrap();
+    assert_eq!(expanded_8m.len(), 8 * 1024 * 1024);
+    assert_eq!(&expanded_8m[..orig.len()], &orig[..]);
+    assert!(expanded_8m[orig.len()..].iter().all(|&b| b == 0xFF));
+
+    // 2. --next-pow2 + --json (8 MiB -> 16 MiB)
+    let out_16m = dir.path().join("expanded_16m.gba");
+    let res_next = run_cli(&[
+        "rom",
+        "expand",
+        out_8m.to_str().unwrap(),
+        "--next-pow2",
+        "-o",
+        out_16m.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        res_next.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&res_next.stderr)
+    );
+    let v: Value = serde_json::from_slice(&res_next.stdout).expect("valid rom expand json");
+    assert_eq!(v["original_size"], 8 * 1024 * 1024);
+    assert_eq!(v["expanded_size"], 16 * 1024 * 1024);
+    assert_eq!(v["added_bytes"], 8 * 1024 * 1024);
+    assert_eq!(v["free_space_start"], "0x00800000");
+    assert_eq!(v["free_space_end"], "0x01000000");
+    assert_eq!(v["free_space_bus_start"], "0x08800000");
+    assert_eq!(v["free_space_bus_end"], "0x09000000");
+    assert_eq!(v["fill_byte"], "0xFF");
+    assert_eq!(v["game_code"], "ACTE");
+    assert!(v["warnings"].as_array().unwrap().is_empty());
+
+    // 3. --exact + --fill 0x00 + --json
+    let out_exact = dir.path().join("expanded_exact.gba");
+    let res_exact = run_cli(&[
+        "rom",
+        "expand",
+        in_path.to_str().unwrap(),
+        "--size",
+        "0x1000",
+        "--exact",
+        "--fill",
+        "0x00",
+        "-o",
+        out_exact.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(res_exact.status.code(), Some(0));
+    let exact_bytes = fs::read(&out_exact).unwrap();
+    assert_eq!(exact_bytes.len(), 0x1000);
+    assert_eq!(&exact_bytes[..orig.len()], &orig[..]);
+    assert!(exact_bytes[orig.len()..].iter().all(|&b| b == 0x00));
+
+    // 4. Conflicting --size and --next-pow2 -> exit 2 JSON usage error
+    let conflict = run_cli(&[
+        "rom",
+        "expand",
+        in_path.to_str().unwrap(),
+        "--size",
+        "4m",
+        "--next-pow2",
+        "-o",
+        out_exact.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(conflict.status.code(), Some(2));
+    assert!(conflict.stdout.is_empty());
+    let err_v: Value = serde_json::from_slice(&conflict.stderr).unwrap();
+    assert_eq!(err_v["ok"], false);
+    assert_eq!(err_v["error"]["code"], "cli_usage");
+}

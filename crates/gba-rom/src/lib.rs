@@ -261,6 +261,11 @@ pub use relocate::{
     find_free_space, find_free_space_prefer_ff, patch_rom_pointers, replace_extent_in_rom,
     ExtentReplaceOptions, ExtentReplaceReport, SAFE_ZERO_FREE_SPACE_START,
 };
+pub mod expand;
+pub use expand::{
+    expand_rom, is_valid_pow2_rom_size, next_power_of_two_rom_size, parse_rom_size_spec,
+    ExpandOptions, ExpandReport, DEFAULT_EXPAND_FILL_BYTE, IPS_MAX_ROM_SIZE, VALID_POW2_ROM_SIZES,
+};
 pub mod archive;
 pub use archive::{
     extract_archive_entries, pack_archive, parse_archive, parse_archive_at,
