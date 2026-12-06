@@ -5,6 +5,8 @@ All notable changes to `gbakit` are documented in this file.
 ## [0.2.4] - 2026-12-05
 
 ### Added
+- **Classic NES / Famicom Mini (`F***`) Unlock & IPS Patch Generator (`gbakit patch classic-nes-unlock`):**
+  - Added clean-room raw Yaz0-style LZSS codec (`gba_compress::yaz0`) and generic Stage 2 anti-piracy unlocker (`gbakit::patches::classic_nes`) unlocking all 4 checks (ROM-mirror joypad strobe, writable SRAM probe, EEPROM write-verify, ARM7TDMI SMC prefetch) with `--mirror-only` and `--ips` auto-detection, in-place recompression, and `0x080000F4` / `entry + 0x28` boot-trampoline fallback preserving `[0x0800011C]`.
 - **FormatKit `0.1.20` Adoption:**
   - Upgraded all workspace crates to `formatkit-* 0.1.20` and adopted shared checksum, bit-reader, free-space, and ACT palette primitives.
 - **Wave-5 & Wave-6 Dark-Matter Blitz (`33.24% -> 50.3%+` honest corpus coverage, `+2.3+ GiB` newly mapped, 66 registered formats):**

@@ -630,3 +630,148 @@ fn rom_expand_cli_size_next_pow2_exact_and_json() {
     assert_eq!(err_v["ok"], false);
     assert_eq!(err_v["error"]["code"], "cli_usage");
 }
+
+fn make_synthetic_classic_nes_rom(include_checks: bool) -> Vec<u8> {
+    let mut rom = vec![0xFFu8; 0x10000];
+    rom[0..4].copy_from_slice(&0xEA00_0031u32.to_le_bytes()); // b 0x080000CC
+    rom[0x04] = 0x24;
+    rom[0xA0..0xAC].copy_from_slice(b"CLASSIC NES ");
+    rom[0xAC..0xB0].copy_from_slice(b"FP7E");
+    rom[0xB0..0xB2].copy_from_slice(b"01");
+    rom[0xB2] = 0x96;
+    rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+    // Boot stub at 0xCC: add r5, pc, #0x3C -> pool at 0x110; pop {r0, pc} at 0xF4
+    rom[0xCC..0xD0].copy_from_slice(&0xE28F_503Cu32.to_le_bytes());
+    rom[0xF4..0xF8].copy_from_slice(&0xE8BD_8001u32.to_le_bytes());
+
+    let mut s2 = vec![0u8; 0x400];
+    if include_checks {
+        const PAT1: [u8; 40] = [
+            0x00, 0x06, 0xA0, 0xE1, 0x02, 0x13, 0xA0, 0xE3, 0x20, 0x26, 0xD1, 0xE7, 0x03, 0x16,
+            0x81, 0xE2, 0x20, 0xE6, 0xD1, 0xE7, 0x0E, 0x20, 0x32, 0xE0, 0x02, 0x0B, 0x8D, 0xE2,
+            0x08, 0x10, 0x80, 0xE2, 0x04, 0x40, 0xB0, 0xE8, 0x04, 0x40, 0xA1, 0x08,
+        ];
+        const PAT2: [u8; 16] = [
+            0xE0, 0x26, 0x36, 0x05, 0x00, 0x24, 0x34, 0x70, 0x74, 0x70, 0x30, 0x78, 0x00, 0x28,
+            0x13, 0xD1,
+        ];
+        const PAT3: [u8; 12] = [
+            0x00, 0x04, 0x00, 0x28, 0x07, 0xD1, 0x40, 0x46, 0x31, 0x1C, 0x08, 0x22,
+        ];
+        const PAT3_TAIL: [u8; 4] = [0x00, 0x04, 0x05, 0x0C];
+        const PAT4: [u8; 16] = [
+            0x00, 0x10, 0xA0, 0xE3, 0x08, 0xE0, 0x8F, 0xE2, 0x10, 0x00, 0x1F, 0xE5, 0x00, 0x00,
+            0x8E, 0xE5,
+        ];
+        s2[0x40..0x40 + PAT1.len()].copy_from_slice(&PAT1);
+        s2[0x100..0x100 + PAT2.len()].copy_from_slice(&PAT2);
+        s2[0x180..0x180 + PAT3.len()].copy_from_slice(&PAT3);
+        s2[0x180 + 30..0x180 + 34].copy_from_slice(&PAT3_TAIL);
+        s2[0x240..0x240 + PAT4.len()].copy_from_slice(&PAT4);
+    }
+    let s2_comp = gbakit::compress::encode_yaz0_raw(&s2);
+
+    let mut s1 = vec![0u8; 276];
+    s1[0x48..0x4C].copy_from_slice(&0x4014u32.to_le_bytes());
+    s1[0x4C..0x50].copy_from_slice(&0x0600_0000u32.to_le_bytes());
+    s1[0x50..0x54].copy_from_slice(&(0x0600_0000u32 + s2.len() as u32).to_le_bytes());
+    let s1_comp = gbakit::compress::encode_lz77(&s1).unwrap();
+
+    let s1_off = 0x200usize;
+    let s2_off = 0x400usize;
+    rom[s1_off..s1_off + s1_comp.len()].copy_from_slice(&s1_comp);
+    rom[s2_off..s2_off + s2_comp.len()].copy_from_slice(&s2_comp);
+    rom[0x110..0x114].copy_from_slice(&(0x0800_0000u32 + s1_off as u32).to_le_bytes());
+    rom[0x11C..0x120].copy_from_slice(&(0x0800_0000u32 + s2_off as u32).to_le_bytes());
+    rom
+}
+
+#[test]
+fn patch_classic_nes_unlock_cli_roundtrip_and_flags() {
+    let dir = TempDir::new("cnes_unlock");
+    let prot_path = dir.path().join("prot.gba");
+    let unprot_path = dir.path().join("unprot.gba");
+    let out_rom = dir.path().join("unlocked.gba");
+    let out_ips = dir.path().join("unlocked.ips");
+    let applied_rom = dir.path().join("applied.gba");
+    let out_mirror = dir.path().join("mirror_only.gba");
+    let out_unprot = dir.path().join("unprot_out.gba");
+
+    let prot_bytes = make_synthetic_classic_nes_rom(true);
+    let unprot_bytes = make_synthetic_classic_nes_rom(false);
+    fs::write(&prot_path, &prot_bytes).unwrap();
+    fs::write(&unprot_path, &unprot_bytes).unwrap();
+
+    // 1. Direct ROM unlock
+    let res_rom = run_cli(&[
+        "patch",
+        "classic-nes-unlock",
+        prot_path.to_str().unwrap(),
+        "-o",
+        out_rom.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        res_rom.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&res_rom.stderr)
+    );
+    let v_rom: Value = serde_json::from_slice(&res_rom.stdout).unwrap();
+    assert_eq!(v_rom["protected"], true);
+    assert_eq!(v_rom["output_kind"], "rom");
+    assert_eq!(v_rom["checks_patched"].as_array().unwrap().len(), 4);
+
+    // 2. IPS generation (auto-detected by .ips extension) + `patch apply` roundtrip
+    let res_ips = run_cli(&[
+        "patch",
+        "classic-nes-unlock",
+        prot_path.to_str().unwrap(),
+        "-o",
+        out_ips.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(res_ips.status.code(), Some(0));
+    let v_ips: Value = serde_json::from_slice(&res_ips.stdout).unwrap();
+    assert_eq!(v_ips["output_kind"], "ips");
+
+    let res_apply = run_cli(&[
+        "patch",
+        "apply",
+        out_ips.to_str().unwrap(),
+        prot_path.to_str().unwrap(),
+        applied_rom.to_str().unwrap(),
+    ]);
+    assert_eq!(res_apply.status.code(), Some(0));
+    assert_eq!(fs::read(&applied_rom).unwrap(), fs::read(&out_rom).unwrap());
+
+    // 3. --mirror-only patches only Check 1
+    let res_mirror = run_cli(&[
+        "patch",
+        "classic-nes-unlock",
+        prot_path.to_str().unwrap(),
+        "-o",
+        out_mirror.to_str().unwrap(),
+        "--mirror-only",
+        "--json",
+    ]);
+    assert_eq!(res_mirror.status.code(), Some(0));
+    let v_mirror: Value = serde_json::from_slice(&res_mirror.stdout).unwrap();
+    assert_eq!(v_mirror["checks_patched"], serde_json::json!(["check1_rom_mirror"]));
+
+    // 4. Unprotected ROM returns unchanged with protected=false
+    let res_unprot = run_cli(&[
+        "patch",
+        "classic-nes-unlock",
+        unprot_path.to_str().unwrap(),
+        "-o",
+        out_unprot.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(res_unprot.status.code(), Some(0));
+    let v_unprot: Value = serde_json::from_slice(&res_unprot.stdout).unwrap();
+    assert_eq!(v_unprot["protected"], false);
+    assert_eq!(v_unprot["checks_patched"], serde_json::json!([]));
+    assert_eq!(fs::read(&out_unprot).unwrap(), unprot_bytes);
+}

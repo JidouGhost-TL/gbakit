@@ -11,10 +11,15 @@ use gba_rom::AgbHeader;
 use serde::Serialize;
 
 pub mod cheats;
+pub mod classic_nes;
 
 pub use cheats::{
     find_button_combo, find_button_combo_by_release_key, list_button_combos, ButtonComboCheat,
     BUTTON_COMBO_REGISTRY,
+};
+pub use classic_nes::{
+    generate_classic_nes_unlock_ips, unlock_classic_nes_rom, ClassicNesOutputKind,
+    ClassicNesUnlockOptions, ClassicNesUnlockReport,
 };
 pub use formatkit_core::checksum::crc32_iso_hdlc as crc32;
 pub use formatkit_patch::bps::{self, BpsAction, BpsPatch};

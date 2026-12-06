@@ -43,6 +43,7 @@ pub mod rnc2;
 pub mod sgga;
 pub mod sting_lz16;
 pub mod webfoot_lz;
+pub mod yaz0;
 
 pub use a2m_lzss::{
     decode_a2m_lzss, decode_a2m_lzss_with_stats, encode_a2m_lzss, encode_a2m_lzss_with_param,
@@ -107,6 +108,10 @@ pub use webfoot_lz::{
     decode_webfoot_lz_raw_with_options, decode_webfoot_lz_with_stats, encode_webfoot_lz_hdr8,
     encode_webfoot_lz_raw, parse_webfoot_lz_hdr8, WebfootLzHdr8, WebfootLzStats, WebfootLzWrapper,
     WEBFOOT_LZ_ARM_SIG, WEBFOOT_LZ_HDR4_LEN, WEBFOOT_LZ_HDR8_LEN, WEBFOOT_LZ_MAX_OUTPUT,
+};
+pub use yaz0::{
+    decode_yaz0_raw, encode_yaz0_raw, encode_yaz0_raw_literal, YAZ0_MAX_MATCH, YAZ0_MAX_OUTPUT,
+    YAZ0_MAX_WINDOW, YAZ0_MIN_MATCH,
 };
 
 use std::sync::OnceLock;
