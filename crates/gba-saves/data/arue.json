@@ -1,0 +1,43 @@
+{
+  "id": "arue",
+  "game_code": "ARUE",
+  "title": "Robot Wars: Advanced Destruction (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        82,
+        0,
+        87,
+        0,
+        85,
+        0,
+        83,
+        0
+      ],
+      "description": "UTF-16LE header signature 'RWUS' at block 0 verified in routine 0x08001128 and live boot"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08001128 checks 4 x u16_le magic 'R\\0W\\0U\\0S\\0' at block 0; blocks 1..8 store 4 profile slots, blocks 9..20 store custom robots, block 21 (0xa8) stores unlock bitmask."
+    },
+    {
+      "name": "unlock_bitmask",
+      "offset": 168,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Block 0x15 (offset 0xa8) stores 21-bit unlock flags initialized to 0x00000000 on boot."
+    }
+  ]
+}

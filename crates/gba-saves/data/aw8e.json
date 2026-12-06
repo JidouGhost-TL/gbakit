@@ -1,0 +1,48 @@
+{
+  "id": "aw8e",
+  "game_code": "AW8E",
+  "title": "WWE - Road to WrestleMania X8 (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        12,
+        34,
+        56
+      ],
+      "description": "3-byte header magic 0x0038220C at logical offset 0x00 verified by routine 0x08034094"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum8_inv_bytes",
+      "algorithm": "sum8_neg",
+      "covered_start": 4,
+      "covered_end": 392,
+      "stored_offset": 3,
+      "seed": 132
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 3,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08034094 checks (u32_le[0] & 0x00FFFFFF) == 0x0038220C"
+    },
+    {
+      "name": "checksum",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080340d8 sums (~byte) over 388 bytes [0x04..0x188) == -(sum + 132) mod 256, verified at 0x03 by routine 0x080340b8"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08034094, routine 0x080340b8, and routine 0x080340d8 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 3-byte magic 0C 22 38 at 0x00 and sum8_neg(seed=132) over [0x04..0x188) stored at 0x03."
+}

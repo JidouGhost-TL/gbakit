@@ -1,0 +1,41 @@
+{
+  "id": "bcuj",
+  "title": "Ochaken no Yume Bouken (Japan)",
+  "game_code": "BCUJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 3,
+      "bytes": [
+        79,
+        67,
+        72,
+        65,
+        51,
+        48,
+        53,
+        48,
+        51,
+        50,
+        51,
+        48,
+        0
+      ],
+      "description": "ASCII 'OCHA30503230\\0' MTO header magic at offset 0x03 (rev8 logical)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 16,
+      "stored_offset": 1,
+      "seed": 28
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; MTO header block with 'OCHA30503230' magic at 0x03 and seeded sum16_le (sum + 2*len + 2 = sum + 28, routine 0x08003268) stored at 0x01. Verified live."
+}

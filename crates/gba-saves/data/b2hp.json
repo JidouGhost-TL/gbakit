@@ -1,0 +1,36 @@
+{
+  "id": "b2hp",
+  "game_code": "B2HP",
+  "title": "Hugo 2 in 1 (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 232,
+      "bytes": [
+        73,
+        78,
+        73,
+        84,
+        69,
+        68,
+        79,
+        75
+      ],
+      "description": "ASCII 'INITEDOK' signature at block 0x1D (logical offset 0xE8) from data 0x08026e1c verified by routine 0x08005a26"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "init_magic",
+      "offset": 232,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08005a26 reads block 0x1D (offset 0xE8) and checks 'INITEDOK'"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080041e4 and routine 0x08005a26 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'INITEDOK' sentinel at logical offset 0xE8 (block 0x1D) and no checksum."
+}

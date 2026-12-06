@@ -1,0 +1,35 @@
+{
+  "id": "bdrj",
+  "title": "Ochaken no Heya (Japan)",
+  "game_code": "BDRJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        69,
+        65,
+        68,
+        79,
+        71,
+        49,
+        50
+      ],
+      "description": "ASCII 'TEADOG12' header magic at offset 0x00 (rev8 logical), verified by routine 0x0801a6e4 against data 0x0803b574"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 365,
+      "stored_offset": 366
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x0801a6e4 checks 8-byte 'TEADOG12' magic at 0x00 and sum16_le over [0x00..0x16D) stored at 0x16E."
+}

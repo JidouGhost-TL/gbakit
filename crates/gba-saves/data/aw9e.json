@@ -1,0 +1,21 @@
+{
+  "id": "aw9e",
+  "game_code": "AW9E",
+  "title": "Wing Commander - Prophecy (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_slots",
+      "offset": 0,
+      "size": 512,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08020986 initializes 512-byte EEPROM (IdentifyEeprom(4)); routine 0x0800f3c0 and routine 0x0800f488 read/write 0x58-byte pilot slots"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0800f3c0, routine 0x0800f488, and routine 0x08020986 plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 0x58-byte pilot save slots and no checksum."
+}

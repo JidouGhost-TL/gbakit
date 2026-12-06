@@ -1,0 +1,30 @@
+{
+  "id": "b33e",
+  "game_code": "B33E",
+  "title": "The Santa Clause 3 - The Escape Clause (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        171,
+        171
+      ],
+      "description": "u16_le magic 0xABAB at logical offset 0x00 verified by routine 0x080063b4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080063b4 verifies u16_le == 0xABAB at logical offset 0x00"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08005de4, routine 0x080062dc, and routine 0x080063b4 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with u16_le magic 0xABAB at 0x00 and three 0x84-byte profile slots."
+}

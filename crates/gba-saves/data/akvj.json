@@ -1,0 +1,51 @@
+{
+  "id": "akvj",
+  "game_code": "AKVJ",
+  "title": "K-1 Pocket Grand Prix (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        48,
+        48,
+        49,
+        49,
+        50,
+        49,
+        54,
+        75,
+        49,
+        80,
+        79,
+        67,
+        75,
+        69,
+        84
+      ],
+      "description": "16-byte ASCII header magic '20011216K1POCKET' at data 0x0810ffc8 checked in routine 0x08000f60"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16,
+      "covered_end": 32,
+      "stored_offset": 32
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08000f60 validates 16-byte '20011216K1POCKET' at +0x00 and trailing sum8 byte over the 16-byte payload (+0x10..+0x20 -> +0x20)."
+    }
+  ]
+}

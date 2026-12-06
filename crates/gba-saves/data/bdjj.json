@@ -1,0 +1,40 @@
+{
+  "id": "bdjj",
+  "title": "Digimon Racing (Japan)",
+  "game_code": "BDJJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        82,
+        71,
+        66,
+        65,
+        55
+      ],
+      "description": "ASCII 'DRGBA7' header identifier at offset 0x00 (rev8 logical)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 22
+    },
+    {
+      "name": "profile_checksum",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 24,
+      "covered_end": 256,
+      "stored_offset": 252
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true sharing Digimon Racing (BDGE) layout; verified live against headless emulator capture."
+}

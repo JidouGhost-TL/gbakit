@@ -1,0 +1,43 @@
+{
+  "id": "arwp",
+  "game_code": "ARWP",
+  "title": "Robot Wars: Extreme Destruction (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        82,
+        0,
+        79,
+        0,
+        66,
+        0,
+        88,
+        0
+      ],
+      "description": "UTF-16LE header signature 'ROBX' at block 0 verified in routine 0x08001304 and live boot"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08001304 checks 4 x u16_le magic 'R\\0O\\0B\\0X\\0' at data 0x0801ab80 against block 0; blocks 1..8 store 4 profile slots, blocks 9..20 store custom robots, block 21 (0xa8) stores 21-bit unlock bitmask."
+    },
+    {
+      "name": "unlock_bitmask",
+      "offset": 168,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800170c writes 21-bit unlock mask to block 0x15 (offset 0xa8); routine 0x08001794 reads it."
+    }
+  ]
+}

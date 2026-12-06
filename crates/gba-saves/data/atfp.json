@@ -1,0 +1,30 @@
+{
+  "id": "atfp",
+  "game_code": "ATFP",
+  "title": "Total Soccer Manager (Europe)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "header_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 8,
+      "stored_offset": 8,
+      "seed": 53
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801117a verifies u16_le at 0x08 against routine 0x080136a0(buf, 8) = sum8 + 0x11 + sum(1..8) = sum8 + 53"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0801117a and routine 0x080136a0 plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true). Header bytes [0x00..0x08) are protected by sum16_le with seed 53 (0x11 + 36) stored at 0x08."
+}

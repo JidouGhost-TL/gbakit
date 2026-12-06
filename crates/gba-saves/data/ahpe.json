@@ -1,0 +1,28 @@
+{
+  "id": "ahpe",
+  "game_code": "AHPE",
+  "title": "Hot Potato! (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_flags",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08007108 checks u16_le at +0x00 against 0xF203 and +0x02 against 0xFD91; high scores (5 x u32_le) start at +0x04 and 5 x 18-byte score strings at +0x18; live boot verified."
+    },
+    {
+      "name": "high_scores",
+      "offset": 4,
+      "size": 20,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "5 x u32_le scores initialized to 5000, 4000, 3000, 2000, 1000 on live boot."
+    }
+  ]
+}

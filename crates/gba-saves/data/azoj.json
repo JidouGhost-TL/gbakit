@@ -1,0 +1,36 @@
+{
+  "id": "azoj",
+  "game_code": "AZOJ",
+  "title": "The Pinball of the Dead (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        80,
+        79,
+        84,
+        68,
+        0,
+        0,
+        1
+      ],
+      "description": "ASCII 'TPOTD\\0' + u16_le 0x0100 version header at logical offset 0x00 verified by routine 0x0801a76c"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801a76c checks 'TPOTD\\0' from data 0x08024088 and u16_le 0x0100 at offset 0x06"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0801a36e and routine 0x0801a76c plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with header magic 'TPOTD\\0' + 0x0100 at 0x00 and no checksum."
+}

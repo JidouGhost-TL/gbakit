@@ -1,0 +1,27 @@
+{
+  "id": "bcbe",
+  "title": "Crushed Baseball (USA)",
+  "game_code": "BCBE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        66,
+        66,
+        48,
+        48,
+        48,
+        48,
+        49
+      ],
+      "description": "8-byte ASCII 'CBB00001' header magic at offset 0x00 (rev8 logical), verified by routine 0x080102e2 against data 0x0804fa3c"
+    }
+  ],
+  "checksums": [],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080102e2 verifies 16-byte header ('CBB00001'), eight 32-byte profile slots (0x10..0x110), and 240-byte global block (0x110..0x200), each protected by reflected CRC-8/MAXIM (poly 0x8C, routine 0x0800b4f8). Verified live."
+}

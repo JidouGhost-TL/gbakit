@@ -1,0 +1,59 @@
+{
+  "id": "annj",
+  "game_code": "ANNJ",
+  "title": "Gekitou! Pro Wrestling Noah (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        103,
+        98,
+        78,
+        111,
+        97,
+        104,
+        66,
+        97,
+        99,
+        107,
+        117,
+        112,
+        0,
+        0,
+        0,
+        86,
+        101,
+        114,
+        48,
+        48,
+        0,
+        0,
+        0
+      ],
+      "description": "24-byte ASCII header magic 'AgbNoahBackup\\0\\0\\0Ver00\\0\\0\\0' at data 0x0807d4dc checked in routine 0x0803c11c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 32,
+      "covered_end": 5244,
+      "stored_offset": 24
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 24,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0803c11c/0x0803c1bc validates 'AgbNoahBackup' + 'Ver00' at +0x00..+0x18 and u32_le byte sum over +0x20..+0x147c via routine 0x0803c198 stored at +0x18."
+    }
+  ]
+}

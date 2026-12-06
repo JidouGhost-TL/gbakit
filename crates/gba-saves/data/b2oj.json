@@ -1,0 +1,60 @@
+{
+  "id": "b2oj",
+  "game_code": "B2OJ",
+  "title": "Hiyoko no Oshiro / Tuwamono GBA (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        74,
+        78,
+        95,
+        95,
+        95,
+        95
+      ],
+      "description": "7-byte ASCII 'MJN____' header from data 0x082aa690 verified by routine 0x0802517e"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        21,
+        0
+      ],
+      "description": "u16_le format version 0x0015 at logical offset 0x08 verified by routine 0x0802517e"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 32,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802517e verifies 'MJN____' from data 0x082aa690"
+    },
+    {
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802517e zeros u16 at 0x0E and verifies ~sum16_le_words([0x00..0x20))"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0802517e confirms Culture Brain 8 KiB EEPROM engine (eeprom_rev8=true) with 'MJN____' at 0x00, version 0x0015 at 0x08, and ~sum16_le_words over [0x00..0x20) stored at 0x0E."
+}

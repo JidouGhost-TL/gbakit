@@ -1,0 +1,37 @@
+{
+  "id": "agqp",
+  "game_code": "AGQP",
+  "title": "Go! Go! Beckham! Adventure on Soccer Island (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        193,
+        222
+      ],
+      "description": "Header magic u16_le 0xDEC1 checked in routine 0x0802eab4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "full_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 512,
+      "stored_offset": 2
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802eab4 checks 0xDEC1 at +0x00 and validates +0x02 against routine 0x0802ea78 (sum16_le_words over 0x000..0x200 with +0x02 zeroed); live boot verified (0xE0C1)."
+    }
+  ]
+}

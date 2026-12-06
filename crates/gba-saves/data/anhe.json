@@ -1,0 +1,31 @@
+{
+  "id": "anhe",
+  "game_code": "ANHE",
+  "title": "NASCAR Heat 2002 (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        130,
+        164,
+        116,
+        118
+      ],
+      "description": "Header magic u16_le pair 0xA482, 0x7674 checked in routine 0x08016bf8"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08016bf8 checks u16_le[0]==0xA482 and u16_le[1]==0x7674 at block 0; routine 0x08016658 writes settings/season data at 0x08..0x10 and 0x40..0x130; live boot verified."
+    }
+  ]
+}

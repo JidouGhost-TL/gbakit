@@ -1,0 +1,106 @@
+{
+  "id": "aodj",
+  "game_code": "AODJ",
+  "title": "Ojarumaru: Gekkouchou Sanpo de Ojaru / Trap 2 Minami (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        110,
+        111,
+        118,
+        101,
+        108,
+        32,
+        50,
+        0
+      ],
+      "description": "ASCII magic 'novel 2\\0' at system primary copy (0x00) checked in routine 0x0800251c"
+    },
+    {
+      "offset": 72,
+      "bytes": [
+        110,
+        111,
+        118,
+        101,
+        108,
+        32,
+        50,
+        0
+      ],
+      "description": "ASCII magic 'novel 2\\0' at system backup copy (0x48) checked in routine 0x0800251c"
+    },
+    {
+      "offset": 144,
+      "bytes": [
+        110,
+        111,
+        118,
+        101,
+        108,
+        32,
+        50,
+        0
+      ],
+      "description": "ASCII magic 'novel 2\\0' at save primary copy (0x90) checked in routine 0x0800251c"
+    },
+    {
+      "offset": 216,
+      "bytes": [
+        110,
+        111,
+        118,
+        101,
+        108,
+        32,
+        50,
+        0
+      ],
+      "description": "ASCII magic 'novel 2\\0' at save backup copy (0xd8) checked in routine 0x0800251c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sys_primary_sum8",
+      "algorithm": "sum8",
+      "covered_start": 8,
+      "covered_end": 70,
+      "stored_offset": 9
+    },
+    {
+      "name": "sys_backup_sum8",
+      "algorithm": "sum8",
+      "covered_start": 80,
+      "covered_end": 142,
+      "stored_offset": 81
+    },
+    {
+      "name": "save_primary_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 154,
+      "covered_end": 216,
+      "stored_offset": 152
+    },
+    {
+      "name": "save_backup_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 226,
+      "covered_end": 288,
+      "stored_offset": 224
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800251c validates duplicated 72-byte system blocks (0x00, 0x48) with sum8 via routine 0x0800278c and duplicated 72-byte save blocks (0x90, 0xd8) with sum16_le via routine 0x08002844; all 4 checksums live boot verified."
+    }
+  ]
+}

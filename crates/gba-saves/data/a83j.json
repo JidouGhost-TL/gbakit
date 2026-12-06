@@ -1,0 +1,67 @@
+{
+  "id": "a83j",
+  "game_code": "A83J",
+  "title": "Hamster Monogatari 3 GBA (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        72,
+        65,
+        77,
+        83,
+        84,
+        65,
+        82,
+        32,
+        83,
+        84,
+        79,
+        82,
+        89,
+        32,
+        51,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "31-byte Culture Brain ASCII header magic 'HAMSTAR STORY 3                ' verified on live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 64,
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Culture Brain EEPROM header verified on live boot: 31-byte space-padded ASCII title at +0x00, header size 0x0040 at +0x24, bitwise-inverted u16_le word sum over 0x00..0x40 at +0x26."
+    }
+  ]
+}

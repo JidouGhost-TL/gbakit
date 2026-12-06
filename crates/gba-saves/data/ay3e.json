@@ -1,0 +1,30 @@
+{
+  "id": "ay3e",
+  "game_code": "AY3E",
+  "title": "Army Men - Turf Wars (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "main_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 480,
+      "stored_offset": 480,
+      "seed": 1112688440
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 480,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0804a8e0 computes sum32_le_words with seed 0x42524738 ('8GRB') over [0x000..0x1E0); routine 0x0804a982/0x0804a9d4 verify/store at 0x1E0"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x0804a8e0, routine 0x0804a982, and routine 0x0804a9d4 confirms 512-byte EEPROM (eeprom_rev8=true) with a 0x1E8-byte save image protected by sum32_le_words (seed 0x42524738) over [0x000..0x1E0) stored at 0x1E0."
+}

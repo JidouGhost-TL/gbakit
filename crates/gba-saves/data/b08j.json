@@ -1,0 +1,74 @@
+{
+  "id": "b08j",
+  "game_code": "B08J",
+  "title": "One Piece - Going Baseball - Kaizoku Yakyuu (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        111,
+        110,
+        101,
+        45,
+        112,
+        58,
+        103,
+        98,
+        0,
+        115,
+        97,
+        118,
+        101,
+        100,
+        97,
+        116,
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        100,
+        115
+      ],
+      "description": "ASCII 'one-p:gb\\0savedatopgb.sds' header at raw offset 0x00 (game pre-reverses 8-byte blocks so eeprom_rev8=false)"
+    },
+    {
+      "offset": 408,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        114,
+        101
+      ],
+      "description": "ASCII 'opgb.sre' footer at raw offset 0x198"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 24,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 'one-p:gb\\0savedatopgb.sds' at raw offset 0x00 with eeprom_rev8=false"
+    },
+    {
+      "name": "footer_magic",
+      "offset": 408,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 'opgb.sre' at raw offset 0x198"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08006b06 plus live libmgba boot capture confirm 512-byte EEPROM with eeprom_rev8=false (game pre-swaps 8-byte blocks), header 'one-p:gb\\0savedatopgb.sds' at 0x00, and footer 'opgb.sre' at 0x198."
+}

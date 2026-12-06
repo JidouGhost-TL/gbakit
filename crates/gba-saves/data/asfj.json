@@ -1,0 +1,118 @@
+{
+  "id": "asfj",
+  "game_code": "ASFJ",
+  "title": "Slot! Pro Advance - Takarabune & Ooedo Sakurafubuki 2 (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        76,
+        79,
+        84,
+        33,
+        80,
+        82,
+        79,
+        32,
+        32,
+        80,
+        76,
+        65,
+        89,
+        32,
+        32
+      ],
+      "description": "Slot 0 ASCII 'SLOT!PRO  PLAY  ' header from data 0x08470b90 written by routine 0x080106c4"
+    },
+    {
+      "offset": 2592,
+      "bytes": [
+        83,
+        76,
+        79,
+        84,
+        33,
+        80,
+        82,
+        79,
+        32,
+        32,
+        80,
+        76,
+        65,
+        89,
+        32,
+        32
+      ],
+      "description": "Slot 1 ASCII 'SLOT!PRO  PLAY  ' header at offset 0x0A20 (block 0x144)"
+    },
+    {
+      "offset": 5184,
+      "bytes": [
+        83,
+        76,
+        79,
+        84,
+        33,
+        80,
+        82,
+        79,
+        32,
+        32,
+        80,
+        76,
+        65,
+        89,
+        32,
+        32
+      ],
+      "description": "Slot 2 ASCII 'SLOT!PRO  PLAY  ' header at offset 0x1440 (block 0x288)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 2590,
+      "stored_offset": 2590
+    },
+    {
+      "name": "slot_1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 2592,
+      "covered_end": 5182,
+      "stored_offset": 5182
+    },
+    {
+      "name": "slot_2_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 5184,
+      "covered_end": 7774,
+      "stored_offset": 7774
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot_0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080106c4 copies 16-byte header from data 0x08470b90"
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 2590,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080106c4 sums 0x50F u16_le words [0x000..0xA1E) and stores at +0xA1E"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080106c4 confirms 8 KiB EEPROM (eeprom_rev8=true) with three 0xA20-byte slots (0x0000, 0x0A20, 0x1440), each prefixed by 'SLOT!PRO  PLAY  ' and protected by sum16_le_words over [+0x000..+0xA1E) stored at +0xA1E."
+}

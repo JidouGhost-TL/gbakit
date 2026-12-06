@@ -1,0 +1,59 @@
+{
+  "id": "beve",
+  "title": "everGirl (USA)",
+  "game_code": "BEVE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 10,
+      "bytes": [
+        65,
+        50,
+        77,
+        49
+      ],
+      "description": "ASCII 'A2M1' A2M engine save magic at offset 0x0A (rev8 logical)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 144,
+      "stored_offset": 2
+    },
+    {
+      "name": "slot_1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 144,
+      "covered_end": 264,
+      "stored_offset": 4
+    },
+    {
+      "name": "slot_2_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 264,
+      "covered_end": 384,
+      "stored_offset": 6
+    },
+    {
+      "name": "slot_3_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 384,
+      "covered_end": 504,
+      "stored_offset": 8
+    },
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 16,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; A2M save engine with 'A2M1' magic, four 120-byte sum16_le slots (0x18..0x1F8), and outer header sum16_le at 0x00. Verified live."
+}

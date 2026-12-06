@@ -1,0 +1,42 @@
+{
+  "id": "bd8e",
+  "title": "Disney's Party (USA, Europe) (En,Fr,De,Es,It)",
+  "game_code": "BD8E",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        97,
+        103,
+        105,
+        99,
+        97,
+        108,
+        48,
+        51,
+        48,
+        54,
+        48,
+        57,
+        97,
+        0
+      ],
+      "description": "15-byte ASCII 'Magical030609a\\0' header magic at offset 0x00 (rev8 logical), verified by routine 0x0802b5f6 against data 0x080e3f98"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_rfc1071",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 480,
+      "stored_offset": 16
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; routine 0x0802b5f6 reads 0x1E0 bytes, verifies 'Magical030609a' magic at 0x00 and RFC 1071 ones-complement checksum at 0x10 via routine 0x0802b6dc. Verified live."
+}

@@ -1,0 +1,67 @@
+{
+  "id": "aehj",
+  "game_code": "AEHJ",
+  "title": "Puzzle & Tantei Collection (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        80,
+        85,
+        90,
+        90,
+        76,
+        69,
+        32,
+        38,
+        32,
+        68,
+        69,
+        84,
+        69,
+        67,
+        84,
+        73,
+        86,
+        69,
+        32,
+        67,
+        79,
+        76,
+        69,
+        67,
+        84,
+        73,
+        79,
+        78,
+        32,
+        32,
+        32
+      ],
+      "description": "31-byte Culture Brain ASCII header magic at data 0x0829ae8c checked in routine 0x0801ac70"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 112,
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801ac70 checks 31-byte magic at data 0x0829ae8c, version byte 4 at +0x20, and bitwise-inverted u16_le word sum over 0x38 words (0x00..0x70) stored at +0x26."
+    }
+  ]
+}

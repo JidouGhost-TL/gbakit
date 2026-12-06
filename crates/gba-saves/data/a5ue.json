@@ -1,0 +1,31 @@
+{
+  "id": "a5ue",
+  "game_code": "A5UE",
+  "title": "Space Channel 5: Ulala's Cosmic Attack (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        67,
+        53,
+        49
+      ],
+      "description": "4-byte ASCII header magic 'SC51' at data 0x087cd3ac checked in routine 0x08045c7c"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08045c7c reads full 512-byte EEPROM via routine 0x08002228 and validates 4-byte ASCII magic 'SC51' at +0x00 with no checksum."
+    }
+  ]
+}

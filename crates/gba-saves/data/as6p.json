@@ -1,0 +1,21 @@
+{
+  "id": "as6p",
+  "game_code": "AS6P",
+  "title": "Speedball 2 - Brutal Deluxe (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "crc16_a001",
+      "offset": 510,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080134b8 zeros u16 at 0x1FE and verifies routine 0x08013480/0x08013438 (MSB-first CRC-16 poly 0xA001 over all 512 bytes including two trailing zero bytes)"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08013438, routine 0x08013480, routine 0x080134b8, and routine 0x080134e2 confirms 512-byte EEPROM (eeprom_rev8=true) with MSB-first CRC-16 (poly 0xA001) computed over [0x000..0x200) with bytes [0x1FE..0x200) zeroed and stored at 0x1FE."
+}

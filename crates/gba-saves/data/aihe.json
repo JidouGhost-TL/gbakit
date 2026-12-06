@@ -1,0 +1,31 @@
+{
+  "id": "aihe",
+  "game_code": "AIHE",
+  "title": "Mission: Impossible - Operation Surma (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 504,
+      "bytes": [
+        77,
+        73,
+        83,
+        83
+      ],
+      "description": "4-byte ASCII footer magic 'MISS' at block 0x3f (0x1f8) checked in routine 0x08005010"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "footer_magic",
+      "offset": 504,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08005010 reads block 0x3f (offset 0x1f8) and validates 'MISS' from data 0x0801d86c."
+    }
+  ]
+}

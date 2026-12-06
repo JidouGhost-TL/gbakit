@@ -1,0 +1,30 @@
+{
+  "id": "bdaj",
+  "title": "Don-chan Puzzle - Hanabi de Doon! Advance (Japan)",
+  "game_code": "BDAJ",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        65,
+        78
+      ],
+      "description": "3-byte ASCII 'DAN' header magic at offset 0x00 (rev8 logical), verified by routine 0x080096a0 against data 0x08753a44"
+    },
+    {
+      "offset": 4,
+      "bytes": [
+        114,
+        0
+      ],
+      "description": "2-byte 0x0072 version/format tag at offset 0x04 (rev8 logical), checked by routine 0x080096a0"
+    }
+  ],
+  "checksums": [],
+  "fields": [],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080096a0 validates 'DAN' header magic at 0x00 and 0x0072 version word at 0x04. Confirmed 512-byte EEPROM via headless emulator probe."
+}

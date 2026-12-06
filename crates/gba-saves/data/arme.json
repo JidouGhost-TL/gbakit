@@ -1,0 +1,29 @@
+{
+  "id": "arme",
+  "game_code": "ARME",
+  "title": "Minority Report: Everybody Runs (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_crc16_modbus",
+      "algorithm": "crc16_arc",
+      "covered_start": 4,
+      "covered_end": 328,
+      "stored_offset": 0,
+      "seed": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_crc16",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08094aec reads 0x148 bytes from block 0 and validates u32_le at +0x00 against routine 0x0809544c -> 0x0800018c (CRC-16/MODBUS poly 0xA001, init 0xFFFF over 0x04..0x148); verified live (0x55AA)."
+    }
+  ]
+}

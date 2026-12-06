@@ -1,0 +1,35 @@
+{
+  "id": "apzp",
+  "game_code": "APZP",
+  "title": "Pinball Advance (Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 496,
+      "bytes": [
+        83,
+        99,
+        111,
+        114,
+        101,
+        115,
+        79,
+        50
+      ],
+      "description": "8-byte ASCII footer magic 'ScoresO2' (0x726f6353, 0x324f7365 LE) at block 0x3e (0x1f0) checked in routine 0x08001dac"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "footer_magic",
+      "offset": 496,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08001dac reads block 0x3e (offset 0x1f0) and checks 'ScoresO2' before loading all 64 EEPROM blocks (512 bytes); live boot verified."
+    }
+  ]
+}

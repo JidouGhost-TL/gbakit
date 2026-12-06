@@ -1,0 +1,43 @@
+{
+  "id": "b3ge",
+  "game_code": "B3GE",
+  "title": "Sigma Star Saga (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 168,
+      "stored_offset": 504
+    },
+    {
+      "name": "slot_1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 168,
+      "covered_end": 336,
+      "stored_offset": 506
+    },
+    {
+      "name": "slot_2_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 336,
+      "covered_end": 504,
+      "stored_offset": 508
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot_checksum_table",
+      "offset": 504,
+      "size": 6,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800e996 reads block 0x3F (0x1F8..0x200) and routine 0x0800ea0a verifies each of the 3 slots against routine 0x08009e84 (sum16_le_words)"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08009bb0, routine 0x08009e84, routine 0x0800e996, and routine 0x0800ea0a plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with three 168-byte slots (0x000, 0x0A8, 0x150) whose sum16_le_words checksums are stored in block 0x3F at 0x1F8, 0x1FA, and 0x1FC."
+}

@@ -1,0 +1,81 @@
+{
+  "id": "b3ij",
+  "game_code": "B3IJ",
+  "title": "Kaiketsu Zorori to Mahou no Yuuenchi - Ohimesama o Sukue! / Panzou (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        1
+      ],
+      "description": "Header record valid flag 0x01 at logical offset 0x00 verified by routine 0x080037aa"
+    },
+    {
+      "offset": 3,
+      "bytes": [
+        80,
+        65,
+        78,
+        90,
+        79,
+        85,
+        48,
+        53,
+        48,
+        56,
+        50,
+        52,
+        0
+      ],
+      "description": "ASCII 'PANZOU050824\\0' signature at logical offset 0x03 confirmed in live libmgba boot capture"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_record_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 16,
+      "stored_offset": 1,
+      "seed": 28
+    },
+    {
+      "name": "data_record_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 19,
+      "covered_end": 163,
+      "stored_offset": 17,
+      "seed": 290
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_checksum",
+      "offset": 1,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080033c8 computes sum(bytes) + 2*len + 2 over [0x03..0x10) (seed 28, live 0x032C)"
+    },
+    {
+      "name": "header_magic",
+      "offset": 3,
+      "size": 13,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 'PANZOU050824\\0' at 0x03"
+    },
+    {
+      "name": "data_checksum",
+      "offset": 17,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080033c8 computes sum(bytes) + 2*len + 2 over [0x13..0xA3) (seed 290, live 0x17C1)"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080033c8 and routine 0x080037aa plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with two framed records (0x00 header with 'PANZOU050824\\0' and 0x10 data) each validated by sum16_le with seed 2*len+2."
+}

@@ -1,0 +1,21 @@
+{
+  "id": "ayej",
+  "game_code": "AYEJ",
+  "title": "Top Gear Rally (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "packed_records",
+      "offset": 0,
+      "size": 272,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0803904e reads 0x110 bytes via routine 0x08038f20 (512B EEPROM) into EWRAM without a magic header or checksum"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08038ede, routine 0x08038f20, and routine 0x0803904e plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) matching the BTGP Top Gear Rally engine with packed 0x110-byte records and no magic header or checksum."
+}

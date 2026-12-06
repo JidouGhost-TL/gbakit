@@ -1,0 +1,51 @@
+{
+  "id": "a5kj",
+  "game_code": "A5KJ",
+  "title": "Medarot 2 Core: Kabuto Version (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        69,
+        68,
+        65,
+        82,
+        79,
+        84,
+        50
+      ],
+      "description": "8-byte ASCII magic 'MEDAROT2' (full header 'MEDAROT2 Ver.KBT') checked in routine 0x0805e4d0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 7356,
+      "stored_offset": 4084
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0805e4d0 reads 0x398 EEPROM blocks (7360 bytes), validates 8-byte prefix 'MEDAROT2' and u16_le byte-sum over 0x0000..0x1cbc with stored field at 0x0ff4 zeroed."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 4084,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0805e4d0 zeroes u16_le at +0x0ff4 and sums bytes 0x0000..0x1cbb inclusive."
+    }
+  ]
+}

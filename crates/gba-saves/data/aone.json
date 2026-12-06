@@ -1,0 +1,40 @@
+{
+  "id": "aone",
+  "game_code": "AONE",
+  "title": "Bubble Bobble: Old & New (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        69,
+        76,
+        66,
+        66
+      ],
+      "description": "ASCII header magic 'ELBB' (0x42424c45 LE) checked in routine 0x08002b1c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 8,
+      "covered_end": 512,
+      "stored_offset": 4,
+      "seed": 160
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08002b1c checks 'ELBB' at +0x00 and u32_le byte sum (via routine 0x08001b64) over +0x08..+0x200 plus 0xa0 at +0x04."
+    }
+  ]
+}

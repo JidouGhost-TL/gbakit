@@ -1,0 +1,49 @@
+{
+  "id": "an5j",
+  "game_code": "AN5J",
+  "title": "Kawa no Nushi Tsuri 5: Fushigi no Mori kara (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        71,
+        66,
+        78,
+        85,
+        83,
+        72,
+        73,
+        53,
+        0,
+        0,
+        0
+      ],
+      "description": "ASCII header magic 'AGBNUSHI5' (12 bytes) checked in routine 0x08003044"
+    },
+    {
+      "offset": 12,
+      "bytes": [
+        33,
+        31,
+        0,
+        0
+      ],
+      "description": "Version/size constant 0x00001F21 checked in routine 0x08003044"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08003044 verifies 'AGBNUSHI5' at +0x00 and 0x1F21 at +0x0c; routine 0x080031a4 validates full-save sum16_le over 0x0000..0x1ff8 + 0x52ed stored at 0x1ff8 once a save slot is written; live boot verified."
+    }
+  ]
+}

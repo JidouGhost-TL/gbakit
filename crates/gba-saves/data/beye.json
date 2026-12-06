@@ -1,0 +1,31 @@
+{
+  "id": "beye",
+  "title": "Beyblade V-Force - Ultimate Blader Jam (USA)",
+  "game_code": "BEYE",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        173,
+        222,
+        0,
+        0
+      ],
+      "description": "4-byte 0x0000DEAD header magic at offset 0x00 (rev8 logical), written by routine 0x080513ac"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_xor32",
+      "algorithm": "xor32_le",
+      "covered_start": 0,
+      "covered_end": 1340,
+      "stored_offset": 1376
+    }
+  ],
+  "fields": [],
+  "notes": "EEPROM 8 KiB (EEPROM_V122) with eeprom_rev8=true; routine 0x080515a4 saves 0x564-byte image prepared by routine 0x080513ac with 0x0000DEAD magic at 0x00 and xor32_le over [0x00..0x53C) stored at 0x560."
+}

@@ -1,0 +1,45 @@
+{
+  "id": "akse",
+  "game_code": "AKSE",
+  "title": "Mary-Kate and Ashley: Girls Night Out (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        16,
+        64,
+        2,
+        0
+      ],
+      "description": "LZ77 compression header (type 0x10, unpacked size 0x0240) checked in routine 0x0802c43a"
+    },
+    {
+      "offset": 5,
+      "bytes": [
+        106,
+        115,
+        52,
+        191,
+        71,
+        1,
+        91,
+        122
+      ],
+      "description": "8-byte save signature at data 0x08043d7c checked in routine 0x0802c30c (stored literal after LZ flag byte)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "lz77_header",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802c43a verifies LZ77 tag 0x10 and decompresses 0x240 bytes; routine 0x0802c30c verifies 8-byte magic from data 0x08043d7c; live boot verified."
+    }
+  ]
+}

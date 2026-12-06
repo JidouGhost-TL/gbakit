@@ -1,0 +1,30 @@
+{
+  "id": "b2te",
+  "game_code": "B2TE",
+  "title": "Tony Hawk's Underground 2 (USA, Europe)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "image_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 8190,
+      "stored_offset": 8190,
+      "seed": 4442
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 8190,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802464c computes sum16_le_words with seed 0x115A over [0x0000..0x1FFE) and routine 0x080245e8 stores it at 0x1FFE"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080245e8, routine 0x08024616, and routine 0x0802464c plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) protected by sum16_le_words (seed 0x115A) over [0x0000..0x1FFE) stored at 0x1FFE (live value 0x7FC5)."
+}

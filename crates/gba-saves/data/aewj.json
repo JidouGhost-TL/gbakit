@@ -1,0 +1,51 @@
+{
+  "id": "aewj",
+  "game_code": "AEWJ",
+  "title": "J.League Winning Eleven Advance 2002 (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        36,
+        0
+      ],
+      "description": "Header payload length u16_le = 0x0024 written in routine 0x080c6734"
+    },
+    {
+      "offset": 4,
+      "bytes": [
+        240
+      ],
+      "description": "Header framing byte 0xF0 at +0x04 written in routine 0x080c6734"
+    },
+    {
+      "offset": 42,
+      "bytes": [
+        240
+      ],
+      "description": "Footer framing byte 0xF0 at +0x2a written in routine 0x080c6734"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "settings_sum8",
+      "algorithm": "sum8",
+      "covered_start": 6,
+      "covered_end": 42,
+      "stored_offset": 2
+    }
+  ],
+  "fields": [
+    {
+      "name": "payload_length",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080c6734 writes 0x0024 at +0x00, sum8 over +0x06..+0x2a at +0x02, and 0xF0 framing bytes at +0x04 and +0x2a; live boot verified (0x56)."
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "ay2p",
+  "game_code": "AY2P",
+  "title": "International Superstar Soccer Advance (Europe)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 4096,
+      "bytes": [
+        69,
+        35,
+        1,
+        0
+      ],
+      "description": "u32_le sentinel 0x00012345 at logical offset 0x1000 (block 0x200) confirmed in live libmgba boot capture"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "bank1_magic",
+      "offset": 4096,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 0x00012345 at logical offset 0x1000 and initializes config block [0x1008..0x1058)"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x080001a8 (8 KiB EEPROM init with 0x40) plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) with sentinel 0x00012345 at logical offset 0x1000 and settings block [0x1008..0x1058)."
+}

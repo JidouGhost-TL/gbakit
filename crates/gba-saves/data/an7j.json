@@ -1,0 +1,66 @@
+{
+  "id": "an7j",
+  "game_code": "AN7J",
+  "title": "Famista Advance (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        16,
+        24
+      ],
+      "description": "Section 0 format tag 0x1810 initialized in routine 0x08002050"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_slot0_crc16_genibus",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 2,
+      "covered_end": 16,
+      "stored_offset": 0,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "header_slot1_crc16_genibus",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 18,
+      "covered_end": 32,
+      "stored_offset": 16,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "header_slot2_crc16_genibus",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 34,
+      "covered_end": 48,
+      "stored_offset": 32,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "header_slot3_crc16_genibus",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 50,
+      "covered_end": 64,
+      "stored_offset": 48,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "section_headers",
+      "offset": 0,
+      "size": 64,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08001f14/0x08001fb8 uses section table at data 0x081c6a84 (blocks [0,2,4,6,8,0x351,0x359] = 8 KiB) with CRC-16/GENIBUS (routine 0x080022e0: poly 0x1021, init 0xFFFF, xor_out 0xFFFF) stored at each section +0x00."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "atbj",
+  "game_code": "ATBJ",
+  "title": "Slot! Pro 2 Advance - GoGo Juggler & New Pulsar R (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot_0_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 2048,
+      "covered_end": 4096,
+      "stored_offset": 128
+    },
+    {
+      "name": "slot_1_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 4096,
+      "covered_end": 6144,
+      "stored_offset": 136
+    },
+    {
+      "name": "slot_2_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 6144,
+      "covered_end": 8192,
+      "stored_offset": 144
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot_0_checksum",
+      "offset": 128,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080121b0 block table at data 0x080c1f00 maps slot 0 checksum to block 16 (0x80) and data to blocks 256..512 (0x0800..0x1000) via routine 0x08012214"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08011dd0, routine 0x08011f8c, routine 0x080121b0 (table at data 0x080c1f00), and routine 0x08012214 confirms 8 KiB EEPROM (eeprom_rev8=true) with three 2 KiB slots (0x0800, 0x1000, 0x1800) protected by sum32_le_words stored at metadata blocks 16..18 (0x80, 0x88, 0x90)."
+}

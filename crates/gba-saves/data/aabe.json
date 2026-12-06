@@ -1,0 +1,49 @@
+{
+  "id": "aabe",
+  "game_code": "AABE",
+  "title": "American Bass Challenge (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 2008,
+      "stored_offset": 2008
+    },
+    {
+      "name": "slot1_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 2048,
+      "covered_end": 4056,
+      "stored_offset": 4056
+    },
+    {
+      "name": "slot2_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 6104,
+      "stored_offset": 6104
+    },
+    {
+      "name": "slot3_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 6144,
+      "covered_end": 8152,
+      "stored_offset": 8152
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 2008,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08011ed8/0x0801200c loads 4 x 2048-byte (0x100-block) slots and validates u32_le byte sum over +0x000..+0x7d8 via routine 0x08011fa8 stored at +0x7d8."
+    }
+  ]
+}

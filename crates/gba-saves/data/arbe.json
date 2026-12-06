@@ -1,0 +1,60 @@
+{
+  "id": "arbe",
+  "game_code": "ARBE",
+  "title": "Robotech: The Macross Saga (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        120,
+        86,
+        52,
+        18
+      ],
+      "description": "Header magic u32_le 0x12345678 at block 0 verified in routine 0x08019674 and live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 8,
+      "covered_end": 128,
+      "stored_offset": 124
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 128,
+      "covered_end": 248,
+      "stored_offset": 244
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 248,
+      "covered_end": 368,
+      "stored_offset": 364
+    },
+    {
+      "name": "slot3_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 368,
+      "covered_end": 488,
+      "stored_offset": 484
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08019674 checks 0x12345678 at block 0; routine 0x0801975a writes 4 x 120-byte (0x78) slots at blocks 1, 16, 31, 46 with sum16_le via routine 0x0801b104 stored at slot +0x74; all 4 slots live boot verified."
+    }
+  ]
+}

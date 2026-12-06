@@ -60,6 +60,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/a2ae.json"),
     },
     EmbeddedEntry {
+        id: "a2bj",
+        game_code: "A2BJ",
+        json: include_str!("../data/a2bj.json"),
+    },
+    EmbeddedEntry {
         id: "a2ce",
         game_code: "A2CE",
         json: include_str!("../data/a2ce.json"),
@@ -73,6 +78,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "a2de",
         game_code: "A2DE",
         json: include_str!("../data/a2de.json"),
+    },
+    EmbeddedEntry {
+        id: "a2dj",
+        game_code: "A2DJ",
+        json: include_str!("../data/a2dj.json"),
     },
     EmbeddedEntry {
         id: "a2fe",
@@ -390,6 +400,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/a5gj.json"),
     },
     EmbeddedEntry {
+        id: "a5kj",
+        game_code: "A5KJ",
+        json: include_str!("../data/a5kj.json"),
+    },
+    EmbeddedEntry {
         id: "a5ne",
         game_code: "A5NE",
         json: include_str!("../data/a5ne.json"),
@@ -400,6 +415,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/a5pj.json"),
     },
     EmbeddedEntry {
+        id: "a5qj",
+        game_code: "A5QJ",
+        json: include_str!("../data/a5qj.json"),
+    },
+    EmbeddedEntry {
         id: "a5sj",
         game_code: "A5SJ",
         json: include_str!("../data/a5sj.json"),
@@ -408,6 +428,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "a5tj",
         game_code: "A5TJ",
         json: include_str!("../data/a5tj.json"),
+    },
+    EmbeddedEntry {
+        id: "a5ue",
+        game_code: "A5UE",
+        json: include_str!("../data/a5ue.json"),
     },
     EmbeddedEntry {
         id: "a62e",
@@ -465,6 +490,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/a6sj.json"),
     },
     EmbeddedEntry {
+        id: "a6tp",
+        game_code: "A6TP",
+        json: include_str!("../data/a6tp.json"),
+    },
+    EmbeddedEntry {
         id: "a73j",
         game_code: "A73J",
         json: include_str!("../data/a73j.json"),
@@ -515,9 +545,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/a82j.json"),
     },
     EmbeddedEntry {
+        id: "a83j",
+        game_code: "A83J",
+        json: include_str!("../data/a83j.json"),
+    },
+    EmbeddedEntry {
         id: "a84e",
         game_code: "A84E",
         json: include_str!("../data/a84e.json"),
+    },
+    EmbeddedEntry {
+        id: "a85j",
+        game_code: "A85J",
+        json: include_str!("../data/a85j.json"),
     },
     EmbeddedEntry {
         id: "a86j",
@@ -538,6 +578,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "a89e",
         game_code: "A89E",
         json: include_str!("../data/a89e.json"),
+    },
+    EmbeddedEntry {
+        id: "a8be",
+        game_code: "A8BE",
+        json: include_str!("../data/a8be.json"),
     },
     EmbeddedEntry {
         id: "a8dj",
@@ -613,6 +658,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "a8zj",
         game_code: "A8ZJ",
         json: include_str!("../data/a8zj.json"),
+    },
+    EmbeddedEntry {
+        id: "a9be",
+        game_code: "A9BE",
+        json: include_str!("../data/a9be.json"),
     },
     EmbeddedEntry {
         id: "a9de",
@@ -695,6 +745,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aa9e.json"),
     },
     EmbeddedEntry {
+        id: "aabe",
+        game_code: "AABE",
+        json: include_str!("../data/aabe.json"),
+    },
+    EmbeddedEntry {
         id: "aagj",
         game_code: "AAGJ",
         json: include_str!("../data/aagj.json"),
@@ -773,6 +828,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "ab2e",
         game_code: "AB2E",
         json: include_str!("../data/ab2e.json"),
+    },
+    EmbeddedEntry {
+        id: "ab3e",
+        game_code: "AB3E",
+        json: include_str!("../data/ab3e.json"),
     },
     EmbeddedEntry {
         id: "ab4e",
@@ -945,6 +1005,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/acoj.json"),
     },
     EmbeddedEntry {
+        id: "acqe",
+        game_code: "ACQE",
+        json: include_str!("../data/acqe.json"),
+    },
+    EmbeddedEntry {
         id: "acre",
         game_code: "ACRE",
         json: include_str!("../data/acre.json"),
@@ -953,6 +1018,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "actx",
         game_code: "ACTX",
         json: include_str!("../data/actx.json"),
+    },
+    EmbeddedEntry {
+        id: "acuj",
+        game_code: "ACUJ",
+        json: include_str!("../data/acuj.json"),
     },
     EmbeddedEntry {
         id: "acve",
@@ -968,6 +1038,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "acye",
         game_code: "ACYE",
         json: include_str!("../data/acye.json"),
+    },
+    EmbeddedEntry {
+        id: "aczp",
+        game_code: "ACZP",
+        json: include_str!("../data/aczp.json"),
     },
     EmbeddedEntry {
         id: "ad2p",
@@ -1023,6 +1098,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "adhe",
         game_code: "ADHE",
         json: include_str!("../data/adhe.json"),
+    },
+    EmbeddedEntry {
+        id: "adle",
+        game_code: "ADLE",
+        json: include_str!("../data/adle.json"),
+    },
+    EmbeddedEntry {
+        id: "adme",
+        game_code: "ADME",
+        json: include_str!("../data/adme.json"),
     },
     EmbeddedEntry {
         id: "adne",
@@ -1105,6 +1190,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aedp.json"),
     },
     EmbeddedEntry {
+        id: "aehj",
+        game_code: "AEHJ",
+        json: include_str!("../data/aehj.json"),
+    },
+    EmbeddedEntry {
         id: "aekj",
         game_code: "AEKJ",
         json: include_str!("../data/aekj.json"),
@@ -1113,6 +1203,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "aepp",
         game_code: "AEPP",
         json: include_str!("../data/aepp.json"),
+    },
+    EmbeddedEntry {
+        id: "aewj",
+        game_code: "AEWJ",
+        json: include_str!("../data/aewj.json"),
     },
     EmbeddedEntry {
         id: "aexe",
@@ -1335,6 +1430,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/agoj.json"),
     },
     EmbeddedEntry {
+        id: "agqp",
+        game_code: "AGQP",
+        json: include_str!("../data/agqp.json"),
+    },
+    EmbeddedEntry {
         id: "agre",
         game_code: "AGRE",
         json: include_str!("../data/agre.json"),
@@ -1353,6 +1453,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "agvj",
         game_code: "AGVJ",
         json: include_str!("../data/agvj.json"),
+    },
+    EmbeddedEntry {
+        id: "agwe",
+        game_code: "AGWE",
+        json: include_str!("../data/agwe.json"),
     },
     EmbeddedEntry {
         id: "agxe",
@@ -1403,6 +1508,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "ah7j",
         game_code: "AH7J",
         json: include_str!("../data/ah7j.json"),
+    },
+    EmbeddedEntry {
+        id: "ah9e",
+        game_code: "AH9E",
+        json: include_str!("../data/ah9e.json"),
     },
     EmbeddedEntry {
         id: "ahaj",
@@ -1465,6 +1575,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/ahoe.json"),
     },
     EmbeddedEntry {
+        id: "ahpe",
+        game_code: "AHPE",
+        json: include_str!("../data/ahpe.json"),
+    },
+    EmbeddedEntry {
         id: "ahqj",
         game_code: "AHQJ",
         json: include_str!("../data/ahqj.json"),
@@ -1500,6 +1615,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/ahxj.json"),
     },
     EmbeddedEntry {
+        id: "ahzj",
+        game_code: "AHZJ",
+        json: include_str!("../data/ahzj.json"),
+    },
+    EmbeddedEntry {
         id: "ai7j",
         game_code: "AI7J",
         json: include_str!("../data/ai7j.json"),
@@ -1528,6 +1648,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "aiej",
         game_code: "AIEJ",
         json: include_str!("../data/aiej.json"),
+    },
+    EmbeddedEntry {
+        id: "aihe",
+        game_code: "AIHE",
+        json: include_str!("../data/aihe.json"),
     },
     EmbeddedEntry {
         id: "ainj",
@@ -1660,9 +1785,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/ajsj.json"),
     },
     EmbeddedEntry {
+        id: "ajte",
+        game_code: "AJTE",
+        json: include_str!("../data/ajte.json"),
+    },
+    EmbeddedEntry {
         id: "ajuj",
         game_code: "AJUJ",
         json: include_str!("../data/ajuj.json"),
+    },
+    EmbeddedEntry {
+        id: "ajwj",
+        game_code: "AJWJ",
+        json: include_str!("../data/ajwj.json"),
     },
     EmbeddedEntry {
         id: "ajzj",
@@ -1760,9 +1895,24 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/akrp.json"),
     },
     EmbeddedEntry {
+        id: "akse",
+        game_code: "AKSE",
+        json: include_str!("../data/akse.json"),
+    },
+    EmbeddedEntry {
+        id: "aktj",
+        game_code: "AKTJ",
+        json: include_str!("../data/aktj.json"),
+    },
+    EmbeddedEntry {
         id: "akuj",
         game_code: "AKUJ",
         json: include_str!("../data/akuj.json"),
+    },
+    EmbeddedEntry {
+        id: "akvj",
+        game_code: "AKVJ",
+        json: include_str!("../data/akvj.json"),
     },
     EmbeddedEntry {
         id: "akwe",
@@ -1843,6 +1993,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "alhj",
         game_code: "ALHJ",
         json: include_str!("../data/alhj.json"),
+    },
+    EmbeddedEntry {
+        id: "alje",
+        game_code: "ALJE",
+        json: include_str!("../data/alje.json"),
     },
     EmbeddedEntry {
         id: "almj",
@@ -2050,6 +2205,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/amyp.json"),
     },
     EmbeddedEntry {
+        id: "amze",
+        game_code: "AMZE",
+        json: include_str!("../data/amze.json"),
+    },
+    EmbeddedEntry {
         id: "an2j",
         game_code: "AN2J",
         json: include_str!("../data/an2j.json"),
@@ -2065,9 +2225,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/an4e.json"),
     },
     EmbeddedEntry {
+        id: "an5j",
+        game_code: "AN5J",
+        json: include_str!("../data/an5j.json"),
+    },
+    EmbeddedEntry {
         id: "an6e",
         game_code: "AN6E",
         json: include_str!("../data/an6e.json"),
+    },
+    EmbeddedEntry {
+        id: "an7j",
+        game_code: "AN7J",
+        json: include_str!("../data/an7j.json"),
     },
     EmbeddedEntry {
         id: "an8e",
@@ -2078,6 +2248,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "an8p",
         game_code: "AN8P",
         json: include_str!("../data/an8p.json"),
+    },
+    EmbeddedEntry {
+        id: "an9j",
+        game_code: "AN9J",
+        json: include_str!("../data/an9j.json"),
     },
     EmbeddedEntry {
         id: "anaj",
@@ -2100,6 +2275,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/anfj.json"),
     },
     EmbeddedEntry {
+        id: "anhe",
+        game_code: "ANHE",
+        json: include_str!("../data/anhe.json"),
+    },
+    EmbeddedEntry {
         id: "anje",
         game_code: "ANJE",
         json: include_str!("../data/anje.json"),
@@ -2108,6 +2288,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "anle",
         game_code: "ANLE",
         json: include_str!("../data/anle.json"),
+    },
+    EmbeddedEntry {
+        id: "annj",
+        game_code: "ANNJ",
+        json: include_str!("../data/annj.json"),
     },
     EmbeddedEntry {
         id: "anoj",
@@ -2140,6 +2325,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/anvj.json"),
     },
     EmbeddedEntry {
+        id: "anwj",
+        game_code: "ANWJ",
+        json: include_str!("../data/anwj.json"),
+    },
+    EmbeddedEntry {
         id: "anxe",
         game_code: "ANXE",
         json: include_str!("../data/anxe.json"),
@@ -2155,6 +2345,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/anyj.json"),
     },
     EmbeddedEntry {
+        id: "ao2j",
+        game_code: "AO2J",
+        json: include_str!("../data/ao2j.json"),
+    },
+    EmbeddedEntry {
         id: "ao4e",
         game_code: "AO4E",
         json: include_str!("../data/ao4e.json"),
@@ -2163,6 +2358,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "ao7j",
         game_code: "AO7J",
         json: include_str!("../data/ao7j.json"),
+    },
+    EmbeddedEntry {
+        id: "aocj",
+        game_code: "AOCJ",
+        json: include_str!("../data/aocj.json"),
+    },
+    EmbeddedEntry {
+        id: "aodj",
+        game_code: "AODJ",
+        json: include_str!("../data/aodj.json"),
     },
     EmbeddedEntry {
         id: "aoee",
@@ -2180,6 +2385,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aoge.json"),
     },
     EmbeddedEntry {
+        id: "aohj",
+        game_code: "AOHJ",
+        json: include_str!("../data/aohj.json"),
+    },
+    EmbeddedEntry {
         id: "aoie",
         game_code: "AOIE",
         json: include_str!("../data/aoie.json"),
@@ -2193,6 +2403,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "aome",
         game_code: "AOME",
         json: include_str!("../data/aome.json"),
+    },
+    EmbeddedEntry {
+        id: "aone",
+        game_code: "AONE",
+        json: include_str!("../data/aone.json"),
+    },
+    EmbeddedEntry {
+        id: "aopj",
+        game_code: "AOPJ",
+        json: include_str!("../data/aopj.json"),
     },
     EmbeddedEntry {
         id: "aorj",
@@ -2285,6 +2505,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aplp.json"),
     },
     EmbeddedEntry {
+        id: "apnj",
+        game_code: "APNJ",
+        json: include_str!("../data/apnj.json"),
+    },
+    EmbeddedEntry {
         id: "apte",
         game_code: "APTE",
         json: include_str!("../data/apte.json"),
@@ -2318,6 +2543,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "apyj",
         game_code: "APYJ",
         json: include_str!("../data/apyj.json"),
+    },
+    EmbeddedEntry {
+        id: "apzp",
+        game_code: "APZP",
+        json: include_str!("../data/apzp.json"),
     },
     EmbeddedEntry {
         id: "aq2j",
@@ -2375,6 +2605,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aqxe.json"),
     },
     EmbeddedEntry {
+        id: "ar3e",
+        game_code: "AR3E",
+        json: include_str!("../data/ar3e.json"),
+    },
+    EmbeddedEntry {
         id: "ar6e",
         game_code: "AR6E",
         json: include_str!("../data/ar6e.json"),
@@ -2385,9 +2620,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/ar7j.json"),
     },
     EmbeddedEntry {
+        id: "ar8e",
+        game_code: "AR8E",
+        json: include_str!("../data/ar8e.json"),
+    },
+    EmbeddedEntry {
         id: "araj",
         game_code: "ARAJ",
         json: include_str!("../data/araj.json"),
+    },
+    EmbeddedEntry {
+        id: "arbe",
+        game_code: "ARBE",
+        json: include_str!("../data/arbe.json"),
     },
     EmbeddedEntry {
         id: "aree",
@@ -2405,6 +2650,26 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/arij.json"),
     },
     EmbeddedEntry {
+        id: "arjj",
+        game_code: "ARJJ",
+        json: include_str!("../data/arjj.json"),
+    },
+    EmbeddedEntry {
+        id: "arme",
+        game_code: "ARME",
+        json: include_str!("../data/arme.json"),
+    },
+    EmbeddedEntry {
+        id: "arnj",
+        game_code: "ARNJ",
+        json: include_str!("../data/arnj.json"),
+    },
+    EmbeddedEntry {
+        id: "arop",
+        game_code: "AROP",
+        json: include_str!("../data/arop.json"),
+    },
+    EmbeddedEntry {
         id: "arpe",
         game_code: "ARPE",
         json: include_str!("../data/arpe.json"),
@@ -2415,9 +2680,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/arsp.json"),
     },
     EmbeddedEntry {
+        id: "arue",
+        game_code: "ARUE",
+        json: include_str!("../data/arue.json"),
+    },
+    EmbeddedEntry {
         id: "arvj",
         game_code: "ARVJ",
         json: include_str!("../data/arvj.json"),
+    },
+    EmbeddedEntry {
+        id: "arwp",
+        game_code: "ARWP",
+        json: include_str!("../data/arwp.json"),
     },
     EmbeddedEntry {
         id: "arye",
@@ -2435,14 +2710,34 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/as2e.json"),
     },
     EmbeddedEntry {
+        id: "as3e",
+        game_code: "AS3E",
+        json: include_str!("../data/as3e.json"),
+    },
+    EmbeddedEntry {
         id: "as4e",
         game_code: "AS4E",
         json: include_str!("../data/as4e.json"),
     },
     EmbeddedEntry {
+        id: "as5e",
+        game_code: "AS5E",
+        json: include_str!("../data/as5e.json"),
+    },
+    EmbeddedEntry {
+        id: "as6p",
+        game_code: "AS6P",
+        json: include_str!("../data/as6p.json"),
+    },
+    EmbeddedEntry {
         id: "asbj",
         game_code: "ASBJ",
         json: include_str!("../data/asbj.json"),
+    },
+    EmbeddedEntry {
+        id: "asfj",
+        game_code: "ASFJ",
+        json: include_str!("../data/asfj.json"),
     },
     EmbeddedEntry {
         id: "ashj",
@@ -2505,6 +2800,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/astj.json"),
     },
     EmbeddedEntry {
+        id: "asvj",
+        game_code: "ASVJ",
+        json: include_str!("../data/asvj.json"),
+    },
+    EmbeddedEntry {
         id: "asxj",
         game_code: "ASXJ",
         json: include_str!("../data/asxj.json"),
@@ -2535,6 +2835,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/at5e.json"),
     },
     EmbeddedEntry {
+        id: "at6e",
+        game_code: "AT6E",
+        json: include_str!("../data/at6e.json"),
+    },
+    EmbeddedEntry {
         id: "at8p",
         game_code: "AT8P",
         json: include_str!("../data/at8p.json"),
@@ -2550,6 +2855,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/atae.json"),
     },
     EmbeddedEntry {
+        id: "atbj",
+        game_code: "ATBJ",
+        json: include_str!("../data/atbj.json"),
+    },
+    EmbeddedEntry {
         id: "atce",
         game_code: "ATCE",
         json: include_str!("../data/atce.json"),
@@ -2563,6 +2873,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "atee",
         game_code: "ATEE",
         json: include_str!("../data/atee.json"),
+    },
+    EmbeddedEntry {
+        id: "atfp",
+        game_code: "ATFP",
+        json: include_str!("../data/atfp.json"),
     },
     EmbeddedEntry {
         id: "athe",
@@ -2620,6 +2935,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/atxp.json"),
     },
     EmbeddedEntry {
+        id: "atyj",
+        game_code: "ATYJ",
+        json: include_str!("../data/atyj.json"),
+    },
+    EmbeddedEntry {
         id: "atzj",
         game_code: "ATZJ",
         json: include_str!("../data/atzj.json"),
@@ -2628,6 +2948,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "au2e",
         game_code: "AU2E",
         json: include_str!("../data/au2e.json"),
+    },
+    EmbeddedEntry {
+        id: "au3p",
+        game_code: "AU3P",
+        json: include_str!("../data/au3p.json"),
+    },
+    EmbeddedEntry {
+        id: "aucj",
+        game_code: "AUCJ",
+        json: include_str!("../data/aucj.json"),
     },
     EmbeddedEntry {
         id: "auej",
@@ -2660,6 +2990,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/avaj.json"),
     },
     EmbeddedEntry {
+        id: "avce",
+        game_code: "AVCE",
+        json: include_str!("../data/avce.json"),
+    },
+    EmbeddedEntry {
         id: "avdj",
         game_code: "AVDJ",
         json: include_str!("../data/avdj.json"),
@@ -2688,6 +3023,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "avkp",
         game_code: "AVKP",
         json: include_str!("../data/avkp.json"),
+    },
+    EmbeddedEntry {
+        id: "avmj",
+        game_code: "AVMJ",
+        json: include_str!("../data/avmj.json"),
+    },
+    EmbeddedEntry {
+        id: "avre",
+        game_code: "AVRE",
+        json: include_str!("../data/avre.json"),
     },
     EmbeddedEntry {
         id: "avse",
@@ -2730,9 +3075,29 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aw2e.json"),
     },
     EmbeddedEntry {
+        id: "aw3j",
+        game_code: "AW3J",
+        json: include_str!("../data/aw3j.json"),
+    },
+    EmbeddedEntry {
+        id: "aw4e",
+        game_code: "AW4E",
+        json: include_str!("../data/aw4e.json"),
+    },
+    EmbeddedEntry {
         id: "aw7j",
         game_code: "AW7J",
         json: include_str!("../data/aw7j.json"),
+    },
+    EmbeddedEntry {
+        id: "aw8e",
+        game_code: "AW8E",
+        json: include_str!("../data/aw8e.json"),
+    },
+    EmbeddedEntry {
+        id: "aw9e",
+        game_code: "AW9E",
+        json: include_str!("../data/aw9e.json"),
     },
     EmbeddedEntry {
         id: "awae",
@@ -2750,14 +3115,34 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/awej.json"),
     },
     EmbeddedEntry {
+        id: "awgp",
+        game_code: "AWGP",
+        json: include_str!("../data/awgp.json"),
+    },
+    EmbeddedEntry {
         id: "awie",
         game_code: "AWIE",
         json: include_str!("../data/awie.json"),
     },
     EmbeddedEntry {
+        id: "awkj",
+        game_code: "AWKJ",
+        json: include_str!("../data/awkj.json"),
+    },
+    EmbeddedEntry {
+        id: "awoe",
+        game_code: "AWOE",
+        json: include_str!("../data/awoe.json"),
+    },
+    EmbeddedEntry {
         id: "awpj",
         game_code: "AWPJ",
         json: include_str!("../data/awpj.json"),
+    },
+    EmbeddedEntry {
+        id: "awqe",
+        game_code: "AWQE",
+        json: include_str!("../data/awqe.json"),
     },
     EmbeddedEntry {
         id: "awre",
@@ -2800,6 +3185,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/awzj.json"),
     },
     EmbeddedEntry {
+        id: "ax2e",
+        game_code: "AX2E",
+        json: include_str!("../data/ax2e.json"),
+    },
+    EmbeddedEntry {
+        id: "ax3e",
+        game_code: "AX3E",
+        json: include_str!("../data/ax3e.json"),
+    },
+    EmbeddedEntry {
         id: "ax4e",
         game_code: "AX4E",
         json: include_str!("../data/ax4e.json"),
@@ -2808,6 +3203,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "ax4p",
         game_code: "AX4P",
         json: include_str!("../data/ax4p.json"),
+    },
+    EmbeddedEntry {
+        id: "axbj",
+        game_code: "AXBJ",
+        json: include_str!("../data/axbj.json"),
     },
     EmbeddedEntry {
         id: "axde",
@@ -2835,6 +3235,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/axpe.json"),
     },
     EmbeddedEntry {
+        id: "axre",
+        game_code: "AXRE",
+        json: include_str!("../data/axre.json"),
+    },
+    EmbeddedEntry {
         id: "axse",
         game_code: "AXSE",
         json: include_str!("../data/axse.json"),
@@ -2843,6 +3248,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "axsp",
         game_code: "AXSP",
         json: include_str!("../data/axsp.json"),
+    },
+    EmbeddedEntry {
+        id: "axte",
+        game_code: "AXTE",
+        json: include_str!("../data/axte.json"),
     },
     EmbeddedEntry {
         id: "axve",
@@ -2858,6 +3268,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "axye",
         game_code: "AXYE",
         json: include_str!("../data/axye.json"),
+    },
+    EmbeddedEntry {
+        id: "ay2p",
+        game_code: "AY2P",
+        json: include_str!("../data/ay2p.json"),
+    },
+    EmbeddedEntry {
+        id: "ay3e",
+        game_code: "AY3E",
+        json: include_str!("../data/ay3e.json"),
     },
     EmbeddedEntry {
         id: "ay5e",
@@ -2895,9 +3315,24 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/aybe.json"),
     },
     EmbeddedEntry {
+        id: "ayce",
+        game_code: "AYCE",
+        json: include_str!("../data/ayce.json"),
+    },
+    EmbeddedEntry {
         id: "ayde",
         game_code: "AYDE",
         json: include_str!("../data/ayde.json"),
+    },
+    EmbeddedEntry {
+        id: "ayej",
+        game_code: "AYEJ",
+        json: include_str!("../data/ayej.json"),
+    },
+    EmbeddedEntry {
+        id: "ayfe",
+        game_code: "AYFE",
+        json: include_str!("../data/ayfe.json"),
     },
     EmbeddedEntry {
         id: "ayge",
@@ -2935,6 +3370,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/ayrj.json"),
     },
     EmbeddedEntry {
+        id: "aysj",
+        game_code: "AYSJ",
+        json: include_str!("../data/aysj.json"),
+    },
+    EmbeddedEntry {
         id: "aywe",
         game_code: "AYWE",
         json: include_str!("../data/aywe.json"),
@@ -2968,6 +3408,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "az9j",
         game_code: "AZ9J",
         json: include_str!("../data/az9j.json"),
+    },
+    EmbeddedEntry {
+        id: "azbj",
+        game_code: "AZBJ",
+        json: include_str!("../data/azbj.json"),
     },
     EmbeddedEntry {
         id: "azce",
@@ -3005,6 +3450,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/azjj.json"),
     },
     EmbeddedEntry {
+        id: "azkj",
+        game_code: "AZKJ",
+        json: include_str!("../data/azkj.json"),
+    },
+    EmbeddedEntry {
         id: "azle",
         game_code: "AZLE",
         json: include_str!("../data/azle.json"),
@@ -3015,9 +3465,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/azlp.json"),
     },
     EmbeddedEntry {
+        id: "azoj",
+        game_code: "AZOJ",
+        json: include_str!("../data/azoj.json"),
+    },
+    EmbeddedEntry {
         id: "azpe",
         game_code: "AZPE",
         json: include_str!("../data/azpe.json"),
+    },
+    EmbeddedEntry {
+        id: "azse",
+        game_code: "AZSE",
+        json: include_str!("../data/azse.json"),
     },
     EmbeddedEntry {
         id: "aztj",
@@ -3045,9 +3505,24 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/azwp.json"),
     },
     EmbeddedEntry {
+        id: "b08j",
+        game_code: "B08J",
+        json: include_str!("../data/b08j.json"),
+    },
+    EmbeddedEntry {
+        id: "b23e",
+        game_code: "B23E",
+        json: include_str!("../data/b23e.json"),
+    },
+    EmbeddedEntry {
         id: "b24e",
         game_code: "B24E",
         json: include_str!("../data/b24e.json"),
+    },
+    EmbeddedEntry {
+        id: "b26e",
+        game_code: "B26E",
+        json: include_str!("../data/b26e.json"),
     },
     EmbeddedEntry {
         id: "b27e",
@@ -3060,9 +3535,29 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b27p.json"),
     },
     EmbeddedEntry {
+        id: "b2ap",
+        game_code: "B2AP",
+        json: include_str!("../data/b2ap.json"),
+    },
+    EmbeddedEntry {
+        id: "b2bp",
+        game_code: "B2BP",
+        json: include_str!("../data/b2bp.json"),
+    },
+    EmbeddedEntry {
         id: "b2de",
         game_code: "B2DE",
         json: include_str!("../data/b2de.json"),
+    },
+    EmbeddedEntry {
+        id: "b2hp",
+        game_code: "B2HP",
+        json: include_str!("../data/b2hp.json"),
+    },
+    EmbeddedEntry {
+        id: "b2kj",
+        game_code: "B2KJ",
+        json: include_str!("../data/b2kj.json"),
     },
     EmbeddedEntry {
         id: "b2le",
@@ -3085,6 +3580,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b2ne.json"),
     },
     EmbeddedEntry {
+        id: "b2oj",
+        game_code: "B2OJ",
+        json: include_str!("../data/b2oj.json"),
+    },
+    EmbeddedEntry {
+        id: "b2pj",
+        game_code: "B2PJ",
+        json: include_str!("../data/b2pj.json"),
+    },
+    EmbeddedEntry {
         id: "b2qp",
         game_code: "B2QP",
         json: include_str!("../data/b2qp.json"),
@@ -3098,6 +3603,31 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "b2rj",
         game_code: "B2RJ",
         json: include_str!("../data/b2rj.json"),
+    },
+    EmbeddedEntry {
+        id: "b2sj",
+        game_code: "B2SJ",
+        json: include_str!("../data/b2sj.json"),
+    },
+    EmbeddedEntry {
+        id: "b2te",
+        game_code: "B2TE",
+        json: include_str!("../data/b2te.json"),
+    },
+    EmbeddedEntry {
+        id: "b2we",
+        game_code: "B2WE",
+        json: include_str!("../data/b2we.json"),
+    },
+    EmbeddedEntry {
+        id: "b33e",
+        game_code: "B33E",
+        json: include_str!("../data/b33e.json"),
+    },
+    EmbeddedEntry {
+        id: "b34e",
+        game_code: "B34E",
+        json: include_str!("../data/b34e.json"),
     },
     EmbeddedEntry {
         id: "b35p",
@@ -3115,6 +3645,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b3ae.json"),
     },
     EmbeddedEntry {
+        id: "b3cj",
+        game_code: "B3CJ",
+        json: include_str!("../data/b3cj.json"),
+    },
+    EmbeddedEntry {
         id: "b3dj",
         game_code: "B3DJ",
         json: include_str!("../data/b3dj.json"),
@@ -3123,6 +3658,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "b3ej",
         game_code: "B3EJ",
         json: include_str!("../data/b3ej.json"),
+    },
+    EmbeddedEntry {
+        id: "b3ge",
+        game_code: "B3GE",
+        json: include_str!("../data/b3ge.json"),
     },
     EmbeddedEntry {
         id: "b3he",
@@ -3135,6 +3675,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b3hp.json"),
     },
     EmbeddedEntry {
+        id: "b3ij",
+        game_code: "B3IJ",
+        json: include_str!("../data/b3ij.json"),
+    },
+    EmbeddedEntry {
         id: "b3kj",
         game_code: "B3KJ",
         json: include_str!("../data/b3kj.json"),
@@ -3143,6 +3688,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "b3mj",
         game_code: "B3MJ",
         json: include_str!("../data/b3mj.json"),
+    },
+    EmbeddedEntry {
+        id: "b3pj",
+        game_code: "B3PJ",
+        json: include_str!("../data/b3pj.json"),
     },
     EmbeddedEntry {
         id: "b3qj",
@@ -3185,6 +3735,21 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b3ze.json"),
     },
     EmbeddedEntry {
+        id: "b42j",
+        game_code: "B42J",
+        json: include_str!("../data/b42j.json"),
+    },
+    EmbeddedEntry {
+        id: "b43j",
+        game_code: "B43J",
+        json: include_str!("../data/b43j.json"),
+    },
+    EmbeddedEntry {
+        id: "b44p",
+        game_code: "B44P",
+        json: include_str!("../data/b44p.json"),
+    },
+    EmbeddedEntry {
         id: "b46e",
         game_code: "B46E",
         json: include_str!("../data/b46e.json"),
@@ -3205,6 +3770,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b4ie.json"),
     },
     EmbeddedEntry {
+        id: "b4kj",
+        game_code: "B4KJ",
+        json: include_str!("../data/b4kj.json"),
+    },
+    EmbeddedEntry {
+        id: "b4lj",
+        game_code: "B4LJ",
+        json: include_str!("../data/b4lj.json"),
+    },
+    EmbeddedEntry {
         id: "b4me",
         game_code: "B4ME",
         json: include_str!("../data/b4me.json"),
@@ -3220,9 +3795,24 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b4ox.json"),
     },
     EmbeddedEntry {
+        id: "b4pj",
+        game_code: "B4PJ",
+        json: include_str!("../data/b4pj.json"),
+    },
+    EmbeddedEntry {
+        id: "b4rj",
+        game_code: "B4RJ",
+        json: include_str!("../data/b4rj.json"),
+    },
+    EmbeddedEntry {
         id: "b4sj",
         game_code: "B4SJ",
         json: include_str!("../data/b4sj.json"),
+    },
+    EmbeddedEntry {
+        id: "b4te",
+        game_code: "B4TE",
+        json: include_str!("../data/b4te.json"),
     },
     EmbeddedEntry {
         id: "b4ue",
@@ -3240,9 +3830,24 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b4ze.json"),
     },
     EmbeddedEntry {
+        id: "b52p",
+        game_code: "B52P",
+        json: include_str!("../data/b52p.json"),
+    },
+    EmbeddedEntry {
         id: "b53e",
         game_code: "B53E",
         json: include_str!("../data/b53e.json"),
+    },
+    EmbeddedEntry {
+        id: "b54e",
+        game_code: "B54E",
+        json: include_str!("../data/b54e.json"),
+    },
+    EmbeddedEntry {
+        id: "b5ap",
+        game_code: "B5AP",
+        json: include_str!("../data/b5ap.json"),
     },
     EmbeddedEntry {
         id: "b63e",
@@ -3260,9 +3865,34 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b6jj.json"),
     },
     EmbeddedEntry {
+        id: "b6me",
+        game_code: "B6ME",
+        json: include_str!("../data/b6me.json"),
+    },
+    EmbeddedEntry {
+        id: "b6pe",
+        game_code: "B6PE",
+        json: include_str!("../data/b6pe.json"),
+    },
+    EmbeddedEntry {
+        id: "b6we",
+        game_code: "B6WE",
+        json: include_str!("../data/b6we.json"),
+    },
+    EmbeddedEntry {
         id: "b6ze",
         game_code: "B6ZE",
         json: include_str!("../data/b6ze.json"),
+    },
+    EmbeddedEntry {
+        id: "b7fe",
+        game_code: "B7FE",
+        json: include_str!("../data/b7fe.json"),
+    },
+    EmbeddedEntry {
+        id: "b7me",
+        game_code: "B7ME",
+        json: include_str!("../data/b7me.json"),
     },
     EmbeddedEntry {
         id: "b82e",
@@ -3288,6 +3918,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "b88e",
         game_code: "B88E",
         json: include_str!("../data/b88e.json"),
+    },
+    EmbeddedEntry {
+        id: "b8ae",
+        game_code: "B8AE",
+        json: include_str!("../data/b8ae.json"),
     },
     EmbeddedEntry {
         id: "b8ce",
@@ -3330,6 +3965,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b8se.json"),
     },
     EmbeddedEntry {
+        id: "b94d",
+        game_code: "B94D",
+        json: include_str!("../data/b94d.json"),
+    },
+    EmbeddedEntry {
         id: "b9aj",
         game_code: "B9AJ",
         json: include_str!("../data/b9aj.json"),
@@ -3345,6 +3985,21 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/b9cj.json"),
     },
     EmbeddedEntry {
+        id: "b9sp",
+        game_code: "B9SP",
+        json: include_str!("../data/b9sp.json"),
+    },
+    EmbeddedEntry {
+        id: "b9tj",
+        game_code: "B9TJ",
+        json: include_str!("../data/b9tj.json"),
+    },
+    EmbeddedEntry {
+        id: "babj",
+        game_code: "BABJ",
+        json: include_str!("../data/babj.json"),
+    },
+    EmbeddedEntry {
         id: "bade",
         game_code: "BADE",
         json: include_str!("../data/bade.json"),
@@ -3353,6 +4008,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "badp",
         game_code: "BADP",
         json: include_str!("../data/badp.json"),
+    },
+    EmbeddedEntry {
+        id: "bagj",
+        game_code: "BAGJ",
+        json: include_str!("../data/bagj.json"),
     },
     EmbeddedEntry {
         id: "bahp",
@@ -3375,9 +4035,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bamj.json"),
     },
     EmbeddedEntry {
+        id: "bape",
+        game_code: "BAPE",
+        json: include_str!("../data/bape.json"),
+    },
+    EmbeddedEntry {
         id: "baqp",
         game_code: "BAQP",
         json: include_str!("../data/baqp.json"),
+    },
+    EmbeddedEntry {
+        id: "barp",
+        game_code: "BARP",
+        json: include_str!("../data/barp.json"),
     },
     EmbeddedEntry {
         id: "basj",
@@ -3420,6 +4090,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bb7e.json"),
     },
     EmbeddedEntry {
+        id: "bb8e",
+        game_code: "BB8E",
+        json: include_str!("../data/bb8e.json"),
+    },
+    EmbeddedEntry {
         id: "bb9j",
         game_code: "BB9J",
         json: include_str!("../data/bb9j.json"),
@@ -3428,6 +4103,16 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "bbae",
         game_code: "BBAE",
         json: include_str!("../data/bbae.json"),
+    },
+    EmbeddedEntry {
+        id: "bbfj",
+        game_code: "BBFJ",
+        json: include_str!("../data/bbfj.json"),
+    },
+    EmbeddedEntry {
+        id: "bbge",
+        game_code: "BBGE",
+        json: include_str!("../data/bbge.json"),
     },
     EmbeddedEntry {
         id: "bbie",
@@ -3443,6 +4128,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "bbkp",
         game_code: "BBKP",
         json: include_str!("../data/bbkp.json"),
+    },
+    EmbeddedEntry {
+        id: "bble",
+        game_code: "BBLE",
+        json: include_str!("../data/bble.json"),
     },
     EmbeddedEntry {
         id: "bbme",
@@ -3495,6 +4185,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bc2j.json"),
     },
     EmbeddedEntry {
+        id: "bc7e",
+        game_code: "BC7E",
+        json: include_str!("../data/bc7e.json"),
+    },
+    EmbeddedEntry {
         id: "bc9e",
         game_code: "BC9E",
         json: include_str!("../data/bc9e.json"),
@@ -3503,6 +4198,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "bcae",
         game_code: "BCAE",
         json: include_str!("../data/bcae.json"),
+    },
+    EmbeddedEntry {
+        id: "bcbe",
+        game_code: "BCBE",
+        json: include_str!("../data/bcbe.json"),
     },
     EmbeddedEntry {
         id: "bcce",
@@ -3565,9 +4265,39 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bcne.json"),
     },
     EmbeddedEntry {
+        id: "bcqe",
+        game_code: "BCQE",
+        json: include_str!("../data/bcqe.json"),
+    },
+    EmbeddedEntry {
+        id: "bcrp",
+        game_code: "BCRP",
+        json: include_str!("../data/bcrp.json"),
+    },
+    EmbeddedEntry {
+        id: "bcsp",
+        game_code: "BCSP",
+        json: include_str!("../data/bcsp.json"),
+    },
+    EmbeddedEntry {
+        id: "bcuj",
+        game_code: "BCUJ",
+        json: include_str!("../data/bcuj.json"),
+    },
+    EmbeddedEntry {
         id: "bcve",
         game_code: "BCVE",
         json: include_str!("../data/bcve.json"),
+    },
+    EmbeddedEntry {
+        id: "bcwe",
+        game_code: "BCWE",
+        json: include_str!("../data/bcwe.json"),
+    },
+    EmbeddedEntry {
+        id: "bcye",
+        game_code: "BCYE",
+        json: include_str!("../data/bcye.json"),
     },
     EmbeddedEntry {
         id: "bcze",
@@ -3600,9 +4330,29 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bd6e.json"),
     },
     EmbeddedEntry {
+        id: "bd7e",
+        game_code: "BD7E",
+        json: include_str!("../data/bd7e.json"),
+    },
+    EmbeddedEntry {
+        id: "bd8e",
+        game_code: "BD8E",
+        json: include_str!("../data/bd8e.json"),
+    },
+    EmbeddedEntry {
+        id: "bdaj",
+        game_code: "BDAJ",
+        json: include_str!("../data/bdaj.json"),
+    },
+    EmbeddedEntry {
         id: "bdbe",
         game_code: "BDBE",
         json: include_str!("../data/bdbe.json"),
+    },
+    EmbeddedEntry {
+        id: "bdcj",
+        game_code: "BDCJ",
+        json: include_str!("../data/bdcj.json"),
     },
     EmbeddedEntry {
         id: "bdge",
@@ -3615,9 +4365,29 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bdhj.json"),
     },
     EmbeddedEntry {
+        id: "bdij",
+        game_code: "BDIJ",
+        json: include_str!("../data/bdij.json"),
+    },
+    EmbeddedEntry {
+        id: "bdjj",
+        game_code: "BDJJ",
+        json: include_str!("../data/bdjj.json"),
+    },
+    EmbeddedEntry {
+        id: "bdkj",
+        game_code: "BDKJ",
+        json: include_str!("../data/bdkj.json"),
+    },
+    EmbeddedEntry {
         id: "bdlj",
         game_code: "BDLJ",
         json: include_str!("../data/bdlj.json"),
+    },
+    EmbeddedEntry {
+        id: "bdmj",
+        game_code: "BDMJ",
+        json: include_str!("../data/bdmj.json"),
     },
     EmbeddedEntry {
         id: "bdnj",
@@ -3625,9 +4395,19 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bdnj.json"),
     },
     EmbeddedEntry {
+        id: "bdpe",
+        game_code: "BDPE",
+        json: include_str!("../data/bdpe.json"),
+    },
+    EmbeddedEntry {
         id: "bdqe",
         game_code: "BDQE",
         json: include_str!("../data/bdqe.json"),
+    },
+    EmbeddedEntry {
+        id: "bdrj",
+        game_code: "BDRJ",
+        json: include_str!("../data/bdrj.json"),
     },
     EmbeddedEntry {
         id: "bdse",
@@ -3670,6 +4450,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bdyj.json"),
     },
     EmbeddedEntry {
+        id: "be2j",
+        game_code: "BE2J",
+        json: include_str!("../data/be2j.json"),
+    },
+    EmbeddedEntry {
         id: "be3e",
         game_code: "BE3E",
         json: include_str!("../data/be3e.json"),
@@ -3690,6 +4475,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/beae.json"),
     },
     EmbeddedEntry {
+        id: "becj",
+        game_code: "BECJ",
+        json: include_str!("../data/becj.json"),
+    },
+    EmbeddedEntry {
         id: "bede",
         game_code: "BEDE",
         json: include_str!("../data/bede.json"),
@@ -3698,6 +4488,21 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "bedp",
         game_code: "BEDP",
         json: include_str!("../data/bedp.json"),
+    },
+    EmbeddedEntry {
+        id: "beep",
+        game_code: "BEEP",
+        json: include_str!("../data/beep.json"),
+    },
+    EmbeddedEntry {
+        id: "befe",
+        game_code: "BEFE",
+        json: include_str!("../data/befe.json"),
+    },
+    EmbeddedEntry {
+        id: "bejj",
+        game_code: "BEJJ",
+        json: include_str!("../data/bejj.json"),
     },
     EmbeddedEntry {
         id: "bene",
@@ -3715,6 +4520,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bese.json"),
     },
     EmbeddedEntry {
+        id: "beve",
+        game_code: "BEVE",
+        json: include_str!("../data/beve.json"),
+    },
+    EmbeddedEntry {
         id: "bexe",
         game_code: "BEXE",
         json: include_str!("../data/bexe.json"),
@@ -3725,6 +4535,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         json: include_str!("../data/bexp.json"),
     },
     EmbeddedEntry {
+        id: "beye",
+        game_code: "BEYE",
+        json: include_str!("../data/beye.json"),
+    },
+    EmbeddedEntry {
         id: "bf4e",
         game_code: "BF4E",
         json: include_str!("../data/bf4e.json"),
@@ -3733,6 +4548,11 @@ const REGISTRY: &[EmbeddedEntry] = &[
         id: "bf4p",
         game_code: "BF4P",
         json: include_str!("../data/bf4p.json"),
+    },
+    EmbeddedEntry {
+        id: "bf5e",
+        game_code: "BF5E",
+        json: include_str!("../data/bf5e.json"),
     },
     EmbeddedEntry {
         id: "bfbp",
@@ -5708,7 +6528,7 @@ mod tests {
     fn all_embedded_definitions_parse_and_validate() {
         let defs = all().expect("all embedded JSON definitions must parse and validate");
         assert_eq!(defs.len(), count());
-        assert_eq!(defs.len(), 1125);
+        assert_eq!(defs.len(), 1289);
     }
 
     #[test]

@@ -1,0 +1,40 @@
+{
+  "id": "anwj",
+  "game_code": "ANWJ",
+  "title": "Elevator Action: Old & New (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        65,
+        86,
+        69
+      ],
+      "description": "ASCII header magic 'CAVE' (0x45564143 LE) checked in routine 0x0800357c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 8,
+      "covered_end": 48,
+      "stored_offset": 4,
+      "seed": 40
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800357c checks 'CAVE' at +0x00 and u32_le byte sum over +0x08..+0x30 plus 0x28 at +0x04; live boot verified."
+    }
+  ]
+}

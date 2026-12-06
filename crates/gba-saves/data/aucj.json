@@ -1,0 +1,32 @@
+{
+  "id": "aucj",
+  "game_code": "AUCJ",
+  "title": "Choco Vader - Uchuu kara no Shinryakusha (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        72,
+        79,
+        86
+      ],
+      "description": "ASCII 'CHOV' (0x564F4843) header magic at logical offset 0x00 verified by routine 0x0800515e"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800515e checks 'CHOV' at block 0 (0x0000) and manages dual mirrored banks at blocks 0x001 and 0x201"
+    }
+  ],
+  "notes": "Static ROM analysis of routine 0x08005080, routine 0x0800515e, and routine 0x08005390 plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) with ASCII 'CHOV' header magic at 0x0000. Dual mirrored save banks at 0x0008 and 0x1008 store dynamic-length payloads validated by abs(signed sum32_le_words) in routine 0x08005080."
+}
