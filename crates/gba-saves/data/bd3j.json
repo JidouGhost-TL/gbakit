@@ -1,0 +1,145 @@
+{
+  "id": "bd3j",
+  "game_code": "BD3J",
+  "title": "Dragon Quest Characters - Torneko no Daibouken 3 Advance - Fushigi no Dungeon (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 12,
+      "bytes": [
+        66,
+        124,
+        168,
+        84
+      ],
+      "description": "u32_le 0x54a87c42 adventure slot 0 header tag at 0x000c"
+    },
+    {
+      "offset": 57356,
+      "bytes": [
+        66,
+        124,
+        168,
+        84
+      ],
+      "description": "u32_le 0x54a87c42 system block header tag at 0xe00c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 16,
+      "covered_end": 26304,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot1_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 28688,
+      "covered_end": 54976,
+      "stored_offset": 28672
+    },
+    {
+      "name": "system_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 57360,
+      "covered_end": 65452,
+      "stored_offset": 57344
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Adventure log slot 0 sum32_le_words over 0x0010..0x66c0",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080029fc/routine 0x08002a20 sum u32_le words 4..=0x19af (0x0010..0x66c0) and store/verify at +0x00."
+    },
+    {
+      "name": "slot0_format_id",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 format magic (0x00136dae)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001d68 writes data 0x08001db4 (0x00136dae) to +0x04; routine 0x08001e14 verifies against data 0x08001ecc."
+    },
+    {
+      "name": "slot0_active_token",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 active/in-use token (0x4ac874d5 when active, 0 when cleared)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001d68 writes data 0x08001db8 (0x4ac874d5) or 0 to +0x08; routine 0x08001e14 verifies against data 0x08001ec8."
+    },
+    {
+      "name": "slot0_header_tag",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 version/header tag (0x54a87c42)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001d68 writes data 0x08001de8 (0x54a87c42) to +0x0c; routine 0x08001e14 checks *(int*)(param_2+0xc) == data 0x08001e94."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 28672,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Adventure log slot 1 (sector 7, 0x7000) sum32_le_words over 0x7010..0xd6c0",
+      "confidence": "confirmed",
+      "evidence": "Sector table at 0x0809b4ac ([0, 7]) maps slot 1 to sector 7 (0x7000), size 0x66c0; checksum via routine 0x080029fc/routine 0x08002a20."
+    },
+    {
+      "name": "slot1_header_tag",
+      "offset": 28684,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 version/header tag (0x54a87c42)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001d68/routine 0x08001e14."
+    },
+    {
+      "name": "system_checksum",
+      "offset": 57344,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block (sector 14, 0xe000) sum32_le_words over 0xe010..0xffac",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080015bc/routine 0x080015e0 sum u32_le words 4..=0x7ea (0x0010..0x1fac) and store/verify at 0xe000."
+    },
+    {
+      "name": "system_format_id",
+      "offset": 57348,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block format magic (0x00136dae)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080016dc writes data 0x08001734 (0x00136dae) to +0x04; routine 0x08001610 verifies."
+    },
+    {
+      "name": "system_active_token",
+      "offset": 57352,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block active token (0x4ac874d5)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080016dc writes data 0x0800173c (0x4ac874d5) to +0x08; routine 0x08001610 verifies."
+    },
+    {
+      "name": "system_header_tag",
+      "offset": 57356,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block header tag (0x54a87c42)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080016dc writes data 0x08001738 (0x54a87c42) to +0x0c; routine 0x08001610 verifies."
+    }
+  ]
+}

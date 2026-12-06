@@ -1,0 +1,92 @@
+{
+  "id": "blvj",
+  "game_code": "BLVJ",
+  "title": "Legendz - Sign of Nekuromu (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        75,
+        65
+      ],
+      "description": "ASCII 'TAKA' (0x414b4154) header magic at sector 0 (0x0000)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 16,
+      "stored_offset": 16
+    },
+    {
+      "name": "header_slot1_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 4112,
+      "stored_offset": 4112
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Header slot 0 save signature ('TAKA')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080ddc02 reads 0x14 bytes from Flash sectors 0 and 1, checks sum32_le over +0x00..+0x10 against +0x10, and tags valid slots with data 0x080ddc88 (0x414b4154 'TAKA')."
+    },
+    {
+      "name": "slot0_header_meta",
+      "offset": 4,
+      "size": 12,
+      "type": "bytes",
+      "description": "Header slot 0 metadata bytes (+0x04..+0x0f)",
+      "confidence": "confirmed",
+      "evidence": "Covered by routine 0x080ddc02 16-byte byte-sum loop."
+    },
+    {
+      "name": "slot0_header_checksum",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header slot 0 32-bit byte-sum checksum over 0x0000..0x0010",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080ddc02 sums 16 bytes and compares against *(u32*)(buf+0x10)."
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 4096,
+      "size": 4,
+      "type": "ascii",
+      "description": "Backup header slot 1 signature ('TAKA') at 0x1000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080ddc02 validates sector 1 (0x1000) identically as redundant header slot."
+    },
+    {
+      "name": "slot1_header_meta",
+      "offset": 4100,
+      "size": 12,
+      "type": "bytes",
+      "description": "Backup header slot 1 metadata bytes (+0x04..+0x0f)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080ddc02."
+    },
+    {
+      "name": "slot1_header_checksum",
+      "offset": 4112,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Backup header slot 1 32-bit byte-sum checksum over 0x1000..0x1010",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080ddc02."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "aztj",
+  "game_code": "AZTJ",
+  "title": "Zero Tours (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "sector0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 4094,
+      "stored_offset": 4094
+    }
+  ],
+  "fields": [
+    {
+      "name": "sector0_payload",
+      "offset": 0,
+      "size": 4094,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080cff80 reads 0x1000-byte Flash sectors and sums bytes [0..0x0FFD] inclusive (ROM[0xcff84]=0x0FFD)."
+    },
+    {
+      "name": "sector0_checksum",
+      "offset": 4094,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080cff80 compares sum16_le([0..0x0FFE)) against u16_le at +0x0FFE (ROM[0xcffcc]=0x0FFE), retrying up to 5 times on mismatch."
+    },
+    {
+      "name": "sectors_1_to_15_region",
+      "offset": 4096,
+      "size": 61440,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Remaining 15 Flash sectors (0x1000 bytes each) follow the same per-sector sum16_le at +0x0FFE."
+    }
+  ]
+}

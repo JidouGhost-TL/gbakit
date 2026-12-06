@@ -1,0 +1,122 @@
+{
+  "id": "at2j",
+  "game_code": "AT2J",
+  "title": "Torneko no Daibouken 2 Advance - Fushigi no Dungeon (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 16352,
+      "bytes": [
+        65,
+        71,
+        66,
+        45,
+        84,
+        79,
+        82,
+        85,
+        78,
+        69,
+        75,
+        79,
+        45,
+        50,
+        45,
+        83,
+        65,
+        86,
+        69,
+        45,
+        68,
+        65,
+        84,
+        65,
+        45,
+        86,
+        69,
+        82,
+        45,
+        49,
+        46,
+        48
+      ],
+      "description": "AGB-TORUNEKO-2-SAVE-DATA-VER-1.0"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_payload",
+      "offset": 0,
+      "size": 16348,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004438/routine 0x08004480 stores 4 rolling 0x4000-byte (4-sector) slots across Flash 0x0000..0xFFFF."
+    },
+    {
+      "name": "slot0_save_counter",
+      "offset": 16348,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080043d8 reads 0x24 bytes at sector (slot*4+3)+0xFDC (slot+0x3FDC) and selects the valid slot with highest u32 counter; routine 0x08004480 increments it."
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 16352,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080043d8 memcmps 0x20 bytes at slot+0x3FE0 against ROM[0x13edcc] = 'AGB-TORUNEKO-2-SAVE-DATA-VER-1.0'."
+    },
+    {
+      "name": "slot1_save_counter",
+      "offset": 32732,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Rolling slot 1 (+0x4000) save counter at +0x3FDC."
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 32736,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Rolling slot 1 (+0x4000) 32-byte magic at +0x3FE0."
+    },
+    {
+      "name": "slot2_save_counter",
+      "offset": 49116,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Rolling slot 2 (+0x8000) save counter at +0x3FDC."
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 49120,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Rolling slot 2 (+0x8000) 32-byte magic at +0x3FE0."
+    },
+    {
+      "name": "slot3_save_counter",
+      "offset": 65500,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Rolling slot 3 (+0xC000) save counter at +0x3FDC."
+    },
+    {
+      "name": "slot3_magic",
+      "offset": 65504,
+      "size": 32,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Rolling slot 3 (+0xC000) 32-byte magic at +0x3FE0."
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "atsj",
+  "game_code": "ATSJ",
+  "title": "Keitai Denjuu Telefang 2 - Speed (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        69,
+        76,
+        69,
+        70,
+        65,
+        78,
+        71,
+        50,
+        32,
+        83,
+        80,
+        69,
+        69,
+        68,
+        32
+      ],
+      "description": "TELEFANG2 SPEED "
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 10264,
+      "stored_offset": 10260
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "ROM[0x135b1c] points to ROM[0x500b6c] = 'TELEFANG2 SPEED '; identical save engine to ATPJ (-0x200 code shift)."
+    },
+    {
+      "name": "slot0_ewram_payload",
+      "offset": 16,
+      "size": 10244,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Reads 0x2818 bytes (ROM[0x135af4]=0x2818) from sector slot*4 and DMA-copies payload from +0x10 into EWRAM."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 10260,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Zeroes +0x2814..+0x2816 (ROM[0x135b54]=0x2814) and sums all bytes [0..0x2818) (ROM[0x135b58]=0x2817 inclusive), comparing with u16 at +0x2814."
+    },
+    {
+      "name": "slot0_trailer_2816",
+      "offset": 10262,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Final 2 bytes of 0x2818-byte save block covered by slot0_sum16_le."
+    },
+    {
+      "name": "slots_1_to_3_region",
+      "offset": 16384,
+      "size": 49152,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "4-sector (0x4000-byte) slot stride across 64KB Flash."
+    }
+  ]
+}

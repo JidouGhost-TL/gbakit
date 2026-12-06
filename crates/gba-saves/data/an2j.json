@@ -1,0 +1,104 @@
+{
+  "id": "an2j",
+  "game_code": "AN2J",
+  "title": "Natural 2 - Duo (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        97,
+        99,
+        107,
+        117,
+        112,
+        65,
+        114,
+        101,
+        97,
+        62,
+        62,
+        62,
+        62,
+        62,
+        0
+      ],
+      "description": "BackupArea>>>>>\\0"
+    },
+    {
+      "offset": 16,
+      "bytes": [
+        83,
+        121,
+        115,
+        116,
+        101,
+        109,
+        70,
+        105,
+        108,
+        101,
+        65,
+        114,
+        101,
+        97,
+        62,
+        0
+      ],
+      "description": "SystemFileArea>\\0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_file_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 84,
+      "covered_end": 1376,
+      "stored_offset": 80
+    }
+  ],
+  "fields": [
+    {
+      "name": "backup_area_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08054568/routine 0x08054618 checks/writes 16-byte ROM[0x13a4f4] = 'BackupArea>>>>>\\0' at Flash offset 0x0000."
+    },
+    {
+      "name": "system_file_magic",
+      "offset": 16,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08054568/routine 0x08054618 reads/writes 0x550 bytes at Flash offset 0x0010 starting with ROM[0x13a54c] = 'SystemFileArea>\\0'."
+    },
+    {
+      "name": "system_file_header_meta",
+      "offset": 32,
+      "size": 48,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Header bytes +0x10..+0x40 inside SystemFileArea before checksum at +0x40."
+    },
+    {
+      "name": "system_file_checksum",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08054568/routine 0x08054618 computes 32-bit byte sum over 0x50C bytes starting at +0x44 (Flash 0x0054..0x0560) and stores at +0x40 (Flash 0x0050)."
+    },
+    {
+      "name": "system_file_payload",
+      "offset": 84,
+      "size": 1292,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "0x50C-byte system data payload covered by system_file_sum32_le in routine 0x08054568."
+    }
+  ]
+}

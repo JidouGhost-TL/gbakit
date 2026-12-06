@@ -1,0 +1,91 @@
+{
+  "id": "bp4p",
+  "game_code": "BP4P",
+  "title": "Premier Manager 2004-2005 (Europe) (En,Fr,De,It)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        14,
+        0,
+        8,
+        0,
+        13,
+        240,
+        22,
+        32
+      ],
+      "description": "u16_le [0x000e, 0x0008, 0xf00d, 0x2016] chunk 0 header"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "chunk1_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 24,
+      "stored_offset": 12
+    }
+  ],
+  "fields": [
+    {
+      "name": "chunk0_header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08276dac reads 0x100 bytes from Flash sector 0 via routine 0x082766e4 and verifies u16_le [0x000e, 0x0008, 0xf00d, 0x2016] (data 0x08276e44=0xf00d, data 0x08276e48=0x2016)."
+    },
+    {
+      "name": "chunk1_id",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08276e4c writes 0x0010 to param_1[0] (+0x08) and routine 0x08276dac checks asStack_fc[0] == 0x10 before calling routine 0x08276e94."
+    },
+    {
+      "name": "chunk1_size",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08276e4c writes chunk size 0x0010 to param_1[1] (+0x0a)."
+    },
+    {
+      "name": "chunk1_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08276e4c computes wrapping u16_le word sum over param_1[4..8] (offsets 0x10..0x18) and stores it at param_1[2] (+0x0c)."
+    },
+    {
+      "name": "chunk1_payload_word0",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "likely",
+      "evidence": "First u16_le word of the 8-byte Chunk 1 payload at +0x10 covered by routine 0x08276e4c sum16_le_words."
+    },
+    {
+      "name": "selected_team_id",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08276e4c stores active team ID (*(data 0x08276e8c+6) when *(+4)!=0) at param_1[5] (+0x12); routine 0x08276e94 restores it into 0x03000560+2."
+    },
+    {
+      "name": "season_date_timestamp",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08276e4c stores u32_le *(data 0x08276e90+0xc) at param_1[6..8] (+0x14); routine 0x08276e94 restores it into 0x03000560+4."
+    }
+  ]
+}

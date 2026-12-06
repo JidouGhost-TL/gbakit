@@ -1,0 +1,122 @@
+{
+  "id": "b3ej",
+  "game_code": "B3EJ",
+  "title": "Sangokushi Eiketsuden (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 57344,
+      "bytes": [
+        66,
+        85,
+        83,
+        89,
+        79,
+        85,
+        95,
+        82,
+        69,
+        84,
+        83,
+        85,
+        68,
+        69,
+        78,
+        0
+      ],
+      "description": "BUSYOU_RETSUDEN\\0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "encyclopedia_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 57364,
+      "covered_end": 57460,
+      "stored_offset": 57360
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_version_flags",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376 checks (*pbVar2 & 0x7F) == 0x0B for each of the 5 8KB slots (sectors 0,2,4,6,8)."
+    },
+    {
+      "name": "slot0_magic_ko",
+      "offset": 1,
+      "size": 2,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376 checks pbVar2[1]==0x4B ('K') and pbVar2[2]==0x4F ('O')."
+    },
+    {
+      "name": "slot0_timestamp_or_counter",
+      "offset": 3,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376 unpacks unaligned u32_le from slot+3..+6 into slot summary table."
+    },
+    {
+      "name": "slot0_stage_or_turn",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376 copies u16_le at slot+8 into slot summary table."
+    },
+    {
+      "name": "slot0_chapter_index",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376 uses pbVar2[0x10] * 0x1B to index the chapter title string table."
+    },
+    {
+      "name": "slots_1_to_4_region",
+      "offset": 8192,
+      "size": 32768,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376/routine 0x0806732c accesses 5 slots of 0x2000 bytes each at sectors 0, 2, 4, 6, 8."
+    },
+    {
+      "name": "quicksave_sector_10",
+      "offset": 40960,
+      "size": 8192,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08067376 reads sector 10 (0xA000) header when routine 0x08033b70() == 1."
+    },
+    {
+      "name": "encyclopedia_magic",
+      "offset": 57344,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080676e8 reads 0x74 bytes from sector 0x0E (0xE000); routine 0x0806716a strcmp against ROM[0x384928] = 'BUSYOU_RETSUDEN\\0'."
+    },
+    {
+      "name": "encyclopedia_checksum",
+      "offset": 57360,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806716a verifies *(u32*)(0xE010) == sum32_le(0xE014..0xE074)."
+    },
+    {
+      "name": "encyclopedia_unlocked_officers",
+      "offset": 57364,
+      "size": 96,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "0x60-byte officer encyclopedia bitmap copied to data 0x080671d4 and summed by routine 0x0806716a."
+    }
+  ]
+}

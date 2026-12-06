@@ -1,0 +1,156 @@
+{
+  "id": "bw9p",
+  "game_code": "BW9P",
+  "title": "2 Games in 1 - Columns Crown + ChuChu Rocket! (Europe) (En+En,Ja,Fr,De,Es)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87,
+        97,
+        107,
+        97
+      ],
+      "description": "Waka (ChuChu Rocket! bank 0 at 0x0000)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "chuchu_sector0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 4096,
+      "stored_offset": 4060,
+      "exclude_ranges": [
+        [
+          4060,
+          4096
+        ]
+      ]
+    },
+    {
+      "name": "chuchu_crc_table_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 4060,
+      "covered_end": 4092,
+      "stored_offset": 4092
+    },
+    {
+      "name": "columns_sector8_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 32768,
+      "covered_end": 33288,
+      "stored_offset": 33280,
+      "exclude_ranges": [
+        [
+          33280,
+          33284
+        ]
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "chuchu_save_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "ChuChu Rocket! bank 0 save signature ('Waka')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eba4 reads 0x8000 bytes from Flash sector 0 into 0x02038000 and checks *piVar1 == 0x616b6157 ('Waka')."
+    },
+    {
+      "name": "chuchu_puzzle_pack_progress",
+      "offset": 3348,
+      "size": 1,
+      "type": "u8",
+      "description": "ChuChu Rocket! puzzle pack progress byte (+0xd14)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eba4 accesses 0x02038d14 (+0xd14 from 0x02038000)."
+    },
+    {
+      "name": "chuchu_packs_unlocked",
+      "offset": 3349,
+      "size": 1,
+      "type": "u8",
+      "description": "ChuChu Rocket! unlocked puzzle packs count (+0xd15)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eba4 accesses 0x02038d15 (+0xd15)."
+    },
+    {
+      "name": "chuchu_stage_cursor_a",
+      "offset": 3350,
+      "size": 1,
+      "type": "u8",
+      "description": "ChuChu Rocket! stage cursor A (+0xd16)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eba4 accesses 0x02038d16 (+0xd16)."
+    },
+    {
+      "name": "chuchu_stage_cursor_b",
+      "offset": 3351,
+      "size": 1,
+      "type": "u8",
+      "description": "ChuChu Rocket! stage cursor B (+0xd17)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eba4 accesses 0x02038d17 (+0xd17)."
+    },
+    {
+      "name": "chuchu_sector_crc_table",
+      "offset": 4060,
+      "size": 32,
+      "type": "bytes",
+      "description": "8 x u32_le CRC-32/IEEE table for Flash sectors 0..7 (+0xfdc..+0xffb)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eb20 verifies each sector's CRC-32/IEEE via routine 0x0821ea90 against 8 words at 0x02038fdc (+0xfdc)."
+    },
+    {
+      "name": "chuchu_crc_table_crc32",
+      "offset": 4092,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32/IEEE of the 32-byte sector CRC table (+0xffc)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0821eb20 checks *0x02038ffc == routine 0x0821ea90(0x02038fdc, 0x20)."
+    },
+    {
+      "name": "columns_header_magic",
+      "offset": 32768,
+      "size": 4,
+      "type": "bytes",
+      "description": "Columns Crown sector 8 4-byte header magic",
+      "confidence": "confirmed",
+      "evidence": "routine 0x088122b4 scans Flash sectors 8..15 (0x208 bytes each); routine 0x08812244 validates +0x00 and +0x204."
+    },
+    {
+      "name": "columns_generation_counter",
+      "offset": 33272,
+      "size": 8,
+      "type": "bytes",
+      "description": "Columns Crown sector 8 64-bit save sequence counter (+0x1f8)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x088123dc increments 64-bit counter at +0x1f8..+0x1ff before committing sector."
+    },
+    {
+      "name": "columns_sum16_checksum",
+      "offset": 33280,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Columns Crown sector 8 16-bit byte-sum checksum (+0x200)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08812148 zeroes +0x200..+0x204 and sums bytes 0..0x208 into +0x200."
+    },
+    {
+      "name": "columns_popcount_checksum",
+      "offset": 33282,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Columns Crown sector 8 16-bit set-bit count checksum (+0x202)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08812190 zeroes +0x200..+0x204 and counts 1-bits over 0..0x208 into +0x202."
+    }
+  ]
+}

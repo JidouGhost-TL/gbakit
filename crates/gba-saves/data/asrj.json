@@ -1,0 +1,74 @@
+{
+  "id": "asrj",
+  "game_code": "ASRJ",
+  "title": "Super Robot Taisen A (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        82,
+        79,
+        66,
+        79,
+        51,
+        50,
+        56,
+        97
+      ],
+      "description": "ROBO328a"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080047c8 compares 4 u16 words (8 bytes) at slot+0 against ROM[0x60568] = 'ROBO328a'."
+    },
+    {
+      "name": "slot0_sector_checksums",
+      "offset": 8,
+      "size": 10,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004738 checks 5 u16_le sector checksums at slot+8..+17 (note: retail Thumb loop at 0x0800477a fails to advance pointer, summing *(u16*)(slot+0x16) byte-halves 0xFEA/0x1000 times)."
+    },
+    {
+      "name": "slot0_active_flag",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004b40 rejects slot if *(u16*)(slot+0x14) == 0."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 22,
+      "size": 20458,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004920 loads 5 sectors (0x5000 = 20480 bytes) for slot 0 (sectors 0..4)."
+    },
+    {
+      "name": "slot1_data",
+      "offset": 20480,
+      "size": 20480,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004920(1) loads 5 sectors (0x5000 = 20480 bytes) at sectors 5..9 (0x5000..0x9FFF)."
+    },
+    {
+      "name": "quicksave_slot2_data",
+      "offset": 40960,
+      "size": 24576,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08004920(2) loads 6 sectors (0x6000 = 24576 bytes) at sectors 10..15 (0xA000..0xFFFF) with 6 u16_le checksums at +8..+19."
+    }
+  ]
+}

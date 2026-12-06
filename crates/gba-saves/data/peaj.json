@@ -1,0 +1,185 @@
+{
+  "id": "peaj",
+  "game_code": "PEAJ",
+  "title": "Card e-Reader (Japan)",
+  "media": "flash1m",
+  "size_bytes": 131072,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 40960,
+      "bytes": [
+        67,
+        97,
+        114,
+        100,
+        45,
+        69,
+        32,
+        82,
+        101,
+        97,
+        100,
+        101,
+        114,
+        32,
+        50,
+        48,
+        48,
+        49,
+        0,
+        0
+      ],
+      "description": "Card-E Reader 2001 (sector 10 at 0x0a000)"
+    },
+    {
+      "offset": 53248,
+      "bytes": [
+        67,
+        97,
+        114,
+        100,
+        45,
+        69,
+        32,
+        82,
+        101,
+        97,
+        100,
+        101,
+        114,
+        32,
+        50,
+        48,
+        48,
+        49,
+        0,
+        0
+      ],
+      "description": "Card-E Reader 2001 (sector 13 calibration primary at 0x0d000)"
+    },
+    {
+      "offset": 57344,
+      "bytes": [
+        67,
+        97,
+        114,
+        100,
+        45,
+        69,
+        32,
+        82,
+        101,
+        97,
+        100,
+        101,
+        114,
+        32,
+        50,
+        48,
+        48,
+        49,
+        0,
+        0
+      ],
+      "description": "Card-E Reader 2001 (sector 14 calibration backup at 0x0e000)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sector10_ones_comp16",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 40960,
+      "covered_end": 45056,
+      "stored_offset": 40980
+    },
+    {
+      "name": "sector13_ones_comp16",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 53248,
+      "covered_end": 57344,
+      "stored_offset": 53268
+    },
+    {
+      "name": "sector14_ones_comp16",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 57344,
+      "covered_end": 61440,
+      "stored_offset": 57364
+    }
+  ],
+  "fields": [
+    {
+      "name": "sector10_magic",
+      "offset": 40960,
+      "size": 20,
+      "type": "ascii",
+      "description": "Sector 10 header magic ('Card-E Reader 2001')",
+      "confidence": "confirmed",
+      "evidence": "Observed at 0x0a000 in live peaj.sav; verified via RFC 1071 sum16_ones_comp_le."
+    },
+    {
+      "name": "sector10_checksum",
+      "offset": 40980,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Sector 10 RFC 1071 one's-complement checksum over 0x0a000..0x0b000",
+      "confidence": "confirmed",
+      "evidence": "Matches sum16_ones_comp_le (0x5a53) on live peaj.sav."
+    },
+    {
+      "name": "sector13_magic",
+      "offset": 53248,
+      "size": 20,
+      "type": "ascii",
+      "description": "Primary calibration/settings sector 13 magic ('Card-E Reader 2001')",
+      "confidence": "confirmed",
+      "evidence": "Observed at 0x0d000 in live peaj.sav; mirrored to sector 14."
+    },
+    {
+      "name": "sector13_checksum",
+      "offset": 53268,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Sector 13 RFC 1071 one's-complement checksum over 0x0d000..0x0e000",
+      "confidence": "confirmed",
+      "evidence": "Matches sum16_ones_comp_le (0x72cf) on live peaj.sav."
+    },
+    {
+      "name": "sector13_calibration_data",
+      "offset": 53270,
+      "size": 64,
+      "type": "bytes",
+      "description": "Primary 64-byte optical scanner calibration & settings payload (+0x16..+0x55)",
+      "confidence": "confirmed",
+      "evidence": "Copied as 0x40 bytes from sector +0x16 after checksum and magic validation."
+    },
+    {
+      "name": "sector14_magic",
+      "offset": 57344,
+      "size": 20,
+      "type": "ascii",
+      "description": "Backup calibration/settings sector 14 magic ('Card-E Reader 2001')",
+      "confidence": "confirmed",
+      "evidence": "Observed at 0x0e000 in live peaj.sav."
+    },
+    {
+      "name": "sector14_checksum",
+      "offset": 57364,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Sector 14 RFC 1071 one's-complement checksum over 0x0e000..0x0f000",
+      "confidence": "confirmed",
+      "evidence": "Matches sum16_ones_comp_le (0x72cf) on live peaj.sav."
+    },
+    {
+      "name": "sector14_calibration_data",
+      "offset": 57366,
+      "size": 64,
+      "type": "bytes",
+      "description": "Backup 64-byte optical scanner calibration & settings payload (+0x16..+0x55)",
+      "confidence": "confirmed",
+      "evidence": "Mirrored backup of sector 13 calibration payload."
+    }
+  ]
+}

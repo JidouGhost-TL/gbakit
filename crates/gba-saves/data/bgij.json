@@ -1,0 +1,156 @@
+{
+  "id": "bgij",
+  "game_code": "BGIJ",
+  "title": "Get Ride! Amdriver - Senkou no Hero Tanjou! (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        65,
+        77,
+        68,
+        82,
+        73,
+        86,
+        69,
+        82,
+        115,
+        97,
+        118,
+        101,
+        102,
+        105,
+        108,
+        101
+      ],
+      "description": "ASCII 'AMDRIVERsavefile' slot 0 magic at 0x0000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 20480,
+      "stored_offset": 1224,
+      "seed": 65535,
+      "exclude_ranges": [
+        [
+          1224,
+          1228
+        ]
+      ]
+    },
+    {
+      "name": "slot0_sum16_le_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 20480,
+      "stored_offset": 1226,
+      "seed": 65535,
+      "xor_out": 65535,
+      "exclude_ranges": [
+        [
+          1224,
+          1228
+        ]
+      ]
+    },
+    {
+      "name": "slot1_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 20480,
+      "covered_end": 40960,
+      "stored_offset": 21704,
+      "seed": 65535,
+      "exclude_ranges": [
+        [
+          21704,
+          21708
+        ]
+      ]
+    },
+    {
+      "name": "slot2_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 40960,
+      "covered_end": 61440,
+      "stored_offset": 42184,
+      "seed": 65535,
+      "exclude_ranges": [
+        [
+          42184,
+          42188
+        ]
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 0 16-byte save signature ('AMDRIVERsavefile')",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017910/routine 0x080179d8 compare/write 16 bytes from data 0x080179a8 (0x087ffd00 'AMDRIVERsavefile') at start of each 5-sector (0x5000) slot."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 1224,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 sum16_le_words checksum over 0x0000..0x5000 (with +0x4ca seeded 0xffff)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080179d8 sets psVar5[0x264]=0 (+0x4c8) and +0x4ca=0xffff, sums 0x2800 u16_le words, stores sum at +0x4c8 and ~sum at +0x4ca; routine 0x08017910 checks full sum == psVar3[0x264]."
+    },
+    {
+      "name": "slot0_checksum_inv",
+      "offset": 1226,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise complement (~checksum) ensuring total word sum equals checksum",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080179d8 writes ~uVar3 to +0x4ca."
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 20480,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 1 save signature ('AMDRIVERsavefile') at 0x5000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017910 addresses slot param_1 at sector param_1*5 (slot 1 = sector 5 = 0x5000)."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 21704,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 sum16_le_words checksum (+0x4c8)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017910/routine 0x080179d8."
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 40960,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 2 save signature ('AMDRIVERsavefile') at 0xa000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017910 addresses slot 2 at sector 10 = 0xa000."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 42184,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 sum16_le_words checksum (+0x4c8)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017910/routine 0x080179d8."
+    }
+  ]
+}
