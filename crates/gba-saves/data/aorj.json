@@ -1,0 +1,68 @@
+{
+  "id": "aorj",
+  "game_code": "AORJ",
+  "title": "Oriental Blue - Ao no Tengai (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        72,
+        85,
+        45,
+        69
+      ],
+      "description": "Slot 0 4-byte ASCII magic 'HU-E' (or 'HU-R'/'HU-A') checked by routine 0x0807cc58 (0x080c2c1c)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 9520,
+      "stored_offset": 9520
+    },
+    {
+      "name": "slot1_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 9524,
+      "covered_end": 19044,
+      "stored_offset": 19044
+    },
+    {
+      "name": "slot2_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 19048,
+      "covered_end": 28568,
+      "stored_offset": 28568
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0807cc58 checks 4-byte tag against 'HU-E', 'HU-R', or 'HU-A' (0x080c2c1c)."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 4,
+      "size": 9516,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0807d180/routine 0x0807d210 3 slots of 0x2534 bytes at 0x0000, 0x2534, 0x4A68."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 9520,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0807cbf0 sum32_le_words over [0..0x2530) stored at +0x2530."
+    }
+  ]
+}

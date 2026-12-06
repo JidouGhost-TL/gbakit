@@ -1,0 +1,45 @@
+{
+  "id": "atzj",
+  "game_code": "ATZJ",
+  "title": "Zoids Saga (Japan) (Rev 1)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        90,
+        79,
+        73,
+        68,
+        83,
+        45,
+        83,
+        65,
+        71,
+        65,
+        0
+      ],
+      "description": "11-byte ASCII magic 'ZOIDS-SAGA\\0' checked/written by routine 0x08005ec0/routine 0x08005f4a (0x08666e48)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 11,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08005ec0 compares 0xB bytes at 0x0E000000 against 'ZOIDS-SAGA\\0'; confirmed in live atzj.sav."
+    },
+    {
+      "name": "save_slots_region",
+      "offset": 16,
+      "size": 16128,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "routine 0x08005ec0/routine 0x08005f4a manages save slots starting after 0x10-byte header."
+    }
+  ]
+}

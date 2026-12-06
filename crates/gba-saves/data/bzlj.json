@@ -1,0 +1,47 @@
+{
+  "id": "bzlj",
+  "game_code": "BZLJ",
+  "title": "Rhythm Tengoku (Japan) (Demo) (Kiosk)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "bank0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Ping-pong bank 0 magic 'RIQ\\0' (active in live bzlj.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified 'RIQ\\0' at 0x0000 in live bzlj.sav; same engine as BRIJ"
+    },
+    {
+      "name": "bank0_size",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 block size (0x3adc in live bzlj.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified 0x3adc at 0x0004 in live bzlj.sav"
+    },
+    {
+      "name": "bank0_checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 custom unrolled u32 word sum (0x0f698b59 in live bzlj.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified in live bzlj.sav; same RIQ engine as BRIJ"
+    },
+    {
+      "name": "bank1_magic",
+      "offset": 16384,
+      "size": 4,
+      "type": "ascii",
+      "description": "Ping-pong bank 1 magic 'RIQ\\0'",
+      "confidence": "confirmed",
+      "evidence": "Mirrors bank 0 at 0x4000"
+    }
+  ]
+}

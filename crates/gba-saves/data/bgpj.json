@@ -1,0 +1,56 @@
+{
+  "id": "bgpj",
+  "game_code": "BGPJ",
+  "title": "Get Ride! Amdriver - Shutsugeki! Battle Party (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_obfuscated_block",
+      "offset": 16,
+      "size": 8184,
+      "type": "bytes",
+      "description": "Slot 0 obfuscated 0x2000-byte SRAM block (plaintext has 'AM' at +0x00, 0x634-byte payload with 0x6502 marker at +0x634, and sum16_le at +0x636)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800221a/routine 0x08002318 read/write 0x2000 bytes at 0x0e000010+(slot&7)*0x2000, obfuscated by buf[i] += key + i*key*53 - i*5 (mod 256) with key=buf[0x1ff8]"
+    },
+    {
+      "name": "slot0_obfuscation_key",
+      "offset": 8200,
+      "size": 1,
+      "type": "u8",
+      "description": "Random obfuscation key byte for slot 0 (slot+0x1ff8)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002318 uses puVar1[0x1ff8] as key byte and skips index 0x1ff8 during encryption"
+    },
+    {
+      "name": "slot1_obfuscated_block",
+      "offset": 8208,
+      "size": 8184,
+      "type": "bytes",
+      "description": "Slot 1 obfuscated SRAM block",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800221a/routine 0x08002318 slot stride 0x2000 from 0x0e000010"
+    },
+    {
+      "name": "slot1_obfuscation_key",
+      "offset": 16392,
+      "size": 1,
+      "type": "u8",
+      "description": "Random obfuscation key byte for slot 1 (slot+0x1ff8)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002318 key at slot+0x1ff8"
+    },
+    {
+      "name": "slot2_obfuscated_block",
+      "offset": 16400,
+      "size": 8184,
+      "type": "bytes",
+      "description": "Slot 2 obfuscated SRAM block",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002318 special-cases param_1==2 at 0x0e004010"
+    }
+  ]
+}

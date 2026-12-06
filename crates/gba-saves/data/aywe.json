@@ -1,0 +1,52 @@
+{
+  "id": "aywe",
+  "game_code": "AYWE",
+  "title": "Yu-Gi-Oh! - Worldwide Edition - Stairway to the Destined Duel (USA) (En,Ja,Fr,De,Es,It)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 8660,
+      "bytes": [
+        193,
+        251
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 8668,
+      "stored_offset": 8670
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_data_0",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x080897f0 loads SRAM 0x0e000000 into EWRAM save struct (0x02011c20) and validates via routine 0x0808aa4c; routine 0x08088eb8 writes it back via routine 0x080947d0 after calling routine 0x0808aaac."
+    },
+    {
+      "name": "save_magic",
+      "offset": 8660,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0808aa4c verifies u16_le magic 0xfbc1 at +0x21d4 (data 0x0808aa94/data 0x0808aa98; Europe literal pool 0x0808aac0); routine 0x0808aaac writes 0xfbc1 on save."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 8670,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0808aaac computes two-s complement (~sum + 1) of u16_le word sum over +0x0000..+0x21dc (0x10ee halfwords) and stores at +0x21de; routine 0x0808aa4c verifies it on load."
+    }
+  ]
+}

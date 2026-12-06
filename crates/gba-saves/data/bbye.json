@@ -1,0 +1,170 @@
+{
+  "id": "bbye",
+  "game_code": "BBYE",
+  "title": "Barnyard (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        98,
+        121,
+        103,
+        98,
+        97,
+        50,
+        48,
+        0
+      ]
+    },
+    {
+      "offset": 2176,
+      "bytes": [
+        98,
+        121,
+        103,
+        98,
+        97,
+        50,
+        48,
+        0
+      ]
+    },
+    {
+      "offset": 4352,
+      "bytes": [
+        98,
+        121,
+        103,
+        98,
+        97,
+        50,
+        48,
+        0
+      ]
+    },
+    {
+      "offset": 6528,
+      "bytes": [
+        98,
+        121,
+        103,
+        98,
+        97,
+        50,
+        48,
+        0
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "global_payload_rol32_add",
+      "algorithm": "rol32_add_le",
+      "covered_start": 6656,
+      "covered_end": 6880,
+      "stored_offset": 6540,
+      "seed": 2857739685
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Decompiled strcpy/strcmp call sites plus identical bytes in all 4 headers of both .sav files."
+    },
+    {
+      "name": "header_checksum",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Python verification: computed equals stored on both global payloads with seed 0xAA55A5A5. Slot coverage CONFIRMED_STATIC only."
+    },
+    {
+      "name": "header_status",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Code writes/comparisons plus observed values in both files."
+    },
+    {
+      "name": "header_reserved_08",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "guessed",
+      "evidence": "Static write only; occupied-global value unexplained."
+    },
+    {
+      "name": "slot_header_summary_18",
+      "offset": 24,
+      "size": 6,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "Comparison code in routine 0x0800dd30."
+    },
+    {
+      "name": "slot_header_mirror_20",
+      "offset": 32,
+      "size": 12,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "Call shape in routine 0x0800dd30; callee body absent from decompilation."
+    },
+    {
+      "name": "slot_payload",
+      "offset": 128,
+      "size": 2048,
+      "type": "bytes",
+      "confidence": "unknown",
+      "evidence": "Only loader and checksum coverage are known."
+    },
+    {
+      "name": "global_payload_field_00",
+      "offset": 6656,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Byte diff plus checksum update verified on both files. Meaning unknown."
+    },
+    {
+      "name": "global_payload_field_02",
+      "offset": 6658,
+      "size": 2,
+      "type": "i16_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0800d838 write and routine 0x0800d8c4 clamp code."
+    },
+    {
+      "name": "global_payload_field_04",
+      "offset": 6660,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0800d838/routine 0x0800e2a8 writes; routine 0x0800d8c4 clamp."
+    },
+    {
+      "name": "global_payload_field_08",
+      "offset": 6664,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Same as field_04."
+    },
+    {
+      "name": "global_payload_field_CC",
+      "offset": 6860,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Single write in routine 0x0800d838."
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "be4j",
+  "game_code": "BE4J",
+  "title": "Eyeshield 21 - Devilbats Devildays (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        73,
+        67,
+        50,
+        49,
+        65,
+        71,
+        66,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "description": "Header magic 'IC21AGB' (16 bytes) written by routine 0x08010734"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 7584,
+      "stored_offset": 18
+    },
+    {
+      "name": "slot1_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 7584,
+      "covered_end": 15144,
+      "stored_offset": 20
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Save header magic 'IC21AGB'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010734 writes data 0x080107f0 (0x08467584 'IC21AGB') to 0x0e000000; live-verified in be4j.sav"
+    },
+    {
+      "name": "active_slot_index",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Active ping-pong slot index (0 or 1)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010734 reads/toggles u16 at 0x0e000010"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 sum16_le over 0x1d88 bytes at 0x0018..0x1da0",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010558/routine 0x08010734 sum 0x1d88 bytes; verified 0x0f66 on live be4j.sav"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 sum16_le over 0x1d88 bytes at 0x1da0..0x3b28",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010734 writes backup slot at 0x0018+0x1d88 and checksum at 0x0014; verified 0x0f66 on live be4j.sav"
+    },
+    {
+      "name": "slot0_data",
+      "offset": 24,
+      "size": 7560,
+      "type": "bytes",
+      "description": "Slot 0 save payload",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010734 copies 0x1d88 bytes from *0x03003480"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 7584,
+      "size": 7560,
+      "type": "bytes",
+      "description": "Slot 1 backup save payload",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08010734 mirrors 0x1d88 bytes to 0x0018+0x1d88"
+    }
+  ]
+}

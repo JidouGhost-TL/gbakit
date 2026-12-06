@@ -1,0 +1,42 @@
+{
+  "id": "awej",
+  "game_code": "AWEJ",
+  "title": "Black Black - Bura Bura (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87,
+        105,
+        108,
+        100,
+        32,
+        69,
+        103,
+        103
+      ],
+      "description": "Slot 0 8-byte ASCII magic 'Wild Egg' checked by routine 0x0802c138 (0x08166d94)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c138 compares 8 bytes at 0x0E000000 and 0x0E004000 against 'Wild Egg'."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 8,
+      "size": 16376,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Primary 16 KiB slot [0x0008..0x4000); mirror/slot 1 at 0x4000."
+    }
+  ]
+}

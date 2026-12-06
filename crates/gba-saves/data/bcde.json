@@ -1,0 +1,165 @@
+{
+  "id": "bcde",
+  "game_code": "BCDE",
+  "title": "Cinderella - Magical Dreams (USA) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "eeprom_image_sum32_seeded",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 72,
+      "stored_offset": 68,
+      "seed": 305419896
+    }
+  ],
+  "fields": [
+    {
+      "name": "record0_word0",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0801EE34 lines 4766-4777 record copy loop; routine 0x0801EF34 lines 4851-4863; routine 0x080221CC lines 5711-5720, 5784-5794. Meaning (progression counter) is HYPOTHESIS; u32-vs-0xFF width contradiction unresolved."
+    },
+    {
+      "name": "record0_word1",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops in routine 0x0801EE34/routine 0x0801EF34; no other access in corpus."
+    },
+    {
+      "name": "record0_word2",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record0_word3",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record1_word0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Record loops with rec*0x10 stride in routine 0x0801EE34/routine 0x0801EF34/routine 0x080221CC."
+    },
+    {
+      "name": "record1_word1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record1_word2",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record1_word3",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record2_word0",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "Record loops with rec*0x10 stride."
+    },
+    {
+      "name": "record2_word1",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record2_word2",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "record2_word3",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "unknown",
+      "evidence": "Record copy loops only."
+    },
+    {
+      "name": "single_a",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0801EE34 lines 4747, 4759; routine 0x0801EF34 line 4845; routine 0x080221CC lines 5635, 5766-5768. Gameplay name unknown."
+    },
+    {
+      "name": "single_b",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0801EE34 lines 4748, 4760; routine 0x0801EF34 line 4846. Gameplay name unknown."
+    },
+    {
+      "name": "unlock_bitflags",
+      "offset": 56,
+      "size": 4,
+      "type": "bitflags",
+      "confidence": "likely",
+      "evidence": "routine 0x0801EE34 line 4761; routine 0x0801EF34 line 4847; routine 0x080221CC lines 5708, 5755, 5781. Individual bit meanings UNKNOWN."
+    },
+    {
+      "name": "single_d",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0801EE34 line 4763; routine 0x0801EF34 line 4849. Meaning UNKNOWN."
+    },
+    {
+      "name": "selector_value",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "likely",
+      "evidence": "routine 0x0801EE34 lines 4749, 4762-4764; routine 0x0801EF34 line 4850; routine 0x080221CC lines 5592, 5616-5618; routine 0x0801FE74 lines 5243-5258. Language/profile identification is HYPOTHESIS only."
+    },
+    {
+      "name": "checksum",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800AA6A lines 3007-3015; routine 0x0801EE34 lines 4742-4745; routine 0x0801EF34 lines 4864-4866; Python verification: computed 0x1234627B == stored on cap-01-future-1.sav, mismatch on blank cap-00 as expected."
+    }
+  ]
+}

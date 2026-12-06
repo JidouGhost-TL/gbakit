@@ -1,0 +1,47 @@
+{
+  "id": "asmj",
+  "game_code": "ASMJ",
+  "title": "Saibara Rieko no Dendou Mahjong (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 8187,
+      "bytes": [
+        69,
+        82,
+        73,
+        75,
+        79
+      ],
+      "description": "5-byte ASCII signature 'ERIKO' at 0x1FFB checked by routine 0x0802f7ac (0x08383a44)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_data_stream",
+      "offset": 0,
+      "size": 8187,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802f4f8 writes sequential state fields starting at 0x0E000000."
+    },
+    {
+      "name": "primary_signature",
+      "offset": 8187,
+      "size": 5,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802f7ac compares 5 bytes at 0x1FFB against 'ERIKO' (0x08383a44)."
+    },
+    {
+      "name": "secondary_signature",
+      "offset": 32763,
+      "size": 5,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802f4f8 clears/writes 5-byte signature tag at 0x7FFB."
+    }
+  ]
+}

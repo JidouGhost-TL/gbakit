@@ -1,0 +1,44 @@
+{
+  "id": "a5gj",
+  "game_code": "A5GJ",
+  "title": "Dragon Drive - World D Break (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 2,
+      "bytes": [
+        57,
+        123
+      ],
+      "description": "Slot 0 magic u16 0x7B39 checked by routine 0x080cab40/routine 0x080cac5c"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_flags",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080cab40 reads 0x20-byte slot header from 0x0E000000."
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080cab40/routine 0x080cac5c requires *(u16*)(buf+2) == 0x7B39."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 4,
+      "size": 1844,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080cac5c reads 0x738-byte slots at 0x0000, 0x0A00, 0x1400, 0x1E00 (table 0x082eaac0)."
+    }
+  ]
+}

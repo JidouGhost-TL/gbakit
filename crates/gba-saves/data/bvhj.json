@@ -1,0 +1,83 @@
+{
+  "id": "bvhj",
+  "game_code": "BVHJ",
+  "title": "bit Generations - Digidrive (Japan) (En)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "active_slot_index",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Active ping-pong slot index (0 or 1); alternates on each save",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c594 reads 1 byte from 0x0e000000 and loads slot at 0x0e000002 + idx*0x60; live bvhj.sav has 0x01"
+    },
+    {
+      "name": "slot0_version_id",
+      "offset": 2,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 header/version word (0x0000008b when initialized)",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 at 0x0002..0x0062 mirrors slot 1 layout"
+    },
+    {
+      "name": "slot0_build_magic",
+      "offset": 6,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 build timestamp signature '19:05:54'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c594 compares against data 0x0802c668 '19:05:54'"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 custom 8-bit XOR checksum: XOR_{i=0..0x5f}((buf[i]+i)&0xFF) with buf[0x0c]=0",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c6a0 computes position-added XOR over 0x60 bytes and stores at +0x0c"
+    },
+    {
+      "name": "slot1_version_id",
+      "offset": 98,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 header/version word (0x0000008b in live bvhj.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified in live libmgba boot capture bvhj.sav"
+    },
+    {
+      "name": "slot1_build_magic",
+      "offset": 102,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 build timestamp signature '19:05:54'",
+      "confidence": "confirmed",
+      "evidence": "Verified in live bvhj.sav at 0x0066..0x006e"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 110,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 custom 8-bit position-added XOR checksum (0x3d in live bvhj.sav)",
+      "confidence": "confirmed",
+      "evidence": "Verified exact match calc=0x3d == stored=0x3d on live bvhj.sav"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 112,
+      "size": 82,
+      "type": "bytes",
+      "description": "Slot 1 Digidrive scores and unlock data",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802c594 loads 0x60-byte slot into IWRAM 0x03001f30"
+    }
+  ]
+}

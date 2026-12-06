@@ -1,0 +1,116 @@
+{
+  "id": "ajzj",
+  "game_code": "AJZJ",
+  "title": "Bomberman Jetters - Densetsu no Bomberman (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        79,
+        77,
+        66,
+        69,
+        82,
+        77,
+        65,
+        78,
+        67,
+        72,
+        69,
+        67,
+        75,
+        69,
+        82
+      ],
+      "description": "Slot 0 16-byte header magic 'BOMBERMANCHECKER' written by routine 0x0802ddec (0x0826a15c)"
+    },
+    {
+      "offset": 13288,
+      "bytes": [
+        66,
+        79,
+        77,
+        66,
+        69,
+        82,
+        77,
+        65,
+        78
+      ],
+      "description": "Slot 0 internal 9-byte magic 'BOMBERMAN' written by routine 0x0802ddec (0x0826a148)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 13532,
+      "stored_offset": 13306,
+      "exclude_ranges": [
+        [
+          13306,
+          13310
+        ]
+      ]
+    },
+    {
+      "name": "slot0_sum16_le_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 16,
+      "covered_end": 13532,
+      "stored_offset": 13308,
+      "exclude_ranges": [
+        [
+          13306,
+          13310
+        ]
+      ]
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802ddec writes 'BOMBERMANCHECKER' at slot*0x4000."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 13516,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802ddec writes 0x34CC bytes at slot*0x4000 + 0x10."
+    },
+    {
+      "name": "slot0_sum16",
+      "offset": 13306,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802ddc4 sum16_le_words over 0x1A66 halfwords stored at +0x33FA."
+    },
+    {
+      "name": "slot0_neg_sum16",
+      "offset": 13308,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802ddec stores (~uVar1 + 1) = -sum at +0x33FC."
+    },
+    {
+      "name": "last_saved_slot",
+      "offset": 32764,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802ddec writes (param_1 + 1) to 0x0E007FFC."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "aqbp",
+  "game_code": "AQBP",
+  "title": "Scrabble (Europe) (En,Fr,De,Es)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        67,
+        82,
+        65,
+        66,
+        66,
+        76,
+        69
+      ],
+      "description": "8-byte ASCII header magic 'SCRABBLE' checked by routine 0x08000754 (0x0801f4a4)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000754 reads 0x8000 bytes from 0x0E000000 and compares first 8 bytes against 'SCRABBLE'."
+    },
+    {
+      "name": "game_state_payload",
+      "offset": 8,
+      "size": 400,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000754 copies 0x190 bytes from 0x02010008 into IWRAM 0x030001b0."
+    }
+  ]
+}

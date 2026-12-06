@@ -1,0 +1,82 @@
+{
+  "id": "ap5e",
+  "game_code": "AP5E",
+  "title": "Powerpuff Girls, The - Him and Seek (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        13,
+        96,
+        222,
+        192
+      ]
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic_code_good",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801ae14 compares *(u32*)0x020030b8 against 0xc0de600d (data 0x0801ae28); routine 0x0801adb8 writes 0xc0de600d on init; routine 0x0801a424 loads 512 bytes via routine 0x08029080 (eeprom_rev8=true)."
+    },
+    {
+      "name": "global_option_flags",
+      "offset": 4,
+      "size": 1,
+      "type": "bitflags",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801adb8 initializes *(u8*)(0x020030b8 + 4) &= 0xf0; copied from EEPROM[0x00..0x18) by routine 0x0801ada0 (CpuSet 0x4000006 = 6 u32 words)."
+    },
+    {
+      "name": "slot_0_progress_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801adb8 initializes *(u32*)(0x020030b8 + 8) from routine 0x08005d4c(*data 0x0801ae0c, 0)."
+    },
+    {
+      "name": "slot_1_progress_word",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801adb8 initializes *(u32*)(0x020030b8 + 12) from routine 0x08005d4c(*data 0x0801ae0c, 1)."
+    },
+    {
+      "name": "slot_2_progress_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801adb8 initializes *(u32*)(0x020030b8 + 16) from routine 0x08005d4c(*data 0x0801ae0c, 2)."
+    },
+    {
+      "name": "header_extra_word",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801ada0 copies 6 u32 words (24 bytes, offsets 0x00..0x18) into 0x020030b8 via CpuSet 0x4000006."
+    },
+    {
+      "name": "campaign_slots_buffer",
+      "offset": 24,
+      "size": 488,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801a984 loads all 0x200 bytes via routine 0x0801a424 and mirrors all 128 u32 words (CpuSet 0x4000080) for game slot storage."
+    }
+  ]
+}

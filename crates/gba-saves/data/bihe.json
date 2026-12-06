@@ -1,0 +1,198 @@
+{
+  "id": "bihe",
+  "game_code": "BIHE",
+  "title": "Bionicle Heroes (USA) (En,Fr,De,Es,It,Da)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        49,
+        69,
+        65,
+        66,
+        71,
+        79,
+        73,
+        66
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_negated_last_word",
+      "algorithm": "sum16_be_neg",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 16
+    }
+  ],
+  "fields": [
+    {
+      "name": "magic_BIOGBAE1_header",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Both .sav start 31 45 41 42 47 4F 49 42; per-block reversal (proven by slot stamp, see slot fields) yields BIOGBAE1; routine 0x08038348 8-byte template compare at static ROM analysis:6630-6640."
+    },
+    {
+      "name": "header_settings_byte_RAM8",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "static ROM analysis:4231-4239 and routine 0x08020d58 body."
+    },
+    {
+      "name": "header_settings_byte_RAM9",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "static ROM analysis:4230, routine 0x08020d58."
+    },
+    {
+      "name": "header_settings_byte_RAM10",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "static ROM analysis:4236, routine 0x08020d58."
+    },
+    {
+      "name": "header_flag_RAM11_settings_applied",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "static ROM analysis:4235 (*(iVar1+0xb)=1); inter-sample diff at sav 0x0C; header sum stays 0 in both. Empirically verified via headless mGBA boundary fuzzing (save rejection boundary: unsigned-range [1, 255]).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 1,
+        "maximum": 255
+      }
+    },
+    {
+      "name": "header_byte_RAM12_reserved",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "confidence": "guessed",
+      "evidence": "Zero in both samples; gap in routine 0x08020a58 packing offsets 8,9,10,11,13,14."
+    },
+    {
+      "name": "header_settings_bit_RAM13_bit7",
+      "offset": 10,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "likely",
+      "evidence": "static ROM analysis:4233 and routine 0x08020d58 puVar1[2] line."
+    },
+    {
+      "name": "header_settings_byte_RAM14",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "confidence": "likely",
+      "evidence": "static ROM analysis:4237, routine 0x08020d58."
+    },
+    {
+      "name": "header_erased_RAM15_17",
+      "offset": 8,
+      "size": 3,
+      "type": "bytes",
+      "confidence": "guessed",
+      "evidence": "Both samples FF; covered by routine 0x0803880c sum (any change breaks header validity unless checksum repaired)."
+    },
+    {
+      "name": "header_field_RAM18_0x0F",
+      "offset": 21,
+      "size": 1,
+      "type": "bitflags",
+      "confidence": "guessed",
+      "evidence": "Identical 0x0F in both samples; only template copy (routine 0x0802b358 in routine 0x08038830) can be cited statically."
+    },
+    {
+      "name": "header_zero_RAM19_21",
+      "offset": 18,
+      "size": 3,
+      "type": "bytes",
+      "confidence": "guessed",
+      "evidence": "Zero in both; no semantic writer traced."
+    },
+    {
+      "name": "header_checksum_word11",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Python: RAM sum words0..10 = 0x0930/0x0A30, negated = 0xF6D0/0xF5D0 = stored, total sum 0 in both files. Code: static ROM analysis:6584-6586, 6850-6858."
+    },
+    {
+      "name": "slot0_first_block_stamp",
+      "offset": 24,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "static ROM analysis:6674-6680 loop (iVar5=0x18, +=0xA0); observed file bytes exactly reversed stamp."
+    },
+    {
+      "name": "slot1_first_block_stamp",
+      "offset": 184,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Same routine 0x080383a4 loop; RAM reconstruction matches exactly."
+    },
+    {
+      "name": "slot2_first_block_stamp",
+      "offset": 344,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Same loop; RAM reconstruction matches exactly."
+    },
+    {
+      "name": "slot0_payload_erased",
+      "offset": 32,
+      "size": 152,
+      "type": "bytes",
+      "confidence": "unknown",
+      "evidence": "Both samples erased here; exhaustive grep for routine 0x08008bcc callers yields only header (0x18) and stamp (8) writes."
+    },
+    {
+      "name": "slot1_payload_erased",
+      "offset": 192,
+      "size": 152,
+      "type": "bytes",
+      "confidence": "unknown",
+      "evidence": "Erased in both samples; no 0xA0 writer recovered."
+    },
+    {
+      "name": "slot2_payload_erased",
+      "offset": 352,
+      "size": 152,
+      "type": "bytes",
+      "confidence": "unknown",
+      "evidence": "Erased in both samples; no 0xA0 writer recovered."
+    },
+    {
+      "name": "slot_checksum_last_word_each_slot",
+      "offset": 182,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "guessed",
+      "evidence": "Slot RAM sums 0x00B3/0xFFB3/0x00B2 !=0 in both samples (Python), consistent with routine 0x08038798 rejecting all slots and routine 0x08038730 zeroing their 8-byte descriptors."
+    },
+    {
+      "name": "unused_tail_block63",
+      "offset": 504,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "likely",
+      "evidence": "Address arithmetic in routine 0x080387c4/routine 0x080383a4; all FF in both samples."
+    }
+  ]
+}

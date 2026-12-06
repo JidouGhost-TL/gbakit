@@ -1,0 +1,85 @@
+{
+  "id": "azfe",
+  "game_code": "AZFE",
+  "title": "Need for Speed - Porsche Unleashed (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 444,
+      "stored_offset": 444,
+      "seed": 3135095006
+    }
+  ],
+  "fields": [
+    {
+      "name": "profile_0_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aadb4 reads 56 EEPROM blocks (0x1c0 bytes) and validates sum32_le+0xbaddc0de at +0x1bc before calling routine 0x080aac5c, which unpacks 4x 12-byte profile records starting at +0x00 into data 0x080aad90."
+    },
+    {
+      "name": "profile_0_stat_a",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aac5c unpacks u16_le at +0x08 of each 12-byte profile record into data 0x080aad90+i*12+8."
+    },
+    {
+      "name": "profile_0_stat_b",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aac5c unpacks u16_le at +0x0a of each 12-byte profile record into data 0x080aad90+i*12+10."
+    },
+    {
+      "name": "option_0",
+      "offset": 408,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aac5c unpacks byte +0x198 into *data 0x080aada8."
+    },
+    {
+      "name": "option_1",
+      "offset": 409,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aac5c unpacks byte +0x199 (data 0x080aadac) into *data 0x080aadb0."
+    },
+    {
+      "name": "option_2",
+      "offset": 411,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aac5c unpacks byte +0x19b (data 0x080aad9c) into *data 0x080aada0."
+    },
+    {
+      "name": "career_value",
+      "offset": 412,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aac5c unpacks u32_le at +0x19c into *data 0x080aad98."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 444,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080aadb4 sums bytes +0x00..+0x1bb (0x1bc bytes, data 0x080aaef4=0x1bb), adds 0xbaddc0de (data 0x080aaef8), and compares against u32_le at +0x1bc."
+    }
+  ]
+}

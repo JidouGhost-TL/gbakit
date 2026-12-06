@@ -1,0 +1,102 @@
+{
+  "id": "ayrj",
+  "game_code": "AYRJ",
+  "title": "Narikiri Jockey Game - Yuushun Rhapsody (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        6,
+        65,
+        80,
+        89,
+        85
+      ],
+      "description": "Slot 0 5-byte magic '\\x06APYU' checked by routine 0x08001e10 (0x0859c500)"
+    },
+    {
+      "offset": 16,
+      "bytes": [
+        6,
+        65,
+        80,
+        89,
+        85
+      ],
+      "description": "Slot 1 5-byte magic '\\x06APYU' checked by routine 0x08001e10 (0x0859c500)"
+    },
+    {
+      "offset": 28,
+      "bytes": [
+        6,
+        65,
+        80,
+        89,
+        85
+      ],
+      "description": "Slot 2 5-byte magic '\\x06APYU' checked by routine 0x08001e10 (0x0859c500)"
+    },
+    {
+      "offset": 40,
+      "bytes": [
+        6,
+        65,
+        80,
+        89,
+        85
+      ],
+      "description": "Slot 3 5-byte magic '\\x06APYU' checked by routine 0x08001e10 (0x0859c500)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_hdr_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 12,
+      "stored_offset": 2
+    },
+    {
+      "name": "slot1_hdr_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 24,
+      "stored_offset": 14
+    },
+    {
+      "name": "slot2_hdr_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 28,
+      "covered_end": 36,
+      "stored_offset": 26
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_flags",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "12-byte slot 0 header flags at +0x00."
+    },
+    {
+      "name": "slot0_hdr_checksum",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001f78/routine 0x08001bec sum16_le over [0x04..0x0C) stored at 0x02; live ayrj.sav 0x0146."
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 4,
+      "size": 5,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001e10 checks 5 bytes against 0x0859c500 ('\\x06APYU')."
+    }
+  ]
+}

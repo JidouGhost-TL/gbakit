@@ -1,0 +1,58 @@
+{
+  "id": "bmoj",
+  "game_code": "BMOJ",
+  "title": "Minna no Ouji-sama (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 4088,
+      "bytes": [
+        69,
+        86,
+        80,
+        82
+      ],
+      "description": "Slot 0 footer magic 'EVPR' checked by routine 0x080026d4 and written by routine 0x080027a4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 0,
+      "covered_end": 4094,
+      "stored_offset": 4094,
+      "seed": 4094
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_payload",
+      "offset": 0,
+      "size": 4088,
+      "type": "bytes",
+      "description": "Slot 0 (0x1000-byte bank) save payload; slots 0..7 live at 0x0000..0x7000 stride 0x1000",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002738/routine 0x080027a4 index slot*0x1000 + 0x0e000000 for slot<8"
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 4088,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 0 footer magic 'EVPR'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080027a4 writes *0x080939c4 ('EVPR') at slot+0x0ff8"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 4094,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 sum16_le_inv (~sum8 - 0x0ffe == ~(sum8 + 0x0ffe)) over 0x0000..0x0ffe",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002694 computes (~uVar1 - 0x0ffe) & 0xffff and stores at slot+0x0ffe"
+    }
+  ]
+}

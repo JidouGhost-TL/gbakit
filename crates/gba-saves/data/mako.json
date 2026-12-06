@@ -1,0 +1,75 @@
+{
+  "id": "mako",
+  "game_code": "MAKO",
+  "title": "Makoto Sample (Japan) (Proto)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "sys_primary_crc16",
+      "algorithm": "crc16_buypass",
+      "covered_start": 8,
+      "covered_end": 12,
+      "stored_offset": 6,
+      "seed": 65535,
+      "xor_out": 65535
+    },
+    {
+      "name": "sys_backup_crc16",
+      "algorithm": "crc16_buypass",
+      "covered_start": 20,
+      "covered_end": 24,
+      "stored_offset": 18,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "sys_primary_gen",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary system block generation counter",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08009c12 checks gen, ~gen (+2), and -gen (+4); live-verified in mako.sav"
+    },
+    {
+      "name": "sys_primary_gen_inv",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise inverse (~gen) of generation counter (0xffff in live mako.sav)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08009c12 checks (~(uStack_24&0xffff)&0xffff) == uStack_24>>16"
+    },
+    {
+      "name": "sys_primary_gen_neg",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Two's complement (-gen) of generation counter",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08009c12 checks ((~(uStack_24&0xffff)+1)&0xffff) == (uStack_20&0xffff)"
+    },
+    {
+      "name": "sys_primary_crc16",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "CRC-16/BUYPASS (poly=0x8005, init=0xFFFF) over 0x0008..0x000c",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08009a10 computes MSB-first CRC-16 poly 0x8005, init 0xFFFF; exact match 0xffdb on live mako.sav"
+    },
+    {
+      "name": "sys_backup_crc16",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup CRC-16/BUYPASS over 0x0014..0x0018",
+      "confidence": "confirmed",
+      "evidence": "Exact match 0xffdb on live mako.sav"
+    }
+  ]
+}

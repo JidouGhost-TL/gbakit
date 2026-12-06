@@ -1,0 +1,59 @@
+{
+  "id": "bdhj",
+  "game_code": "BDHJ",
+  "title": "Shin Megami Tensei - Devil Children - Honoo no Sho (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_checksum",
+      "algorithm": "sum32_le",
+      "covered_start": 4,
+      "covered_end": 24924,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080326f4/routine 0x08032824 computes sum32_le over [0x4..0x615C) and compares against *(u32*)0."
+    },
+    {
+      "name": "save_magic",
+      "offset": 4,
+      "size": 20,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "20-byte magic buffer (Shift-JIS 'デビル炎の書' (836683728360838b8cf582cc8f91) at 0x08223eec); zeroed on blank boot init."
+    },
+    {
+      "name": "current_map_id",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080326f4/routine 0x08032824 validates 1 <= *(u16*)(buf+0x28) <= 999 (same field as AC5E)."
+    },
+    {
+      "name": "story_progress",
+      "offset": 4608,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080326f4/routine 0x08032824 validates *(u8*)(buf+0x1200) <= 0x47 (same field as AC5E)."
+    },
+    {
+      "name": "devil_count_or_stat",
+      "offset": 4674,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080326f4/routine 0x08032824 validates *(u16*)(buf+0x1242) <= 500."
+    }
+  ]
+}

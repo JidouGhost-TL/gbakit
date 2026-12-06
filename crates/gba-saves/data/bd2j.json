@@ -1,0 +1,125 @@
+{
+  "id": "bd2j",
+  "game_code": "BD2J",
+  "title": "Duel Masters 2 - Invincible Advance (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        117,
+        101,
+        108,
+        77,
+        97,
+        115,
+        116,
+        101,
+        114,
+        115,
+        50,
+        32,
+        86,
+        101,
+        114,
+        46,
+        32,
+        48,
+        50
+      ],
+      "description": "Primary 20-byte ASCII magic checked by routine 0x0806373c (0x08748f94)"
+    },
+    {
+      "offset": 16384,
+      "bytes": [
+        68,
+        117,
+        101,
+        108,
+        77,
+        97,
+        115,
+        116,
+        101,
+        114,
+        115,
+        50,
+        32,
+        86,
+        101,
+        114,
+        46,
+        32,
+        48,
+        50
+      ],
+      "description": "Mirror 20-byte ASCII magic at 0x4000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 9056,
+      "stored_offset": 20
+    },
+    {
+      "name": "primary_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 24,
+      "covered_end": 9056,
+      "stored_offset": 22
+    },
+    {
+      "name": "mirror_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16408,
+      "covered_end": 25440,
+      "stored_offset": 16404
+    },
+    {
+      "name": "mirror_sum16_le_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 16408,
+      "covered_end": 25440,
+      "stored_offset": 16406
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 20,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806373c compares 0x14 bytes against 0x08748f94 ('DuelMasters2 Ver. 02')."
+    },
+    {
+      "name": "primary_checksum",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806370c sum16_le over 0x2348 bytes [0x18..0x2360) stored at 0x14."
+    },
+    {
+      "name": "primary_checksum_inv",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806373c checks *(u16*)0x16 == ~sum16_le."
+    },
+    {
+      "name": "primary_payload",
+      "offset": 24,
+      "size": 9032,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0806373c reads 0x2348-byte save payload into 0x0201303c."
+    }
+  ]
+}

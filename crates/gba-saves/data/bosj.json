@@ -1,0 +1,67 @@
+{
+  "id": "bosj",
+  "game_code": "BOSJ",
+  "title": "Boboboubo Boubobo - Bakutou Hajike Taisen (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        48,
+        66,
+        52
+      ],
+      "description": "Slot 0 header magic 'B0B4' (0x34423042) checked by routine 0x0800276c"
+    },
+    {
+      "offset": 128,
+      "bytes": [
+        69,
+        78,
+        68,
+        63
+      ],
+      "description": "Slot 0 footer magic 'END?' (0x3f444e45) checked by routine 0x0800276c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_ones_comp16",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 132,
+      "stored_offset": 4
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 0 header magic 'B0B4'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800276c checks *0x02000cd4 == 0x34423042"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 sum16_ones_comp_le over 0x0000..0x0084 (routine 0x080024a4 == 0xffff)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800276c validates routine 0x080024a4(buf, 0x84) == 0xffff"
+    },
+    {
+      "name": "slot0_footer",
+      "offset": 128,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 0 footer magic 'END?'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800276c checks *0x02000d54 == 0x3f444e45"
+    }
+  ]
+}

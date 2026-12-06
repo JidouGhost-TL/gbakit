@@ -1,0 +1,70 @@
+{
+  "id": "bi7e",
+  "game_code": "BI7E",
+  "title": "Nicktoons - Freeze Frame Frenzy + SpongeBob SquarePants - Battle for Bikini Bottom (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87
+      ],
+      "description": "Header magic 'W' (0x57) written by routine 0x0907d884 and checked by routine 0x0907d904"
+    },
+    {
+      "offset": 449,
+      "bytes": [
+        87
+      ],
+      "description": "Footer magic 'W' (0x57) written by routine 0x0907d884"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_block_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 449,
+      "stored_offset": 450
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 1,
+      "type": "ascii",
+      "description": "Header marker 'W' (0x57)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0907d884 sets *param_1 = 0x57; routine 0x0907d904 checks =='W'"
+    },
+    {
+      "name": "save_payload",
+      "offset": 1,
+      "size": 448,
+      "type": "bytes",
+      "description": "0x1c0-byte save payload",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0907d884 copies 0x1c0 bytes to param_1+1"
+    },
+    {
+      "name": "footer_magic",
+      "offset": 449,
+      "size": 1,
+      "type": "ascii",
+      "description": "Footer marker 'W' (0x57)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0907d884 sets param_1[0x1c1] = 0x57"
+    },
+    {
+      "name": "save_checksum",
+      "offset": 450,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit byte sum over 0x0000..0x01c1",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0907d884 sums 0x1c1 bytes and stores at param_1[0x1c2]"
+    }
+  ]
+}

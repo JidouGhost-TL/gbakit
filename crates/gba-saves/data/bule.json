@@ -1,0 +1,150 @@
+{
+  "id": "bule",
+  "game_code": "BULE",
+  "title": "Ultimate Spider-Man (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        29,
+        96,
+        222,
+        192
+      ],
+      "description": "Global header magic u32_le 0xC0DE601D checked by routine 0x08012b30 and written by routine 0x08012b6c"
+    },
+    {
+      "offset": 12,
+      "bytes": [
+        29,
+        96,
+        222,
+        192
+      ],
+      "description": "Slot 0 magic u32_le 0xC0DE601D checked by routine 0x08012a90 and written by routine 0x08012ae8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "global_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 8,
+      "stored_offset": 8
+    },
+    {
+      "name": "slot_0_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 12,
+      "covered_end": 88,
+      "stored_offset": 88
+    },
+    {
+      "name": "slot_1_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 92,
+      "covered_end": 168,
+      "stored_offset": 168
+    },
+    {
+      "name": "slot_2_crc16",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 172,
+      "covered_end": 248,
+      "stored_offset": 248
+    }
+  ],
+  "fields": [
+    {
+      "name": "global_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080025d4 validates 12-byte global header at EEPROM+0x00 via routine 0x08012b5c -> routine 0x08012b30 checking u32_le 0xC0DE601D."
+    },
+    {
+      "name": "global_options",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012bb0 loads u32_le at global_hdr+0x04 into *data 0x08012bb8; routine 0x08012b6c initializes it to 0."
+    },
+    {
+      "name": "global_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012b1c computes CRC-16/XMODEM (poly 0x1021, init 0) via routine 0x080058b0(0, hdr, 8) and stores at +0x08."
+    },
+    {
+      "name": "slot_0_magic",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080025d4 validates 3 x 0x50-byte slots starting at EEPROM+0x0c via routine 0x08012ac4 -> routine 0x08012a90 checking u32_le 0xC0DE601D."
+    },
+    {
+      "name": "slot_0_chapter_id",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012840 unpacks slot+0x04 (offset 0x10) and passes it to routine 0x0802a900."
+    },
+    {
+      "name": "slot_0_mission_id",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012840 unpacks slot+0x05 (offset 0x11) and passes it to routine 0x0802a8f0."
+    },
+    {
+      "name": "slot_0_upgrade_06",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012840 unpacks slot+0x06 (offset 0x12) and passes it to routine 0x0802a74c."
+    },
+    {
+      "name": "slot_0_upgrade_07",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012840 unpacks slot+0x07 (offset 0x13) and passes it to routine 0x0802a728."
+    },
+    {
+      "name": "slot_0_upgrade_08",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012840 unpacks slot+0x08 (offset 0x14) and passes it to routine 0x0802a710."
+    },
+    {
+      "name": "slot_0_mission_0_record",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012840 reads u16_le mission entries starting at slot+0x10 (offset 0x1c), testing bit 15 for completion."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 88,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08012ad4 computes CRC-16/XMODEM via routine 0x080058b0(0, slot, 0x4c) and stores at slot+0x4c (offset 0x58)."
+    }
+  ]
+}

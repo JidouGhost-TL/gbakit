@@ -1,0 +1,107 @@
+{
+  "id": "akyj",
+  "game_code": "AKYJ",
+  "title": "Captain Tsubasa - Eikou no Kiseki (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        83,
+        85,
+        66,
+        65,
+        83,
+        65,
+        49
+      ],
+      "description": "Primary 8-byte ASCII magic 'TSUBASA1' at 0x0000"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        8,
+        1,
+        0,
+        0
+      ],
+      "description": "Primary version u32 0x00000108 checked by routine 0x080068b4"
+    },
+    {
+      "offset": 4096,
+      "bytes": [
+        84,
+        83,
+        85,
+        66,
+        65,
+        83,
+        65,
+        49
+      ],
+      "description": "Mirror 8-byte ASCII magic 'TSUBASA1' at 0x1000"
+    },
+    {
+      "offset": 4104,
+      "bytes": [
+        8,
+        1,
+        0,
+        0
+      ],
+      "description": "Mirror version u32 0x00000108 at 0x1008"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 0,
+      "covered_end": 4094,
+      "stored_offset": 4094
+    },
+    {
+      "name": "mirror_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 4096,
+      "covered_end": 8190,
+      "stored_offset": 8190
+    }
+  ],
+  "fields": [
+    {
+      "name": "primary_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Observed 'TSUBASA1' in live akyj.sav at 0x0000 and 0x1000."
+    },
+    {
+      "name": "primary_version",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080068b4 requires *(u32*)(buf+8) == 0x108."
+    },
+    {
+      "name": "primary_payload",
+      "offset": 12,
+      "size": 4082,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08006864/routine 0x0800687c 0x1000-byte mirrored save block."
+    },
+    {
+      "name": "primary_checksum",
+      "offset": 4094,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08007050 CRC-16/XMODEM (poly=0x1021, init=0) over [0x0000..0x0FFE) stored at 0x0FFE."
+    }
+  ]
+}

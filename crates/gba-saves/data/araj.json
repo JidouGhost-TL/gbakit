@@ -1,0 +1,42 @@
+{
+  "id": "araj",
+  "game_code": "ARAJ",
+  "title": "Shin Nihon Pro Wrestling - Toukon Retsuden Advance (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        79,
+        85,
+        75,
+        79,
+        78,
+        49,
+        0
+      ],
+      "description": "8-byte ASCII magic 'TOUKON1\\0' checked/written by routine 0x08032542 (0x08125d34)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08032542 compares/writes 'TOUKON1\\0' at 0x0E000000; confirmed in live araj.sav."
+    },
+    {
+      "name": "save_body",
+      "offset": 8,
+      "size": 9604,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Live araj.sav initializes 9,612 bytes [0x0000..0x258C)."
+    }
+  ]
+}

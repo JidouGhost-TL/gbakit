@@ -1,0 +1,74 @@
+{
+  "id": "alee",
+  "game_code": "ALEE",
+  "title": "Bruce Lee - Return of the Legend (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        13,
+        96,
+        222,
+        192
+      ]
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic_code_good",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e428 compares *(u32*)0x020056b4 against 0xc0de600d (data 0x0801e43c); routine 0x0801e3f4 writes 0xc0de600d on init; routine 0x0801e068 loads 512 bytes via routine 0x08024c3c (eeprom_rev8=true)."
+    },
+    {
+      "name": "audio_and_option_flags",
+      "offset": 4,
+      "size": 1,
+      "type": "bitflags",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 255
+      },
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e3e4 copies 8 bytes from EEPROM[0x00..0x08) into 0x020056b4; routine 0x0801e3f4 sets bits 2 and 3 (*(u8*)(0x020056b4+4) |= 0x0c) on default initialization."
+    },
+    {
+      "name": "global_option_byte_1",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e3e4 unpacks EEPROM[0x04..0x08) as the second u32 word of 0x020056b4 (byte at 0x020056b4+5)."
+    },
+    {
+      "name": "global_option_byte_2",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e3e4 unpacks EEPROM[0x04..0x08) as the second u32 word of 0x020056b4 (byte at 0x020056b4+6)."
+    },
+    {
+      "name": "global_option_byte_3",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e3e4 unpacks EEPROM[0x04..0x08) as the second u32 word of 0x020056b4 (byte at 0x020056b4+7)."
+    },
+    {
+      "name": "campaign_slots_buffer",
+      "offset": 8,
+      "size": 504,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e198 reads all 0x200 bytes via routine 0x0801e068 and mirrors all 128 u32 words (CpuSet 0x4000080) for game slot storage."
+    }
+  ]
+}

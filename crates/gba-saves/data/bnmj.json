@@ -1,0 +1,109 @@
+{
+  "id": "bnmj",
+  "game_code": "BNMJ",
+  "title": "Mahou Sensei Negima! - Private Lesson 2 Ojama Mushimushi de Chu! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        78,
+        69,
+        71,
+        73,
+        48,
+        45,
+        48,
+        52
+      ],
+      "description": "Slot 0 magic 'NEGI0-04' checked by routine 0x0800d944"
+    },
+    {
+      "offset": 8200,
+      "bytes": [
+        78,
+        69,
+        71,
+        73,
+        50,
+        45,
+        48,
+        52
+      ],
+      "description": "System block magic 'NEGI2-04' checked by routine 0x0800d9ba"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 1876,
+      "stored_offset": 0
+    },
+    {
+      "name": "system_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 8208,
+      "covered_end": 8216,
+      "stored_offset": 8192
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 sum32_le over 0x744 bytes at 0x0010..0x0754",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d944 sums 0x744 bytes (uVar5<=0x743) from +0x10; verified 0xd6b on live bnmj.sav"
+    },
+    {
+      "name": "slot0_checksum_neg",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Two's complement (-sum) of slot0_checksum",
+      "confidence": "confirmed",
+      "evidence": "Verified 0xfffff295 on live bnmj.sav"
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 magic 'NEGI0-04'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d944 compares against 0x0823ceec 'NEGI0-04'; live-verified in bnmj.sav"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 1860,
+      "type": "bytes",
+      "description": "Slot 0 game save data",
+      "confidence": "confirmed",
+      "evidence": "Covered range of routine 0x0800d89c/routine 0x0800d944"
+    },
+    {
+      "name": "system_checksum",
+      "offset": 8192,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System block sum32_le over 8 bytes at 0x2010..0x2018",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800d9ba sums 8 bytes from +0x10; verified 0x1ff on live bnmj.sav"
+    },
+    {
+      "name": "system_magic",
+      "offset": 8200,
+      "size": 8,
+      "type": "ascii",
+      "description": "System block magic 'NEGI2-04'",
+      "confidence": "confirmed",
+      "evidence": "Live-verified in bnmj.sav"
+    }
+  ]
+}

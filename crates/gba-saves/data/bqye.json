@@ -1,0 +1,99 @@
+{
+  "id": "bqye",
+  "game_code": "BQYE",
+  "title": "Danny Phantom - Urban Jungle (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        87
+      ],
+      "description": "Leading magic byte 'W' (0x57) written by routine 0x080279d8 and verified by routine 0x08027a54"
+    },
+    {
+      "offset": 101,
+      "bytes": [
+        87
+      ],
+      "description": "Trailing magic byte 'W' (0x57) at +0x65 written by routine 0x080279d8 and verified by routine 0x08027a54/routine 0x08027864"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 101,
+      "stored_offset": 102
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080279d8 writes 0x57 ('W') at +0x00; routine 0x08027a54 checks +0x00 == 'W' after routine 0x08027864 reads 64 EEPROM blocks."
+    },
+    {
+      "name": "starting_stat_20",
+      "offset": 33,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080279d8/routine 0x08027a54 copy 100 bytes between data 0x08027a50 and EEPROM+0x01; routine 0x080277a8 initializes u16_le at struct+0x20 (EEPROM+0x21) to 0x32."
+    },
+    {
+      "name": "score_entry_4",
+      "offset": 53,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080277a8 initializes u32_le at struct+0x34 (EEPROM+0x35) to 4000 as part of the score table at struct+0x24..+0x38."
+    },
+    {
+      "name": "progress_flags",
+      "offset": 69,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080277a8 clears low nibble of byte at struct+0x44 (EEPROM+0x45)."
+    },
+    {
+      "name": "player_setting_45",
+      "offset": 70,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080277a8 initializes byte at struct+0x45 (EEPROM+0x46) to 4."
+    },
+    {
+      "name": "player_setting_52",
+      "offset": 83,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080277a8 initializes byte at struct+0x52 (EEPROM+0x53) to 0x13."
+    },
+    {
+      "name": "trailing_magic",
+      "offset": 101,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080279d8 writes 0x57 ('W') at +0x65; routine 0x08027a54 and routine 0x08027864 verify it."
+    },
+    {
+      "name": "save_checksum",
+      "offset": 102,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080279d8 sums bytes +0x00..+0x65 (101 bytes) mod 256 and stores at +0x66; routine 0x08027a54 verifies it to set valid flag."
+    }
+  ]
+}

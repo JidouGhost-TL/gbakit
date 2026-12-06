@@ -1,0 +1,74 @@
+{
+  "id": "bdnj",
+  "game_code": "BDNJ",
+  "title": "Dan Doh!! Tobase Shouri no Smile Shot (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        68,
+        65,
+        78,
+        68,
+        79,
+        72,
+        33,
+        33,
+        84,
+        83,
+        83,
+        83,
+        32,
+        111,
+        107,
+        33
+      ],
+      "description": "16-byte ASCII header magic checked/written by routine 0x080024a4 (0x080471c0)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_block_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 548,
+      "stored_offset": 548
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080024a4 checks/writes 'DANDOH!!TSSS ok!' at 0x00..0x10; confirmed in live bdnj.sav."
+    },
+    {
+      "name": "main_block_payload",
+      "offset": 16,
+      "size": 532,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002668 reads 0x234 bytes from SRAM 0x10 and checks sum16_le at +0x214."
+    },
+    {
+      "name": "main_block_checksum",
+      "offset": 548,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003010 16-bit byte sum over [0x10..0x224) stored at 0x224."
+    },
+    {
+      "name": "secondary_block",
+      "offset": 580,
+      "size": 476,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002848 writes 0x1DC-byte block at SRAM 0x244 with sum16_le over 0x1CC bytes at +0x1CC."
+    }
+  ]
+}

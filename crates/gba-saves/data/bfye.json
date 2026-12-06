@@ -1,0 +1,174 @@
+{
+  "id": "bfye",
+  "game_code": "BFYE",
+  "title": "Foster's Home for Imaginary Friends (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 24,
+      "bytes": [
+        70,
+        73,
+        72,
+        70
+      ]
+    },
+    {
+      "offset": 152,
+      "bytes": [
+        70,
+        73,
+        72,
+        70
+      ]
+    },
+    {
+      "offset": 280,
+      "bytes": [
+        70,
+        73,
+        72,
+        70
+      ]
+    },
+    {
+      "offset": 408,
+      "bytes": [
+        70,
+        73,
+        72,
+        70
+      ]
+    }
+  ],
+  "checksums": [
+    {
+      "name": "global_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 28
+    },
+    {
+      "name": "slot_0_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 32,
+      "covered_end": 152,
+      "stored_offset": 156
+    },
+    {
+      "name": "slot_1_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 160,
+      "covered_end": 280,
+      "stored_offset": 284
+    },
+    {
+      "name": "slot_2_crc32",
+      "algorithm": "crc32_ieee",
+      "covered_start": 288,
+      "covered_end": 408,
+      "stored_offset": 412
+    }
+  ],
+  "fields": [
+    {
+      "name": "global_unlock_flag_5",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801727a reads 1 byte at offset 5 of the 0x20-byte global EEPROM block (0x00..0x20, configured by routine 0x0800337a via routine 0x08001820(obj, 0, 0x20)) via routine 0x080017f8."
+    },
+    {
+      "name": "global_unlock_flag_6",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08017222 reads 1 byte at offset 6 of the 0x20-byte global EEPROM block via routine 0x080017f8."
+    },
+    {
+      "name": "global_unlock_flag_7",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080171ca reads 1 byte at offset 7 of the 0x20-byte global EEPROM block via routine 0x080017f8."
+    },
+    {
+      "name": "global_magic",
+      "offset": 24,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800148e verifies *(u32*)(buf + size - 8) == 0x46484946 ('FIHF', data 0x08001518); routine 0x08001588 writes it before saving."
+    },
+    {
+      "name": "global_checksum",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800148e verifies IEEE CRC-32 computed by routine 0x0800282c over buf[0..size-8] stored at buf[size-4]."
+    },
+    {
+      "name": "slot_0_progress_count",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003824 maps slot n to EEPROM offset n*0x80 + 0x20 (size 0x80); routine 0x08013aae reads byte +0x00 of the active slot via routine 0x080017f8."
+    },
+    {
+      "name": "slot_0_magic",
+      "offset": 152,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800148e verifies 'FIHF' (0x46484946) at slot 0 + 0x78 (offset 152)."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 156,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800148e verifies IEEE CRC-32 via routine 0x0800282c over slot 0 bytes 0x20..0x98 stored at 0x9c (156)."
+    },
+    {
+      "name": "slot_1_progress_count",
+      "offset": 160,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003824 maps slot 1 to EEPROM offset 0xa0 (160); routine 0x08013aae reads byte +0x00 of the active slot."
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 284,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800148e verifies IEEE CRC-32 over slot 1 bytes 0xa0..0x118 stored at 0x11c (284)."
+    },
+    {
+      "name": "slot_2_progress_count",
+      "offset": 288,
+      "size": 1,
+      "type": "u8",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003824 maps slot 2 to EEPROM offset 0x120 (288); routine 0x08013aae reads byte +0x00 of the active slot."
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 412,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800148e verifies IEEE CRC-32 over slot 2 bytes 0x120..0x198 stored at 0x19c (412)."
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "id": "akuj",
+  "game_code": "AKUJ",
+  "title": "Kurohige no Kurutto Jintori (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        74,
+        73,
+        78,
+        84,
+        79,
+        82,
+        73,
+        0
+      ],
+      "description": "Copy 0 8-byte magic 'JINTORI\\0' checked by routine 0x08001c28 (0x08052f28)"
+    },
+    {
+      "offset": 316,
+      "bytes": [
+        74,
+        73,
+        78,
+        84,
+        79,
+        82,
+        73,
+        0
+      ],
+      "description": "Copy 1 8-byte magic 'JINTORI\\0' checked by routine 0x08001c28 (0x08052f28)"
+    },
+    {
+      "offset": 632,
+      "bytes": [
+        74,
+        73,
+        78,
+        84,
+        79,
+        82,
+        73,
+        0
+      ],
+      "description": "Copy 2 8-byte magic 'JINTORI\\0' checked by routine 0x08001c28 (0x08052f28)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "copy0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 312,
+      "stored_offset": 312
+    },
+    {
+      "name": "copy1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 316,
+      "covered_end": 628,
+      "stored_offset": 628
+    },
+    {
+      "name": "copy2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 632,
+      "covered_end": 944,
+      "stored_offset": 944
+    }
+  ],
+  "fields": [
+    {
+      "name": "copy0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001c28 compares 8 bytes against 0x08052f28 ('JINTORI\\0')."
+    },
+    {
+      "name": "copy0_payload",
+      "offset": 8,
+      "size": 304,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001c28 reads 3 redundant 0x13C-byte copies at 0x000, 0x13C, 0x278."
+    },
+    {
+      "name": "copy0_checksum",
+      "offset": 312,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001be0 checks *(u32*)(buf+0x138) == (sum8(buf[0..0x138]) & 0xFF)."
+    }
+  ]
+}

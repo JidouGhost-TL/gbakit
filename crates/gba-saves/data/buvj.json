@@ -1,0 +1,42 @@
+{
+  "id": "buvj",
+  "game_code": "BUVJ",
+  "title": "Uchuu no Stellvia (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        51,
+        49,
+        49,
+        48,
+        100,
+        0
+      ],
+      "description": "6-byte header magic '3110d\\0' checked by routine 0x08003670 and verified in live buvj.sav"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "description": "Save header magic '3110d\\0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003670 compares 6 bytes at 0x0e000000 against 0x0815af70 '3110d\\0'; live-verified in buvj.sav"
+    },
+    {
+      "name": "rng_seed",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Persisted RNG seed updated on boot",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08003670 reads/updates *(u16*)(buf+0x26) and writes 0x2c bytes back to 0x0e000000"
+    }
+  ]
+}

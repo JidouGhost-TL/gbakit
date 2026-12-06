@@ -1,0 +1,58 @@
+{
+  "id": "bzfj",
+  "game_code": "BZFJ",
+  "title": "Zoids Saga Fuzors (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        90,
+        51,
+        0
+      ],
+      "description": "3-byte header magic 'Z3\\0' checked by routine 0x0807d840"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc16",
+      "algorithm": "crc16_kermit",
+      "covered_start": 3,
+      "covered_end": 31583,
+      "stored_offset": 31583,
+      "seed": 65535,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 3,
+      "type": "bytes",
+      "description": "3-byte header magic 'Z3\\0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0807d840 compares 3 bytes at 0x0e000000 against 0x08734610 'Z3\\0'"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 3,
+      "size": 31580,
+      "type": "bytes",
+      "description": "Main Zoids Saga Fuzors save data (0x7b5c bytes)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table at 0x08734614 specifies size 0x7b5c"
+    },
+    {
+      "name": "slot0_crc16",
+      "offset": 31583,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Reflected CRC-16 (crc16_kermit) over 0x0003..0x7b5f",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0807d7f4 computes reflected CRC-16 and stores LE u16 at +0x7b5f"
+    }
+  ]
+}

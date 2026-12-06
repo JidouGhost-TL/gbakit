@@ -1,0 +1,55 @@
+{
+  "id": "bpdj",
+  "game_code": "BPDJ",
+  "title": "Bouken Yuuki Pluster World - Densetsu no Plust Gate EX (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "header_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 14,
+      "seed": 120
+    },
+    {
+      "name": "header_xor8",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 14,
+      "stored_offset": 15,
+      "seed": 86
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_meta",
+      "offset": 0,
+      "size": 14,
+      "type": "bytes",
+      "description": "14-byte save directory header (slot size, flags, descriptor)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0815879c reads 0x10-byte header at 0x0e000000 and checks routine 0x08158678(buf, 0xe, 0x5678)"
+    },
+    {
+      "name": "header_sum8",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Header sum8 with seed 0x78 over 0x0000..0x000e",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08158678 low byte = (0x78 + sum8) & 0xff"
+    },
+    {
+      "name": "header_xor8",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Header xor8 with seed 0x56 over 0x0000..0x000e",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08158678 high byte = (0x56 ^ xor8) & 0xff"
+    }
+  ]
+}

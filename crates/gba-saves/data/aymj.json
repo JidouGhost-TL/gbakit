@@ -1,0 +1,43 @@
+{
+  "id": "aymj",
+  "game_code": "AYMJ",
+  "title": "Tanbi Musou - Meine Liebe (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 4,
+      "covered_end": 328,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_checksum",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000dfc/routine 0x08000d08/routine 0x08000d74 sum16_le over [0x04..0x148) stored at 0x00."
+    },
+    {
+      "name": "init_version_flag",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000c98 writes 0x0001 at +2 (empty-slot sentinel local_158 == 0x10000)."
+    },
+    {
+      "name": "save_payload",
+      "offset": 4,
+      "size": 324,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000d08/routine 0x08000d74 0x144-byte save body at 0x04..0x148."
+    }
+  ]
+}

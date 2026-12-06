@@ -1,0 +1,20 @@
+{
+  "id": "br4j",
+  "game_code": "BR4J",
+  "title": "Rockman EXE 4.5 - Real Operation (Japan)",
+  "media": "flash512",
+  "size_bytes": 65536,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "encrypted_save_image",
+      "offset": 0,
+      "size": 51112,
+      "type": "bytes",
+      "description": "XOR-encrypted 0xc7a8-byte Capcom MMBN4.5 Flash512 save image (plaintext has 'ROCKMANEXE4RO 040607' at +0x54 and sum32_le+0x38 at +0x34)",
+      "confidence": "confirmed",
+      "evidence": "ROM carries FLASH512_V131 + unused SRAM_V113; routine 0x0804ac5a/routine 0x0804ace4 read/write 0xc7a8 bytes via Flash driver routine 0x080ec3d8/routine 0x080ec618; routine 0x08005c60/routine 0x08005c78 encrypt/decrypt; routine 0x0804ab4a verifies sum32_le+0x38; routine 0x0804ab7c verifies 'ROCKMANEXE4RO 040607'"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "azgj",
+  "game_code": "AZGJ",
+  "title": "Jinsei Game Advance (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 9192,
+      "bytes": [
+        84,
+        65,
+        75,
+        65,
+        82,
+        65,
+        50,
+        48,
+        48,
+        50,
+        32,
+        76,
+        73,
+        70,
+        69,
+        48,
+        48,
+        45,
+        48,
+        51
+      ],
+      "description": "20-byte ASCII footer magic observed in live azgj.sav at 0x23E8..0x23FC"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_body",
+      "offset": 0,
+      "size": 9192,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Live libmgba boot initializes 0x23FC-byte SRAM region [0x0000..0x23FC) (active despite static static ROM analysis miss)."
+    },
+    {
+      "name": "footer_magic",
+      "offset": 9192,
+      "size": 20,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Observed 'TAKARA2002 LIFE00-03' at 0x23E8..0x23FC in live azgj.sav."
+    }
+  ]
+}

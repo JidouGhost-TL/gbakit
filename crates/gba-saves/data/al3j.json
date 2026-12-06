@@ -1,0 +1,48 @@
+{
+  "id": "al3j",
+  "game_code": "AL3J",
+  "title": "Shaman King Card Game - Chou Senjiryakketsu 3 (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        51,
+        49,
+        49,
+        48,
+        99,
+        0
+      ],
+      "description": "6-byte ASCII header magic '3110c\\0' checked by routine 0x08001ac8 (0x085e24ec)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001ac8 checks 6 bytes at 0x00 against 0x085e24ec ('3110c\\0')."
+    },
+    {
+      "name": "page_checksum_table",
+      "offset": 6,
+      "size": 16,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001b50 stores 8x u16 per-byte inverted-sum checksums for 0x1000-byte pages at 0x06..0x16."
+    },
+    {
+      "name": "rng_seed",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08001ac8 updates 16-bit RNG seed at 0x26 on every boot."
+    }
+  ]
+}

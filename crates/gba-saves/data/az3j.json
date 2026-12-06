@@ -1,0 +1,43 @@
+{
+  "id": "az3j",
+  "game_code": "AZ3J",
+  "title": "Cyberdrive Zoids - Kijuu no Senshi Hyuu (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        90,
+        79,
+        73,
+        68,
+        83,
+        67,
+        79,
+        68,
+        73
+      ],
+      "description": "Slot 0 9-byte ASCII magic 'ZOIDSCODI' checked by routine 0x0804abe4 (0x08102a18)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 9,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0804abe4 reads 0x34-byte slot record at param_1*0x34 + 0x0E000000 and checks 'ZOIDSCODI'."
+    },
+    {
+      "name": "slot0_record_body",
+      "offset": 9,
+      "size": 43,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Remainder of 0x34-byte slot header record [0x09..0x34)."
+    }
+  ]
+}

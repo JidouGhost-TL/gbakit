@@ -1,0 +1,69 @@
+{
+  "id": "bmij",
+  "game_code": "BMIJ",
+  "title": "Wagamama Fairy Mirumo de Pon! - Dokidoki Memorial Panic (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        109,
+        105,
+        114,
+        117,
+        109,
+        111,
+        100,
+        101,
+        112,
+        111,
+        110,
+        53,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "Slot 0 magic 'mirumodepon5    ' (reused from Mirumo 5 engine) written by routine 0x0801e524"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 838,
+      "stored_offset": 838
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 0 header magic 'mirumodepon5    '",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e524 copies 16 bytes from 0x08181850"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 822,
+      "type": "bytes",
+      "description": "Slot 0 game save data (0x1000-byte slot stride)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e524 writes 0x348 bytes to 0x0e000000 + slot*0x1000"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 838,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 sum16_le over 0x0000..0x0346",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e524 sums 0x346 bytes (uVar7<=0x345) and writes u16_le at +0x346"
+    }
+  ]
+}

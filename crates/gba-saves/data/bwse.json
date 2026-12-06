@@ -1,0 +1,102 @@
+{
+  "id": "bwse",
+  "game_code": "BWSE",
+  "title": "Shaman King - Legacy of the Spirits - Sprinting Wolf (USA)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 1,
+      "bytes": [
+        83,
+        75,
+        82,
+        80,
+        71,
+        95,
+        48,
+        48,
+        48,
+        50,
+        95,
+        75,
+        67,
+        69,
+        74
+      ],
+      "description": "15-byte KCEJ header magic 'SKRPG_0002_KCEJ' written by routine 0x08014a14"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "primary_slot_sum16_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 16,
+      "covered_end": 16390,
+      "stored_offset": 16390
+    },
+    {
+      "name": "backup_slot_sum16_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 16392,
+      "covered_end": 32766,
+      "stored_offset": 32766
+    }
+  ],
+  "fields": [
+    {
+      "name": "commit_status",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Atomic commit marker byte (0x01/0x02/0x03 during write, 0xee committed)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08014a14 updates commit state at 0x0e000000 around primary/backup writes"
+    },
+    {
+      "name": "header_magic",
+      "offset": 1,
+      "size": 15,
+      "type": "ascii",
+      "description": "KCEJ save magic 'SKRPG_0002_KCEJ'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08014a14 writes 15-byte string to 0x0e000001"
+    },
+    {
+      "name": "primary_save_data",
+      "offset": 16,
+      "size": 16374,
+      "type": "bytes",
+      "description": "Primary save block (0x3ff6 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08014a14 writes 0x3ff6 bytes to 0x0e000010"
+    },
+    {
+      "name": "primary_checksum",
+      "offset": 16390,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary sum16_le_inv (~sum8) over 0x0010..0x4006",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801532c computes (0xffff - sum8) & 0xffff; stored at 0x0e004006"
+    },
+    {
+      "name": "backup_save_data",
+      "offset": 16392,
+      "size": 16374,
+      "type": "bytes",
+      "description": "Backup save block (0x3ff6 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08014a14 mirrors 0x3ff6 bytes to 0x0e004008"
+    },
+    {
+      "name": "backup_checksum",
+      "offset": 32766,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Backup sum16_le_inv (~sum8) over 0x4008..0x7ffe",
+      "confidence": "confirmed",
+      "evidence": "Mirror checksum stored at 0x0e007ffe"
+    }
+  ]
+}

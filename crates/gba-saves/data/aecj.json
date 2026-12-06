@@ -1,0 +1,64 @@
+{
+  "id": "aecj",
+  "game_code": "AECJ",
+  "title": "Samurai Evolution - Oukoku Geist (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        84,
+        65,
+        77,
+        165,
+        84,
+        65,
+        77
+      ],
+      "description": "Slot 0 7-byte magic 'TAM\\xa5TAM' checked by routine 0x08002154"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 16382,
+      "stored_offset": 16382
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16384,
+      "covered_end": 32766,
+      "stored_offset": 32766
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002154 checks 'T','A','M',0xA5,'T','A','M' at +0..+7."
+    },
+    {
+      "name": "slot0_save_counter",
+      "offset": 7,
+      "size": 2,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002154 returns (buf[7] << 8) | buf[8] on valid checksum."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 16382,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002154/routine 0x080021e8 sum16_le over [0..0x3FFE) stored at 0x3FFE."
+    }
+  ]
+}

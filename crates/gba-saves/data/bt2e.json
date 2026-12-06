@@ -1,0 +1,151 @@
+{
+  "id": "bt2e",
+  "game_code": "BT2E",
+  "title": "Teenage Mutant Ninja Turtles 2 - Battle Nexus (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        78,
+        48,
+        84,
+        45,
+        50,
+        57,
+        84,
+        77
+      ],
+      "description": "ASCII 'N0T-29TM' save header signature checked by routine 0x08017494 against 0x0809bbf8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 12,
+      "covered_end": 872,
+      "stored_offset": 868
+    },
+    {
+      "name": "slot1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 872,
+      "covered_end": 1732,
+      "stored_offset": 1728
+    },
+    {
+      "name": "slot2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 1732,
+      "covered_end": 2592,
+      "stored_offset": 2588
+    },
+    {
+      "name": "global_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 2608,
+      "stored_offset": 2592
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII 'T220MNET' header magic",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080174c4 compares 8 bytes at 0x0200cb70 (data 0x08017544) against 0x0809c410 (data 0x08017548)"
+    },
+    {
+      "name": "active_slot_and_language",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed active slot index (low nibble 0..2) and language index (high nibble 0..4)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2
+      },
+      "confidence": "confirmed",
+      "evidence": "Validator at 0x080185d8 (0x08018606..0x08018618) validates byte +0x08 low nibble <= 2 and high nibble <= 4"
+    },
+    {
+      "name": "slot0_status_flags",
+      "offset": 12,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 status/unlock flags byte (slot 0 starts at 0x00c, size 0x35c)",
+      "confidence": "confirmed",
+      "evidence": "Slot initializer at 0x080182b0 (0x080182c6) masks bits in byte +0x00 of slot buffer 0x0200cb7c"
+    },
+    {
+      "name": "slot0_progress_flags",
+      "offset": 120,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Slot 0 stage/unlock bitfield at slot+0x6c (offset 0x00c + 0x6c = 0x78)",
+      "confidence": "confirmed",
+      "evidence": "Slot initializer at 0x080182b0 (0x080182d6) clears bits 15..17 (mask 0xfffc7fff) at slot+0x6c"
+    },
+    {
+      "name": "slot0_turtle_unlock_a",
+      "offset": 164,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 playable character/stage unlock word A at slot+0x98 (offset 0xa4)",
+      "confidence": "confirmed",
+      "evidence": "Slot initializer at 0x080182b0 (0x08018300) initializes u32 at slot+0x98 to 1"
+    },
+    {
+      "name": "slot0_turtle_unlock_b",
+      "offset": 472,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 secondary mode/stage unlock word B at slot+0x1cc (offset 0x1d8)",
+      "confidence": "confirmed",
+      "evidence": "Slot initializer at 0x080182b0 (0x08018306) initializes u32 at slot+(0xe6<<1) = slot+0x1cc to 1"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 868,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit additive byte sum at slot+0x358 (offset 0x364)",
+      "confidence": "confirmed",
+      "evidence": "Slot validator at 0x080183fc sums 0x35c bytes of slot (with +0x358 zeroed) and compares against slot+0x358"
+    },
+    {
+      "name": "slot1_status_flags",
+      "offset": 872,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 1 status/unlock flags byte (slot 1 at 0x368)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080174c4 addresses slot 1 at 0x0200cb7c + 1*0x35c (EEPROM offset 0x368)"
+    },
+    {
+      "name": "slot2_status_flags",
+      "offset": 1732,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 2 status/unlock flags byte (slot 2 at 0x6c4)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x080174c4 addresses slot 2 at 0x0200cb7c + 2*0x35c (EEPROM offset 0x6c4)"
+    },
+    {
+      "name": "global_checksum",
+      "offset": 2592,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Outer 32-bit additive byte sum over bytes 0x000..0xa2f stored at 0xa20",
+      "confidence": "confirmed",
+      "evidence": "Header validator at 0x080185d8 sums 0xa30 bytes (with +0xa20 zeroed) and compares against u32 at +0xa20"
+    }
+  ]
+}

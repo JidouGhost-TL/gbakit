@@ -1,0 +1,46 @@
+{
+  "id": "atrj",
+  "game_code": "ATRJ",
+  "title": "Toy Robo Force (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        116,
+        111,
+        121,
+        114,
+        111,
+        98,
+        111,
+        102,
+        111,
+        114,
+        99,
+        101
+      ],
+      "description": "Slot 0 12-byte ASCII magic 'toyroboforce' checked by routine 0x0800dccc (0x0824956c)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800dccc reads 0x10-byte header at slot*0x640 and checks 'toyroboforce'."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 1584,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x0800dccc accesses 4 slots of stride 0x640 (0x0000, 0x0640, 0x0C80, 0x12C0)."
+    }
+  ]
+}

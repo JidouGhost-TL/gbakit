@@ -1,0 +1,35 @@
+{
+  "id": "a57j",
+  "game_code": "A57J",
+  "title": "Scan Hunter - Sennen Kaigyo o Oe! (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "save_header",
+      "offset": 0,
+      "size": 134,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08006780/routine 0x080067bc reads/writes 0x4D0-byte save block at 0x0E000000."
+    },
+    {
+      "name": "odd_byte_sum8_dup",
+      "offset": 134,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08006820 stores (odd_sum8 << 8) | odd_sum8 over [0..0x4D0) at 0x86; live a57j.sav 0x0505."
+    },
+    {
+      "name": "save_body",
+      "offset": 136,
+      "size": 1096,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Remainder of 0x4D0-byte save block [0x88..0x4D0)."
+    }
+  ]
+}

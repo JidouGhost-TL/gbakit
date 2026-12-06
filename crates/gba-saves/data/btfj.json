@@ -1,0 +1,74 @@
+{
+  "id": "btfj",
+  "game_code": "BTFJ",
+  "title": "Fuju Houroku - Legend of the Spirits (Japan)",
+  "media": "sram",
+  "size_bytes": 32768,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        65,
+        74,
+        73,
+        78,
+        95,
+        72,
+        85,
+        74,
+        85,
+        49,
+        0
+      ],
+      "description": "12-byte slot 0 magic 'MAJIN_HUJU1\\0' checked by routine 0x08000e6c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 21852,
+      "stored_offset": 1752
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "description": "Header magic 'MAJIN_HUJU1\\0'",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000e6c compares 3 u32 words against 0x08064184 'MAJIN_HUJU1\\0'"
+    },
+    {
+      "name": "slot0_header",
+      "offset": 12,
+      "size": 1740,
+      "type": "bytes",
+      "description": "Slot 0 header metadata (0x06dc bytes total)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000e6c reads 0x06dc bytes from 0x0e000000"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 1752,
+      "size": 4,
+      "type": "u32_le",
+      "description": "sum32_le_words over header [0x0000..0x06d8) + payload [0x06dc..0x555c)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000e00 sums 0x1b6 header words + 0x13a0 payload words and compares against header+0x6d8"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 1756,
+      "size": 20096,
+      "type": "bytes",
+      "description": "Slot 0 main game payload (0x4e80 bytes)",
+      "confidence": "confirmed",
+      "evidence": "routine 0x08000e6c reads 0x4e80 bytes from 0x0e0006dc"
+    }
+  ]
+}
