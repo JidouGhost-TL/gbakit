@@ -1,0 +1,61 @@
+{
+  "id": "bzre",
+  "game_code": "BZRE",
+  "title": "Enchanted - Once Upon Andalasia (USA) (En,Fr)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 12,
+      "bytes": [
+        65,
+        50,
+        77,
+        48
+      ],
+      "description": "ASCII 'A2M0' A2M engine save magic at logical offset 0x0C (data 0x0816c9cc)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 24,
+      "covered_end": 56,
+      "stored_offset": 6
+    },
+    {
+      "name": "slot1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 56,
+      "covered_end": 88,
+      "stored_offset": 8
+    },
+    {
+      "name": "slot2_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 88,
+      "covered_end": 120,
+      "stored_offset": 10
+    },
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 4
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 12,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "A2M save engine: 'A2M0' at 0x0C, three 0x20-byte sum16_le slots (0x18..0x38, 0x38..0x58, 0x58..0x78) stored at 0x06/0x08/0x0A, outer header sum16_le over 0x00..0x18 at 0x04."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; A2M save engine with 'A2M0' magic, three 32-byte sum16_le slots, and outer header sum16_le at 0x04. Verified live."
+}

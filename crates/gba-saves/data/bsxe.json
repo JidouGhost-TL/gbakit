@@ -1,0 +1,37 @@
+{
+  "id": "bsxe",
+  "game_code": "BSXE",
+  "title": "SSX 3 (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 511,
+      "bytes": [
+        171
+      ],
+      "description": "Footer sentinel byte 0xAB at logical offset 0x1FF verified on live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 508,
+      "stored_offset": 508
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 508,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Wrapping u16_le word sum over 0x000..0x1FC stored at 0x1FC (live value 0x3D77 exact match)."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; EA Sports SSX 3 save with u16_le word sum over 0x000..0x1FC at 0x1FC and 0xAB sentinel at 0x1FF. Verified live."
+}

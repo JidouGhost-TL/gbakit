@@ -1,0 +1,56 @@
+{
+  "id": "bo2j",
+  "game_code": "BO2J",
+  "title": "Ocha-Ken no Boukenjima - Honwaka Yume no Island (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        1
+      ],
+      "description": "Slot 0 active flag (0x01) at logical offset 0x00 verified by routine 0x08003440"
+    },
+    {
+      "offset": 3,
+      "bytes": [
+        79,
+        67,
+        72,
+        65,
+        52,
+        48,
+        53,
+        49,
+        49,
+        48,
+        54,
+        48,
+        0
+      ],
+      "description": "13-byte null-terminated MTO ASCII magic 'OCHA40511060' from data 0x082596e4 at logical offset 0x03"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_slot_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 16,
+      "stored_offset": 1,
+      "seed": 28
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 3,
+      "size": 13,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08003440 validates slot 0 (13-byte payload at +0x03..+0x10 with u16_le byte sum at +0x01 and flag 0x01 at +0x00) against data 0x082596e4; live-verified."
+    }
+  ]
+}

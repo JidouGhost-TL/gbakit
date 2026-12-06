@@ -1,0 +1,61 @@
+{
+  "id": "bzse",
+  "game_code": "BZSE",
+  "title": "That's So Raven 2 - Supernatural Style (USA) (En,Fr)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        65,
+        50,
+        77,
+        49
+      ],
+      "description": "ASCII 'A2M1' A2M engine save magic at logical offset 0x04 (data 0x08171860)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 20,
+      "covered_end": 128,
+      "stored_offset": 10
+    },
+    {
+      "name": "slot1_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 128,
+      "covered_end": 236,
+      "stored_offset": 12
+    },
+    {
+      "name": "slot2_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 236,
+      "covered_end": 344,
+      "stored_offset": 14
+    },
+    {
+      "name": "header_checksum",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 20,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "A2M save engine: 'A2M1' at 0x04, three 0x6C-byte sum16_le slots (0x14..0x80, 0x80..0xEC, 0xEC..0x158) stored at 0x0A/0x0C/0x0E, outer header sum16_le over 0x00..0x14 at 0x00."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; A2M save engine with 'A2M1' magic, three 108-byte sum16_le slots, and outer header sum16_le at 0x00. Verified live."
+}

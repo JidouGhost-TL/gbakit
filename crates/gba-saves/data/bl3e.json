@@ -1,0 +1,31 @@
+{
+  "id": "bl3e",
+  "game_code": "BL3E",
+  "title": "Lizzie McGuire 3 - Homecoming Havoc (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        52,
+        18,
+        51,
+        85
+      ],
+      "description": "u32_le header magic 0x55331234 at logical offset 0x00 verified in routine 0x08019fd4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08019fd4 identifies 4Kbit EEPROM via routine 0x0801c464(4), reads 0xd blocks (104 bytes), and validates magic 0x55331234 (returned by routine 0x08019fac) at +0x00 with no checksum; live-verified."
+    }
+  ]
+}

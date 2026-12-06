@@ -1,0 +1,51 @@
+{
+  "id": "bqbj",
+  "game_code": "BQBJ",
+  "title": "Kouchuu Ouja Mushiking / Battle Master (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        77,
+        66,
+        77,
+        32,
+        32,
+        32
+      ],
+      "description": "7-byte Culture Brain ASCII header magic 'MMBM   ' from data 0x0827e5e4 verified by routine 0x080241a4"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        19,
+        0
+      ],
+      "description": "u16_le format version 0x0013 at logical offset 0x08 verified by routine 0x080241a4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 32,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080241a4 validates magic against data 0x0827e5e4, version 0x0013 at +0x08, and inverted u16_le word sum over +0x00..+0x20 at +0x0e; EEPROM size configured via routine 0x080c92bc."
+    }
+  ]
+}

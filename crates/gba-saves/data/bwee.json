@@ -1,0 +1,54 @@
+{
+  "id": "bwee",
+  "game_code": "BWEE",
+  "title": "Whac-A-Mole (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "global_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 80,
+      "stored_offset": 80,
+      "seed": 3735928559
+    },
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 84,
+      "covered_end": 104,
+      "stored_offset": 104,
+      "seed": 3735928559
+    },
+    {
+      "name": "slot1_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 108,
+      "covered_end": 128,
+      "stored_offset": 128,
+      "seed": 3735928559
+    },
+    {
+      "name": "slot2_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 132,
+      "covered_end": 152,
+      "stored_offset": 152,
+      "seed": 3735928559
+    }
+  ],
+  "fields": [
+    {
+      "name": "global_checksum",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802bee8 reads 0x9C bytes and verifies 4 seeded sum32_le checksums (seed 0xDEADBEEF from data 0x0802c118) via routine 0x0800f080."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x0802bee8 validates global block (0x00..0x50 @ 0x50) and three 0x18-byte slots (0x54/0x6C/0x84) using sum32_le with seed 0xDEADBEEF."
+}

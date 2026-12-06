@@ -1,0 +1,29 @@
+{
+  "id": "bu6j",
+  "game_code": "BU6J",
+  "title": "Taiketsu! Ultra Hero (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 48,
+      "stored_offset": 48
+    }
+  ],
+  "fields": [
+    {
+      "name": "checksum",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08019ca8 initializes 4 Kbit EEPROM via routine 0x0801dd44(4), reads 0x19 blocks, and verifies u16_le word sum over 0x00..0x30 against u16_le at 0x30."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V122/V124) with eeprom_rev8=true; routine 0x08019ca8 verifies sum16_le_words over 0x00..0x30 stored at 0x30."
+}

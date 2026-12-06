@@ -1,0 +1,64 @@
+{
+  "id": "bsre",
+  "game_code": "BSRE",
+  "title": "Wade Hixton's Counter Punch (USA, Europe)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        80,
+        83,
+        65,
+        86,
+        69,
+        48,
+        0
+      ],
+      "description": "Slot 0 ASCII magic 'SPSAVE0' from data 0x08046c1c initialized by routine 0x0800e2ae"
+    },
+    {
+      "offset": 168,
+      "bytes": [
+        83,
+        80,
+        83,
+        65,
+        86,
+        69,
+        49,
+        0
+      ],
+      "description": "Slot 1 ASCII magic 'SPSAVE1' from data 0x08046c24 initialized by routine 0x0800e2ae"
+    },
+    {
+      "offset": 336,
+      "bytes": [
+        83,
+        80,
+        83,
+        65,
+        86,
+        69,
+        50,
+        0
+      ],
+      "description": "Slot 2 ASCII magic 'SPSAVE2' from data 0x08046c2c initialized by routine 0x0800e2ae"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800e2ae initializes three 0xA8-byte slots ('SPSAVE0', 'SPSAVE1', 'SPSAVE2') with no checksum."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; three 0xA8-byte slots with 'SPSAVE0'/'SPSAVE1'/'SPSAVE2' headers and no checksum. Verified live."
+}

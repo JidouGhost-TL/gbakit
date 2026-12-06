@@ -1,0 +1,87 @@
+{
+  "id": "bmjj",
+  "game_code": "BMJJ",
+  "title": "Minna no Mahjong (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 2,
+      "bytes": [
+        77,
+        65,
+        72,
+        74,
+        79,
+        78,
+        71,
+        71,
+        66,
+        65,
+        49,
+        32,
+        86,
+        101,
+        114,
+        49,
+        46,
+        48,
+        0
+      ],
+      "description": "19-byte null-terminated ASCII magic 'MAHJONGGBA1 Ver1.0' at logical offset 0x02"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 2,
+      "covered_end": 21,
+      "stored_offset": 0,
+      "seed": 19
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 26,
+      "covered_end": 30,
+      "stored_offset": 24,
+      "seed": 4
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 34,
+      "covered_end": 37,
+      "stored_offset": 32,
+      "seed": 3
+    },
+    {
+      "name": "slot3_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 42,
+      "covered_end": 60,
+      "stored_offset": 40,
+      "seed": 18
+    },
+    {
+      "name": "slot4_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 66,
+      "covered_end": 84,
+      "stored_offset": 64,
+      "seed": 18
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 2,
+      "size": 19,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08005f5a validates each 8-byte-aligned slot from descriptor table at data 0x080e137c using routine 0x08005eb0 (u16_le byte sum + slot length); live-verified on slots 0..4."
+    }
+  ]
+}

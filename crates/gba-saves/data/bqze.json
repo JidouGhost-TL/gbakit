@@ -1,0 +1,77 @@
+{
+  "id": "bqze",
+  "game_code": "BQZE",
+  "title": "Avatar - The Last Airbender (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        97,
+        118,
+        97,
+        116,
+        97,
+        114,
+        48,
+        0
+      ],
+      "description": "Slot 0 ASCII magic 'avatar0' at +0x0000 verified by routine 0x0806e4c4"
+    },
+    {
+      "offset": 2176,
+      "bytes": [
+        97,
+        118,
+        97,
+        116,
+        97,
+        114,
+        48,
+        0
+      ],
+      "description": "Slot 1 ASCII magic 'avatar0' at +0x0880 verified by routine 0x0806e4c4"
+    },
+    {
+      "offset": 4352,
+      "bytes": [
+        97,
+        118,
+        97,
+        116,
+        97,
+        114,
+        48,
+        0
+      ],
+      "description": "Slot 2 ASCII magic 'avatar0' at +0x1100 verified by routine 0x0806e4c4"
+    },
+    {
+      "offset": 6528,
+      "bytes": [
+        97,
+        118,
+        97,
+        116,
+        97,
+        114,
+        48,
+        0
+      ],
+      "description": "Options ASCII magic 'avatar0' at +0x1980 written by routine 0x0806ea58"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "64Kbit EEPROM with 3x 0x880-byte save slots (+0x0000/+0x0880/+0x1100) and options at +0x1980, each starting with 'avatar0' and storing a custom Jenkins lookup2 32-bit hash (routine 0x08095b88) at +0x0c; live-verified."
+    }
+  ]
+}

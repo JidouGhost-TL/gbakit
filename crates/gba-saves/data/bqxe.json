@@ -1,0 +1,31 @@
+{
+  "id": "bqxe",
+  "game_code": "BQXE",
+  "title": "Superman Returns - Fortress of Solitude (USA, Europe) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        173,
+        206,
+        209,
+        0
+      ],
+      "description": "u32_le header magic 0x00d1cead at logical offset 0x00 checked in routine 0x0801f894"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801f894 reads 0x78 bytes from 4Kbit EEPROM (routine 0x0803722c(4)), validates magic 0x00d1cead at +0x00, and checks a custom table-driven hash (routine 0x0801df70 using table at data 0x085b6828 with zero-skip state) at +0x04 over +0x08..+0x78."
+    }
+  ]
+}

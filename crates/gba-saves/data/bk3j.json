@@ -1,0 +1,43 @@
+{
+  "id": "bk3j",
+  "game_code": "BK3J",
+  "title": "SAKURA",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 72,
+      "bytes": [
+        65,
+        70,
+        70,
+        69,
+        67,
+        84,
+        32,
+        86,
+        101,
+        114,
+        48,
+        46,
+        56,
+        48,
+        32,
+        32
+      ],
+      "description": "16-byte ASCII 'AFFECT Ver0.80  ' signature at logical offset 0x48"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 92,
+      "stored_offset": 92
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08002034, routine 0x0800224c, and data 0x08107bb0 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'AFFECT Ver0.80  ' at 0x48, sum16_le_words over 0x00..0x5C stored LE at 0x5C (live verified 0xD076), and a companion weighted word sum at 0x5E."
+}

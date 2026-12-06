@@ -1,0 +1,56 @@
+{
+  "id": "bzoj",
+  "game_code": "BZOJ",
+  "title": "Zero One SP (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        70,
+        85,
+        85,
+        75,
+        73,
+        0
+      ],
+      "description": "ASCII 'FUUKI\\0' slot 0 header magic from data 0x080f91cc verified by routine 0x0800e3a0"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 0,
+      "covered_end": 2676,
+      "stored_offset": 2676
+    },
+    {
+      "name": "slot1_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 2680,
+      "covered_end": 5356,
+      "stored_offset": 5356
+    },
+    {
+      "name": "slot2_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 5360,
+      "covered_end": 8036,
+      "stored_offset": 8036
+    }
+  ],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800df4a uses slot block table at data 0x080f91d2 ([0, 0x14F, 0x29E, 0x3ED]); routine 0x0800e3a0/0x0800e40c validates 'FUUKI\\0' + IEEE CRC-32 (residue 0xDEBB20E3) over 0x0A78 bytes per slot."
+    }
+  ],
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; three 0x0A78-byte slots (0x0000, 0x0A78, 0x14F0) with 'FUUKI\\0' header and IEEE CRC-32 stored at slot+0x0A74."
+}

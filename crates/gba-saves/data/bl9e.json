@@ -1,0 +1,43 @@
+{
+  "id": "bl9e",
+  "game_code": "BL9E",
+  "title": "Let's Ride! - Dreamer (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        173,
+        222,
+        172,
+        171,
+        173,
+        222,
+        172,
+        171
+      ],
+      "description": "8-byte repeated u16_le header magic 0xDEAD 0xABAC 0xDEAD 0xABAC written in routine 0x08006d18"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 16,
+      "covered_end": 580,
+      "stored_offset": 10
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08001276 configures 64Kbit EEPROM via routine 0x0800e8fc(0x40); routine 0x08006d18 writes 0xDEAD/0xABAC header at +0x00 and u16_le word sum (routine 0x08007bc0) over 0x234-byte slot 0 (+0x10..+0x244) at +0x0a."
+    }
+  ]
+}

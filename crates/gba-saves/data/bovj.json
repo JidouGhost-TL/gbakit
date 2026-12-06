@@ -1,0 +1,31 @@
+{
+  "id": "bovj",
+  "game_code": "BOVJ",
+  "title": "Bouken Ou Beet - Busters Road (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        49,
+        48,
+        127
+      ],
+      "description": "4-byte header magic 'B10\\x7f' from data 0x0806c218 checked at logical offset 0x00 in routine 0x080038e0"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080038e0 configures 64Kbit EEPROM via routine 0x0805471c(0x40) and compares +0x00..+0x04 against data 0x0806c218 ('B10\\x7f')."
+    }
+  ]
+}

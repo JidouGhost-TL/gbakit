@@ -1,0 +1,40 @@
+{
+  "id": "bime",
+  "game_code": "BIME",
+  "title": "DOGZ2",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        48,
+        48,
+        54,
+        49,
+        49,
+        49,
+        55,
+        68,
+        79,
+        71,
+        69
+      ],
+      "description": "12-byte ASCII '20061117DOGE' header signature at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "payload_sum16_seeded",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 604,
+      "stored_offset": 14,
+      "seed": 1
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x080013dc, routine 0x080014f4, routine 0x080015e4, and data 0x08127e8c (EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with 0x24C-byte payload at 0x010..0x25C, magic '20061117DOGE' at 0x00, and sum16_le (seed=1) stored LE at 0x0E."
+}

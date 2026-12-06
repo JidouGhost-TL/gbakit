@@ -1,0 +1,31 @@
+{
+  "id": "bitj",
+  "game_code": "BITJ",
+  "title": "ONMYOU ZERO ",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        89,
+        77,
+        78,
+        79
+      ],
+      "description": "Slot 0 signature u32_le 0x4F4E4D59 ('YMNO' LE / 'ONMY' BE) at logical offset 0x008"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 0,
+      "covered_end": 2591,
+      "stored_offset": 2591
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08000d9c, routine 0x08000e9c, and routine 0x0801484c (EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with three 0xA20-byte (0x144-block) slots at 0x000, 0xA20, and 0x1440; each slot stores magic 0x4F4E4D59 at +0x08 and sum8 over +0x000..+0xA1F at +0xA1F."
+}

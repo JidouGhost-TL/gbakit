@@ -1,0 +1,43 @@
+{
+  "id": "bkpj",
+  "game_code": "BKPJ",
+  "title": "PET GALLERY2",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        71,
+        71,
+        50,
+        79,
+        78,
+        76,
+        89,
+        0,
+        34
+      ],
+      "description": "7-byte ASCII 'GG2ONLY' magic, NUL, and version byte 0x22 at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 40,
+      "stored_offset": 14,
+      "xor_out": 65535,
+      "exclude_ranges": [
+        [
+          14,
+          16
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x080203cc and header data 0x08303288 (EEPROM_V124) plus libmgba boot probe confirm 512-byte Culture Brain EEPROM (eeprom_rev8=true) with 'GG2ONLY' magic, version 0x22 at 0x08, and one's-complement sum16_le_words over 0x00..0x28 stored at 0x0E."
+}

@@ -1,0 +1,52 @@
+{
+  "id": "bwop",
+  "game_code": "BWOP",
+  "title": "World Poker Tour (Europe) (En,Fr,De)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        48,
+        48,
+        58,
+        50,
+        57,
+        58,
+        48,
+        51,
+        83,
+        101,
+        112,
+        32,
+        50,
+        57,
+        32,
+        50
+      ],
+      "description": "16-byte build timestamp signature at logical offset 0x0000 verified on live boot"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_crc16_kermit",
+      "algorithm": "crc16_kermit",
+      "covered_start": 0,
+      "covered_end": 2696,
+      "stored_offset": 2696
+    }
+  ],
+  "fields": [
+    {
+      "name": "build_signature",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "World Poker Tour Europe save: 16-byte build timestamp at 0x0000, struct length 0x0A94 at 0x0010, and CRC-16/KERMIT over 0x0000..0x0A88 stored at 0x0A88 (live 0x37AF exact match)."
+    }
+  ],
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; World Poker Tour save engine with build-timestamp header at 0x0000 and CRC-16/KERMIT over 0x0000..0x0A88 at 0x0A88. Verified live."
+}

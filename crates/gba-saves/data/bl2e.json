@@ -1,0 +1,60 @@
+{
+  "id": "bl2e",
+  "game_code": "BL2E",
+  "title": "Lizzie McGuire 2 - Lizzie Diaries (USA) (En,Fr)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 4,
+      "bytes": [
+        65,
+        50,
+        77,
+        89
+      ],
+      "description": "4-byte ASCII magic 'A2MY' from data 0x081b391c checked at logical offset 0x04 in routine 0x08028578"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 40,
+      "stored_offset": 8
+    },
+    {
+      "name": "slot1_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 40,
+      "covered_end": 64,
+      "stored_offset": 10
+    },
+    {
+      "name": "slot2_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 64,
+      "covered_end": 88,
+      "stored_offset": 12
+    },
+    {
+      "name": "header_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 16,
+      "stored_offset": 0
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802843c reads header (0x10 bytes) + 3 slots (0x18 bytes each); routine 0x08028578 validates 'A2MY' at +0x04 and u16_le byte sum (routine 0x080285c4) over 0x00..0x10 at +0x00, while routine 0x080285f0 stores slot sums at +0x08/+0x0a/+0x0c; live-verified."
+    }
+  ]
+}

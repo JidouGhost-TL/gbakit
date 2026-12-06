@@ -1,0 +1,29 @@
+{
+  "id": "bn9e",
+  "game_code": "BN9E",
+  "title": "Disney's The Little Mermaid - Magic in Two Kingdoms (USA, Europe) (En,Fr,De,Es,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        222,
+        237
+      ],
+      "description": "2-byte non-virgin header signature 0xDE 0xED at logical offset 0x00 checked by routine 0x080426a4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080426a4 identifies 4Kbit EEPROM via routine 0x08056b60(4) and checks 0xDE 0xED at +0x00; routine 0x08042560 validates a custom 7-iteration reflected CRC-8 (poly 0x8c, routine 0x08042328) at +0x02 over +0x04..end."
+    }
+  ]
+}

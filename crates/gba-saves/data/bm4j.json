@@ -1,0 +1,50 @@
+{
+  "id": "bm4j",
+  "game_code": "BM4J",
+  "title": "Disney's Magical Quest / Pocket Resort (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        77,
+        97,
+        103,
+        105,
+        99,
+        97,
+        108,
+        48,
+        51,
+        48,
+        54,
+        48,
+        57,
+        97,
+        0
+      ],
+      "description": "15-byte null-terminated ASCII magic 'Magical030609a' from data 0x080b7618 verified in routine 0x08029c54"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_rfc1071_ones_comp",
+      "algorithm": "sum16_ones_comp_le",
+      "covered_start": 0,
+      "covered_end": 464,
+      "stored_offset": 16
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 15,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08029af0 configures 4Kbit EEPROM via routine 0x08030088(4); routine 0x08029c54 reads 0x3a blocks (464 bytes), checks 'Magical030609a' against data 0x080b7618, and validates RFC 1071 one's-complement checksum (routine 0x08029d28) over 0x00..0x1d0 at +0x10; live-verified."
+    }
+  ]
+}

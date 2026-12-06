@@ -1,0 +1,51 @@
+{
+  "id": "bo8k",
+  "game_code": "BO8K",
+  "title": "One Piece - Going Baseball (Korea)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": false,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        111,
+        110,
+        101,
+        45,
+        112,
+        58,
+        103,
+        98,
+        0,
+        115,
+        97,
+        118,
+        101,
+        100,
+        97,
+        116,
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        100,
+        115
+      ],
+      "description": "24-byte raw-order ASCII header 'one-p:gb\\0savedatopgb.sds' verified on live boot (eeprom_rev8=false)"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 24,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routines 0x0800b54c/0x0800b5e4/0x0800b66c validate 8-byte start/end ASCII tags per section with no checksum; live boot confirms 512-byte EEPROM in raw byte order (eeprom_rev8=false)."
+    }
+  ]
+}

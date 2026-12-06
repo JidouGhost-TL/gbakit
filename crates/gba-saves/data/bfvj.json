@@ -1,0 +1,43 @@
+{
+  "id": "bfvj",
+  "game_code": "BFVJ",
+  "title": "TWIN SERIES1",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        76,
+        69,
+        84,
+        83,
+        70,
+        68,
+        32,
+        0,
+        32
+      ],
+      "description": "7-byte ASCII 'LETSFD ' header magic, NUL, and version byte 0x20 at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 40,
+      "stored_offset": 14,
+      "xor_out": 65535,
+      "exclude_ranges": [
+        [
+          14,
+          16
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x0801e9a0 and header data 0x083f8f34 (EEPROM_V124) plus libmgba probe confirm 512-byte Culture Brain EEPROM (eeprom_rev8=true) with 'LETSFD ' magic, version 0x20 at 0x08, and one's-complement sum16_le_words over 0x00..0x28 stored at 0x0E."
+}

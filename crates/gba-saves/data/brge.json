@@ -1,0 +1,35 @@
+{
+  "id": "brge",
+  "game_code": "BRGE",
+  "title": "Yu Yu Hakusho - Tournament Tactics (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        15,
+        15,
+        0,
+        0,
+        15,
+        15,
+        0,
+        0
+      ],
+      "description": "8-byte slot 0 signature (0x00000f0f repeated twice) at logical offset 0x00 verified in routine 0x080268c4"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08029184 configures 64Kbit EEPROM via routine 0x0803592c(0x40); routine 0x080268c4 reads 3x 0x2a-block slots and validates 0x00000f0f repeated at +0x00..+0x08."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "khpj",
+  "game_code": "KHPJ",
+  "title": "Korokoro Puzzle - Happy Panecchu! (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "block0_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 0,
+      "covered_end": 7,
+      "stored_offset": 7
+    },
+    {
+      "name": "block4_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 32,
+      "covered_end": 39,
+      "stored_offset": 39
+    },
+    {
+      "name": "block5_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 40,
+      "covered_end": 47,
+      "stored_offset": 47
+    }
+  ],
+  "fields": [
+    {
+      "name": "tilt_calibration_block0",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08000de4 validates each 8-byte EEPROM block (primary 0..31, backup 32..63) by checking sum(bytes[0..8]) == 0xFF (sum8_inv at byte 7). Live boot writes blocks 0, 4, 5."
+    }
+  ],
+  "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; per-8-byte-block sum8_inv (sum == 0xFF) verified by routine 0x08000de4. Blocks 0, 4, and 5 verified live."
+}

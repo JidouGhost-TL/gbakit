@@ -1,0 +1,43 @@
+{
+  "id": "bktp",
+  "game_code": "BKTP",
+  "title": "STEEL EMPIRE",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 180,
+      "bytes": [
+        75,
+        79,
+        84,
+        69,
+        84,
+        83,
+        85,
+        84,
+        69,
+        73,
+        75,
+        79,
+        75,
+        85,
+        65,
+        68
+      ],
+      "description": "16-byte ASCII 'KOTETSUTEIKOKUAD' signature at logical offset 0x0B4"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 200,
+      "stored_offset": 200
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x08039220, routine 0x080392e0, routine 0x08039300, routine 0x08039318, and data 0x08069378 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 27-block (216-byte) save payload, 'KOTETSUTEIKOKUAD' signature at 0x0B4, and sum32_le over 0x000..0x0C8 stored LE at 0x0C8."
+}

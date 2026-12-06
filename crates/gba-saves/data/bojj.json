@@ -1,0 +1,48 @@
+{
+  "id": "bojj",
+  "game_code": "BOJJ",
+  "title": "Ojarumaru - Gekkou-chou Sanpo de Ojaru (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        50,
+        48,
+        48,
+        51,
+        48,
+        55,
+        48,
+        51,
+        79,
+        74,
+        48,
+        48
+      ],
+      "description": "12-byte ASCII magic '20030703OJ00' from data 0x08048c9c verified by routine 0x08001b9c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "body_sum16_le_plus1",
+      "algorithm": "sum16_le",
+      "covered_start": 16,
+      "covered_end": 240,
+      "stored_offset": 14,
+      "seed": 1
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 12,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08001b0c checks '20030703OJ00' at +0x00 via routine 0x08001b9c and validates (sum16_le(+0x10..+0xf0) + 1) at +0x0e via routine 0x08001904."
+    }
+  ]
+}

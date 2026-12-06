@@ -1,0 +1,51 @@
+{
+  "id": "bopj",
+  "game_code": "BOPJ",
+  "title": "Oshare Princess 4 + Ren'ai Uranai Daisakusen (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        80,
+        82,
+        38,
+        83,
+        87,
+        72,
+        84
+      ],
+      "description": "7-byte Culture Brain ASCII header magic 'PR&SWHT' from data 0x082a6374 verified by routine 0x0801e896"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        48,
+        0
+      ],
+      "description": "u16_le format version 0x0030 at logical offset 0x08 verified by routine 0x0801e896"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801e896 validates magic against data 0x082a6374, version 0x0030 at +0x08, and inverted u16_le word sum over +0x00..+0x18 at +0x0e; EEPROM size configured via routine 0x080cd958."
+    }
+  ]
+}

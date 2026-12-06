@@ -1,0 +1,52 @@
+{
+  "id": "bwnj",
+  "game_code": "BWNJ",
+  "title": "Twin Series 6 - Wannyan Idol Gakuen + Koinu to Issho Special (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        67,
+        82,
+        38,
+        73,
+        78,
+        69,
+        88
+      ],
+      "description": "Culture Brain 7-byte ASCII header magic 'CR&INEX' from data 0x08315f08 verified by routine 0x08020a90"
+    },
+    {
+      "offset": 8,
+      "bytes": [
+        35,
+        0
+      ],
+      "description": "Header tag/version 0x0023 at offset 0x08 checked by routine 0x08020a90"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 32,
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08020a90 checks 'CR&INEX' at 0x00, u16_le 0x0023 at 0x08, and bitwise-inverted sum16_le_words over 0x00..0x20 at 0x0E."
+    }
+  ],
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain Twin Series 6 save engine with 'CR&INEX' header and inverted sum16_le_words over 0x00..0x20 at 0x0E."
+}

@@ -1,0 +1,49 @@
+{
+  "id": "bkuj",
+  "game_code": "BKUJ",
+  "title": "SHINMEDA-KWG",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        72,
+        73,
+        78,
+        77,
+        69,
+        68,
+        65,
+        32,
+        86,
+        101,
+        114,
+        46,
+        75,
+        87,
+        71
+      ],
+      "description": "16-byte ASCII 'SHINMEDA Ver.KWG' header signature at logical offset 0x000"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 5612,
+      "stored_offset": 3076,
+      "exclude_ranges": [
+        [
+          3076,
+          3078
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x080628bc and header data 0x0850c5e0 (EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with 0x2BE-block (0x15F0-byte) save image, 'SHINMEDA Ver.KWG' header at 0x0000, and sum16_le over 0x0000..0x15EC (excluding 0x0C04..0x0C06) stored LE at 0x0C04."
+}

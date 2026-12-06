@@ -1,0 +1,65 @@
+{
+  "id": "bhcj",
+  "game_code": "BHCJ",
+  "title": "HAMSTAR COLL",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        72,
+        65,
+        77,
+        83,
+        84,
+        65,
+        82,
+        32,
+        67,
+        79,
+        76,
+        69,
+        67,
+        84,
+        73,
+        79,
+        78,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "31-byte ASCII 'HAMSTAR COLECTION' padded header signature at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 104,
+      "stored_offset": 38,
+      "xor_out": 65535,
+      "exclude_ranges": [
+        [
+          38,
+          40
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis (EEPROM_V122) and libmgba probe confirm 512-byte Culture Brain EEPROM (eeprom_rev8=true) using the 31-byte padded header 'HAMSTAR COLECTION              ' at 0x00 and one's-complement sum16_le_words over 0x00..0x68 stored at 0x26."
+}

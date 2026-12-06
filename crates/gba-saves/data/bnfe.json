@@ -1,0 +1,29 @@
+{
+  "id": "bnfe",
+  "game_code": "BNFE",
+  "title": "Need for Speed - Underground 2 (USA, Europe) (En,Fr,De,It)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 500,
+      "stored_offset": 500,
+      "seed": 3135095006
+    }
+  ],
+  "fields": [
+    {
+      "name": "save_checksum",
+      "offset": 500,
+      "size": 4,
+      "type": "u32_le",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0810f808 reads 0x3f EEPROM blocks (504 bytes) and verifies (sum32_le(0..0x1f4) + 0xbaddc0de) == u32_le at +0x1f4; live-verified."
+    }
+  ]
+}

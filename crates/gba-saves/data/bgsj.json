@@ -1,0 +1,41 @@
+{
+  "id": "bgsj",
+  "game_code": "BGSJ",
+  "title": "GAKUENMURYOU",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 3,
+      "bytes": [
+        77,
+        85,
+        82,
+        89,
+        79,
+        32,
+        66,
+        65,
+        67,
+        75,
+        85,
+        80,
+        0
+      ],
+      "description": "13-byte ASCII 'MURYO BACKUP\\0' header signature at logical offset 0x03"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_seeded",
+      "algorithm": "sum16_le",
+      "covered_start": 3,
+      "covered_end": 16,
+      "stored_offset": 1,
+      "seed": 27
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x0800bc04, routine 0x0800bc38, routine 0x0800be7c, and table data 0x0814b9e0 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with slot 0 header 'MURYO BACKUP\\0' at 0x03 and sum16_le (seed=2*13+1=27) stored at 0x01 (live verified 0x038D); active slots 1..5 use the same 3-byte header + sum16_le(seed=2*len+1) format."
+}

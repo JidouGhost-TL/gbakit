@@ -1,0 +1,43 @@
+{
+  "id": "bi2j",
+  "game_code": "BI2J",
+  "title": "KOINUISSYO2",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        73,
+        78,
+        85,
+        50,
+        69,
+        88,
+        50,
+        0,
+        48
+      ],
+      "description": "7-byte ASCII 'INU2EX2' magic, NUL, and version byte 0x30 at logical offset 0x00"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_sum16_words_inv",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 40,
+      "stored_offset": 14,
+      "xor_out": 65535,
+      "exclude_ranges": [
+        [
+          14,
+          16
+        ]
+      ]
+    }
+  ],
+  "fields": [],
+  "notes": "Static ROM analysis of routine 0x0801d77c and header data 0x082d90a0 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte Culture Brain EEPROM (eeprom_rev8=true) with 'INU2EX2' magic, version 0x30 at 0x08, and one's-complement sum16_le_words over 0x00..0x28 stored at 0x0E (live verified 0x236E)."
+}

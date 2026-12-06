@@ -1,0 +1,54 @@
+{
+  "id": "bomj",
+  "game_code": "BOMJ",
+  "title": "Bomberman Jetters - Game Collection (Japan)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        66,
+        74,
+        50,
+        82
+      ],
+      "description": "4-byte ASCII magic 'BJ2R' at logical offset 0x00 verified in routine 0x0802c2f8"
+    },
+    {
+      "offset": 508,
+      "bytes": [
+        66,
+        80
+      ],
+      "description": "2-byte ASCII magic 'BP' at logical offset 0x1fc verified in routine 0x0802c26c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 380,
+      "stored_offset": 380
+    },
+    {
+      "name": "minigame_sum16_be",
+      "algorithm": "sum16_be",
+      "covered_start": 384,
+      "covered_end": 510,
+      "stored_offset": 510
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802c2f8 validates 'BJ2R' at +0x00 and u32_le word sum (routine 0x0802bfb0) over +0x00..+0x17c at +0x17c; routine 0x0802c26c validates 'BP' at +0x1fc and u16_be byte sum (routine 0x0802c248) over +0x180..+0x1fe at +0x1fe; live-verified."
+    }
+  ]
+}

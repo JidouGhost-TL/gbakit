@@ -1,0 +1,43 @@
+{
+  "id": "bkvj",
+  "game_code": "BKVJ",
+  "title": "Shingata Medarot - Kabuto Version (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        83,
+        72,
+        73,
+        78,
+        77,
+        69,
+        68,
+        65
+      ],
+      "description": "8-byte ASCII magic 'SHINMEDA' (prefix of 'SHINMEDA Ver.KBT' at data 0x0850c598) checked in routine 0x080628b8"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 0,
+      "covered_end": 5612,
+      "stored_offset": 3076
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080628b8 reads 0x2be blocks (5616 bytes) from 64Kbit EEPROM, validates 8-byte prefix 'SHINMEDA' against data 0x0850c598, zeroes +0x0c04..+0x0c06, and verifies u16_le byte sum over +0x00..+0x15ec at +0x0c04."
+    }
+  ]
+}

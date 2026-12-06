@@ -1,0 +1,42 @@
+{
+  "id": "bt4e",
+  "game_code": "BT4E",
+  "title": "Dragon Ball GT - Transformation (USA)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 16,
+      "bytes": [
+        71,
+        84,
+        84,
+        82
+      ],
+      "description": "ASCII 'GTTR' header magic at logical offset 0x10 verified on live boot"
+    },
+    {
+      "offset": 52,
+      "bytes": [
+        83,
+        83,
+        68,
+        255
+      ],
+      "description": "Sub-header marker 'SSD\\xFF' at logical offset 0x34 verified on live boot"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 16,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080347c2 initializes 64 Kbit (8 KiB) EEPROM via routine 0x08035060(0x40); live boot writes 'GTTR' at 0x10 and 'SSD\\xFF' at 0x34."
+    }
+  ],
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Dragon Ball GT Transformation save with 'GTTR' header at 0x10. Verified live."
+}

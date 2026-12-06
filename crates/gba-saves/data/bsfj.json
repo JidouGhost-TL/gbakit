@@ -1,0 +1,36 @@
+{
+  "id": "bsfj",
+  "game_code": "BSFJ",
+  "title": "Sylvanian Families - Fashion Designer ni Naritai! - Kurumi-risu no Onnanoko (Japan)",
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 8,
+      "bytes": [
+        83,
+        89,
+        76,
+        86,
+        65,
+        78,
+        73,
+        65
+      ],
+      "description": "ASCII 'SYLVANIA' slot header magic copied from data 0x0804c718 by routine 0x0802d834"
+    }
+  ],
+  "checksums": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802d834 writes 'SYLVANIA' at slot+0x08 and a u32_le byte sum of payload bytes at slot+0x00 across 3 slots on 8 KiB EEPROM."
+    }
+  ],
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x0802d834 writes 3 slots with 'SYLVANIA' magic at +0x08 and u32_le byte sum at +0x00."
+}

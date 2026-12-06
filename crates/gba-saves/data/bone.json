@@ -1,0 +1,39 @@
+{
+  "id": "bone",
+  "game_code": "BONE",
+  "title": "Shonen Jump's One Piece (USA)",
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "eeprom_rev8": true,
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        76,
+        79,
+        71,
+        65
+      ],
+      "description": "4-byte ASCII magic 'LOGA' (0x41474f4c LE) at logical offset 0x00 verified in routine 0x0800217c"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 202,
+      "stored_offset": 202
+    }
+  ],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0800217c configures 4Kbit EEPROM via routine 0x0807a720(4), reads two 0x100-byte mirror slots, checks 'LOGA' at +0x00, and validates u16_le word sum over 0x65 halfwords (+0x00..+0xca) at +0xca."
+    }
+  ]
+}
