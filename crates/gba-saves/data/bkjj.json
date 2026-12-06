@@ -82,7 +82,15 @@
       "description": "32-byte footer magic at 0x0550 checked by routine 0x0800de46 and verified in live bkjj.sav"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 36,
+      "covered_end": 1364,
+      "stored_offset": 32
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -111,5 +119,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x0800de46 checks 0x20 bytes at +0x550 against 0x080c1d9c; live-verified in bkjj.sav"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x0800dfd2 and writer routine 0x0800dede confirms a 32-bit little-endian byte-sum (sum32_le) at 0x20 covering 0x530 bytes at 0x24..0x554; verified live on cold-boot SRAM save (0x1152 == 0x1152)."
 }

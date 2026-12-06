@@ -8,27 +8,86 @@
     {
       "offset": 0,
       "bytes": [
-        32,
-        32,
-        32,
-        32,
-        32,
         65,
         71,
-        72
-      ]
+        72,
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "description": "8-byte ASCII signature AGH padded with spaces at logical offset 0."
     },
     {
-      "offset": 12,
+      "offset": 8,
       "bytes": [
-        250,
-        53,
         48,
-        48
-      ]
+        48,
+        53,
+        250
+      ],
+      "description": "4-byte header tag at logical offset 8."
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "global_options_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 16,
+      "covered_end": 68,
+      "stored_offset": 68
+    },
+    {
+      "name": "flags_block_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 72,
+      "covered_end": 76,
+      "stored_offset": 76
+    },
+    {
+      "name": "slot0_part_a_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 80,
+      "covered_end": 128,
+      "stored_offset": 128
+    },
+    {
+      "name": "slot0_part_b_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 136,
+      "covered_end": 228,
+      "stored_offset": 228
+    },
+    {
+      "name": "slot1_part_a_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 232,
+      "covered_end": 280,
+      "stored_offset": 280
+    },
+    {
+      "name": "slot1_part_b_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 288,
+      "covered_end": 380,
+      "stored_offset": 380
+    },
+    {
+      "name": "records_a_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 384,
+      "covered_end": 428,
+      "stored_offset": 428
+    },
+    {
+      "name": "records_b_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 432,
+      "covered_end": 476,
+      "stored_offset": 476
+    }
+  ],
   "fields": [
     {
       "name": "game_id_magic",
@@ -54,5 +113,7 @@
       "confidence": "likely",
       "evidence": "Active bytes in saves/cap-00-future-0.sav at offsets 0x17, 0x2B-0x2E, 0x1B0-0x1D8, 0x1DE-0x200."
     }
-  ]
+  ],
+  "eeprom_rev8": true,
+  "notes": "Static ROM analysis of routine 0x080dbca4 and routine 0x080dbd60 confirms 8 per-block sum8_inv (~sum8) checksums across rev8-logical blocks 0x010-0x1DC (matching BAGJ)."
 }

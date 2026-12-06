@@ -13,6 +13,14 @@
       "covered_start": 16,
       "covered_end": 208,
       "stored_offset": 0
+    },
+    {
+      "name": "payload_byte_sum_xor_deadbeef",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 208,
+      "stored_offset": 4,
+      "xor_out": 3735928559
     }
   ],
   "fields": [
@@ -22,7 +30,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "confirmed",
-      "evidence": "Stored plain sum; physical sav range 0x04-0x07 block-reversed. Writers FUN_08010c94, reader FUN_08010a70. RAM struct offset: struct header (not in RAM struct)."
+      "evidence": "Stored plain sum; physical sav range 0x04-0x07 block-reversed. Writers routine 0x08010c94, reader routine 0x08010a70. RAM struct offset: struct header (not in RAM struct)."
     },
     {
       "name": "header_payload_sum_xor",
@@ -54,7 +62,7 @@
       "size": 4,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "Physical sav 0x14-0x17 reversed. Default -1 in FUN_08010980; reader tests !=-1 then FUN_08010fc8. Meaning HYPOTHESIS index/ID, -1=none. With field_58 forms LE u64 +1 step between samples. RAM struct offset: struct+0x54."
+      "evidence": "Physical sav 0x14-0x17 reversed. Default -1 in routine 0x08010980; reader tests !=-1 then routine 0x08010fc8. Meaning HYPOTHESIS index/ID, -1=none. With field_58 forms LE u64 +1 step between samples. RAM struct offset: struct+0x54."
     },
     {
       "name": "field_58",
@@ -102,7 +110,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "likely",
-      "evidence": "Physical sav 0x22-0x25. Default 0; copied to globals by FUN_080115f0. Semantics UNKNOWN. RAM struct offset: struct+0x68."
+      "evidence": "Physical sav 0x22-0x25. Default 0; copied to globals by routine 0x080115f0. Semantics UNKNOWN. RAM struct offset: struct+0x68."
     },
     {
       "name": "field_6c",
@@ -110,7 +118,7 @@
       "size": 1,
       "type": "u8",
       "confidence": "likely",
-      "evidence": "Physical sav 0x21. Default 1; boolean-like coercion in FUN_080115f0. Semantics HYPOTHESIS flag. RAM struct offset: struct+0x6c."
+      "evidence": "Physical sav 0x21. Default 1; boolean-like coercion in routine 0x080115f0. Semantics HYPOTHESIS flag. RAM struct offset: struct+0x6c."
     },
     {
       "name": "field_6d",
@@ -126,7 +134,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "likely",
-      "evidence": "Physical sav 0x2C-0x2F. Default 6; used as table index by FUN_080115f0. Semantics HYPOTHESIS enum/index. RAM struct offset: struct+0x70."
+      "evidence": "Physical sav 0x2C-0x2F. Default 6; used as table index by routine 0x080115f0. Semantics HYPOTHESIS enum/index. RAM struct offset: struct+0x70."
     },
     {
       "name": "field_74",
@@ -134,7 +142,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "likely",
-      "evidence": "Physical sav 0x28-0x2B. Default 2; table index in FUN_080115f0. Semantics HYPOTHESIS enum/index. RAM struct offset: struct+0x74."
+      "evidence": "Physical sav 0x28-0x2B. Default 2; table index in routine 0x080115f0. Semantics HYPOTHESIS enum/index. RAM struct offset: struct+0x74."
     },
     {
       "name": "field_78",
@@ -182,7 +190,7 @@
       "size": 108,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "Physical span 0x38-0xA3 per-block reversed. Copied as one block by writer/reader; FUN_08010980 sets dword at struct+0x94 to -1 inside it. Internal structure UNKNOWN. RAM struct offset: struct+0x80."
+      "evidence": "Physical span 0x38-0xA3 per-block reversed. Copied as one block by writer/reader; routine 0x08010980 sets dword at struct+0x94 to -1 inside it. Internal structure UNKNOWN. RAM struct offset: struct+0x80."
     },
     {
       "name": "field_ec_blob",

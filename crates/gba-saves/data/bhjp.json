@@ -17,7 +17,32 @@
       "description": "4-byte header signature 0x48454944 ('DIEH' LE / 'HEID' BE) in block 0x3F at logical offset 0x1F8"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 128,
+      "covered_end": 160,
+      "stored_offset": 508,
+      "seed": 170
+    },
+    {
+      "name": "slot1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 160,
+      "covered_end": 192,
+      "stored_offset": 509,
+      "seed": 170
+    },
+    {
+      "name": "slot2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 192,
+      "covered_end": 224,
+      "stored_offset": 510,
+      "seed": 170
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x08002dc0 and routine 0x08003544 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with magic 0x48454944 ('DIEH') at logical offset 0x1F8 (block 0x3F) and save records in blocks 0x10..0x1B."
+  "notes": "Static ROM analysis of routine 0x08002dc0 and routine 0x08003544 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with magic 0x48454944 ('DIEH') at logical offset 0x1F8 (block 0x3F) and save records in blocks 0x10..0x1B. Static ROM analysis of routine 0x08003164 and routine 0x08002f20 confirms 3 sum8 (seed 0xAA) slot checksums over [0x080..0x0A0)->0x1FC, [0x0A0..0x0C0)->0x1FD, and [0x0C0..0x0E0)->0x1FE."
 }

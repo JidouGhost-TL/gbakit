@@ -14,27 +14,13 @@
         45,
         70,
         69,
-        55,
+        54,
         0
-      ]
+      ],
+      "description": "8-byte ASCII header AGB-FE6 (beta build retains FE6 save header tag)."
     }
   ],
-  "checksums": [
-    {
-      "name": "header_block_A_checksum",
-      "algorithm": "sum_xor16_le",
-      "covered_start": 0,
-      "covered_end": 80,
-      "stored_offset": 96
-    },
-    {
-      "name": "bits20_block_D_checksum",
-      "algorithm": "sum_xor16_le",
-      "covered_start": 28920,
-      "covered_end": 28936,
-      "stored_offset": 28936
-    }
-  ],
+  "checksums": [],
   "fields": [
     {
       "name": "header_magic_agb_fe7",
@@ -42,7 +28,7 @@
       "size": 8,
       "type": "ascii",
       "confidence": "confirmed",
-      "evidence": "Bytes at file 0x0 in both samples (only AGB-FE7 occurrence in each 32768-byte image, Python search); FUN_080a1370/FUN_080a142c structure in ghidra/decompiled.c."
+      "evidence": "Bytes at file 0x0 in both samples (only AGB-FE7 occurrence in each 32768-byte image, Python search); routine 0x080a1370/routine 0x080a142c structure in static analysis/ROM disassembly."
     },
     {
       "name": "header_id_u32_at_8",
@@ -50,7 +36,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "confirmed",
-      "evidence": "u32_le at file 0x8 in both samples; compare and assignment in FUN_080a1370/FUN_080a142c decompiled C. ROM constant values themselves are unresolved _DAT_ contents, so the numeric value comes from the .sav bytes."
+      "evidence": "u32_le at file 0x8 in both samples; compare and assignment in routine 0x080a1370/routine 0x080a142c decompiled C. ROM constant values themselves are unresolved literal_pool_ contents, so the numeric value comes from the .sav bytes."
     },
     {
       "name": "header_id_u16_at_c",
@@ -66,7 +52,7 @@
       "size": 2,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "Assignments in FUN_080a142c; zero bytes in both samples."
+      "evidence": "Assignments in routine 0x080a142c; zero bytes in both samples."
     },
     {
       "name": "header_flags_u32_at_10",
@@ -74,7 +60,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "likely",
-      "evidence": "Masking code in FUN_080a142c and observed 0xe0000000 in both samples."
+      "evidence": "Masking code in routine 0x080a142c and observed 0xe0000000 in both samples."
     },
     {
       "name": "header_counted_array_at_14",
@@ -82,7 +68,7 @@
       "size": 12,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "FUN_080a2f34 loop (param_1+0x14, i<0xc) and FUN_080a142c zero loop; all-zero in both samples."
+      "evidence": "routine 0x080a2f34 loop (param_1+0x14, i<0xc) and routine 0x080a142c zero loop; all-zero in both samples."
     },
     {
       "name": "header_bytes_at_20",
@@ -90,7 +76,7 @@
       "size": 32,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "FUN_080a142c stack layout (auStack_4c at +0x20, 32-byte zero loop); zero in both samples."
+      "evidence": "routine 0x080a142c stack layout (auStack_4c at +0x20, 32-byte zero loop); zero in both samples."
     },
     {
       "name": "header_bytes_at_40_checksummed_part",
@@ -98,7 +84,7 @@
       "size": 16,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "FUN_080a142c auStack_2c at +0x40; FUN_080a1344 length 0x50 in FUN_080a1370/FUN_080a13f0."
+      "evidence": "routine 0x080a142c auStack_2c at +0x40; routine 0x080a1344 length 0x50 in routine 0x080a1370/routine 0x080a13f0."
     },
     {
       "name": "header_bytes_at_50_unchecksummed",
@@ -106,7 +92,7 @@
       "size": 16,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "Covered length 0x50 vs block size 100 in FUN_080a13f0; zero in both samples."
+      "evidence": "Covered length 0x50 vs block size 100 in routine 0x080a13f0; zero in both samples."
     },
     {
       "name": "header_checksum_at_60",
@@ -122,7 +108,7 @@
       "size": 2,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "FUN_080a142c tail assignments; zero in both samples."
+      "evidence": "routine 0x080a142c tail assignments; zero in both samples."
     },
     {
       "name": "erased_gap_0064_7037_and_candidate_subrecords",
@@ -130,7 +116,7 @@
       "size": 28628,
       "type": "bytes",
       "confidence": "unknown",
-      "evidence": "All-0xFF in both samples; FUN_080a1558 address formula in decompiled C."
+      "evidence": "All-0xFF in both samples; routine 0x080a1558 address formula in decompiled C."
     },
     {
       "name": "data100_block_B_payload",
@@ -138,7 +124,7 @@
       "size": 96,
       "type": "bytes",
       "confidence": "guessed",
-      "evidence": "Block shape CONFIRMED_STATIC from FUN_080a1f28/FUN_080a1f84/FUN_080a1fb4; file offset 0x7038 inferred only from the 136-byte all-zero span size fit (100+36) - B/C order could be swapped and zero payload gives no discrimination."
+      "evidence": "Block shape CONFIRMED_STATIC from routine 0x080a1f28/routine 0x080a1f84/routine 0x080a1fb4; file offset 0x7038 inferred only from the 136-byte all-zero span size fit (100+36) - B/C order could be swapped and zero payload gives no discrimination."
     },
     {
       "name": "data100_block_B_checksum",
@@ -154,7 +140,7 @@
       "size": 2,
       "type": "bytes",
       "confidence": "guessed",
-      "evidence": "Block size 100 vs covered 0x60 in FUN_080a1f84; offset follows the HYPOTHESIS B placement."
+      "evidence": "Block size 100 vs covered 0x60 in routine 0x080a1f84; offset follows the HYPOTHESIS B placement."
     },
     {
       "name": "data36_block_C_payload",
@@ -162,7 +148,7 @@
       "size": 34,
       "type": "bytes",
       "confidence": "guessed",
-      "evidence": "Block shape CONFIRMED_STATIC from FUN_080a1e50/FUN_080a1ea8/FUN_080a1508; file offset 0x709C inferred from size fit after proposed B (order could be swapped)."
+      "evidence": "Block shape CONFIRMED_STATIC from routine 0x080a1e50/routine 0x080a1ea8/routine 0x080a1508; file offset 0x709C inferred from size fit after proposed B (order could be swapped)."
     },
     {
       "name": "data36_block_C_checksum",
@@ -186,7 +172,7 @@
       "size": 16,
       "type": "bytes",
       "confidence": "confirmed",
-      "evidence": "Inter-sample diff is exactly this block: byte 0x7103 0x00->0x04 = bit 90 (word 2 bit 26, 1<<2 in byte +0x0B) and checksum byte 0x7109; FUN_080a24b8 bit-set formula in decompiled C."
+      "evidence": "Inter-sample diff is exactly this block: byte 0x7103 0x00->0x04 = bit 90 (word 2 bit 26, 1<<2 in byte +0x0B) and checksum byte 0x7109; routine 0x080a24b8 bit-set formula in decompiled C."
     },
     {
       "name": "bits20_block_at_70f8_checksum",
@@ -202,7 +188,7 @@
       "size": 2,
       "type": "bytes",
       "confidence": "likely",
-      "evidence": "Block size 0x14 vs covered 0x10 in FUN_080a2454/FUN_080a2578."
+      "evidence": "Block size 0x14 vs covered 0x10 in routine 0x080a2454/routine 0x080a2578."
     },
     {
       "name": "bits20_block_at_710c_payload",
@@ -237,12 +223,12 @@
       "evidence": "All-0xFF in both samples. Note: report text rounds the remaining erased regions; exact tail from 0x7120 is 3808 bytes including the 32 bytes 0x7120..0x713F - see open_questions for the arithmetic note."
     },
     {
-      "name": "subrecord_16b_via_FUN_080a1558 (unplaced)",
+      "name": "subrecord_16b_via_routine_0x080a1558 (unplaced)",
       "offset": 100,
       "size": 16,
       "type": "bytes",
       "confidence": "unknown",
-      "evidence": "Address formula and ID check in FUN_080a1558 decompiled C; base _DAT_ value unresolved and candidate bytes are 0xFF."
+      "evidence": "Address formula and ID check in routine 0x080a1558 decompiled C; base literal_pool_ value unresolved and candidate bytes are 0xFF."
     }
   ]
 }

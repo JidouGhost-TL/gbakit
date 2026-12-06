@@ -4,72 +4,48 @@
   "title": "Mario Pinball Land (USA, Australia)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "eeprom_rev8": false,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes_hex": "5fe64d6f4d50f605",
-      "ascii": "_.MoMP..",
-      "verified_in_code": true,
-      "verified_in_sav": true,
-      "function_addrs": [
-        "0x08029654",
-        "0x080296c0"
-      ],
       "bytes": [
-        95,
-        230,
+        5,
+        246,
+        80,
         77,
         111,
         77,
-        80,
-        246,
-        5
+        230,
+        95
       ]
     }
   ],
   "checksums": [
     {
       "name": "region_b_checksum",
-      "algorithm": "sum32_le",
-      "formula_detail": "sum of 35 little-endian u32 words at offsets 0x08-0x93, plus two externally-sourced u32 words read from *_DAT_08029748 and _DAT_08029748[1] (not present in this static capture), stored as the 36th word at offset 0x94. Computed and written in-place immediately before the 144-byte flush.",
-      "stored_offset": 148,
-      "stored_size": 4,
+      "algorithm": "sum32_le_words",
       "covered_start": 8,
-      "covered_end": 147,
-      "function_addrs": [
-        "0x080296fc"
-      ],
-      "verified_on_samples": [
-        {
-          "file": "saves/cap-00-future-0.sav",
-          "stored_hex": "00000000",
-          "computed_hex": "84b85644",
-          "match": false
-        }
-      ],
-      "confidence": "CONFIRMED_STATIC"
+      "covered_end": 148,
+      "stored_offset": 148,
+      "extra_ranges": [
+        [
+          0,
+          8
+        ]
+      ]
     },
     {
       "name": "region_c_checksum",
-      "algorithm": "sum32_le",
-      "formula_detail": "sum of 87 little-endian u32 words at offsets 0x98-0x1F3, plus two externally-sourced u32 words read from *_DAT_0802979c and _DAT_0802979c[1] (not present in this static capture), stored as the 88th word at offset 0x1F4. Computed and written in-place immediately before the 352-byte flush.",
-      "stored_offset": 500,
-      "stored_size": 4,
+      "algorithm": "sum32_le_words",
       "covered_start": 152,
-      "covered_end": 499,
-      "function_addrs": [
-        "0x0802974c"
-      ],
-      "verified_on_samples": [
-        {
-          "file": "saves/cap-00-future-0.sav",
-          "stored_hex": "a9d969c7",
-          "computed_hex": "8bd457e2",
-          "match": false
-        }
-      ],
-      "confidence": "CONFIRMED_STATIC"
+      "covered_end": 500,
+      "stored_offset": 500,
+      "extra_ranges": [
+        [
+          0,
+          8
+        ]
+      ]
     }
   ],
   "fields": [
@@ -88,9 +64,9 @@
       "observed_values": {
         "cap-00-future-0.sav": "0x6f4de65f"
       },
-      "update_mechanism": "Written once from a ROM constant during header format/init (FUN_080296c0); never otherwise mutated in-trace.",
+      "update_mechanism": "Written once from a ROM constant during header format/init (the save routine); never otherwise mutated in-trace.",
       "confidence": "CONFIRMED_STATIC",
-      "evidence": "decompiled.c:2604-2624 (write), decompiled.c:2555-2581 (read/compare)"
+      "evidence": "static ROM analysis (write), static ROM analysis (read/compare)"
     },
     {
       "name": "magic_word1",
@@ -109,7 +85,7 @@
       },
       "update_mechanism": "Written once from a ROM constant during header format/init; contains ASCII \"MoMP\" straddling its low 2 bytes and magic_word0's high 2 bytes.",
       "confidence": "CONFIRMED_STATIC",
-      "evidence": "decompiled.c:2604-2624 (write), decompiled.c:2555-2581 (read/compare)"
+      "evidence": "static ROM analysis (write), static ROM analysis (read/compare)"
     },
     {
       "name": "region_b_header_counter",
@@ -276,9 +252,9 @@
       "observed_values": {
         "cap-00-future-0.sav": "0x00000000"
       },
-      "update_mechanism": "sum32 of 35 preceding words + 2 external RAM words, computed and stored by FUN_080296fc immediately before the 144-byte flush. No in-trace reader/verifier.",
+      "update_mechanism": "sum32 of 35 preceding words + 2 external RAM words, computed and stored by the save routine immediately before the 144-byte flush. No in-trace reader/verifier.",
       "confidence": "CONFIRMED_STATIC",
-      "evidence": "decompiled.c:2631-2662; stored value anomalously 0 in this sample, see SAVE-FORMAT-REPORT.md Section 4.2"
+      "evidence": "static ROM analysis; stored value anomalously 0 in this sample, see SAVE-FORMAT-REPORT.md Section 4.2"
     },
     {
       "name": "region_c_payload_bulk",
@@ -327,9 +303,9 @@
       "observed_values": {
         "cap-00-future-0.sav": "0xa9d969c7"
       },
-      "update_mechanism": "sum32 of 87 preceding words + 2 external RAM words, computed and stored by FUN_0802974c immediately before the 352-byte flush. No in-trace reader/verifier.",
+      "update_mechanism": "sum32 of 87 preceding words + 2 external RAM words, computed and stored by the save routine immediately before the 352-byte flush. No in-trace reader/verifier.",
       "confidence": "CONFIRMED_STATIC",
-      "evidence": "decompiled.c:2669-2700; offset and non-default stored value both confirmed against saves/cap-00-future-0.sav"
+      "evidence": "static ROM analysis; offset and non-default stored value both confirmed against saves/cap-00-future-0.sav"
     },
     {
       "name": "unused_tail",

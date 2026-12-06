@@ -47,7 +47,40 @@
       "description": "Magic at 0x0144"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "global_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 16,
+      "stored_offset": 4,
+      "seed": 17493
+    },
+    {
+      "name": "slot0_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 24,
+      "covered_end": 168,
+      "stored_offset": 20,
+      "seed": 17493
+    },
+    {
+      "name": "slot1_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 176,
+      "covered_end": 320,
+      "stored_offset": 172,
+      "seed": 17493
+    },
+    {
+      "name": "slot2_checksum",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 328,
+      "covered_end": 472,
+      "stored_offset": 324,
+      "seed": 17493
+    }
+  ],
   "fields": [
     {
       "name": "field_0x00_u16_dirty_or_pending",
@@ -129,5 +162,6 @@
       "confidence": "confirmed",
       "evidence": "Direct byte read at offset 0x1d8-0x1ff of both .sav files, all bytes equal 0xFF"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x0803ba98 and routine 0x0803bb80 confirms 4 sum16_le_inv checksums (seed 0x4455) for global header and 3 profile slots."
 }

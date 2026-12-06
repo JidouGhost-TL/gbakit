@@ -6,7 +6,57 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "header_xor8",
+      "algorithm": "xor8",
+      "covered_start": 0,
+      "covered_end": 7,
+      "stored_offset": 7
+    },
+    {
+      "name": "slot0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 8,
+      "covered_end": 23,
+      "stored_offset": 23
+    },
+    {
+      "name": "slot1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 24,
+      "covered_end": 39,
+      "stored_offset": 39
+    },
+    {
+      "name": "slot2_xor8",
+      "algorithm": "xor8",
+      "covered_start": 40,
+      "covered_end": 55,
+      "stored_offset": 55
+    },
+    {
+      "name": "slot3_xor8",
+      "algorithm": "xor8",
+      "covered_start": 56,
+      "covered_end": 71,
+      "stored_offset": 71
+    },
+    {
+      "name": "slot4_xor8",
+      "algorithm": "xor8",
+      "covered_start": 72,
+      "covered_end": 87,
+      "stored_offset": 87
+    },
+    {
+      "name": "slot5_xor8",
+      "algorithm": "xor8",
+      "covered_start": 88,
+      "covered_end": 103,
+      "stored_offset": 103
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x0801cb64 and routine 0x0801ce04 (EEPROM_V124) plus live libmgba boot probe (zero-initializing 512 bytes) confirm 512-byte EEPROM (eeprom_rev8=true) with an 8-byte global header and 0x10-byte bit-packed slots."
+  "notes": "Static ROM analysis of routine 0x0801cb64 and routine 0x0801ce04 (EEPROM_V124) plus live libmgba boot probe (zero-initializing 512 bytes) confirm 512-byte EEPROM (eeprom_rev8=true) with an 8-byte global header and 0x10-byte bit-packed slots. Static ROM analysis of routine 0x0801cb64, routine 0x0801ce04, and routine 0x0800b4d4 confirms xor8 checksums for the 8-byte header ([0x00..0x07)->0x07) and 6 16-byte slots ([0x08+s*0x10..0x17+s*0x10)->0x17+s*0x10)."
 }

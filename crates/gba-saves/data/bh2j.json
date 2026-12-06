@@ -6,7 +6,21 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 508,
+      "stored_offset": 508,
+      "exclude_ranges": [
+        [
+          128,
+          152
+        ]
+      ]
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x0807ba00 and routine 0x0807cae4 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true)."
+  "notes": "Static ROM analysis of routine 0x0807ba00 and routine 0x0807cae4 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true). Static ROM analysis of routine 0x0807b7d4 and routine 0x0807ba00 confirms sum32_le checksum at 0x1FC covering [0x000..0x1FC) excluding [0x080..0x098)."
 }

@@ -4,7 +4,7 @@
   "title": "Mario & Luigi - Superstar Saga (USA)",
   "media": "eeprom8k",
   "size_bytes": 8192,
-  "eeprom_rev8": true,
+  "eeprom_rev8": false,
   "magic_signatures": [
     {
       "offset": 2,
@@ -38,7 +38,7 @@
       },
       "update_mechanism": "unknown - no writer function traced",
       "confidence": "HYPOTHESIS",
-      "evidence": "saves/cap-00-future-0.sav bytes 0x0000-0x0001; no corresponding code reference found in ghidra/decompiled.c"
+      "evidence": "saves/cap-00-future-0.sav bytes 0x0000-0x0001; no corresponding code reference found in static analysis/ROM disassembly"
     },
     {
       "name": "magic_ascii_GPRLAM",
@@ -53,7 +53,7 @@
       },
       "update_mechanism": "unknown - no writer function traced; presence confirmed in .sav only",
       "confidence": "CONFIRMED_STATIC",
-      "evidence": "saves/cap-00-future-0.sav bytes 0x0002-0x0007 decode as ASCII 'GPRLAM'; no string-compare or literal-store of this byte pattern found anywhere in ghidra/decompiled.c, so only sample-presence is confirmed, not a validating code path"
+      "evidence": "saves/cap-00-future-0.sav bytes 0x0002-0x0007 decode as ASCII 'GPRLAM'; no string-compare or literal-store of this byte pattern found anywhere in static analysis/ROM disassembly, so only sample-presence is confirmed, not a validating code path"
     },
     {
       "name": "header_padding_hi",
@@ -68,7 +68,7 @@
       },
       "update_mechanism": "unknown - no writer function traced",
       "confidence": "HYPOTHESIS",
-      "evidence": "saves/cap-00-future-0.sav bytes 0x0008-0x000F; no corresponding code reference found in ghidra/decompiled.c"
+      "evidence": "saves/cap-00-future-0.sav bytes 0x0008-0x000F; no corresponding code reference found in static analysis/ROM disassembly"
     },
     {
       "name": "unused_eeprom_region",

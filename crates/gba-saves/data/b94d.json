@@ -5,8 +5,52 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 4096,
+      "bytes": [
+        173,
+        222,
+        172,
+        171,
+        173,
+        222,
+        172,
+        171
+      ],
+      "description": "Sub-ROM 2 (Lass Uns Reiten 2) header magic 0xDEAD/0xABAC repeated at block 0x200 (routines 0x08406ad8, 0x08406cf4)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "subrom2_slot0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 4112,
+      "covered_end": 4676,
+      "stored_offset": 4106
+    },
+    {
+      "name": "subrom2_slot1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 4688,
+      "covered_end": 5252,
+      "stored_offset": 4682
+    },
+    {
+      "name": "subrom2_slot2_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 5264,
+      "covered_end": 5708,
+      "stored_offset": 5258
+    },
+    {
+      "name": "subrom2_slot3_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 5720,
+      "covered_end": 6692,
+      "stored_offset": 5714
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; Pferd & Pony 2-in-1 compilation (Mein Pferdehof + Lass Uns Reiten 2) with dual EEPROM_V124 sub-ROM banks."
+  "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; Pferd & Pony 2-in-1 compilation (Mein Pferdehof + Lass Uns Reiten 2) with dual EEPROM_V124 sub-ROM banks. Sub-ROM 2 (Lass Uns Reiten 2, EEPROM block 0x200 / logical 0x1000) writes 8B magic 0xDEAD/0xABAC x2 followed by 4 sections with sum16_le_words checksums at 0x100a, 0x124a, 0x148a, 0x1652 (routines 0x08406ad8, 0x08406cf4, 0x08407bb8)."
 }

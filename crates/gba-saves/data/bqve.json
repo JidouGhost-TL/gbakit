@@ -93,9 +93,158 @@
         13
       ],
       "description": "Slot 3 16-byte alternating pattern header at offset 0x1800 validated by routine 0x0801910c"
+    },
+    {
+      "offset": 1720,
+      "bytes": [
+        84,
+        105,
+        101,
+        114,
+        112,
+        114,
+        97,
+        120,
+        105,
+        115,
+        32,
+        32,
+        86,
+        48,
+        51,
+        0
+      ],
+      "description": "Slot 0 16-byte footer magic verified by routine 0x08019574"
+    },
+    {
+      "offset": 3768,
+      "bytes": [
+        84,
+        105,
+        101,
+        114,
+        112,
+        114,
+        97,
+        120,
+        105,
+        115,
+        32,
+        32,
+        86,
+        48,
+        51,
+        0
+      ],
+      "description": "Slot 1 16-byte footer magic verified by routine 0x08019574"
+    },
+    {
+      "offset": 5816,
+      "bytes": [
+        84,
+        105,
+        101,
+        114,
+        112,
+        114,
+        97,
+        120,
+        105,
+        115,
+        32,
+        32,
+        86,
+        48,
+        51,
+        0
+      ],
+      "description": "Slot 2 16-byte footer magic verified by routine 0x08019574"
+    },
+    {
+      "offset": 7864,
+      "bytes": [
+        84,
+        105,
+        101,
+        114,
+        112,
+        114,
+        97,
+        120,
+        105,
+        115,
+        32,
+        32,
+        86,
+        48,
+        51,
+        0
+      ],
+      "description": "Slot 3 16-byte footer magic verified by routine 0x08019574"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 1712,
+      "stored_offset": 1712
+    },
+    {
+      "name": "slot0_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 1712,
+      "stored_offset": 1716,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 2048,
+      "covered_end": 3760,
+      "stored_offset": 3760
+    },
+    {
+      "name": "slot1_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 2048,
+      "covered_end": 3760,
+      "stored_offset": 3764,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 5808,
+      "stored_offset": 5808
+    },
+    {
+      "name": "slot2_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 5808,
+      "stored_offset": 5812,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot3_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 6144,
+      "covered_end": 7856,
+      "stored_offset": 7856
+    },
+    {
+      "name": "slot3_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 6144,
+      "covered_end": 7856,
+      "stored_offset": 7860,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [
     {
       "name": "slot0_profile_name",
@@ -178,5 +327,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x0801910c reads slot 1 at EEPROM offset 1<<0xb = 0x800 (+0x10 name)"
     }
-  ]
+  ],
+  "notes": "4 slots at 0x0000/0x0800/0x1000/0x1800, each with sum32_le at +0x6b0, ~sum32_le at +0x6b4, and 16B footer magic at +0x6b8 (routine 0x08019574)."
 }

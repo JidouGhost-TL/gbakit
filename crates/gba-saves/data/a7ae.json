@@ -8,11 +8,71 @@
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes": [78, 65, 82, 85, 84, 79, 69, 69, 80, 50, 48, 48, 53, 48, 49, 0],
-      "description": "ASCII 'NARUTOEEP200501\\0' EEPROM header verified by FUN_0801521c"
+      "bytes": [
+        78,
+        65,
+        82,
+        85,
+        84,
+        79,
+        69,
+        69,
+        80,
+        50,
+        48,
+        48,
+        53,
+        48,
+        49,
+        0
+      ],
+      "description": "ASCII 'NARUTOEEP200501\\0' EEPROM header verified by routine 0x0801521c"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16,
+      "covered_end": 172,
+      "stored_offset": 172
+    },
+    {
+      "name": "slot0_xor8",
+      "algorithm": "xor8",
+      "covered_start": 16,
+      "covered_end": 172,
+      "stored_offset": 173
+    },
+    {
+      "name": "slot1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 176,
+      "covered_end": 332,
+      "stored_offset": 332
+    },
+    {
+      "name": "slot1_xor8",
+      "algorithm": "xor8",
+      "covered_start": 176,
+      "covered_end": 332,
+      "stored_offset": 333
+    },
+    {
+      "name": "slot2_sum8",
+      "algorithm": "sum8",
+      "covered_start": 336,
+      "covered_end": 492,
+      "stored_offset": 492
+    },
+    {
+      "name": "slot2_xor8",
+      "algorithm": "xor8",
+      "covered_start": 336,
+      "covered_end": 492,
+      "stored_offset": 493
+    }
+  ],
   "fields": [
     {
       "name": "eeprom_id_string",
@@ -21,7 +81,7 @@
       "type": "ascii",
       "description": "Null-terminated 'NARUTOEEP200501' EEPROM header identifier",
       "confidence": "confirmed",
-      "evidence": "FUN_08015378(buf, 0, 0) writes 2 blocks (16 bytes) at EEPROM block 0 (FUN_08015164 returns 0); FUN_08015448 and FUN_080154f0 verify it via FUN_0801521c."
+      "evidence": "routine 0x08015378(buf, 0, 0) writes 2 blocks (16 bytes) at EEPROM block 0 (routine 0x08015164 returns 0); routine 0x08015448 and routine 0x080154f0 verify it via routine 0x0801521c."
     },
     {
       "name": "slot0_character_id",
@@ -30,16 +90,16 @@
       "type": "u16_le",
       "description": "Slot 0 active character index (0, 1, or 3; 0xFFFF when uninitialized)",
       "confidence": "confirmed",
-      "evidence": "FUN_08015168(0) maps slot 0 to EEPROM block 2 (offset 0x10); FUN_08014828 clamps *(u16*)(slot+0x04) (offset 0x14) to <= 3 and remaps 2 to 0; FUN_080147da initializes it to 0."
+      "evidence": "routine 0x08015168(0) maps slot 0 to EEPROM block 2 (offset 0x10); routine 0x08014828 clamps *(u16*)(slot+0x04) (offset 0x14) to <= 3 and remaps 2 to 0; routine 0x080147da initializes it to 0."
     },
     {
       "name": "slot0_score",
       "offset": 24,
       "size": 4,
       "type": "u32_le",
-      "description": "Slot 0 player score (clamped to 0..99,999,999 in FUN_08014828)",
+      "description": "Slot 0 player score (clamped to 0..99,999,999 in routine 0x08014828)",
       "confidence": "confirmed",
-      "evidence": "FUN_08014828 clamps *(u32*)(slot+0x08) (EEPROM offset 0x18) against ROM constant DAT_080148ec = 0x05f5e0ff (99,999,999)."
+      "evidence": "routine 0x08014828 clamps *(u32*)(slot+0x08) (EEPROM offset 0x18) against ROM constant data 0x080148ec = 0x05f5e0ff (99,999,999)."
     },
     {
       "name": "slot0_lives",
@@ -48,7 +108,7 @@
       "type": "u8",
       "description": "Slot 0 remaining lives (clamped 0..99; initialized to 2)",
       "confidence": "confirmed",
-      "evidence": "FUN_080147da initializes *(u8*)(slot+0x2d) (EEPROM offset 0x3d) to 2; FUN_08014828 clamps *(u8*)(slot+0x2d) to <= 99."
+      "evidence": "routine 0x080147da initializes *(u8*)(slot+0x2d) (EEPROM offset 0x3d) to 2; routine 0x08014828 clamps *(u8*)(slot+0x2d) to <= 99."
     },
     {
       "name": "slot0_stage_index",
@@ -57,7 +117,7 @@
       "type": "u8",
       "description": "Slot 0 current stage index (clamped 0..6)",
       "confidence": "confirmed",
-      "evidence": "FUN_08014828 clamps *(u8*)(slot+0x10) (EEPROM offset 0x20) to <= 6."
+      "evidence": "routine 0x08014828 clamps *(u8*)(slot+0x10) (EEPROM offset 0x20) to <= 6."
     },
     {
       "name": "slot0_substage_index",
@@ -66,7 +126,7 @@
       "type": "u8",
       "description": "Slot 0 sub-stage or difficulty index (clamped 0..3)",
       "confidence": "confirmed",
-      "evidence": "FUN_08014828 clamps *(u8*)(slot+0x11) (EEPROM offset 0x21) to <= 3."
+      "evidence": "routine 0x08014828 clamps *(u8*)(slot+0x11) (EEPROM offset 0x21) to <= 3."
     },
     {
       "name": "slot0_completion_percent",
@@ -75,7 +135,7 @@
       "type": "u8",
       "description": "Slot 0 percentage stat (clamped 0..100)",
       "confidence": "confirmed",
-      "evidence": "FUN_08014828 clamps *(u8*)(slot+0x06) (EEPROM offset 0x16) to <= 100."
+      "evidence": "routine 0x08014828 clamps *(u8*)(slot+0x06) (EEPROM offset 0x16) to <= 100."
     },
     {
       "name": "slot0_unlock_flags_primary",
@@ -84,7 +144,7 @@
       "type": "bitflags",
       "description": "Slot 0 16-bit primary unlock/mission bitmask (initialized to 1)",
       "confidence": "confirmed",
-      "evidence": "FUN_080147da sets *(u32*)(slot+0x14) (EEPROM offset 0x24) to 1; FUN_08014828 clears it if any upper bits (& 0xffff0000 via _DAT_08014900) are set."
+      "evidence": "routine 0x080147da sets *(u32*)(slot+0x14) (EEPROM offset 0x24) to 1; routine 0x08014828 clears it if any upper bits (& 0xffff0000 via data 0x08014900) are set."
     },
     {
       "name": "slot0_unlock_flags_secondary",
@@ -93,7 +153,7 @@
       "type": "bitflags",
       "description": "Slot 0 16-bit secondary unlock/mission bitmask (initialized to 0)",
       "confidence": "confirmed",
-      "evidence": "FUN_080147da sets *(u32*)(slot+0x18) (EEPROM offset 0x28) to 0; FUN_08014828 clears it if any upper bits (& 0xffff0000 via _DAT_08014900) are set."
+      "evidence": "routine 0x080147da sets *(u32*)(slot+0x18) (EEPROM offset 0x28) to 0; routine 0x08014828 clears it if any upper bits (& 0xffff0000 via data 0x08014900) are set."
     },
     {
       "name": "slot0_scroll_inventory",
@@ -102,7 +162,7 @@
       "type": "bytes",
       "description": "Slot 0 16-byte item/scroll array copied to RAM on load",
       "confidence": "confirmed",
-      "evidence": "FUN_080147a0 copies 16 bytes from slot+0x1c..0x2b (EEPROM offset 0x2c..0x3b) to _DAT_080147d8; FUN_08014714 zeroes the 16-byte array."
+      "evidence": "routine 0x080147a0 copies 16 bytes from slot+0x1c..0x2b (EEPROM offset 0x2c..0x3b) to data 0x080147d8; routine 0x08014714 zeroes the 16-byte array."
     },
     {
       "name": "slot0_checksum_sum8",
@@ -111,7 +171,7 @@
       "type": "u8",
       "description": "Slot 0 8-bit wrapping byte sum over slot bytes 0x00..0x9b (0xFF when slot uninitialized)",
       "confidence": "confirmed",
-      "evidence": "FUN_080155a0 computes FUN_0801518c(slot, 0x9c) (sum8) and stores in low byte of slot+0x9c (EEPROM offset 0xac); verified in FUN_08015448 and FUN_080154f0."
+      "evidence": "routine 0x080155a0 computes routine 0x0801518c(slot, 0x9c) (sum8) and stores in low byte of slot+0x9c (EEPROM offset 0xac); verified in routine 0x08015448 and routine 0x080154f0."
     },
     {
       "name": "slot0_checksum_xor8",
@@ -120,7 +180,7 @@
       "type": "u8",
       "description": "Slot 0 8-bit XOR over slot bytes 0x00..0x9b (0xFF when slot uninitialized)",
       "confidence": "confirmed",
-      "evidence": "FUN_080155a0 computes FUN_080151d8(slot, 0x9c) (xor8) and stores in high byte of slot+0x9c (EEPROM offset 0xad); verified in FUN_08015448 and FUN_080154f0."
+      "evidence": "routine 0x080155a0 computes routine 0x080151d8(slot, 0x9c) (xor8) and stores in high byte of slot+0x9c (EEPROM offset 0xad); verified in routine 0x08015448 and routine 0x080154f0."
     }
   ],
   "copy_groups": []

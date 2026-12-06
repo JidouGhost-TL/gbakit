@@ -5,8 +5,56 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        1,
+        0,
+        87,
+        87,
+        69,
+        66,
+        65,
+        67,
+        75,
+        85
+      ],
+      "description": "Slot 0 active flag (0x0001) + ASCII 'WWEBACKU' verified by routine 0x08049730"
+    },
+    {
+      "offset": 128,
+      "bytes": [
+        1,
+        0,
+        87,
+        87,
+        69,
+        66,
+        65,
+        67,
+        75,
+        50
+      ],
+      "description": "Slot 1 active flag (0x0001) + ASCII 'WWEBACK2' verified by routine 0x08049730"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 26,
+      "stored_offset": 26
+    },
+    {
+      "name": "slot1_sum16_le_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 128,
+      "covered_end": 150,
+      "stored_offset": 150
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08049730 accesses 0x40-word (512B) EEPROM buffer, confirmed by live mGBA boot."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08049730 accesses 0x40-word (512B) EEPROM buffer, confirmed by live mGBA boot. Static ROM analysis of routine 0x08049730 confirms two slots: slot 0 at 0x000 ('\\x01\\x00WWEBACKU', sum16_le_words over [0x000, 0x01A) at 0x01A) and slot 1 at 0x080 ('\\x01\\x00WWEBACK2', sum16_le_words over [0x080, 0x096) at 0x096)."
 }

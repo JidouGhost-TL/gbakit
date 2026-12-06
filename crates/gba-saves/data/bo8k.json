@@ -35,6 +35,76 @@
         115
       ],
       "description": "24-byte raw-order ASCII header 'one-p:gb\\0savedatopgb.sds' verified on live boot (eeprom_rev8=false)"
+    },
+    {
+      "offset": 136,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        100,
+        101
+      ],
+      "description": "Section 1 end marker 'opgb.sde' (raw order, eeprom_rev8=false) verified by routine 0x0800b54c"
+    },
+    {
+      "offset": 144,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        111,
+        115
+      ],
+      "description": "Section 2 start marker 'opgb.sos' (raw order, eeprom_rev8=false) verified by routine 0x0800b5e4"
+    },
+    {
+      "offset": 168,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        111,
+        101
+      ],
+      "description": "Section 2 end marker 'opgb.soe' (raw order, eeprom_rev8=false) verified by routine 0x0800b5e4"
+    },
+    {
+      "offset": 176,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        114,
+        115
+      ],
+      "description": "Section 3 start marker 'opgb.srs' (raw order, eeprom_rev8=false) verified by routine 0x0800b66c"
+    },
+    {
+      "offset": 448,
+      "bytes": [
+        111,
+        112,
+        103,
+        98,
+        46,
+        115,
+        114,
+        101
+      ],
+      "description": "Section 3 end marker 'opgb.sre' (raw order, eeprom_rev8=false) verified by routine 0x0800b66c"
     }
   ],
   "checksums": [],
@@ -47,5 +117,6 @@
       "confidence": "confirmed",
       "evidence": "Routines 0x0800b54c/0x0800b5e4/0x0800b66c validate 8-byte start/end ASCII tags per section with no checksum; live boot confirms 512-byte EEPROM in raw byte order (eeprom_rev8=false)."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x0800b54c, routine 0x0800b5e4, and routine 0x0800b66c confirms no checksum and five additional 8-byte section boundary magics (opgb.sde/sos/soe/srs/sre); live-verified."
 }

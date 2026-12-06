@@ -5,8 +5,178 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 44,
+      "bytes": [
+        40,
+        0,
+        255,
+        255
+      ],
+      "description": "system_header trailer size (0x28) + 0xFFFF sentinel"
+    },
+    {
+      "offset": 1164,
+      "bytes": [
+        0,
+        4,
+        255,
+        255
+      ],
+      "description": "slot0_part0 trailer size (0x400) + 0xFFFF sentinel"
+    },
+    {
+      "offset": 2196,
+      "bytes": [
+        0,
+        4,
+        255,
+        255
+      ],
+      "description": "slot1_part0 trailer size (0x400) + 0xFFFF sentinel"
+    },
+    {
+      "offset": 3156,
+      "bytes": [
+        184,
+        3,
+        255,
+        255
+      ],
+      "description": "slot0_part1 trailer size (0x3b8) + 0xFFFF sentinel"
+    },
+    {
+      "offset": 4444,
+      "bytes": [
+        184,
+        3,
+        255,
+        255
+      ],
+      "description": "slot1_part1 trailer size (0x3b8) + 0xFFFF sentinel"
+    },
+    {
+      "offset": 6172,
+      "bytes": [
+        112,
+        5,
+        255,
+        255
+      ],
+      "description": "slot0_part2 trailer size (0x570) + 0xFFFF sentinel"
+    },
+    {
+      "offset": 7716,
+      "bytes": [
+        112,
+        5,
+        255,
+        255
+      ],
+      "description": "slot1_part2 trailer size (0x570) + 0xFFFF sentinel"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_header_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 40,
+      "stored_offset": 40
+    },
+    {
+      "name": "system_header_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 40,
+      "stored_offset": 42
+    },
+    {
+      "name": "slot0_part0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 136,
+      "covered_end": 1160,
+      "stored_offset": 1160
+    },
+    {
+      "name": "slot0_part0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 136,
+      "covered_end": 1160,
+      "stored_offset": 1162
+    },
+    {
+      "name": "slot1_part0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 1168,
+      "covered_end": 2192,
+      "stored_offset": 2192
+    },
+    {
+      "name": "slot1_part0_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 1168,
+      "covered_end": 2192,
+      "stored_offset": 2194
+    },
+    {
+      "name": "slot0_part1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 2200,
+      "covered_end": 3152,
+      "stored_offset": 3152
+    },
+    {
+      "name": "slot0_part1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 2200,
+      "covered_end": 3152,
+      "stored_offset": 3154
+    },
+    {
+      "name": "slot1_part1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 3488,
+      "covered_end": 4440,
+      "stored_offset": 4440
+    },
+    {
+      "name": "slot1_part1_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 3488,
+      "covered_end": 4440,
+      "stored_offset": 4442
+    },
+    {
+      "name": "slot0_part2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 4776,
+      "covered_end": 6168,
+      "stored_offset": 6168
+    },
+    {
+      "name": "slot0_part2_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 4776,
+      "covered_end": 6168,
+      "stored_offset": 6170
+    },
+    {
+      "name": "slot1_part2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 6320,
+      "covered_end": 7712,
+      "stored_offset": 7712
+    },
+    {
+      "name": "slot1_part2_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 6320,
+      "covered_end": 7712,
+      "stored_offset": 7714
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Konami Boktai 2 engine (routine 0x08244028/0x082442cc, max payload 0x1FF8) appending 8-byte [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer block after each save region."
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Konami Boktai 2 engine (routine 0x08244028/0x082442cc, max payload 0x1FF8) appending 8-byte [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer block after each save region. Fixed region layout verified via routines 0x082419c4, 0x08241a88, 0x08241b3c, 0x082418e8, 0x0824190c: global header at 0x0000 (0x28B) + 2 slots x 3 parts (part0 0x400B @ blk 0x11/0x92, part1 0x3b8B @ blk 0x113/0x1b4, part2 0x570B @ blk 0x255/0x316), each with 8B [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer."
 }

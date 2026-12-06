@@ -15,10 +15,18 @@
   ],
   "checksums": [
     {
+      "name": "inner_crc32_le",
+      "algorithm": "crc32_ieee",
+      "covered_start": 7,
+      "covered_end": 71,
+      "stored_offset": 3,
+      "xor_out": 0
+    },
+    {
       "name": "outer_sum16_be",
       "algorithm": "sum16_be",
       "covered_start": 3,
-      "covered_end": 71,
+      "covered_end": 512,
       "stored_offset": 1
     }
   ],
@@ -29,7 +37,7 @@
       "size": 1,
       "type": "u8",
       "confidence": "confirmed",
-      "evidence": "FUN_080026cc auStack_10[0]=0x17; FUN_08002830 cmp 0x17; logical byte0=0x17 both samples"
+      "evidence": "routine 0x080026cc auStack_10[0]=0x17; routine 0x08002830 cmp 0x17; logical byte0=0x17 both samples"
     },
     {
       "name": "outer_sum16_be",
@@ -37,7 +45,7 @@
       "size": 2,
       "type": "bytes",
       "confidence": "confirmed",
-      "evidence": "FUN_08002798 stores >>8 first at offset1 len2; FUN_0800271c sums from offset3; verified both samples"
+      "evidence": "routine 0x08002798 stores >>8 first at offset1 len2; routine 0x0800271c sums from offset3; verified both samples"
     },
     {
       "name": "inner_crc32_raw_le",
@@ -45,7 +53,7 @@
       "size": 4,
       "type": "u32_le",
       "confidence": "confirmed",
-      "evidence": "FUN_08015590 loop 0x40 bytes via FUN_08016e3c init 0xffffffff no final xor; FUN_08015b74 *puVar3==uVar8; verified both samples"
+      "evidence": "routine 0x08015590 loop 0x40 bytes via routine 0x08016e3c init 0xffffffff no final xor; routine 0x08015b74 *puVar3==uVar8; verified both samples"
     },
     {
       "name": "payload_rec04_0a",
@@ -133,7 +141,7 @@
       "size": 1,
       "type": "u8",
       "confidence": "unknown",
-      "evidence": "FUN_0800271c sums whole 8-byte blocks; fuzz F9"
+      "evidence": "routine 0x0800271c sums whole 8-byte blocks; fuzz F9"
     },
     {
       "name": "unused_or_future_slots",
@@ -141,7 +149,7 @@
       "size": 440,
       "type": "bytes",
       "confidence": "guessed",
-      "evidence": "All zero verified in both samples; indexed API in FUN_08002798/FUN_080028e0; only slot0 traced"
+      "evidence": "All zero verified in both samples; indexed API in routine 0x08002798/routine 0x080028e0; only slot0 traced"
     }
   ]
 }

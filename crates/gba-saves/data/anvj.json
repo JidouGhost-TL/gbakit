@@ -105,7 +105,35 @@
       ]
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_primary_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 2,
+      "covered_end": 10188,
+      "stored_offset": 0,
+      "seed": 5094,
+      "xor_out": 65535
+    },
+    {
+      "name": "main_backup_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 10242,
+      "covered_end": 20428,
+      "stored_offset": 10240,
+      "seed": 5094,
+      "xor_out": 65535
+    },
+    {
+      "name": "sub_block_checksum",
+      "algorithm": "sum16_le_words",
+      "covered_start": 20482,
+      "covered_end": 32516,
+      "stored_offset": 20480,
+      "seed": 6018,
+      "xor_out": 65535
+    }
+  ],
   "fields": [
     {
       "name": "profile_checksum",
@@ -126,7 +154,7 @@
       },
       "update_mechanism": "Recomputed on every profile write from the whole-sector word sum; see checksums[0].",
       "confidence": "CONFIRMED_VERIFIED",
-      "evidence": "Algebraic derivation from FUN_08069194 matches both samples exactly via verify_checksum.py (see SAVE-FORMAT-REPORT.md section 4.3)."
+      "evidence": "Algebraic derivation from routine 0x08069194 matches both samples exactly via verify_checksum.py (see SAVE-FORMAT-REPORT.md section 4.3)."
     },
     {
       "name": "generation_counter",
@@ -144,7 +172,7 @@
       },
       "update_mechanism": "psVar5[1] = (short)*piVar1, where piVar1 is incremented/clamped against a ROM ceiling constant each write.",
       "confidence": "CONFIRMED_VERIFIED",
-      "evidence": "ghidra/decompiled.c:7107-7119; byte delta between the two samples is exactly +1."
+      "evidence": "static ROM analysis/static ROM analysis:7107-7119; byte delta between the two samples is exactly +1."
     },
     {
       "name": "save_time_or_seed_u32",
@@ -160,7 +188,7 @@
         "cap-00-future-0.sav": "0x00000000",
         "cap-01-future-1.sav": "0x0226c4c6"
       },
-      "update_mechanism": "Copied verbatim from an unresolved RAM global (_DAT_08069238) at save time.",
+      "update_mechanism": "Copied verbatim from an unresolved RAM global (data 0x08069238) at save time.",
       "confidence": "HYPOTHESIS",
       "evidence": "Magnitude too large for a frame counter over the ~3.5s capture gap; plausibly a hardware timer/cycle count or RNG seed. Semantic meaning unproven."
     },
@@ -179,9 +207,9 @@
       "observed_values": {
         "both samples": "AGB_NETSAL_SAVE_DATA_VER_0.049_0"
       },
-      "update_mechanism": "Fixed ROM-constant string copied via FUN_080241fc on every write.",
+      "update_mechanism": "Fixed ROM-constant string copied via routine 0x080241fc on every write.",
       "confidence": "CONFIRMED_VERIFIED",
-      "evidence": "FUN_080241fc copy length (0x20) and buffer offset (+8) match the exact byte range and content in both samples."
+      "evidence": "routine 0x080241fc copy length (0x20) and buffer offset (+8) match the exact byte range and content in both samples."
     },
     {
       "name": "opaque_block_1_unk_fields",
@@ -200,7 +228,7 @@
       },
       "update_mechanism": "6 sub-fields (sizes 0x2c8,0x310,0x2c8,0xe80,0x3a0,0xc0) serialized in order via func_0x08069904.",
       "confidence": "CONFIRMED_STATIC",
-      "evidence": "ghidra/save_related_functions.c lines 219-261; field sizes confirmed, contents never observed non-zero."
+      "evidence": "static ROM analysis/save_related_functions.c lines 219-261; field sizes confirmed, contents never observed non-zero."
     },
     {
       "name": "flag_array_a",
@@ -217,7 +245,7 @@
       "observed_values": {
         "both samples": "repeating 00 00 00 00 / 01 00 00 00 dword pattern, 81 active bytes from offset 0x1bca"
       },
-      "update_mechanism": "Sequential field within FUN_080674e8's 22 sub-field list.",
+      "update_mechanism": "Sequential field within routine 0x080674e8's 22 sub-field list.",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Reconstructed cursor offset (0x1bca) is an EXACT match to the observed active-range start in saves/hexdump_and_diffs.txt; field semantics (likely a u32 flag/unlock table) are unproven."
     },
@@ -236,7 +264,7 @@
       "observed_values": {
         "both samples": "00 00 00 00 00 00 00 01 01 01 01 01 / 01 01 01 01 01 01 01 00 (progressive run of 0x01 bytes)"
       },
-      "update_mechanism": "Sequential field within FUN_080674e8's 22 sub-field list.",
+      "update_mechanism": "Sequential field within routine 0x080674e8's 22 sub-field list.",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Reconstructed cursor offset (0x1ffb) is an EXACT match to the observed active-range start; likely a progress/completion bitfield."
     },
@@ -255,7 +283,7 @@
       "observed_values": {
         "both samples": "mostly 0xff with a trailing 0x0c byte around offset 0x212b"
       },
-      "update_mechanism": "Single large field, size 0x294, serialized via FUN_0805e6d0.",
+      "update_mechanism": "Single large field, size 0x294, serialized via routine 0x0805e6d0.",
       "confidence": "CONFIRMED_STATIC",
       "evidence": "Field boundaries match code; 0xff-sentinel pattern is a classic empty-slot marker for an item/monster list, but unproven. Observed active sub-range 0x20b2-0x212f falls entirely inside this field."
     },
@@ -274,7 +302,7 @@
       "observed_values": {
         "cap-00-future-0.sav": "non-zero (1 bit set per hexdump)"
       },
-      "update_mechanism": "First of 13 sequential sub-fields serialized by FUN_08013240.",
+      "update_mechanism": "First of 13 sequential sub-fields serialized by routine 0x08013240.",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Reconstructed cursor offset (0x2313) is an EXACT match to the observed active-range start."
     },
@@ -293,7 +321,7 @@
       "observed_values": {
         "both samples": "2 active bytes within this field per hexdump"
       },
-      "update_mechanism": "Penultimate sub-field in FUN_08013240's 13-field list.",
+      "update_mechanism": "Penultimate sub-field in routine 0x08013240's 13-field list.",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Reconstructed cursor offset (0x2720) is an EXACT match to the observed active-range start."
     },
@@ -310,7 +338,7 @@
       },
       "update_mechanism": "Not identified; lies beyond the reconstructed end of the 9 traced sub-serializer calls (cursor ends at offset 10137 / 0x2799).",
       "confidence": "UNKNOWN",
-      "evidence": "Open question; likely a sub-function outside the extracted 32-function seed set in ghidra/save_related_functions.c."
+      "evidence": "Open question; likely a sub-function outside the extracted 32-function seed set in static ROM analysis/save_related_functions.c."
     },
     {
       "name": "sram_format_stamp_magic",

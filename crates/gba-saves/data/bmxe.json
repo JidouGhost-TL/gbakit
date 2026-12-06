@@ -4,8 +4,96 @@
   "title": "Metroid - Zero Mission (USA)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 28,
+      "bytes": [
+        90,
+        101,
+        114,
+        111,
+        77,
+        105,
+        115,
+        115,
+        105,
+        111,
+        110,
+        85,
+        83,
+        65,
+        118,
+        101,
+        114,
+        48,
+        48,
+        53
+      ],
+      "description": "Primary SRAM header magic 'ZeroMissionUSAver005' at 0x001C (routine 0x080734e8)"
+    },
+    {
+      "offset": 27996,
+      "bytes": [
+        90,
+        101,
+        114,
+        111,
+        77,
+        105,
+        115,
+        115,
+        105,
+        111,
+        110,
+        85,
+        83,
+        65,
+        118,
+        101,
+        114,
+        48,
+        48,
+        53
+      ],
+      "description": "Backup SRAM header magic 'ZeroMissionUSAver005' at 0x6D5C (routine 0x080734e8)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header0_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 64,
+      "stored_offset": 0,
+      "seed": 4294967295
+    },
+    {
+      "name": "header0_sum32_le_words_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 64,
+      "stored_offset": 4,
+      "seed": 4294967295,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "header2_sum32_le_words",
+      "algorithm": "sum32_le_words",
+      "covered_start": 27976,
+      "covered_end": 28032,
+      "stored_offset": 27968,
+      "seed": 4294967295
+    },
+    {
+      "name": "header2_sum32_le_words_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 27976,
+      "covered_end": 28032,
+      "stored_offset": 27972,
+      "seed": 4294967295,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [
     {
       "name": "slot_checksum",
@@ -47,5 +135,6 @@
       "confidence": "confirmed",
       "evidence": "Power Bomb capacity"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x080734e8 confirms 0x40-byte SRAM header blocks at 0x0000 and 0x6D40 carrying 'ZeroMissionUSAver005' at +0x1C, a u32_le word-sum (with seed 0xFFFFFFFF because +0x00 and +0x04 are bitwise complements summing to 0xFFFFFFFF) at +0x00, and its bitwise complement at +0x04; verified live on cold-boot SRAM save."
 }

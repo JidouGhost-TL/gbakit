@@ -19,9 +19,59 @@
         65
       ],
       "description": "ASCII 'SYLVANIA' slot header magic copied from data 0x0804c718 by routine 0x0802d834"
+    },
+    {
+      "offset": 2736,
+      "bytes": [
+        83,
+        89,
+        76,
+        86,
+        65,
+        78,
+        73,
+        65
+      ],
+      "description": "Slot 1 ASCII magic \"SYLVANIA\" at 0xab0 (routine 0x0802d98c)"
+    },
+    {
+      "offset": 5464,
+      "bytes": [
+        83,
+        89,
+        76,
+        86,
+        65,
+        78,
+        73,
+        65
+      ],
+      "description": "Slot 2 ASCII magic \"SYLVANIA\" at 0x1558 (routine 0x0802d98c)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 1832,
+      "stored_offset": 0
+    },
+    {
+      "name": "slot1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 2744,
+      "covered_end": 4560,
+      "stored_offset": 2728
+    },
+    {
+      "name": "slot2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 5472,
+      "covered_end": 7288,
+      "stored_offset": 5456
+    }
+  ],
   "fields": [
     {
       "name": "slot0_magic",
@@ -32,5 +82,5 @@
       "evidence": "Routine 0x0802d834 writes 'SYLVANIA' at slot+0x08 and a u32_le byte sum of payload bytes at slot+0x00 across 3 slots on 8 KiB EEPROM."
     }
   ],
-  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x0802d834 writes 3 slots with 'SYLVANIA' magic at +0x08 and u32_le byte sum at +0x00."
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x0802d834 writes 3 slots with 'SYLVANIA' magic at +0x08 and u32_le byte sum at +0x00. 3 slots at 0x0000/0x0aa8/0x1550 (stride 0x155 blocks, 0x728B active via routine 0x0802da98): each has \"SYLVANIA\" magic at +0x08 and sum32_le over [+0x10..+0x728) stored at +0x00 (routines 0x0802d834, 0x0802d98c)."
 }

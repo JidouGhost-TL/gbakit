@@ -30,7 +30,172 @@
       "description": "17-byte ASCII 'Kabu Kuwa  0412A\\0' header signature at logical offset 0x00"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 32,
+      "covered_end": 33,
+      "stored_offset": 24,
+      "seed": 2
+    },
+    {
+      "name": "slot2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 48,
+      "covered_end": 52,
+      "stored_offset": 40,
+      "seed": 5
+    },
+    {
+      "name": "slot3_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 64,
+      "covered_end": 68,
+      "stored_offset": 56,
+      "seed": 5
+    },
+    {
+      "name": "slot4_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 80,
+      "covered_end": 84,
+      "stored_offset": 72,
+      "seed": 3351,
+      "extra_ranges": [
+        [
+          88,
+          90
+        ],
+        [
+          96,
+          104
+        ],
+        [
+          104,
+          248
+        ],
+        [
+          248,
+          1248
+        ],
+        [
+          1248,
+          1308
+        ],
+        [
+          1312,
+          1372
+        ],
+        [
+          1376,
+          1436
+        ],
+        [
+          1440,
+          2840
+        ],
+        [
+          2840,
+          3080
+        ],
+        [
+          3080,
+          3125
+        ],
+        [
+          3128,
+          3183
+        ],
+        [
+          3184,
+          3216
+        ],
+        [
+          3216,
+          3444
+        ],
+        [
+          3448,
+          3456
+        ],
+        [
+          3456,
+          3460
+        ]
+      ]
+    },
+    {
+      "name": "slot5_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 3472,
+      "covered_end": 3476,
+      "stored_offset": 3464,
+      "seed": 3351,
+      "extra_ranges": [
+        [
+          3480,
+          3482
+        ],
+        [
+          3488,
+          3496
+        ],
+        [
+          3496,
+          3640
+        ],
+        [
+          3640,
+          4640
+        ],
+        [
+          4640,
+          4700
+        ],
+        [
+          4704,
+          4764
+        ],
+        [
+          4768,
+          4828
+        ],
+        [
+          4832,
+          6232
+        ],
+        [
+          6232,
+          6472
+        ],
+        [
+          6472,
+          6517
+        ],
+        [
+          6520,
+          6575
+        ],
+        [
+          6576,
+          6608
+        ],
+        [
+          6608,
+          6836
+        ],
+        [
+          6840,
+          6848
+        ],
+        [
+          6848,
+          6852
+        ]
+      ]
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x0800b40c (EEPROM_V122) plus live libmgba boot capture confirm 8KB EEPROM (eeprom_rev8=true) using the same slot table engine as BGMJ with 'Kabu Kuwa  0412A\\0' header at 0x00."
+  "notes": "Static ROM analysis of routine 0x0800b40c (EEPROM_V122) plus live libmgba boot capture confirm 8KB EEPROM (eeprom_rev8=true) using the same slot table engine as BGMJ with 'Kabu Kuwa  0412A\\0' header at 0x00. 5 checksummed slots (slots 1..5 at 0x0018/0x0028/0x0038/0x0048/0x0d88) via routines 0x0800b108, 0x0800b2f4, 0x0800b40c and table 0x080b52e4: each stores sum32_le + (1 + total_payload_bytes) over its 8-byte-aligned entry list at entry 0."
 }

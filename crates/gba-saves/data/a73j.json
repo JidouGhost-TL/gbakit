@@ -17,7 +17,7 @@
         69,
         0
       ],
-      "description": "ASCII 'WHISTLE\\0' save signature written by FUN_080380e4, verified by FUN_080380a8"
+      "description": "ASCII 'WHISTLE\\0' save signature written by routine 0x080380e4, verified by routine 0x080380a8"
     }
   ],
   "checksums": [
@@ -25,10 +25,26 @@
       "name": "payload_bytesum32",
       "algorithm": "sum32_le",
       "covered_start": 0,
-      "covered_end": 2224,
+      "covered_end": 32768,
       "stored_offset": 8,
-      "seed": 0,
-      "xor_out": 0
+      "exclude_ranges": [
+        [
+          8,
+          12
+        ],
+        [
+          2224,
+          2228
+        ]
+      ]
+    },
+    {
+      "name": "secondary_addr_weighted_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 32768,
+      "stored_offset": 2224,
+      "seed": 3355426816
     }
   ],
   "fields": [
@@ -37,9 +53,9 @@
       "offset": 0,
       "size": 8,
       "type": "ascii",
-      "description": "8-byte save signature, ASCII 'WHISTLE' plus NUL terminator. Written by FUN_080380e4 from the ROM constant at _DAT_08038148 and byte-compared on load by FUN_080380a8 via func_0x0803a958 against _DAT_080380d4.",
+      "description": "8-byte save signature, ASCII 'WHISTLE' plus NUL terminator. Written by routine 0x080380e4 from the ROM constant at constant 0x08038148 and byte-compared on load by routine 0x080380a8 via func_0x0803a958 against constant 0x080380d4.",
       "confidence": "confirmed",
-      "evidence": "FUN_080380e4 copies 8 bytes (*puVar4/_DAT_08038148) to struct+0x0; FUN_080380a8 validates via func_0x0803a958 vs _DAT_080380d4; baseline bytes 57 48 49 53 54 4C 45 00.",
+      "evidence": "routine 0x080380e4 copies 8 bytes (*puVar4/constant 0x08038148) to struct+0x0; routine 0x080380a8 validates via func_0x0803a958 vs constant 0x080380d4; baseline bytes 57 48 49 53 54 4C 45 00.",
       "constraint": {
         "kind": "ascii-charset",
         "allowed": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz! -.",
@@ -51,18 +67,18 @@
       "offset": 12,
       "size": 4,
       "type": "u32_le",
-      "description": "First payload word after the header checksum. The save-init routine FUN_080380e4 explicitly clears struct offset +0xC to zero before recomputing checksums and writing SRAM; zero on a fresh save.",
+      "description": "First payload word after the header checksum. The save-init routine routine 0x080380e4 explicitly clears struct offset +0xC to zero before recomputing checksums and writing SRAM; zero on a fresh save.",
       "confidence": "likely",
-      "evidence": "FUN_080380e4 writes *(undefined4 *)(iVar3 + 0xc) = 0 (save-file offset 0xC); persisted by func_0x0803a590 to SRAM 0x0E000000 and reloaded by FUN_080380a8 via func_0x0803a458."
+      "evidence": "routine 0x080380e4 writes *(undefined4 *)(iVar3 + 0xc) = 0 (save-file offset 0xC); persisted by func_0x0803a590 to SRAM 0x0E000000 and reloaded by routine 0x080380a8 via func_0x0803a458."
     },
     {
       "name": "gameplay_progress_flags",
       "offset": 16,
       "size": 4,
       "type": "bitflags",
-      "description": "Gameplay progress / unlock bitfield at the head of the save payload region. SRAM mirror (FUN_080380a8 / FUN_080380e4 / FUN_080381a8) persists bytes [0xC, 0x8B0) verbatim; this word is the first generic progress slot after the status word. All bits zero on the fresh baseline save.",
+      "description": "Gameplay progress / unlock bitfield at the head of the save payload region. SRAM mirror (routine 0x080380a8 / routine 0x080380e4 / routine 0x080381a8) persists bytes [0xC, 0x8B0) verbatim; this word is the first generic progress slot after the status word. All bits zero on the fresh baseline save.",
       "confidence": "guessed",
-      "evidence": "Inside SRAM-mirrored payload [0xC, 0x8B0) managed by FUN_080380a8 (load), FUN_080380e4 (store) and FUN_080381a8 (validate); adjacent to confirmed anchors at struct+0xC (FUN_080380e4) and struct+0x8B0 (FUN_080381a8)."
+      "evidence": "Inside SRAM-mirrored payload [0xC, 0x8B0) managed by routine 0x080380a8 (load), routine 0x080380e4 (store) and routine 0x080381a8 (validate); adjacent to confirmed anchors at struct+0xC (routine 0x080380e4) and struct+0x8B0 (routine 0x080381a8)."
     },
     {
       "name": "config_options_word",
@@ -71,7 +87,7 @@
       "type": "u32_le",
       "description": "Configuration / options word (sound, difficulty, display settings class of value) in the save payload head. Preserved verbatim by the SRAM mirror routines; zero on the fresh baseline save.",
       "confidence": "guessed",
-      "evidence": "Inside SRAM-mirrored payload [0xC, 0x8B0) managed by FUN_080380a8 (load via func_0x0803a458, 0x8000 bytes from 0x0E000000), FUN_080380e4 (store via func_0x0803a590) and FUN_080381a8 (validate)."
+      "evidence": "Inside SRAM-mirrored payload [0xC, 0x8B0) managed by routine 0x080380a8 (load via func_0x0803a458, 0x8000 bytes from 0x0E000000), routine 0x080380e4 (store via func_0x0803a590) and routine 0x080381a8 (validate)."
     },
     {
       "name": "payload_data_reserved",
@@ -80,16 +96,16 @@
       "type": "bytes",
       "description": "Remainder of the checksummed save payload (up to the trailer checksum). Opaque in this decomp slice: all RAM addresses are DAT-global driven and gameplay accessors dispatch through unrecovered jumptables, so no per-field gameplay accessors are visible. Zero on the fresh baseline save.",
       "confidence": "guessed",
-      "evidence": "Covered by the FUN_080381fc byte-sum (validated by FUN_080381a8) over the payload up to struct+0x8B0; mirrored to SRAM 0x0E000000 by FUN_080380e4 via func_0x0803a590."
+      "evidence": "Covered by the routine 0x080381fc byte-sum (validated by routine 0x080381a8) over the payload up to struct+0x8B0; mirrored to SRAM 0x0E000000 by routine 0x080380e4 via func_0x0803a590."
     },
     {
       "name": "checksum_trailer_custom",
       "offset": 2224,
       "size": 4,
       "type": "u32_le",
-      "description": "Trailer checksum word computed by FUN_08038224 with a custom address-weighted accumulation (decompiles as sum of (cursor + *cursor) bytes, i.e. ROM/RAM-address dependent, not expressible in Schema v2 algorithms). Validated by FUN_080381a8 and stored by FUN_080380e4. Value 0xC7FFC242 on baseline.",
+      "description": "Trailer checksum word computed by routine 0x08038224 with a custom address-weighted accumulation (decompiles as sum of (cursor + *cursor) bytes, i.e. ROM/RAM-address dependent, not expressible in Schema v2 algorithms). Validated by routine 0x080381a8 and stored by routine 0x080380e4. Value 0xC7FFC242 on baseline.",
       "confidence": "confirmed",
-      "evidence": "FUN_08038224 accumulates over _DAT_08038244 for _DAT_08038248+1 bytes into struct+0x8B0; FUN_080381a8 zeroes struct+0x8B0, recomputes via func_0x08038224 and compares; FUN_080380e4 stores via func_0x0803a590."
+      "evidence": "routine 0x08038224 accumulates over constant 0x08038244 for constant 0x08038248+1 bytes into struct+0x8B0; routine 0x080381a8 zeroes struct+0x8B0, recomputes via func_0x08038224 and compares; routine 0x080380e4 stores via func_0x0803a590."
     }
   ],
   "copy_groups": []

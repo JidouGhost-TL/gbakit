@@ -21,7 +21,36 @@
       ]
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "sector15_sum8",
+      "algorithm": "sum8",
+      "covered_start": 61440,
+      "covered_end": 65536,
+      "stored_offset": 61446,
+      "seed": 255,
+      "exclude_ranges": [
+        [
+          61446,
+          61448
+        ]
+      ]
+    },
+    {
+      "name": "sector15_sum8_inv",
+      "algorithm": "sum8_inv",
+      "covered_start": 61440,
+      "covered_end": 65536,
+      "stored_offset": 61447,
+      "seed": 255,
+      "exclude_ranges": [
+        [
+          61446,
+          61448
+        ]
+      ]
+    }
+  ],
   "fields": [
     {
       "name": "magic_tag",
@@ -34,7 +63,7 @@
       "observed_values": {
         "cap-00-future-0.sav": "2ars"
       },
-      "update_mechanism": "unknown - no writer located in ghidra/decompiled.c",
+      "update_mechanism": "unknown - no writer located in static ROM analysis/static ROM analysis",
       "confidence": "HYPOTHESIS",
       "evidence": "4-byte printable ASCII at offset 0 of the only non-blank 4KB sector in the sample; positional evidence only, no decompiled writer/reader found"
     },
@@ -306,7 +335,7 @@
       "observed_values": {
         "cap-00-future-0.sav": "all 0xFF"
       },
-      "update_mechanism": "Would be erased/programmed by FUN_0808b0e8 (sector<16 guard) and the byte/buffer writers if targeted; untouched in this sample",
+      "update_mechanism": "Would be erased/programmed by routine 0x0808b0e8 (sector<16 guard) and the byte/buffer writers if targeted; untouched in this sample",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Direct byte scan confirms uniform 0xFF fill across sectors 0-14; sector geometry corroborated independently by code (16-sector guard) and file size (16*4096=65536)"
     },
@@ -356,5 +385,6 @@
       "confidence": "confirmed",
       "evidence": "Hard Campaign menu access flag"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x0801b09c and routine 0x0801a7d8 plus live boot capture confirm a 16-sector wear-leveled 64 KiB Flash layout (initial active sector 15 at 0xF000) with '2ars' magic and paired sum8/sum8_inv bytes at +0x06/+0x07 (seed 0xFF, excluding +0x06..+0x08)."
 }

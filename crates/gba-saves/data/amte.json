@@ -4,8 +4,96 @@
   "title": "Metroid Fusion (USA)",
   "media": "sram",
   "size_bytes": 32768,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 12,
+      "bytes": [
+        77,
+        101,
+        116,
+        114,
+        111,
+        105,
+        100,
+        65,
+        71,
+        66,
+        45,
+        69,
+        85,
+        86,
+        101,
+        114,
+        69,
+        48,
+        48,
+        52
+      ],
+      "description": "Primary header ASCII version stamp 'MetroidAGB-EUVerE004' verified by routine 0x0807f078"
+    },
+    {
+      "offset": 28940,
+      "bytes": [
+        77,
+        101,
+        116,
+        114,
+        111,
+        105,
+        100,
+        65,
+        71,
+        66,
+        45,
+        69,
+        85,
+        86,
+        101,
+        114,
+        69,
+        48,
+        48,
+        52
+      ],
+      "description": "Backup header ASCII version stamp 'MetroidAGB-EUVerE004' at 0x710C verified by routine 0x0807f078"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "header_primary_checksum",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 128,
+      "stored_offset": 0,
+      "seed": 4294967295
+    },
+    {
+      "name": "header_primary_checksum_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 8,
+      "covered_end": 128,
+      "stored_offset": 4,
+      "seed": 4294967295,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "header_backup_checksum",
+      "algorithm": "sum32_le_words",
+      "covered_start": 28936,
+      "covered_end": 29056,
+      "stored_offset": 28928,
+      "seed": 4294967295
+    },
+    {
+      "name": "header_backup_checksum_inv",
+      "algorithm": "sum32_le_words",
+      "covered_start": 28936,
+      "covered_end": 29056,
+      "stored_offset": 28932,
+      "seed": 4294967295,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [
     {
       "name": "slot_checksum",

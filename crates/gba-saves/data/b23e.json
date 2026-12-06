@@ -17,7 +17,16 @@
       "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x00 confirmed in live libmgba boot capture"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "cabela_bank_crc16",
+      "algorithm": "crc16_arc",
+      "covered_start": 0,
+      "covered_end": 238,
+      "stored_offset": 236,
+      "seed": 65535
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -28,5 +37,5 @@
       "evidence": "live libmgba boot capture writes 0xDEADD0D0 at 0x00; routine 0x08076324 and routine 0x08077028 manage two 256-byte subgame regions at 0x000 and 0x100"
     }
   ],
-  "notes": "Static ROM analysis of routine 0x0806c8aa, routine 0x08076324, and routine 0x08077028 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) split into two 256-byte subgame banks (0x000..0x0F0 and 0x100..0x1F0) with 0xDEADD0D0 header at 0x00."
+  "notes": "Static ROM analysis of routine 0x0806c8aa, routine 0x08076324, and routine 0x08077028 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) split into two 256-byte subgame banks (0x000..0x0F0 and 0x100..0x1F0) with 0xDEADD0D0 header at 0x00. Static ROM analysis of routine 0x0800109c, routine 0x0803d070, and routine 0x0805de14 plus live boot capture confirm CRC-16/MODBUS (crc16_arc with seed 0xFFFF, table at data 0x08604888) over Cabela's bank 0x000..0x0EE stored at 0x0EC (with stored bytes zeroed during calculation). Rapala bank at 0x100..0x1E2 uses the same CRC-16 at 0x1E0 once initialized."
 }

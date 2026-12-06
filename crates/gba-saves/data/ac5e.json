@@ -2,7 +2,7 @@
   "checksums": [
     {
       "algorithm": "sum32_le",
-      "covered_end": 4612,
+      "covered_end": 24436,
       "covered_start": 4,
       "name": "save_checksum",
       "stored_offset": 0
@@ -13,8 +13,8 @@
   "fields": [
     {
       "confidence": "confirmed",
-      "description": "Stored copy of the byte-sum checksum. FUN_080303bc compares this word against FUN_08030578(buf+4, len).",
-      "evidence": "FUN_080303bc reads *(int *)save_buf (save offset 0) and compares it to the return value of FUN_08030578(save_buf+4, _DAT_080304fc); FUN_08030578 is a plain byte-sum loop returning a 32-bit sum.",
+      "description": "Stored copy of the byte-sum checksum. routine 0x080303bc compares this word against routine 0x08030578(buf+4, len).",
+      "evidence": "routine 0x080303bc reads *(int *)save_buf (save offset 0) and compares it to the return value of routine 0x08030578(save_buf+4, constant 0x080304fc); routine 0x08030578 is a plain byte-sum loop returning a 32-bit sum.",
       "name": "save_checksum",
       "offset": 0,
       "size": 4,
@@ -23,7 +23,7 @@
     {
       "confidence": "confirmed",
       "description": "20-byte save header validated word-by-word on load; expected bytes live in ROM and are not recoverable from this decomp slice, so no magic_signatures entry is claimed.",
-      "evidence": "FUN_080303bc loops uStack_e over 0x00..0x13 (20 iterations) comparing *(save_buf+4+uStack_e) against ROM bytes at _DAT_0803053c (save offsets 4..23).",
+      "evidence": "routine 0x080303bc loops uStack_e over 0x00..0x13 (20 iterations) comparing *(save_buf+4+uStack_e) against ROM bytes at constant 0x0803053c (save offsets 4..23).",
       "name": "save_magic",
       "offset": 4,
       "size": 20,
@@ -32,7 +32,7 @@
     {
       "confidence": "guessed",
       "description": "Reserved/unidentified header bytes between the magic and the map-id word; inside the checksummed span, no direct accessor recovered in this decomp slice.",
-      "evidence": "FUN_080303bc checksums save_buf+4 over _DAT_080304fc bytes (covers save offsets 24..39); no dedicated reader/writer for this sub-range was recovered, so semantics are guessed.",
+      "evidence": "routine 0x080303bc checksums save_buf+4 over constant 0x080304fc bytes (covers save offsets 24..39); no dedicated reader/writer for this sub-range was recovered, so semantics are guessed.",
       "name": "header_reserved",
       "offset": 24,
       "size": 16,
@@ -41,7 +41,7 @@
     {
       "confidence": "likely",
       "description": "Current map/area identifier. The ROM rejects a zero value and values above a ROM limit, and several gameplay routines index map/sprite tables by the u16 at struct offset 0x28.",
-      "evidence": "FUN_080303bc rejects the save if *(short *)(save_buf+0x28)==0 or *(ushort *)(save_buf+0x28)>_DAT_08030500 (save offset 0x28); table-index reads of struct offset +0x28 appear in map/sprite code paths (e.g. callers of FUN_0802e158, FUN_08031b0c, FUN_08035e08).",
+      "evidence": "routine 0x080303bc rejects the save if *(short *)(save_buf+0x28)==0 or *(ushort *)(save_buf+0x28)>constant 0x08030500 (save offset 0x28); table-index reads of struct offset +0x28 appear in map/sprite code paths (e.g. callers of routine 0x0802e158, routine 0x08031b0c, routine 0x08035e08).",
       "name": "current_map_id",
       "offset": 40,
       "size": 2,
@@ -50,7 +50,7 @@
     {
       "confidence": "guessed",
       "description": "Bulk gameplay state (party/demon, inventory, flags layout not recovered) between the map-id word and the trailing progress byte; fully inside the checksummed span.",
-      "evidence": "FUN_080303bc validates save offsets 0x28 and 0x1200 and checksums save_buf+4 over _DAT_080304fc bytes, so save offsets 42..4607 are checksummed gameplay payload; internal field layout not recovered in this decomp slice, so semantics are guessed.",
+      "evidence": "routine 0x080303bc validates save offsets 0x28 and 0x1200 and checksums save_buf+4 over constant 0x080304fc bytes, so save offsets 42..4607 are checksummed gameplay payload; internal field layout not recovered in this decomp slice, so semantics are guessed.",
       "name": "quest_data",
       "offset": 42,
       "size": 4566,
@@ -59,7 +59,7 @@
     {
       "confidence": "likely",
       "description": "Late-struct progress byte with a confirmed upper bound of 0x47 (71); exact meaning (story/chapter counter) inferred from position and tight bound.",
-      "evidence": "FUN_080303bc rejects the save if *(byte *)(save_buf+0x1200)>0x47 (save offset 0x1200, max 71).",
+      "evidence": "routine 0x080303bc rejects the save if *(byte *)(save_buf+0x1200)>0x47 (save offset 0x1200, max 71).",
       "name": "story_progress",
       "offset": 4608,
       "size": 1,

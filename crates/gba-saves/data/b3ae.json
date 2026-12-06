@@ -4,28 +4,32 @@
   "title": "Lord of the Rings, The - The Third Age (USA, Europe) (En,Fr,De,Es,It)",
   "media": "eeprom512",
   "size_bytes": 512,
-  "eeprom_rev8": false,
+  "eeprom_rev8": true,
   "magic_signatures": [
     {
       "offset": 0,
-      "bytes_hex": "3331303045413342",
-      "ascii": "3100EA3B",
-      "verified_in_code": false,
-      "verified_in_sav": true,
-      "function_addrs": [],
       "bytes": [
+        66,
         51,
-        49,
-        48,
-        48,
-        69,
         65,
-        51,
-        66
-      ]
+        69,
+        48,
+        48,
+        49,
+        51
+      ],
+      "description": "ASCII 'B3AE0013' header magic at logical offset 0x00 (eeprom_rev8=true) verified by routine 0x0802eae8"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "header_sum16_le_neg",
+      "algorithm": "sum16_le_neg",
+      "covered_start": 0,
+      "covered_end": 22,
+      "stored_offset": 22
+    }
+  ],
   "fields": [
     {
       "name": "identity_tag_reversed",
@@ -177,5 +181,6 @@
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Direct byte-level observation of the .sav file; standard EEPROM erased-cell fill value."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x0802ea08, routine 0x0802ea8c, routine 0x0802eae8, and routine 0x0802ee64 plus live boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with ASCII 'B3AE0013' header magic at 0x00 and sum16_le_neg over 0x00..0x16 stored at 0x16. Two 200-byte save slots at 0x018 and 0x0E0 also use sum16_le_neg at +0xC6 once populated."
 }

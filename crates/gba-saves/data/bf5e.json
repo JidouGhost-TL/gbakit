@@ -6,7 +6,24 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "career_slot0_checksum",
+      "algorithm": "sum8_desc_weighted_bytes",
+      "covered_start": 15,
+      "covered_end": 224,
+      "stored_offset": 224,
+      "seed": 37
+    },
+    {
+      "name": "career_slot1_checksum",
+      "algorithm": "sum8_desc_weighted_bytes",
+      "covered_start": 225,
+      "covered_end": 511,
+      "stored_offset": 511,
+      "seed": 37
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Exient/EA Sports FIFA engine (routine 0x08040e10 identifies 4kbit/0x200 EEPROM) with bit-packed options/career blocks."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Exient/EA Sports FIFA engine (routine 0x08040e10 identifies 4kbit/0x200 EEPROM) with bit-packed options/career blocks. Static ROM analysis of routine 0x08041a9c and routine 0x08034648 confirms sum8_desc_weighted_bytes (seed 0x25) for career slots [0x0F..0xE0)->0xE0 and [0xE1..0x1FF)->0x1FF."
 }

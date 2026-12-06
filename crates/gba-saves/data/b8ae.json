@@ -5,8 +5,25 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 504,
+      "bytes": [
+        67,
+        33
+      ],
+      "description": "Crash 2 N-Tranced magic \"C!\" verified by routine 0x08002e48"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "crash2_sum32",
+      "algorithm": "sum32_le_words",
+      "covered_start": 0,
+      "covered_end": 508,
+      "stored_offset": 508
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 8 KiB (EEPROM_V122/V124) with eeprom_rev8=true; Crash Superpack (Crash 2 N-Tranced + Crash Nitro Kart) multi-game compilation partitioning 8 KiB EEPROM across sub-games."
+  "notes": "EEPROM 8 KiB (EEPROM_V122/V124) with eeprom_rev8=true; Crash Superpack (Crash 2 N-Tranced + Crash Nitro Kart) multi-game compilation partitioning 8 KiB EEPROM across sub-games. Crash 2 N-Tranced region (0x0000..0x0200) verified by routine 0x08002e48 and routine 0x08002fb0: magic \"C!\" at 0x1f8..0x1f9 and sum32_le_words over 0x0000..0x01fc stored at 0x01fc."
 }

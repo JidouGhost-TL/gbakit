@@ -5,8 +5,80 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        112,
+        111,
+        99,
+        107,
+        101,
+        116,
+        52,
+        0
+      ],
+      "description": "ASCII 'pocket4\\0' system block copy 0 magic verified by routine 0x08002652"
+    },
+    {
+      "offset": 32,
+      "bytes": [
+        112,
+        111,
+        99,
+        107,
+        101,
+        116,
+        52,
+        0
+      ],
+      "description": "ASCII 'pocket4\\0' system block copy 1 magic verified by routine 0x08002652"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "sys_copy0_checksum",
+      "algorithm": "sum8",
+      "covered_start": 8,
+      "covered_end": 17,
+      "stored_offset": 17,
+      "extra_ranges": [
+        [
+          20,
+          21
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          28,
+          29
+        ]
+      ]
+    },
+    {
+      "name": "sys_copy1_checksum",
+      "algorithm": "sum8",
+      "covered_start": 40,
+      "covered_end": 49,
+      "stored_offset": 49,
+      "extra_ranges": [
+        [
+          52,
+          53
+        ],
+        [
+          56,
+          57
+        ],
+        [
+          60,
+          61
+        ]
+      ]
+    }
+  ],
   "fields": [
     {
       "name": "slot_counter",
@@ -32,5 +104,6 @@
       "size": 256,
       "type": "bytes"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08002652, routine 0x08002858, and routine 0x08002928 confirms two 32-byte mirrored system blocks at 0x000 and 0x020 with 'pocket4\\0' magic and sum8 checksum at +0x11 covering +0x08..+0x11 plus low bytes at +0x14, +0x18, +0x1c. Eight 0x38-byte mirrored slot blocks at 0x040..0x200 use a mixed u16_le(+0x0a) plus sum8 checksum at +0x08 in routine 0x08002954."
 }

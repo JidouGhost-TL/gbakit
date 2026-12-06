@@ -6,7 +6,16 @@
   "size_bytes": 512,
   "eeprom_rev8": true,
   "magic_signatures": [],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_xor32",
+      "algorithm": "xor32_le",
+      "covered_start": 4,
+      "covered_end": 296,
+      "stored_offset": 0,
+      "xor_out": 2882343476
+    }
+  ],
   "fields": [
     {
       "name": "multicart_eeprom",
@@ -16,5 +25,6 @@
       "confidence": "confirmed",
       "evidence": "2-in-1 compilation cart (multigame launcher at 0x08fe8000) with EEPROM_V124 in sub-ROM 2 (routines 0x0883ceb4/0x0883cf78); 4Kbit EEPROM shared by compilation."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis confirms only Lilo & Stitch 2 uses EEPROM (single EEPROM_V driver at data 0x08faef28); routine 0x088082b8 and routine 0x088082ec compute xor32_le over [0x004, 0x128) with xor_out 0xABCD1234 stored at 0x000."
 }

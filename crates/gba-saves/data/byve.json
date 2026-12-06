@@ -8,29 +8,55 @@
     {
       "offset": 1,
       "bytes": [
-        49,
-        48,
-        48,
-        51,
-        48,
-        53,
-        95,
+        89,
         68,
-        77,
-        50,
-        105,
-        110,
-        49,
+        66,
+        84,
+        69,
+        95,
+        48,
+        48,
+        48,
+        48,
         95,
         75,
-        68,
+        67,
         69,
-        72
+        74
       ],
-      "description": "18-byte Double Pack 2 menu magic '100305_DM2in1_KDEH' written by routine 0x080023f4"
+      "description": "15-byte ASCII menu header YDBTE_0000_KCEJ at SRAM offset 1."
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot_a_primary_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 16384,
+      "covered_end": 20478,
+      "stored_offset": 20478
+    },
+    {
+      "name": "slot_a_backup_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 20480,
+      "covered_end": 24574,
+      "stored_offset": 24574
+    },
+    {
+      "name": "slot_b_primary_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 24576,
+      "covered_end": 28670,
+      "stored_offset": 28670
+    },
+    {
+      "name": "slot_b_backup_crc16_xmodem",
+      "algorithm": "crc16_xmodem",
+      "covered_start": 28672,
+      "covered_end": 32766,
+      "stored_offset": 32766
+    }
+  ],
   "fields": [
     {
       "name": "init_status",
@@ -59,5 +85,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x0800240c writes 1 byte to 0x0e000013"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08027a6c (MSB-first CRC-16/XMODEM poly 0x1021) called by routines 0x08026ba0 and 0x080268c4 confirms four 0x1000-byte SRAM slots at 0x4000, 0x5000, 0x6000, and 0x7000 each storing crc16_xmodem over +0x000..+0xFFE at +0xFFE."
 }

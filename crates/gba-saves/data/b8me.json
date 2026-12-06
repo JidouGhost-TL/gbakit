@@ -6,22 +6,30 @@
   "size_bytes": 8192,
   "magic_signatures": [
     {
-      "offset": 0,
+      "offset": 4,
       "bytes": [
-        77,
-        80,
-        65,
-        68
-      ]
+        33,
+        9,
+        83,
+        85
+      ],
+      "description": "4-byte header tag 0x55530921 verified in EEPROM block 0."
     }
   ],
   "checksums": [
     {
-      "name": "slot_sum16",
+      "name": "payload_sum16",
       "algorithm": "sum16_le",
-      "covered_start": 0,
-      "covered_end": 4094,
-      "stored_offset": 4094
+      "covered_start": 8,
+      "covered_end": 3248,
+      "stored_offset": 0
+    },
+    {
+      "name": "payload_sum16_inv",
+      "algorithm": "sum16_le_inv",
+      "covered_start": 8,
+      "covered_end": 3248,
+      "stored_offset": 2
     }
   ],
   "fields": [
@@ -88,5 +96,6 @@
       "confidence": "confirmed",
       "evidence": "16-bit slot checksum"
     }
-  ]
+  ],
+  "eeprom_rev8": true
 }

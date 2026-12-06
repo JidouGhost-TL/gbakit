@@ -1,5 +1,13 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 16,
+      "covered_end": 3395,
+      "stored_offset": 4
+    }
+  ],
   "fields": [
     {
       "confidence": "confirmed",
@@ -8,8 +16,8 @@
         "maximum": 5,
         "minimum": 5
       },
-      "description": "Save format version marker. Boot init (FUN_08001434) default-writes 5; validators require exactly 5.",
-      "evidence": "FUN_08001434 requires u16 at SRAM 0x0E000000+0 == 5 (-(*buf ^ 5) >> 31) and default-writes 5; FUN_08001540 re-checks *param == 5. Baseline holds 5.",
+      "description": "Save format version marker. Boot init (routine 0x08001434) default-writes 5; validators require exactly 5.",
+      "evidence": "routine 0x08001434 requires u16 at SRAM 0x0E000000+0 == 5 (-(*buf ^ 5) >> 31) and default-writes 5; routine 0x08001540 re-checks *param == 5. Baseline holds 5.",
       "name": "save_format_version",
       "offset": 0,
       "size": 2,
@@ -23,7 +31,7 @@
         "minimum": 0
       },
       "description": "Reserved padding byte; validators require it to be zero.",
-      "evidence": "FUN_08001434 rejects the header if (char)buf_u16[1] (save+2) != 0; FUN_08001540 re-checks (char)param[1] == 0; init writes 0. Baseline is 0x00.",
+      "evidence": "routine 0x08001434 rejects the header if (char)buf_u16[1] (save+2) != 0; routine 0x08001540 re-checks (char)param[1] == 0; init writes 0. Baseline is 0x00.",
       "name": "header_pad_zero",
       "offset": 2,
       "size": 1,
@@ -32,7 +40,7 @@
     {
       "confidence": "confirmed",
       "description": "Header status flag. Validators require nonzero (0x00 = freshly initialized / inactive). No upper bound is checked in decomp, so no constraint is set.",
-      "evidence": "FUN_08001434 marks header invalid if *(char*)(buf+3) == 0; FUN_08001540 requires *(char*)(buf+3) != 0 for validity; init default-writes 0. Baseline 0x00 explains why the captured boot rewrote defaults.",
+      "evidence": "routine 0x08001434 marks header invalid if *(char*)(buf+3) == 0; routine 0x08001540 requires *(char*)(buf+3) != 0 for validity; init default-writes 0. Baseline 0x00 explains why the captured boot rewrote defaults.",
       "name": "save_active_flag",
       "offset": 3,
       "size": 1,
@@ -40,8 +48,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Reserved 32-bit header word, default-written as 0 by boot init and ignored by the header validators. Layout position matches the stack slot compared against the FUN_080014ec table byte-sum in FUN_0800159c, so it may hold an extended-data checksum once gameplay saves; semantics unconfirmed, hence no constraint.",
-      "evidence": "FUN_08001434 writes u32 0 at save+4 via *(u32*)(wbuf+2) = 0; header validators in FUN_08001434/FUN_08001540 never read save+4..7; FUN_0800159c compares its stack word over save+4..7 (iStack_1c over the 0x10-byte header) to FUN_080014ec(). Baseline is 0.",
+      "description": "Reserved 32-bit header word, default-written as 0 by boot init and ignored by the header validators. Layout position matches the stack slot compared against the routine 0x080014ec table byte-sum in routine 0x0800159c, so it may hold an extended-data checksum once gameplay saves; semantics unconfirmed, hence no constraint.",
+      "evidence": "routine 0x08001434 writes u32 0 at save+4 via *(u32*)(wbuf+2) = 0; header validators in routine 0x08001434/routine 0x08001540 never read save+4..7; routine 0x0800159c compares its stack word over save+4..7 (iStack_1c over the 0x10-byte header) to routine 0x080014ec(). Baseline is 0.",
       "name": "header_check_or_reserved",
       "offset": 4,
       "size": 4,
@@ -55,7 +63,7 @@
         "max_len": 8
       },
       "description": "Fixed game magic ASCII 'AGB-HARO' identifying this title's SRAM header.",
-      "evidence": "FUN_08001434/FUN_08001540 memcmp save+8..15 against the 8-byte ROM magic referenced via DAT_08001498/DAT_08001574; FUN_08001434 restores it from ROM (DAT_080014e4) on init. Baseline bytes 8..15 decode to AGB-HARO.",
+      "evidence": "routine 0x08001434/routine 0x08001540 memcmp save+8..15 against the 8-byte ROM magic referenced via data 0x08001498/data 0x08001574; routine 0x08001434 restores it from ROM (data 0x080014e4) on init. Baseline bytes 8..15 decode to AGB-HARO.",
       "name": "game_magic_agb_haro",
       "offset": 8,
       "size": 8,
@@ -78,6 +86,15 @@
       ],
       "description": "ASCII 'AGB-HARO' game magic at header offset 8",
       "offset": 8
+    },
+    {
+      "offset": 0,
+      "bytes": [
+        5,
+        0,
+        0
+      ],
+      "description": "Header version u16_le=5 and status byte 0 verified by routine 0x08001540"
     }
   ],
   "media": "sram",

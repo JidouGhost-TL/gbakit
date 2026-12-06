@@ -7,49 +7,88 @@
   "eeprom_rev8": false,
   "magic_signatures": [
     {
-      "offset": 16276,
-      "bytes_hex": "00484147",
-      "ascii": "\u0000HAG",
-      "verified_in_code": false,
-      "verified_in_sav": true,
-      "function_addrs": [],
+      "offset": 16277,
       "bytes": [
-        0,
         72,
         65,
         71
-      ]
+      ],
+      "description": "ASCII 'HAG' sub-record 1 copy 0 magic at 0x3F95 (routine 0x0801fa9c)"
     },
     {
-      "offset": 28040,
-      "bytes_hex": "0353484f",
-      "ascii": "\u0003SHO",
-      "verified_in_code": false,
-      "verified_in_sav": true,
-      "function_addrs": [],
+      "offset": 53141,
       "bytes": [
-        3,
+        72,
+        65,
+        71
+      ],
+      "description": "ASCII 'HAG' sub-record 1 copy 1 magic at 0xCF95 (routine 0x0801fa9c)"
+    },
+    {
+      "offset": 28041,
+      "bytes": [
         83,
         72,
         79
-      ]
+      ],
+      "description": "ASCII 'SHO' sub-record 2 copy 0 magic at 0x6D89 (routine 0x0801fcdc)"
     },
     {
-      "offset": 40360,
-      "bytes_hex": "5c524f59",
-      "ascii": "\\ROY",
-      "verified_in_code": false,
-      "verified_in_sav": true,
-      "function_addrs": [],
+      "offset": 64905,
       "bytes": [
-        92,
+        83,
+        72,
+        79
+      ],
+      "description": "ASCII 'SHO' sub-record 2 copy 1 magic at 0xFD89 (routine 0x0801fcdc)"
+    },
+    {
+      "offset": 40361,
+      "bytes": [
         82,
         79,
         89
-      ]
+      ],
+      "description": "ASCII 'ROY' main record copy 1 magic at 0x9DA9 (routine 0x0801f640)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "main_copy1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 40364,
+      "covered_end": 40960,
+      "stored_offset": 40360
+    },
+    {
+      "name": "sub1_copy0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 16280,
+      "covered_end": 16384,
+      "stored_offset": 16276
+    },
+    {
+      "name": "sub1_copy1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 53144,
+      "covered_end": 53248,
+      "stored_offset": 53140
+    },
+    {
+      "name": "sub2_copy0_sum8",
+      "algorithm": "sum8",
+      "covered_start": 28044,
+      "covered_end": 28672,
+      "stored_offset": 28040
+    },
+    {
+      "name": "sub2_copy1_sum8",
+      "algorithm": "sum8",
+      "covered_start": 64908,
+      "covered_end": 65536,
+      "stored_offset": 64904
+    }
+  ],
   "fields": [
     {
       "name": "stage_record_template",
@@ -202,5 +241,6 @@
       "confidence": "HYPOTHESIS",
       "evidence": "Manual hex inspection; candidate per-level unlock/high-score index table, unverified against any reader function"
     }
-  ]
+  ],
+  "notes": " Static ROM analysis of routines 0x0801f640 (main, 0x254B), 0x0801fa9c (sub1, 0x68B), 0x0801fcdc (sub2, 0x274B), and 0x0801fe2c (puzzles, 0x2D20B) confirms each record stores a 1-byte sum8 checksum at +0x00 followed by a 3-byte ASCII magic ('ROY'/'HAG'/'SHO'/'NAK') at +0x01..+0x03; verified live on cold-boot Flash512 save."
 }

@@ -5,8 +5,158 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 72,
+      "bytes": [
+        68,
+        82,
+        65,
+        71,
+        79,
+        78,
+        83,
+        82,
+        79,
+        67,
+        75,
+        95,
+        48,
+        48,
+        50,
+        0
+      ],
+      "description": "16-byte ASCII slot 0 magic 'DRAGONSROCK_002\\0' from data 0x08350ee0 verified by routine 0x08006320"
+    },
+    {
+      "offset": 200,
+      "bytes": [
+        68,
+        82,
+        65,
+        71,
+        79,
+        78,
+        83,
+        82,
+        79,
+        67,
+        75,
+        95,
+        48,
+        48,
+        50,
+        0
+      ],
+      "description": "16-byte ASCII slot 1 magic 'DRAGONSROCK_002\\0' from data 0x08350ee0 verified by routine 0x08006320"
+    },
+    {
+      "offset": 328,
+      "bytes": [
+        68,
+        82,
+        65,
+        71,
+        79,
+        78,
+        83,
+        82,
+        79,
+        67,
+        75,
+        95,
+        48,
+        48,
+        50,
+        0
+      ],
+      "description": "16-byte ASCII slot 2 magic 'DRAGONSROCK_002\\0' from data 0x08350ee0 verified by routine 0x08006320"
+    },
+    {
+      "offset": 456,
+      "bytes": [
+        68,
+        82,
+        65,
+        71,
+        79,
+        78,
+        83,
+        82,
+        79,
+        67,
+        75,
+        95,
+        48,
+        48,
+        50,
+        0
+      ],
+      "description": "16-byte ASCII slot 3 magic 'DRAGONSROCK_002\\0' from data 0x08350ee0 verified by routine 0x08006320"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 64,
+      "stored_offset": 64
+    },
+    {
+      "name": "slot0_sum32_le_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 64,
+      "stored_offset": 68,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot1_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 128,
+      "covered_end": 192,
+      "stored_offset": 192
+    },
+    {
+      "name": "slot1_sum32_le_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 128,
+      "covered_end": 192,
+      "stored_offset": 196,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot2_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 256,
+      "covered_end": 320,
+      "stored_offset": 320
+    },
+    {
+      "name": "slot2_sum32_le_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 256,
+      "covered_end": 320,
+      "stored_offset": 324,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot3_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 384,
+      "covered_end": 448,
+      "stored_offset": 448
+    },
+    {
+      "name": "slot3_sum32_le_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 384,
+      "covered_end": 448,
+      "stored_offset": 452,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x080063b8 and routine 0x080064f4 (writing 0x0B-block slots at 0x10-block stride, EEPROM_V124) confirms 512-byte EEPROM (eeprom_rev8=true)."
+  "notes": "Static ROM analysis of routine 0x080063b8 and routine 0x080064f4 (writing 0x0B-block slots at 0x10-block stride, EEPROM_V124) confirms 512-byte EEPROM (eeprom_rev8=true). Static ROM analysis of routine 0x08006320 confirms four 0x80-byte slots each carrying sum32_le at +0x40, ~sum32_le at +0x44 over [+0x00, +0x40), and 16-byte magic 'DRAGONSROCK_002\\0' at +0x48."
 }

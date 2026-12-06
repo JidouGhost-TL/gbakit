@@ -1,5 +1,34 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "game1_primary_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 16448,
+      "covered_end": 18311,
+      "stored_offset": 18440
+    },
+    {
+      "name": "game1_backup_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 24640,
+      "covered_end": 26503,
+      "stored_offset": 26632
+    },
+    {
+      "name": "game2_primary_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 320,
+      "covered_end": 2378,
+      "stored_offset": 2508
+    },
+    {
+      "name": "game2_backup_sum16_le",
+      "algorithm": "sum16_le",
+      "covered_start": 8512,
+      "covered_end": 10570,
+      "stored_offset": 10700
+    }
+  ],
   "eeprom_rev8": false,
   "fields": [
     {
@@ -16,7 +45,7 @@
         ]
       },
       "description": "SRAM bank-0 status byte at 0x0E000000. Read by the boot dispatch routine to select the boot path; written as 3 while the save area is being updated and as 0 once the cart ID is committed.",
-      "evidence": "FUN_08000dd0 reads 1 byte from SRAM 0x0E000000 via the SRAM read helper and dispatches on it; FUN_08000e04 writes value 3 to SRAM 0x0E000000 and FUN_08000ec0 writes value 0 to SRAM 0x0E000000 (both single-byte SRAM writes via FUN_08004d34). FUN_08000c78 invokes FUN_08000e04 then FUN_08000ec0 after mirroring the RAM image, so the resting value is 0 (matches baseline byte 0 = 0x00).",
+      "evidence": "routine 0x08000dd0 reads 1 byte from SRAM 0x0E000000 via the SRAM read helper and dispatches on it; routine 0x08000e04 writes value 3 to SRAM 0x0E000000 and routine 0x08000ec0 writes value 0 to SRAM 0x0E000000 (both single-byte SRAM writes via routine 0x08004d34). routine 0x08000c78 invokes routine 0x08000e04 then routine 0x08000ec0 after mirroring the RAM image, so the resting value is 0 (matches baseline byte 0 = 0x00).",
       "name": "save_status_flag",
       "offset": 0,
       "size": 1,
@@ -30,7 +59,7 @@
         "max_len": 6
       },
       "description": "First 6 characters of the 18-byte cart/build ID string stored at save offset 1. Read back and byte-compared against the ROM reference by the boot validator; written from ROM by the save init routine. Baseline decodes to '100305'.",
-      "evidence": "FUN_08000d18 reads 0x12 (18) bytes from SRAM into a stack buffer and compares them byte-by-byte against the ROM reference (returns nonzero on full match); FUN_08000e5c writes 0x12 bytes from ROM to SRAM via FUN_08004d34. Baseline save offsets 1..6 hold ASCII '100305'.",
+      "evidence": "routine 0x08000d18 reads 0x12 (18) bytes from SRAM into a stack buffer and compares them byte-by-byte against the ROM reference (returns nonzero on full match); routine 0x08000e5c writes 0x12 bytes from ROM to SRAM via routine 0x08004d34. Baseline save offsets 1..6 hold ASCII '100305'.",
       "name": "cart_build_code",
       "offset": 1,
       "size": 6,
@@ -44,7 +73,7 @@
         "max_len": 1
       },
       "description": "Separator underscore between the build code and the product code inside the 18-byte cart ID. Covered by the same 18-byte verify/copy as the surrounding ID bytes; baseline byte 7 is 0x5F ('_').",
-      "evidence": "FUN_08000d18 verifies save offsets 1..18 as one 0x12-byte unit (byte 7 included in the compare loop); FUN_08000e5c writes the same 0x12-byte unit via FUN_08004d34. Baseline offset 7 is '_'.",
+      "evidence": "routine 0x08000d18 verifies save offsets 1..18 as one 0x12-byte unit (byte 7 included in the compare loop); routine 0x08000e5c writes the same 0x12-byte unit via routine 0x08004d34. Baseline offset 7 is '_'.",
       "name": "cart_id_separator_a",
       "offset": 7,
       "size": 1,
@@ -58,7 +87,7 @@
         "max_len": 6
       },
       "description": "Middle 6 characters of the cart ID identifying the multicart product ('DM2in1', i.e. Duel Monsters 2-in-1 pack). Part of the verified 18-byte ID unit; baseline offsets 8..13 decode to 'DM2in1'.",
-      "evidence": "FUN_08000d18 verifies save offsets 1..18 as one 0x12-byte unit (offsets 8..13 included); FUN_08000e5c writes the same unit via FUN_08004d34. Baseline offsets 8..13 hold ASCII 'DM2in1'.",
+      "evidence": "routine 0x08000d18 verifies save offsets 1..18 as one 0x12-byte unit (offsets 8..13 included); routine 0x08000e5c writes the same unit via routine 0x08004d34. Baseline offsets 8..13 hold ASCII 'DM2in1'.",
       "name": "pack_product_code",
       "offset": 8,
       "size": 6,
@@ -72,7 +101,7 @@
         "max_len": 1
       },
       "description": "Separator underscore between the product code and the region/build suffix inside the 18-byte cart ID. Covered by the same 18-byte verify/copy; baseline byte 14 is 0x5F ('_').",
-      "evidence": "FUN_08000d18 verifies save offsets 1..18 as one 0x12-byte unit (byte 14 included in the compare loop); FUN_08000e5c writes the same 0x12-byte unit via FUN_08004d34. Baseline offset 14 is '_'.",
+      "evidence": "routine 0x08000d18 verifies save offsets 1..18 as one 0x12-byte unit (byte 14 included in the compare loop); routine 0x08000e5c writes the same 0x12-byte unit via routine 0x08004d34. Baseline offset 14 is '_'.",
       "name": "cart_id_separator_b",
       "offset": 14,
       "size": 1,
@@ -86,7 +115,7 @@
         "max_len": 4
       },
       "description": "Trailing 4 characters of the cart ID (region/build suffix). Part of the verified 18-byte ID unit; baseline offsets 15..18 decode to 'KDEH'.",
-      "evidence": "FUN_08000d18 verifies save offsets 1..18 as one 0x12-byte unit (offsets 15..18 included); FUN_08000e5c writes the same unit via FUN_08004d34. Baseline offsets 15..18 hold ASCII 'KDEH'.",
+      "evidence": "routine 0x08000d18 verifies save offsets 1..18 as one 0x12-byte unit (offsets 15..18 included); routine 0x08000e5c writes the same unit via routine 0x08004d34. Baseline offsets 15..18 hold ASCII 'KDEH'.",
       "name": "build_region_suffix",
       "offset": 15,
       "size": 4,
@@ -95,7 +124,7 @@
     {
       "confidence": "likely",
       "description": "Remainder of SRAM bank 0 (offsets 0x13..0x1FFF): the tail of the 0x2000-byte RAM save-image mirrored into bank 0. All zeros in the live baseline (fresh/empty RAM image); nonzero gameplay data would appear here once the packed-in titles store state through this buffer.",
-      "evidence": "FUN_08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E000000 (bank 0) via FUN_08004d34, which performs the byte copy in FUN_08004c10 plus a read-back verify with up to 3 retries. Baseline offsets 0x13..0x1FFF are all 0x00.",
+      "evidence": "routine 0x08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E000000 (bank 0) via routine 0x08004d34, which performs the byte copy in routine 0x08004c10 plus a read-back verify with up to 3 retries. Baseline offsets 0x13..0x1FFF are all 0x00.",
       "name": "bank0_ram_image_tail",
       "offset": 19,
       "size": 8173,
@@ -104,7 +133,7 @@
     {
       "confidence": "likely",
       "description": "First byte of SRAM bank 1 (0x0E002000): copy of RAM save-image byte 0 written by the same mirror loop as bank 0. Bank 1 never receives the status-flag patches (those target bank 0 only), so this is the raw image byte; 0x00 in the baseline.",
-      "evidence": "FUN_08000c78 writes the same 0x2000-byte RAM image to SRAM 0x0E002000 via FUN_08004d34 (second of four mirror writes). Baseline offset 0x2000 is 0x00.",
+      "evidence": "routine 0x08000c78 writes the same 0x2000-byte RAM image to SRAM 0x0E002000 via routine 0x08004d34 (second of four mirror writes). Baseline offset 0x2000 is 0x00.",
       "name": "bank1_status_copy",
       "offset": 8192,
       "size": 1,
@@ -113,7 +142,7 @@
     {
       "confidence": "likely",
       "description": "First byte of SRAM bank 2 (0x0E004000): copy of RAM save-image byte 0 from the mirror loop. 0x00 in the baseline.",
-      "evidence": "FUN_08000c78 writes the same 0x2000-byte RAM image to SRAM 0x0E004000 via FUN_08004d34 (third of four mirror writes). Baseline offset 0x4000 is 0x00.",
+      "evidence": "routine 0x08000c78 writes the same 0x2000-byte RAM image to SRAM 0x0E004000 via routine 0x08004d34 (third of four mirror writes). Baseline offset 0x4000 is 0x00.",
       "name": "bank2_status_copy",
       "offset": 16384,
       "size": 1,
@@ -122,7 +151,7 @@
     {
       "confidence": "likely",
       "description": "First byte of SRAM bank 3 (0x0E006000): copy of RAM save-image byte 0 from the mirror loop. 0x00 in the baseline.",
-      "evidence": "FUN_08000c78 writes the same 0x2000-byte RAM image to SRAM 0x0E006000 via FUN_08004d34 (fourth of four mirror writes). Baseline offset 0x6000 is 0x00.",
+      "evidence": "routine 0x08000c78 writes the same 0x2000-byte RAM image to SRAM 0x0E006000 via routine 0x08004d34 (fourth of four mirror writes). Baseline offset 0x6000 is 0x00.",
       "name": "bank3_status_copy",
       "offset": 24576,
       "size": 1,
@@ -131,7 +160,7 @@
     {
       "confidence": "likely",
       "description": "SRAM bank 1 payload (offsets 0x2001..0x3FFF): verbatim copy of RAM save-image bytes 1..0x1FFF. All zeros in the baseline.",
-      "evidence": "FUN_08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E002000 via FUN_08004d34. Baseline offsets 0x2001..0x3FFF are all 0x00.",
+      "evidence": "routine 0x08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E002000 via routine 0x08004d34. Baseline offsets 0x2001..0x3FFF are all 0x00.",
       "name": "bank1_ram_image_copy",
       "offset": 8193,
       "size": 8191,
@@ -140,7 +169,7 @@
     {
       "confidence": "likely",
       "description": "SRAM bank 2 payload (offsets 0x4001..0x5FFF): verbatim copy of RAM save-image bytes 1..0x1FFF. All zeros in the baseline.",
-      "evidence": "FUN_08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E004000 via FUN_08004d34. Baseline offsets 0x4001..0x5FFF are all 0x00.",
+      "evidence": "routine 0x08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E004000 via routine 0x08004d34. Baseline offsets 0x4001..0x5FFF are all 0x00.",
       "name": "bank2_ram_image_copy",
       "offset": 16385,
       "size": 8191,
@@ -149,7 +178,7 @@
     {
       "confidence": "likely",
       "description": "SRAM bank 3 payload (offsets 0x6001..0x7FFF): verbatim copy of RAM save-image bytes 1..0x1FFF. All zeros in the baseline.",
-      "evidence": "FUN_08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E006000 via FUN_08004d34. Baseline offsets 0x6001..0x7FFF are all 0x00.",
+      "evidence": "routine 0x08000c78 copies 0x2000 bytes from the RAM save buffer to SRAM 0x0E006000 via routine 0x08004d34. Baseline offsets 0x6001..0x7FFF are all 0x00.",
       "name": "bank3_ram_image_copy",
       "offset": 24577,
       "size": 8191,
@@ -190,5 +219,6 @@
         "bank3_ram_image_copy"
       ]
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x080c4e4c (Game 1, verified by 0x0809aff8/0x0809b020) and routine 0x090a20f8 (Game 2, verified by 0x09086424/0x0908644c) confirms four sum16_le checksums covering 0x747-byte Game 1 slots (0x4040/0x6040 -> 0x4808/0x6808) and 0x80A-byte Game 2 slots (0x0140/0x2140 -> 0x09CC/0x29CC); verified live on cold-boot SRAM save."
 }

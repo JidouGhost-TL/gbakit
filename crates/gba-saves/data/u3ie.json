@@ -5,8 +5,34 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 28,
+      "bytes": [
+        24,
+        0,
+        255,
+        255
+      ],
+      "description": "system_header trailer size (0x18) + 0xFFFF sentinel"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "system_header_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 24
+    },
+    {
+      "name": "system_header_sum16",
+      "algorithm": "sum16_le_words",
+      "covered_start": 0,
+      "covered_end": 24,
+      "stored_offset": 26
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; Konami Boktai 1 engine (routine 0x081d4550/0x081d47e8, max payload 0x1FF8) appending 8-byte [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer block after each save region."
+  "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; Konami Boktai 1 engine (routine 0x081d4550/0x081d47e8, max payload 0x1FF8) appending 8-byte [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer block after each save region. System/RTC header block at 0x0000..0x0018 with 8B [xor16_le, sum16_le_words, 0x0018, 0xFFFF] trailer at 0x0018..0x0020 verified via routines 0x081d49b8 and 0x081d49e0."
 }

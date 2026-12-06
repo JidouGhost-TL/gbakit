@@ -1,12 +1,20 @@
 {
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_sum32_le",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 484,
+      "stored_offset": 484
+    }
+  ],
   "copy_groups": [],
   "eeprom_rev8": true,
   "fields": [
     {
       "confidence": "likely",
       "description": "Header word of the 8-byte-slot score table; zero in a fresh save.",
-      "evidence": "Slot 0 of the 37-slot table at save offset 0x00 (logical rev8 domain). Engine zero-initializes persistent state (FUN_08007690 clears DAT_03000094[0..12] and sets DAT_0300006d).",
+      "evidence": "Slot 0 of the 37-slot table at save offset 0x00 (logical rev8 domain). Engine zero-initializes persistent state (routine 0x08007690 clears data 0x03000094[0..12] and sets data 0x0300006d).",
       "name": "save_header_counter",
       "offset": 0,
       "size": 4,
@@ -15,7 +23,7 @@
     {
       "confidence": "likely",
       "description": "Header validity sentinel; the only slot whose tag word differs from the per-entry tag 0x00202216.",
-      "evidence": "Save offset 0x04 holds 0xFFFFFFFE while slots 1-35 carry tag 0x00202216 at +4 (e.g. FUN_08013d28-adjacent table layout; structural).",
+      "evidence": "Save offset 0x04 holds 0xFFFFFFFE while slots 1-35 carry tag 0x00202216 at +4 (e.g. routine 0x08013d28-adjacent table layout; structural).",
       "name": "save_header_marker",
       "offset": 4,
       "size": 4,
@@ -29,7 +37,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 1 (37920 in baseline).",
-      "evidence": "Score value word of slot 1 at save offset 0x08. Scores are rendered by FUN_08013d28, which extracts 7 decimal digits via FUN_08014cb4 div/mod loop with glyph LUT DAT_08013ddc; tile clears come from the FUN_08007690 match engine (IWRAM DAT_03000020/DAT_03000094).",
+      "evidence": "Score value word of slot 1 at save offset 0x08. Scores are rendered by routine 0x08013d28, which extracts 7 decimal digits via routine 0x08014cb4 div/mod loop with glyph LUT data 0x08013ddc; tile clears come from the routine 0x08007690 match engine (IWRAM data 0x03000020/data 0x03000094).",
       "name": "stage_01_best_score",
       "offset": 8,
       "size": 4,
@@ -43,7 +51,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 2 (44080 in baseline).",
-      "evidence": "Score value word of slot 4 at save offset 0x20; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 4 at save offset 0x20; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_02_best_score",
       "offset": 32,
       "size": 4,
@@ -57,7 +65,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 3 (53296 in baseline).",
-      "evidence": "Score value word of slot 7 at save offset 0x38; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 7 at save offset 0x38; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_03_best_score",
       "offset": 56,
       "size": 4,
@@ -71,7 +79,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 4 (4160 in baseline).",
-      "evidence": "Score value word of slot 10 at save offset 0x50; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 10 at save offset 0x50; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_04_best_score",
       "offset": 80,
       "size": 4,
@@ -85,7 +93,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 5 (54320 in baseline).",
-      "evidence": "Score value word of slot 13 at save offset 0x68; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 13 at save offset 0x68; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_05_best_score",
       "offset": 104,
       "size": 4,
@@ -99,7 +107,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 6 (44080 in baseline).",
-      "evidence": "Score value word of slot 16 at save offset 0x80; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 16 at save offset 0x80; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_06_best_score",
       "offset": 128,
       "size": 4,
@@ -113,7 +121,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 7 (48176 in baseline).",
-      "evidence": "Score value word of slot 19 at save offset 0x98; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 19 at save offset 0x98; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_07_best_score",
       "offset": 152,
       "size": 4,
@@ -127,7 +135,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 8 (60464 in baseline).",
-      "evidence": "Score value word of slot 22 at save offset 0xB0; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 22 at save offset 0xB0; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_08_best_score",
       "offset": 176,
       "size": 4,
@@ -141,7 +149,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 9 (33840 in baseline).",
-      "evidence": "Score value word of slot 25 at save offset 0xC8; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 25 at save offset 0xC8; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_09_best_score",
       "offset": 200,
       "size": 4,
@@ -155,7 +163,7 @@
         "minimum": 0
       },
       "description": "Best score for stage 10 (50224 in baseline).",
-      "evidence": "Score value word of slot 28 at save offset 0xE0; same FUN_08013d28 7-digit renderer + FUN_08007690 tile engine grounding as stage_01_best_score.",
+      "evidence": "Score value word of slot 28 at save offset 0xE0; same routine 0x08013d28 7-digit renderer + routine 0x08007690 tile engine grounding as stage_01_best_score.",
       "name": "stage_10_best_score",
       "offset": 224,
       "size": 4,
@@ -169,7 +177,7 @@
         "minimum": 0
       },
       "description": "Rank 1 default high score (1000000).",
-      "evidence": "Score value word of slot 31 at save offset 0xF8; descending round-number defaults 1000000/500000/100000/50000/10000 rendered by the FUN_08013d28 7-digit decimal renderer (FUN_08014cb4 loop, DAT_08013ddc glyph LUT).",
+      "evidence": "Score value word of slot 31 at save offset 0xF8; descending round-number defaults 1000000/500000/100000/50000/10000 rendered by the routine 0x08013d28 7-digit decimal renderer (routine 0x08014cb4 loop, data 0x08013ddc glyph LUT).",
       "name": "rank_score_1",
       "offset": 248,
       "size": 4,
@@ -183,7 +191,7 @@
         "minimum": 0
       },
       "description": "Rank 2 default high score (500000).",
-      "evidence": "Score value word of slot 32 at save offset 0x100; same FUN_08013d28 renderer grounding as rank_score_1.",
+      "evidence": "Score value word of slot 32 at save offset 0x100; same routine 0x08013d28 renderer grounding as rank_score_1.",
       "name": "rank_score_2",
       "offset": 256,
       "size": 4,
@@ -197,7 +205,7 @@
         "minimum": 0
       },
       "description": "Rank 3 default high score (100000).",
-      "evidence": "Score value word of slot 33 at save offset 0x108; same FUN_08013d28 renderer grounding as rank_score_1.",
+      "evidence": "Score value word of slot 33 at save offset 0x108; same routine 0x08013d28 renderer grounding as rank_score_1.",
       "name": "rank_score_3",
       "offset": 264,
       "size": 4,
@@ -211,7 +219,7 @@
         "minimum": 0
       },
       "description": "Rank 4 default high score (50000).",
-      "evidence": "Score value word of slot 34 at save offset 0x110; same FUN_08013d28 renderer grounding as rank_score_1.",
+      "evidence": "Score value word of slot 34 at save offset 0x110; same routine 0x08013d28 renderer grounding as rank_score_1.",
       "name": "rank_score_4",
       "offset": 272,
       "size": 4,
@@ -225,7 +233,7 @@
         "minimum": 0
       },
       "description": "Rank 5 default high score (10000).",
-      "evidence": "Score value word of slot 35 at save offset 0x118; same FUN_08013d28 renderer grounding as rank_score_1.",
+      "evidence": "Score value word of slot 35 at save offset 0x118; same routine 0x08013d28 renderer grounding as rank_score_1.",
       "name": "rank_score_5",
       "offset": 280,
       "size": 4,
@@ -239,7 +247,7 @@
         "minimum": 0
       },
       "description": "Packed gameplay options byte (56 in baseline); only the low 6 bits are consumed.",
-      "evidence": "FUN_08005d64 copies *(byte *)(DAT_08005f68 + 0x1c8) & 0x3f into scene state; FUN_08006d24 repeats the same masked read at DAT_08006fb8 + 0x1c8. Save offset 0x1C8 (logical rev8) holds 0x38 = 56, inside 0..63.",
+      "evidence": "routine 0x08005d64 copies *(byte *)(data 0x08005f68 + 0x1c8) & 0x3f into scene state; routine 0x08006d24 repeats the same masked read at data 0x08006fb8 + 0x1c8. Save offset 0x1C8 (logical rev8) holds 0x38 = 56, inside 0..63.",
       "name": "options_flags",
       "offset": 456,
       "size": 1,
@@ -253,7 +261,7 @@
         "minimum": 0
       },
       "description": "Stage/mode selector consumed with a 10-bit mask and a 2-bit table index.",
-      "evidence": "FUN_08005d64 reads (*(ushort *)(DAT_08005f68 + 0x1cc) & 0x3ff) >> 4 and indexes a table with (*(byte *)(DAT_08005f68 + 0x1cc) & 0xc); FUN_08006d24 applies bit ops to *(byte *)(DAT_08006fb8 + 0x1cc). Save offset 0x1CC holds 0x0000.",
+      "evidence": "routine 0x08005d64 reads (*(ushort *)(data 0x08005f68 + 0x1cc) & 0x3ff) >> 4 and indexes a table with (*(byte *)(data 0x08005f68 + 0x1cc) & 0xc); routine 0x08006d24 applies bit ops to *(byte *)(data 0x08006fb8 + 0x1cc). Save offset 0x1CC holds 0x0000.",
       "name": "stage_selector",
       "offset": 460,
       "size": 2,
@@ -262,7 +270,7 @@
     {
       "confidence": "likely",
       "description": "Packed 32-bit config bitfield: low nibble, bits 4-9 and bits 10-16 are consumed as separate sub-fields.",
-      "evidence": "FUN_080061d4 loads puVar9 = (uint *)(DAT_080065d0 + 0x1d0) and merges *(byte *)puVar9 & 0xf (with an 8 < value branch), *(ushort *)puVar9 & 0x3f0 and *puVar9 & 0x1fc00 into scene state. Save offset 0x1D0 holds 0xFFFE0000.",
+      "evidence": "routine 0x080061d4 loads puVar9 = (uint *)(data 0x080065d0 + 0x1d0) and merges *(byte *)puVar9 & 0xf (with an 8 < value branch), *(ushort *)puVar9 & 0x3f0 and *puVar9 & 0x1fc00 into scene state. Save offset 0x1D0 holds 0xFFFE0000.",
       "name": "config_bitfield",
       "offset": 464,
       "size": 4,
@@ -274,5 +282,6 @@
   "magic_signatures": [],
   "media": "eeprom512",
   "size_bytes": 512,
-  "title": "Minna no Soft Series - Shanghai (Japan)"
+  "title": "Minna no Soft Series - Shanghai (Japan)",
+  "notes": "Static ROM analysis of routine 0x08001654 confirms sum32_le over [0x000, 0x1E4) stored at 0x1E4; live-verified (0x3BB5)."
 }

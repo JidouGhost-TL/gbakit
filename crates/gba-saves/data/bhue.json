@@ -5,8 +5,246 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        0,
+        240,
+        32,
+        208,
+        64,
+        176,
+        96,
+        144,
+        128,
+        112,
+        160,
+        80,
+        192,
+        48,
+        224,
+        16
+      ],
+      "description": "Slot 0 16-byte alternating pattern header verified by routine 0x08015e42"
+    },
+    {
+      "offset": 1684,
+      "bytes": [
+        77,
+        101,
+        105,
+        110,
+        32,
+        71,
+        101,
+        115,
+        116,
+        252,
+        116,
+        32,
+        86,
+        48,
+        50,
+        0
+      ],
+      "description": "Slot 0 16-byte footer magic verified by routine 0x08015d40"
+    },
+    {
+      "offset": 2048,
+      "bytes": [
+        1,
+        239,
+        33,
+        207,
+        65,
+        175,
+        97,
+        143,
+        129,
+        111,
+        161,
+        79,
+        193,
+        47,
+        225,
+        15
+      ],
+      "description": "Slot 1 16-byte alternating pattern header verified by routine 0x08015e42"
+    },
+    {
+      "offset": 3732,
+      "bytes": [
+        77,
+        101,
+        105,
+        110,
+        32,
+        71,
+        101,
+        115,
+        116,
+        252,
+        116,
+        32,
+        86,
+        48,
+        50,
+        0
+      ],
+      "description": "Slot 1 16-byte footer magic verified by routine 0x08015d40"
+    },
+    {
+      "offset": 4096,
+      "bytes": [
+        2,
+        238,
+        34,
+        206,
+        66,
+        174,
+        98,
+        142,
+        130,
+        110,
+        162,
+        78,
+        194,
+        46,
+        226,
+        14
+      ],
+      "description": "Slot 2 16-byte alternating pattern header verified by routine 0x08015e42"
+    },
+    {
+      "offset": 5780,
+      "bytes": [
+        77,
+        101,
+        105,
+        110,
+        32,
+        71,
+        101,
+        115,
+        116,
+        252,
+        116,
+        32,
+        86,
+        48,
+        50,
+        0
+      ],
+      "description": "Slot 2 16-byte footer magic verified by routine 0x08015d40"
+    },
+    {
+      "offset": 6144,
+      "bytes": [
+        3,
+        237,
+        35,
+        205,
+        67,
+        173,
+        99,
+        141,
+        131,
+        109,
+        163,
+        77,
+        195,
+        45,
+        227,
+        13
+      ],
+      "description": "Slot 3 16-byte alternating pattern header verified by routine 0x08015e42"
+    },
+    {
+      "offset": 7828,
+      "bytes": [
+        77,
+        101,
+        105,
+        110,
+        32,
+        71,
+        101,
+        115,
+        116,
+        252,
+        116,
+        32,
+        86,
+        48,
+        50,
+        0
+      ],
+      "description": "Slot 3 16-byte footer magic verified by routine 0x08015d40"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "slot0_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 1676,
+      "stored_offset": 1676
+    },
+    {
+      "name": "slot0_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 1676,
+      "stored_offset": 1680,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot1_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 2048,
+      "covered_end": 3724,
+      "stored_offset": 3724
+    },
+    {
+      "name": "slot1_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 2048,
+      "covered_end": 3724,
+      "stored_offset": 3728,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot2_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 5772,
+      "stored_offset": 5772
+    },
+    {
+      "name": "slot2_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 4096,
+      "covered_end": 5772,
+      "stored_offset": 5776,
+      "xor_out": 4294967295
+    },
+    {
+      "name": "slot3_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 6144,
+      "covered_end": 7820,
+      "stored_offset": 7820
+    },
+    {
+      "name": "slot3_sum32_inv",
+      "algorithm": "sum32_le",
+      "covered_start": 6144,
+      "covered_end": 7820,
+      "stored_offset": 7824,
+      "xor_out": 4294967295
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x0801662c and routine 0x08016720 (EEPROM_V124) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true) with 0x800-byte slots (0x6A4 active bytes per slot)."
+  "notes": "Static ROM analysis of routine 0x0801662c and routine 0x08016720 (EEPROM_V124) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true) with 0x800-byte slots (0x6A4 active bytes per slot). 4 slots at 0x0000/0x0800/0x1000/0x1800, each with 16B alternating header (routine 0x08015e42), sum32_le at +0x68c, ~sum32_le at +0x690, and 16B footer magic at +0x694 (routine 0x08015d40)."
 }

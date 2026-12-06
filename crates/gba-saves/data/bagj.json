@@ -25,7 +25,64 @@
       "description": "ASCII 'AGH     005' plus 0xFA marker at offset 0x00 (rev8 logical), verified by routine 0x080dbc58 against data 0x080e8e90"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "global_options_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 16,
+      "covered_end": 68,
+      "stored_offset": 68
+    },
+    {
+      "name": "flags_block_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 72,
+      "covered_end": 76,
+      "stored_offset": 76
+    },
+    {
+      "name": "slot0_part_a_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 80,
+      "covered_end": 128,
+      "stored_offset": 128
+    },
+    {
+      "name": "slot0_part_b_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 136,
+      "covered_end": 228,
+      "stored_offset": 228
+    },
+    {
+      "name": "slot1_part_a_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 232,
+      "covered_end": 280,
+      "stored_offset": 280
+    },
+    {
+      "name": "slot1_part_b_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 288,
+      "covered_end": 380,
+      "stored_offset": 380
+    },
+    {
+      "name": "records_a_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 384,
+      "covered_end": 428,
+      "stored_offset": 428
+    },
+    {
+      "name": "records_b_checksum",
+      "algorithm": "sum8_inv",
+      "covered_start": 432,
+      "covered_end": 476,
+      "stored_offset": 476
+    }
+  ],
   "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080dbc58 checks 12-byte header magic at 0x00. Verified live against headless emulator capture."
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080dbc58 checks 12-byte header magic at 0x00. Verified live against headless emulator capture. Static ROM analysis of routine 0x080dba4c and routine 0x080dbb08 confirms 8 per-block sum8_inv (~sum8) checksums across rev8-logical blocks 0x010-0x1DC."
 }

@@ -27,15 +27,7 @@
       ]
     }
   ],
-  "checksums": [
-    {
-      "name": "candidate_u32_checksum",
-      "algorithm": "sum32_le",
-      "covered_start": 0,
-      "covered_end": 8192,
-      "stored_offset": 40
-    }
-  ],
+  "checksums": [],
   "fields": [
     {
       "name": "magic_POKEMON_TAKASHI2",
@@ -43,7 +35,7 @@
       "size": 16,
       "type": "ascii",
       "confidence": "confirmed",
-      "evidence": "Bytes present verbatim in saves/cap-01-future-1.sav offset 0 and absent (0xFF) in blank saves/cap-00-future-0.sav (Python scan); sole SRAM transfer covers offset 0. Code-side gate is HYPOTHESIS: string literal does not appear in decompiled text; only the strcmp/strcpy machinery in FUN_08015154 supports the role."
+      "evidence": "Bytes present verbatim in saves/cap-01-future-1.sav offset 0 and absent (0xFF) in blank saves/cap-00-future-0.sav (Python scan); sole SRAM transfer covers offset 0. Code-side gate is HYPOTHESIS: string literal does not appear in decompiled text; only the strcmp/strcpy machinery in the save routine supports the role."
     },
     {
       "name": "header_padding_zero",
@@ -91,7 +83,7 @@
       "size": 24576,
       "type": "bytes",
       "confidence": "confirmed",
-      "evidence": "Python: bytes 0x2000..0x7FFF are all 0xFF in both files; grep of ghidra/decompiled.c finds exactly one SRAM address literal (0xe000000 at FUN_0801a6a8's call)."
+      "evidence": "Python: bytes 0x2000..0x7FFF are all 0xFF in both files; grep of static ROM analysis finds exactly one SRAM address literal (0xe000000 at the save routine's call)."
     }
   ]
 }

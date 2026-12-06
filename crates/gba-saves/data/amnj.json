@@ -16,7 +16,113 @@
       "description": "ASCII 'mobi' prefix of the 8-byte mobile-system identifier stored at the head of each voted copy"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "header_copy0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 0,
+      "covered_end": 8,
+      "stored_offset": 8
+    },
+    {
+      "name": "header_copy1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 10,
+      "covered_end": 18,
+      "stored_offset": 18
+    },
+    {
+      "name": "header_copy2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 20,
+      "covered_end": 28,
+      "stored_offset": 28
+    },
+    {
+      "name": "config_copy0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 30,
+      "covered_end": 118,
+      "stored_offset": 118
+    },
+    {
+      "name": "config_copy1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 120,
+      "covered_end": 208,
+      "stored_offset": 208
+    },
+    {
+      "name": "config_copy2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 210,
+      "covered_end": 298,
+      "stored_offset": 298
+    },
+    {
+      "name": "slot0_copy0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 300,
+      "covered_end": 2536,
+      "stored_offset": 2536
+    },
+    {
+      "name": "slot0_copy1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 2538,
+      "covered_end": 4774,
+      "stored_offset": 4774
+    },
+    {
+      "name": "slot0_copy2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 4776,
+      "covered_end": 7012,
+      "stored_offset": 7012
+    },
+    {
+      "name": "slot1_copy0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 7014,
+      "covered_end": 9250,
+      "stored_offset": 9250
+    },
+    {
+      "name": "slot1_copy1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 9252,
+      "covered_end": 11488,
+      "stored_offset": 11488
+    },
+    {
+      "name": "slot1_copy2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 11490,
+      "covered_end": 13726,
+      "stored_offset": 13726
+    },
+    {
+      "name": "slot2_copy0_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 13728,
+      "covered_end": 15964,
+      "stored_offset": 15964
+    },
+    {
+      "name": "slot2_copy1_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 15966,
+      "covered_end": 18202,
+      "stored_offset": 18202
+    },
+    {
+      "name": "slot2_copy2_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 18204,
+      "covered_end": 20440,
+      "stored_offset": 20440
+    }
+  ],
   "fields": [
     {
       "name": "copy0_mobile_id",
@@ -25,7 +131,7 @@
       "type": "ascii",
       "description": "Copy 0 of the 8-byte mobile-system identifier (ASCII 'mobile21'); voted per byte against copies 1-2 and required byte-exact",
       "confidence": "confirmed",
-      "evidence": "FUN_08054918 reads 0x1E bytes from SRAM 0x0E000000 into staging buffer *_DAT_08054994, votes bytes with FUN_080547cc/FUN_08054748 across copies at +0/+10/+20, then compares all 8 payload bytes against the expected value at iRam0805499c; FUN_0805486c provisions the 8 bytes from ROM defaults at _DAT_08054914."
+      "evidence": "routine 0x08054918 reads 0x1E bytes from SRAM 0x0E000000 into staging buffer *data 0x08054994, votes bytes with routine 0x080547cc/routine 0x08054748 across copies at +0/+10/+20, then compares all 8 payload bytes against the expected value at iRam0805499c; routine 0x0805486c provisions the 8 bytes from ROM defaults at data 0x08054914."
     },
     {
       "name": "copy0_xor_word",
@@ -34,7 +140,7 @@
       "type": "u16_le",
       "description": "Copy 0 trailing integrity word: XOR of the four little-endian u16 halves of copy 0 payload (baseline 0x5251); full 10-byte record must XOR to zero",
       "confidence": "confirmed",
-      "evidence": "FUN_0805486c computes FUN_08054824(*_DAT_0805490c, 8) and stores the u16 at staging-buffer+8, then writes the 10-byte record to SRAM 0x0E000000 via FUN_0809390c; load path FUN_08054918 accepts the record only if FUN_08054844 over 10 bytes reports XOR==0."
+      "evidence": "routine 0x0805486c computes routine 0x08054824(*data 0x0805490c, 8) and stores the u16 at staging-buffer+8, then writes the 10-byte record to SRAM 0x0E000000 via routine 0x0809390c; load path routine 0x08054918 accepts the record only if routine 0x08054844 over 10 bytes reports XOR==0."
     },
     {
       "name": "copy1_mobile_id",
@@ -43,7 +149,7 @@
       "type": "ascii",
       "description": "Copy 1 of the 8-byte mobile-system identifier (ASCII 'mobile21'); per-byte median voter input for offsets 0-7",
       "confidence": "confirmed",
-      "evidence": "FUN_08054918 votes SRAM bytes at 0x0E00000A against copies at 0x0E000000/+20 via FUN_080547cc (per-byte median FUN_08054748); rewrite path FUN_0805486c stores the identical 8-byte ROM default (from _DAT_08054914) at SRAM 0x0E00000A."
+      "evidence": "routine 0x08054918 votes SRAM bytes at 0x0E00000A against copies at 0x0E000000/+20 via routine 0x080547cc (per-byte median routine 0x08054748); rewrite path routine 0x0805486c stores the identical 8-byte ROM default (from data 0x08054914) at SRAM 0x0E00000A."
     },
     {
       "name": "copy1_xor_word",
@@ -52,7 +158,7 @@
       "type": "u16_le",
       "description": "Copy 1 trailing integrity word: XOR of the four little-endian u16 halves of copy 1 payload (baseline 0x5251)",
       "confidence": "confirmed",
-      "evidence": "FUN_0805486c stores FUN_08054824 checksum output at staging-buffer+8 and writes the 10-byte record to SRAM 0x0E00000A via FUN_0809390c; FUN_08054918 validates copy 1 through the same FUN_08054844 XOR==0 check over its 10 bytes."
+      "evidence": "routine 0x0805486c stores routine 0x08054824 checksum output at staging-buffer+8 and writes the 10-byte record to SRAM 0x0E00000A via routine 0x0809390c; routine 0x08054918 validates copy 1 through the same routine 0x08054844 XOR==0 check over its 10 bytes."
     },
     {
       "name": "copy2_mobile_id",
@@ -61,7 +167,7 @@
       "type": "ascii",
       "description": "Copy 2 of the 8-byte mobile-system identifier (ASCII 'mobile21'); per-byte median voter input for offsets 0-7",
       "confidence": "confirmed",
-      "evidence": "FUN_08054918 votes SRAM bytes at 0x0E000014 against copies at 0x0E000000/+10 via FUN_080547cc (per-byte median FUN_08054748); rewrite path FUN_0805486c stores the identical 8-byte ROM default (from _DAT_08054914) at SRAM 0x0E000014."
+      "evidence": "routine 0x08054918 votes SRAM bytes at 0x0E000014 against copies at 0x0E000000/+10 via routine 0x080547cc (per-byte median routine 0x08054748); rewrite path routine 0x0805486c stores the identical 8-byte ROM default (from data 0x08054914) at SRAM 0x0E000014."
     },
     {
       "name": "copy2_xor_word",
@@ -70,7 +176,7 @@
       "type": "u16_le",
       "description": "Copy 2 trailing integrity word: XOR of the four little-endian u16 halves of copy 2 payload (baseline 0x5251)",
       "confidence": "confirmed",
-      "evidence": "FUN_0805486c stores FUN_08054824 checksum output at staging-buffer+8 and writes the 10-byte record to SRAM 0x0E000014 via FUN_0809390c; FUN_08054918 validates copy 2 through the same FUN_08054844 XOR==0 check over its 10 bytes."
+      "evidence": "routine 0x0805486c stores routine 0x08054824 checksum output at staging-buffer+8 and writes the 10-byte record to SRAM 0x0E000014 via routine 0x0809390c; routine 0x08054918 validates copy 2 through the same routine 0x08054844 XOR==0 check over its 10 bytes."
     }
   ],
   "copy_groups": [

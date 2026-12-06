@@ -5,19 +5,17 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [
+  "magic_signatures": [],
+  "checksums": [
     {
-      "offset": 0,
-      "bytes": [
-        52,
-        18,
-        51,
-        85
-      ],
-      "description": "u32_le header magic 0x55331234 at logical offset 0x00 verified in routine 0x08019fd4"
+      "name": "save_xor32",
+      "algorithm": "xor32_le",
+      "covered_start": 4,
+      "covered_end": 104,
+      "stored_offset": 0,
+      "xor_out": 2882343476
     }
   ],
-  "checksums": [],
   "fields": [
     {
       "name": "header_magic",
@@ -27,5 +25,6 @@
       "confidence": "confirmed",
       "evidence": "Routine 0x08019fd4 identifies 4Kbit EEPROM via routine 0x0801c464(4), reads 0xd blocks (104 bytes), and validates magic 0x55331234 (returned by routine 0x08019fac) at +0x00 with no checksum; live-verified."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08019fac, routine 0x08019fd4, and routine 0x0801a130 confirms offset 0x00 stores a u32_le word-XOR checksum over [0x04, 0x68) XORed with 0xABCD1234 (removing the conflicting placeholder magic at offset 0x00)."
 }

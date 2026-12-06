@@ -5,8 +5,31 @@
   "media": "eeprom512",
   "size_bytes": 512,
   "eeprom_rev8": true,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        105,
+        114,
+        111,
+        110,
+        109,
+        97,
+        110,
+        0
+      ],
+      "description": "8-byte ASCII header magic 'ironman\\0' from data 0x084202b8 verified by routine 0x083ee908"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "save_sum16_be",
+      "algorithm": "sum16_be",
+      "covered_start": 0,
+      "covered_end": 510,
+      "stored_offset": 510
+    }
+  ],
   "fields": [],
-  "notes": "Static ROM analysis of routine 0x083ee9b4 and routine 0x083eea34 (calling 4-kbit EEPROM configuration routine 0x083ff2ac(4) and reading 0x40 blocks, EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true)."
+  "notes": "Static ROM analysis of routine 0x083ee9b4 and routine 0x083eea34 (calling 4-kbit EEPROM configuration routine 0x083ff2ac(4) and reading 0x40 blocks, EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true). Static ROM analysis of routine 0x083ee9c4 and routine 0x083ee908 confirms sum16_be over [0x000, 0x1FE) stored at 0x1FE and 8-byte header magic 'ironman\\0' at 0x000."
 }

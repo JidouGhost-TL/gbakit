@@ -5,8 +5,19 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        9,
+        172,
+        43,
+        220
+      ],
+      "description": "u32_le 0xDC2BAC09 directory header signature at logical offset 0x00 (data 0x0805558c, verified live)"
+    }
+  ],
   "checksums": [],
   "fields": [],
-  "notes": "EEPROM 8 KiB (EEPROM_V124; ROM also links unused SRAM_F_V103) with eeprom_rev8=true; verified live via headless emulator capture writing 8192-byte EEPROM image."
+  "notes": "EEPROM 8 KiB (EEPROM_V124; ROM also links unused SRAM_F_V103) with eeprom_rev8=true; verified live via headless emulator capture writing 8192-byte EEPROM image. No checksum in retail ROM; directory header signature 0xDC2BAC09 at logical 0x0000 verified against live libmgba capture."
 }

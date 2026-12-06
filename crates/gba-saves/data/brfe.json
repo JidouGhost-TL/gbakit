@@ -17,7 +17,16 @@
       "description": "u32_le header magic 0xDEADD0D0 at logical offset 0xe4 verified on live boot"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "save_crc16_modbus",
+      "algorithm": "crc16_arc",
+      "covered_start": 228,
+      "covered_end": 456,
+      "stored_offset": 452,
+      "seed": 65535
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -27,5 +36,6 @@
       "confidence": "confirmed",
       "evidence": "4Kbit EEPROM accessed via routine 0x080331f2; live boot writes 0xDEADD0D0 magic at +0xe4 and trailer word at +0x1c4; live-verified."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08000f00 and routine 0x0802d0d0 (CRC-16/ARC table at data 0x082845e0, init 0xFFFF) confirms crc16_arc (seed 0xFFFF) over [0x0E4, 0x1C8) with checksum field at 0x1C4 zeroed during computation; live-verified (0x6381)."
 }

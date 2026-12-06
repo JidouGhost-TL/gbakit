@@ -2,11 +2,11 @@
   "checksums": [
     {
       "algorithm": "crc16_arc",
-      "covered_end": 408,
-      "covered_start": 204,
+      "covered_end": 204,
+      "covered_start": 0,
       "name": "main_checksum",
       "seed": 65535,
-      "stored_offset": 404,
+      "stored_offset": 200,
       "xor_out": 0
     }
   ],
@@ -15,7 +15,7 @@
     {
       "confidence": "likely",
       "description": "Record 0 header tail (record bytes 12-15); runtime EEPROM-context residue, zero in fresh save",
-      "evidence": "Record layout RAM saveobj+0xC4+i*0x40 in FUN_08017be4/FUN_080182f4; file offset equals RAM offset in rev8-logical domain; first 8 header bytes are not stored",
+      "evidence": "Record layout RAM saveobj+0xC4+i*0x40 in routine 0x08017be4/routine 0x080182f4; file offset equals RAM offset in rev8-logical domain; first 8 header bytes are not stored",
       "name": "slot0_header_tail",
       "offset": 208,
       "size": 4,
@@ -23,8 +23,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Slot 0 gameplay state u32: bits 4-10 score/completion (FUN_08017ebc), bits 11-22 twelve unlock flags indices 0-11 (FUN_08017ff0/FUN_0801805c), u16@+2 bits 7-9 three-bit level 0-7 (FUN_08018020/FUN_0801808c), byte+3 bit2 flag (FUN_08018050/FUN_080180a0)",
-      "evidence": "Record 0 data = saveobj[0,0x3C) copied by FUN_0802de60 in FUN_080182f4/FUN_080183b0/FUN_08017be4; bit writers FUN_08017ff0 FUN_08018020 FUN_08018050, readers FUN_0801805c FUN_0801808c FUN_080180a0",
+      "description": "Slot 0 gameplay state u32: bits 4-10 score/completion (routine 0x08017ebc), bits 11-22 twelve unlock flags indices 0-11 (routine 0x08017ff0/routine 0x0801805c), u16@+2 bits 7-9 three-bit level 0-7 (routine 0x08018020/routine 0x0801808c), byte+3 bit2 flag (routine 0x08018050/routine 0x080180a0)",
+      "evidence": "Record 0 data = saveobj[0,0x3C) copied by routine 0x0802de60 in routine 0x080182f4/routine 0x080183b0/routine 0x08017be4; bit writers routine 0x08017ff0 routine 0x08018020 routine 0x08018050, readers routine 0x0801805c routine 0x0801808c routine 0x080180a0",
       "name": "slot0_state",
       "offset": 212,
       "size": 4,
@@ -44,7 +44,7 @@
         ]
       },
       "description": "Slot 0 init marker: 0xAA written on init, 0 in empty slot",
-      "evidence": "FUN_08017d20 writes *(byte *)(saveobj+1)=0xAA (byte offset 4); FUN_0802c738 memset clears on invalid save in FUN_08017be4",
+      "evidence": "routine 0x08017d20 writes *(byte *)(saveobj+1)=0xAA (byte offset 4); routine 0x0802c738 memset clears on invalid save in routine 0x08017be4",
       "name": "slot0_init_marker",
       "offset": 216,
       "size": 1,
@@ -53,7 +53,7 @@
     {
       "confidence": "likely",
       "description": "Slot 0 rider/file name, 6 chars, space-padded, default '     0'",
-      "evidence": "FUN_08017d20 defaults saveobj bytes 5-10 to 0x20*5+0x30; FUN_0800d0ec copies 6 name bytes via FUN_0802db0c(saveobj+5,ui+0x45,6)",
+      "evidence": "routine 0x08017d20 defaults saveobj bytes 5-10 to 0x20*5+0x30; routine 0x0800d0ec copies 6 name bytes via routine 0x0802db0c(saveobj+5,ui+0x45,6)",
       "name": "slot0_name",
       "offset": 217,
       "size": 6,
@@ -61,8 +61,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Slot 0 best-time table: 24 u16 entries (record bytes 0x0C-0x3B); entry i read by FUN_08018134, stored when better by FUN_080180ac at race end (FUN_08010c50), defaults seeded from ROM table via FUN_08018140 in FUN_080180ec",
-      "evidence": "FUN_080180ac writes *(u16*)(saveobj+0xC+idx*2); FUN_08018134 reads it back; FUN_080180ec inits 24 entries (idx<0x18); record data saved by FUN_080182f4",
+      "description": "Slot 0 best-time table: 24 u16 entries (record bytes 0x0C-0x3B); entry i read by routine 0x08018134, stored when better by routine 0x080180ac at race end (routine 0x08010c50), defaults seeded from ROM table via routine 0x08018140 in routine 0x080180ec",
+      "evidence": "routine 0x080180ac writes *(u16*)(saveobj+0xC+idx*2); routine 0x08018134 reads it back; routine 0x080180ec inits 24 entries (idx<0x18); record data saved by routine 0x080182f4",
       "name": "slot0_best_times",
       "offset": 224,
       "size": 48,
@@ -71,7 +71,7 @@
     {
       "confidence": "confirmed",
       "description": "Slot 0 active flag: nonzero means slot holds valid data (record checksum must also match)",
-      "evidence": "FUN_080182b8/FUN_080183b0: active = -(u16)*(rec+0x4C)>>31; record base saveobj+0xC4+i*0x40, flag at rec+0x4C = file 0x110+i*0x40",
+      "evidence": "routine 0x080182b8/routine 0x080183b0: active = -(u16)*(rec+0x4C)>>31; record base saveobj+0xC4+i*0x40, flag at rec+0x4C = file 0x110+i*0x40",
       "name": "slot0_active",
       "offset": 272,
       "size": 2,
@@ -79,8 +79,8 @@
     },
     {
       "confidence": "confirmed",
-      "description": "Slot 0 record checksum (FUN_0802dc44 CRC family) over record bytes [file 0xD4,0x114) with stored halfword zeroed; zero = empty slot, unverified (baseline slots empty)",
-      "evidence": "FUN_080182f4/FUN_080183b0/FUN_080182b8 compute FUN_0802dc44(rec+0x10,0x40) vs *(rec+0x4E); rec+0x4E = file 0x112+i*0x40",
+      "description": "Slot 0 record checksum (routine 0x0802dc44 CRC family) over record bytes [file 0xD4,0x114) with stored halfword zeroed; zero = empty slot, unverified (baseline slots empty)",
+      "evidence": "routine 0x080182f4/routine 0x080183b0/routine 0x080182b8 compute routine 0x0802dc44(rec+0x10,0x40) vs *(rec+0x4E); rec+0x4E = file 0x112+i*0x40",
       "name": "slot0_record_checksum",
       "offset": 274,
       "size": 2,
@@ -89,7 +89,7 @@
     {
       "confidence": "likely",
       "description": "Slot 1 gameplay state u32: same bit layout as slot0_state (score bits 4-10, unlock bits 11-22, level bits 23-25, flag bit 26)",
-      "evidence": "Record 1 data = saveobj[0,0x3C) at saveobj+0xC4+1*0x40 copied by FUN_0802de60 in FUN_080182f4; selected via FUN_08018258 index/FUN_08018264 in FUN_0800ced4",
+      "evidence": "Record 1 data = saveobj[0,0x3C) at saveobj+0xC4+1*0x40 copied by routine 0x0802de60 in routine 0x080182f4; selected via routine 0x08018258 index/routine 0x08018264 in routine 0x0800ced4",
       "name": "slot1_state",
       "offset": 276,
       "size": 4,
@@ -109,7 +109,7 @@
         ]
       },
       "description": "Slot 1 init marker: 0xAA written on init, 0 in empty slot",
-      "evidence": "FUN_08017d20 writes *(byte *)(saveobj+1)=0xAA (byte offset 4); record 1 persisted by FUN_080182f4/FUN_08018424",
+      "evidence": "routine 0x08017d20 writes *(byte *)(saveobj+1)=0xAA (byte offset 4); record 1 persisted by routine 0x080182f4/routine 0x08018424",
       "name": "slot1_init_marker",
       "offset": 280,
       "size": 1,
@@ -118,7 +118,7 @@
     {
       "confidence": "likely",
       "description": "Slot 1 rider/file name, 6 chars, space-padded, default '     0'",
-      "evidence": "FUN_08017d20 defaults saveobj bytes 5-10; FUN_0800d0ec 6-byte copy via FUN_0802db0c(saveobj+5,...); record 1 at saveobj+0xC4+0x40",
+      "evidence": "routine 0x08017d20 defaults saveobj bytes 5-10; routine 0x0800d0ec 6-byte copy via routine 0x0802db0c(saveobj+5,...); record 1 at saveobj+0xC4+0x40",
       "name": "slot1_name",
       "offset": 281,
       "size": 6,
@@ -126,8 +126,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Slot 1 best-time table: 24 u16 entries; same accessors as slot0 (FUN_080180ac/FUN_08018134/FUN_080180ec)",
-      "evidence": "FUN_080180ac/FUN_08018134 index saveobj+0xC+idx*2 on the selected record via FUN_08018270/FUN_08010c50; saved by FUN_080182f4",
+      "description": "Slot 1 best-time table: 24 u16 entries; same accessors as slot0 (routine 0x080180ac/routine 0x08018134/routine 0x080180ec)",
+      "evidence": "routine 0x080180ac/routine 0x08018134 index saveobj+0xC+idx*2 on the selected record via routine 0x08018270/routine 0x08010c50; saved by routine 0x080182f4",
       "name": "slot1_best_times",
       "offset": 288,
       "size": 48,
@@ -136,7 +136,7 @@
     {
       "confidence": "confirmed",
       "description": "Slot 1 active flag: nonzero means slot holds valid data",
-      "evidence": "FUN_080182b8 active test on *(rec+0x4C); record 1 flag at file 0x150",
+      "evidence": "routine 0x080182b8 active test on *(rec+0x4C); record 1 flag at file 0x150",
       "name": "slot1_active",
       "offset": 336,
       "size": 2,
@@ -145,7 +145,7 @@
     {
       "confidence": "confirmed",
       "description": "Slot 1 record checksum over record bytes [file 0x114,0x154); zero = empty slot, unverified",
-      "evidence": "FUN_080182f4/FUN_080183b0 compare FUN_0802dc44(rec+0x10,0x40) with *(rec+0x4E); record 1 checksum at file 0x152",
+      "evidence": "routine 0x080182f4/routine 0x080183b0 compare routine 0x0802dc44(rec+0x10,0x40) with *(rec+0x4E); record 1 checksum at file 0x152",
       "name": "slot1_record_checksum",
       "offset": 338,
       "size": 2,
@@ -154,7 +154,7 @@
     {
       "confidence": "likely",
       "description": "Slot 2 gameplay state u32: same bit layout as slot0_state (score bits 4-10, unlock bits 11-22, level bits 23-25, flag bit 26)",
-      "evidence": "Record 2 data = saveobj[0,0x3C) at saveobj+0xC4+2*0x40 copied by FUN_0802de60 in FUN_080182f4; slot selected via FUN_08018258/FUN_08018264",
+      "evidence": "Record 2 data = saveobj[0,0x3C) at saveobj+0xC4+2*0x40 copied by routine 0x0802de60 in routine 0x080182f4; slot selected via routine 0x08018258/routine 0x08018264",
       "name": "slot2_state",
       "offset": 340,
       "size": 4,
@@ -174,7 +174,7 @@
         ]
       },
       "description": "Slot 2 init marker: 0xAA written on init, 0 in empty slot",
-      "evidence": "FUN_08017d20 writes *(byte *)(saveobj+1)=0xAA (byte offset 4); record 2 persisted by FUN_080182f4/FUN_08018424",
+      "evidence": "routine 0x08017d20 writes *(byte *)(saveobj+1)=0xAA (byte offset 4); record 2 persisted by routine 0x080182f4/routine 0x08018424",
       "name": "slot2_init_marker",
       "offset": 344,
       "size": 1,
@@ -183,7 +183,7 @@
     {
       "confidence": "likely",
       "description": "Slot 2 rider/file name, 6 chars, space-padded, default '     0'",
-      "evidence": "FUN_08017d20 defaults saveobj bytes 5-10; FUN_0800d0ec 6-byte copy via FUN_0802db0c(saveobj+5,...); record 2 at saveobj+0xC4+0x80",
+      "evidence": "routine 0x08017d20 defaults saveobj bytes 5-10; routine 0x0800d0ec 6-byte copy via routine 0x0802db0c(saveobj+5,...); record 2 at saveobj+0xC4+0x80",
       "name": "slot2_name",
       "offset": 345,
       "size": 6,
@@ -191,8 +191,8 @@
     },
     {
       "confidence": "likely",
-      "description": "Slot 2 best-time table: 24 u16 entries; same accessors as slot0 (FUN_080180ac/FUN_08018134/FUN_080180ec)",
-      "evidence": "FUN_080180ac/FUN_08018134 index saveobj+0xC+idx*2 on the selected record via FUN_08018270/FUN_08010c50; saved by FUN_080182f4",
+      "description": "Slot 2 best-time table: 24 u16 entries; same accessors as slot0 (routine 0x080180ac/routine 0x08018134/routine 0x080180ec)",
+      "evidence": "routine 0x080180ac/routine 0x08018134 index saveobj+0xC+idx*2 on the selected record via routine 0x08018270/routine 0x08010c50; saved by routine 0x080182f4",
       "name": "slot2_best_times",
       "offset": 352,
       "size": 48,
@@ -201,7 +201,7 @@
     {
       "confidence": "confirmed",
       "description": "Slot 2 active flag: nonzero means slot holds valid data",
-      "evidence": "FUN_080182b8 active test on *(rec+0x4C); record 2 flag at file 0x190",
+      "evidence": "routine 0x080182b8 active test on *(rec+0x4C); record 2 flag at file 0x190",
       "name": "slot2_active",
       "offset": 400,
       "size": 2,
@@ -210,7 +210,7 @@
     {
       "confidence": "confirmed",
       "description": "Slot 2 record checksum over record bytes [file 0x154,0x194); zero = empty slot, unverified",
-      "evidence": "FUN_080182f4/FUN_080183b0 compare FUN_0802dc44(rec+0x10,0x40) with *(rec+0x4E); record 2 checksum at file 0x192",
+      "evidence": "routine 0x080182f4/routine 0x080183b0 compare routine 0x0802dc44(rec+0x10,0x40) with *(rec+0x4E); record 2 checksum at file 0x192",
       "name": "slot2_record_checksum",
       "offset": 402,
       "size": 2,
@@ -221,14 +221,14 @@
   "id": "b4ie",
   "magic_signatures": [
     {
+      "offset": 0,
       "bytes": [
         208,
         208,
         173,
         222
       ],
-      "description": "Save-valid magic u32 0xDEADD0D0 at payload start, checked in FUN_08017be4",
-      "offset": 204
+      "description": "Save-valid magic u32 0xDEADD0D0 at logical EEPROM offset 0"
     }
   ],
   "media": "eeprom512",

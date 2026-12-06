@@ -6,24 +6,31 @@
   "size_bytes": 512,
   "magic_signatures": [
     {
-      "offset": 2,
+      "offset": 0,
       "bytes": [
-        49,
-        77,
-        79,
-        89,
+        80,
         85,
-        80
+        89,
+        79,
+        77,
+        49
       ]
     }
   ],
   "checksums": [
     {
-      "name": "header_checksum",
-      "algorithm": "sum16_le",
-      "covered_start": 16,
-      "covered_end": 446,
-      "stored_offset": 12
+      "name": "header_sum16_words",
+      "algorithm": "sum16_le_words",
+      "covered_start": 12,
+      "covered_end": 512,
+      "stored_offset": 8
+    },
+    {
+      "name": "header_xor16",
+      "algorithm": "xor16_le",
+      "covered_start": 12,
+      "covered_end": 512,
+      "stored_offset": 10
     }
   ],
   "fields": [
@@ -147,5 +154,6 @@
       "confidence": "likely",
       "evidence": "Identical to blank-EEPROM fill value in both samples (EEPROM blocks 60-63 of 64, 8 bytes each); never written in this 2-sample corpus."
     }
-  ]
+  ],
+  "eeprom_rev8": true
 }

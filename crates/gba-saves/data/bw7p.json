@@ -17,7 +17,15 @@
       "description": "SBTL (Sonic Battle sector 8 at 0x8000)"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "sonic_battle_sector8_crc32_ieee",
+      "algorithm": "crc32_ieee",
+      "covered_start": 32768,
+      "covered_end": 36864,
+      "stored_offset": 32772
+    }
+  ],
   "fields": [
     {
       "name": "chuchu_save_magic",
@@ -82,5 +90,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x090217d0 copies 0x4e0 bytes to puVar2+4 (+0x10) and encrypts 0xff0 bytes via routine 0x090219fc."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x09021a58 (IEEE 802.3 CRC-32 table at data 0x0907b940, called by verifier routine 0x090216e4 and writer routine 0x09021754) confirms each 0x1000-byte Sonic Battle Flash sector (sectors 8..15, starting at 0x8000 with 'SBTL' magic) stores crc32_ieee at +0x04 over the full 0x1000-byte sector with +0x04..+0x08 zeroed."
 }

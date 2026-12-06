@@ -8,30 +8,34 @@
     {
       "offset": 112,
       "bytes": [
-        65,
         77,
-        89,
-        69,
-        75,
-        67,
         73,
-        77
+        67,
+        75,
+        69,
+        89,
+        77,
+        65,
+        71,
+        65,
+        68,
+        86
       ]
     },
     {
       "offset": 124,
       "bytes": [
-        86,
-        68
+        171,
+        85
       ]
     }
   ],
   "checksums": [
     {
-      "name": "record_sum16_zero",
-      "algorithm": "sum16_le",
+      "name": "record_sum16_neg",
+      "algorithm": "sum16_le_neg",
       "covered_start": 0,
-      "covered_end": 127,
+      "covered_end": 126,
       "stored_offset": 126
     }
   ],
@@ -106,7 +110,8 @@
       "size": 2,
       "type": "u16_le",
       "confidence": "likely",
-      "evidence": "Algorithm fully traced in both routine 0x08001474 and routine 0x08001430; numeric verification against all 3 sample instances produced sum=0x03fd (expected 0x0000) — a confirmed MISMATCH, not a confirmed-correct checksum. See fuzzing_targets and open_questions."
+      "evidence": "Algorithm fully traced in both routine 0x08001474 and routine 0x08001430; numeric verification against all 3 sample instances produced sum=0x03fd (expected 0x0000) \u2014 a confirmed MISMATCH, not a confirmed-correct checksum. See fuzzing_targets and open_questions."
     }
-  ]
+  ],
+  "eeprom_rev8": true
 }

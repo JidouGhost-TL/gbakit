@@ -18,7 +18,50 @@
       "description": "6-byte header magic '3110d\\0' checked by routine 0x08003670 and verified in live buvj.sav"
     }
   ],
-  "checksums": [],
+  "checksums": [
+    {
+      "name": "slot1_primary_xor8",
+      "algorithm": "xor8",
+      "covered_start": 7168,
+      "covered_end": 14336,
+      "stored_offset": 8
+    },
+    {
+      "name": "slot1_mirror_xor8",
+      "algorithm": "xor8",
+      "covered_start": 7168,
+      "covered_end": 14336,
+      "stored_offset": 16
+    },
+    {
+      "name": "slot2_primary_xor8",
+      "algorithm": "xor8",
+      "covered_start": 14336,
+      "covered_end": 21504,
+      "stored_offset": 10
+    },
+    {
+      "name": "slot2_mirror_xor8",
+      "algorithm": "xor8",
+      "covered_start": 14336,
+      "covered_end": 21504,
+      "stored_offset": 18
+    },
+    {
+      "name": "slot3_primary_xor8",
+      "algorithm": "xor8",
+      "covered_start": 21504,
+      "covered_end": 28672,
+      "stored_offset": 12
+    },
+    {
+      "name": "slot3_mirror_xor8",
+      "algorithm": "xor8",
+      "covered_start": 21504,
+      "covered_end": 28672,
+      "stored_offset": 20
+    }
+  ],
   "fields": [
     {
       "name": "header_magic",
@@ -38,5 +81,6 @@
       "confidence": "confirmed",
       "evidence": "routine 0x08003670 reads/updates *(u16*)(buf+0x26) and writes 0x2c bytes back to 0x0e000000"
     }
-  ]
+  ],
+  "notes": "Static ROM analysis of routine 0x08003744 and writer routine 0x08003810 confirms each 0x1C00-byte SRAM slot is protected by a byte-wise XOR (xor8) stored as u16_le in primary and mirrored header slots at 0x0006+slot*2 and 0x000E+slot*2; verified live on cold-boot SRAM save for non-overlapping slots 1..3."
 }

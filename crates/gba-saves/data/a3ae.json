@@ -6,7 +6,7 @@
   "size_bytes": 8192,
   "magic_signatures": [
     {
-      "offset": 0,
+      "offset": 128,
       "bytes": [
         83,
         77,
@@ -16,16 +16,17 @@
         87,
         69,
         48
-      ]
+      ],
+      "description": "8-byte ASCII global header SMA3MWE0 at EEPROM logical offset 0x80."
     }
   ],
   "checksums": [
     {
-      "name": "slot_sum16",
+      "name": "global_header_sum16",
       "algorithm": "sum16_le",
-      "covered_start": 0,
-      "covered_end": 2048,
-      "stored_offset": 8
+      "covered_start": 128,
+      "covered_end": 152,
+      "stored_offset": 136
     }
   ],
   "fields": [
@@ -96,5 +97,6 @@
       "confidence": "confirmed",
       "evidence": "Bonus secret level unlock tier (active when total score >= 4800)"
     }
-  ]
+  ],
+  "eeprom_rev8": true
 }

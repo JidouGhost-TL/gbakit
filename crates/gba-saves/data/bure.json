@@ -5,8 +5,97 @@
   "media": "eeprom8k",
   "size_bytes": 8192,
   "eeprom_rev8": true,
-  "magic_signatures": [],
+  "magic_signatures": [
+    {
+      "offset": 0,
+      "bytes": [
+        0,
+        240,
+        32,
+        208,
+        64,
+        176,
+        96,
+        144,
+        128,
+        112,
+        160,
+        80,
+        192,
+        48,
+        224,
+        16
+      ],
+      "description": "Slot 0 16-byte alternating pattern header verified by routine 0x08009120"
+    },
+    {
+      "offset": 2048,
+      "bytes": [
+        1,
+        239,
+        33,
+        207,
+        65,
+        175,
+        97,
+        143,
+        129,
+        111,
+        161,
+        79,
+        193,
+        47,
+        225,
+        15
+      ],
+      "description": "Slot 1 16-byte alternating pattern header verified by routine 0x08009120"
+    },
+    {
+      "offset": 4096,
+      "bytes": [
+        2,
+        238,
+        34,
+        206,
+        66,
+        174,
+        98,
+        142,
+        130,
+        110,
+        162,
+        78,
+        194,
+        46,
+        226,
+        14
+      ],
+      "description": "Slot 2 16-byte alternating pattern header verified by routine 0x08009120"
+    },
+    {
+      "offset": 6144,
+      "bytes": [
+        3,
+        237,
+        35,
+        205,
+        67,
+        173,
+        99,
+        141,
+        131,
+        109,
+        163,
+        77,
+        195,
+        45,
+        227,
+        13
+      ],
+      "description": "Slot 3 16-byte alternating pattern header verified by routine 0x08009120"
+    }
+  ],
   "checksums": [],
   "fields": [],
-  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08009efa initializes 64 Kbit EEPROM via routine 0x0801d790(0x40) and routine 0x08009120 scans slots at 0x100-block intervals."
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08009efa initializes 64 Kbit EEPROM via routine 0x0801d790(0x40) and routine 0x08009120 scans slots at 0x100-block intervals. No checksum in retail ROM; 4 slots at 0x0000/0x0800/0x1000/0x1800 validated solely by 16B alternating pattern header (routine 0x08009120)."
 }
