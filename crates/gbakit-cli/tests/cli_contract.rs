@@ -1322,4 +1322,77 @@ fn table_scan_export_schema_and_csv_patch_roundtrip() {
         .collect();
     assert_eq!(diffs, vec![0x402]);
     assert_eq!(patched[0x402], 77);
+
+    // 4. Invalid argument guards (no panics, clean non-zero exits)
+    let bad_cases: &[&[&str]] = &[
+        &["table", "scan", rom_path.to_str().unwrap(), "--min-entries", "0"],
+        &[
+            "table",
+            "export-schema",
+            rom_path.to_str().unwrap(),
+            "--offset",
+            "0x200",
+            "--count",
+            "0",
+            "--kind",
+            "pointer",
+        ],
+        &[
+            "table",
+            "export-schema",
+            rom_path.to_str().unwrap(),
+            "--offset",
+            "0x200",
+            "--count",
+            "4",
+            "--kind",
+            "pointer",
+            "--stride",
+            "16",
+        ],
+        &[
+            "table",
+            "export-schema",
+            rom_path.to_str().unwrap(),
+            "--offset",
+            "0x400",
+            "--count",
+            "4",
+            "--kind",
+            "record",
+            "--stride",
+            "0",
+        ],
+        &[
+            "table",
+            "export-schema",
+            rom_path.to_str().unwrap(),
+            "--offset",
+            "0xFFFFFFFFFFFFFFFF",
+            "--count",
+            "4",
+            "--kind",
+            "pointer",
+        ],
+        &[
+            "table",
+            "export-schema",
+            rom_path.to_str().unwrap(),
+            "--offset",
+            "0x200",
+            "--count",
+            "18446744073709551615",
+            "--kind",
+            "pointer",
+        ],
+    ];
+    for args in bad_cases {
+        let out = run_cli(args);
+        assert_ne!(
+            out.status.code(),
+            Some(0),
+            "expected non-zero exit for args {args:?}, got stdout={}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+    }
 }

@@ -532,4 +532,62 @@ mod tests {
         let report = formatkit_schema::verify(&schema, &rom, &NoopHooks);
         assert!(report.ok, "verify issues: {:?}", report.issues);
     }
+
+    #[test]
+    fn handles_boundary_rom_sizes_overflow_and_leading_trailing_nulls() {
+        // Short ROM (<= HEADER_SIZE) -> empty, no panic
+        assert!(scan_pointer_tables(&[0u8; HEADER_SIZE], PointerTableScanOptions::default()).is_empty());
+        assert!(scan_pointer_tables(&[], PointerTableScanOptions::default()).is_empty());
+
+        // min_entries == 0 or overflowing start_offset -> empty, no panic
+        let rom = vec![0xAAu8; 0x1000];
+        assert!(scan_pointer_tables(
+            &rom,
+            PointerTableScanOptions {
+                min_entries: 0,
+                ..PointerTableScanOptions::default()
+            }
+        )
+        .is_empty());
+        assert!(scan_pointer_tables(
+            &rom,
+            PointerTableScanOptions {
+                start_offset: usize::MAX,
+                ..PointerTableScanOptions::default()
+            }
+        )
+        .is_empty());
+
+        // Leading and trailing NULLs must be excluded from the discovered table bounds
+        let mut null_rom = vec![0xAAu8; 0x2000];
+        let words: [u32; 12] = [
+            0x0000_0000, // leading NULL (must be skipped)
+            0x0800_0600,
+            0x0800_0620,
+            0x0800_0640,
+            0x0800_0660,
+            0x0000_0000, // interior NULL (1/8 = 12.5% <= 25%)
+            0x0800_0680,
+            0x0800_06A0,
+            0x0800_06C0,
+            0x0000_0000, // trailing NULL (must be trimmed)
+            0x0000_0000,
+            0xDEAD_BEEF,
+        ];
+        for (i, w) in words.iter().enumerate() {
+            let off = 0x200 + i * 4;
+            null_rom[off..off + 4].copy_from_slice(&w.to_le_bytes());
+        }
+        let tables = scan_pointer_tables(&null_rom, PointerTableScanOptions::default());
+        assert_eq!(tables.len(), 1);
+        assert_eq!(tables[0].offset, 0x204);
+        assert_eq!(tables[0].entries.len(), 8);
+        assert!(tables[0].entries.first().unwrap().target_offset.is_some());
+        assert!(tables[0].entries.last().unwrap().target_offset.is_some());
+
+        // OOB explicit export fails verify cleanly without panicking
+        let oob_schema = export_pointer_table_schema(0x3000, 4, "oob.ptr_table");
+        let oob_report = formatkit_schema::verify(&oob_schema, &null_rom, &NoopHooks);
+        assert!(!oob_report.ok);
+    }
 }

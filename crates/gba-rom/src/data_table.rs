@@ -298,44 +298,106 @@ fn is_ascii_text_region(bytes: &[u8]) -> bool {
     printable.saturating_mul(100) >= bytes.len().saturating_mul(88)
 }
 
-fn is_arm_code_region(records: &RuntimeFixedRecords<'_>) -> bool {
-    let stride = records.stride();
-    if !stride.is_multiple_of(4) || records.is_empty() {
-        return false;
-    }
-    let words_per_row = stride / 4;
-    let total_words = records.len().saturating_mul(words_per_row);
+fn is_arm_code_region(slice: &[u8]) -> bool {
+    let words = slice.as_chunks::<4>().0;
+    let total_words = words.len();
     if total_words == 0 {
         return false;
     }
     // In ARM7TDMI 32-bit instructions, bits [31:28] hold the condition code,
     // which is 0xE (AL / Always) for the vast majority of instructions.
+    let half_words = total_words / 2;
     let mut al_cond_words = 0usize;
     let mut first_half_al = 0usize;
     let mut second_half_al = 0usize;
-    let half_rows = records.len() / 2;
-    for (idx, row) in records.iter().enumerate() {
-        let mut row_al = 0usize;
-        for word in row.as_chunks::<4>().0 {
-            if (word[3] & 0xF0) == 0xE0 {
-                row_al += 1;
+    for (idx, word) in words.iter().enumerate() {
+        if (word[3] & 0xF0) == 0xE0 {
+            al_cond_words += 1;
+            if idx < half_words {
+                first_half_al += 1;
+            } else {
+                second_half_al += 1;
             }
-        }
-        al_cond_words += row_al;
-        if idx < half_rows {
-            first_half_al += row_al;
-        } else {
-            second_half_al += row_al;
         }
     }
     if al_cond_words.saturating_mul(100) >= total_words.saturating_mul(55) {
         return true;
     }
-    let first_half_words = half_rows.saturating_mul(words_per_row);
-    let second_half_words = (records.len() - half_rows).saturating_mul(words_per_row);
-    (first_half_words > 0 && first_half_al.saturating_mul(100) >= first_half_words.saturating_mul(70))
+    let second_half_words = total_words - half_words;
+    (half_words > 0 && first_half_al.saturating_mul(100) >= half_words.saturating_mul(70))
         || (second_half_words > 0
             && second_half_al.saturating_mul(100) >= second_half_words.saturating_mul(70))
+}
+
+fn is_thumb_code_region(records: &RuntimeFixedRecords<'_>) -> bool {
+    let stride = records.stride();
+    let row_count = records.len();
+    if !stride.is_multiple_of(2) || row_count == 0 || stride < 4 {
+        return false;
+    }
+
+    let mut veneer_rows = 0usize;
+    let mut stub_rows = 0usize;
+
+    for row in records.iter() {
+        let hws = row.as_chunks::<2>().0;
+        let mut has_veneer = false;
+        let mut has_push_lr = false;
+        let mut has_pop_pc = false;
+        let mut has_bx = false;
+        let mut has_bl = false;
+        let mut has_pc_ldr = false;
+        let mut has_branch = false;
+
+        for i in 0..hws.len() {
+            let hw = u16::from_le_bytes(hws[i]);
+            if (hw & 0xFF00) == 0xB500 {
+                has_push_lr = true;
+            } else if (hw & 0xFF00) == 0xBD00 {
+                has_pop_pc = true;
+            } else if (hw & 0xFF87) == 0x4700 {
+                has_bx = true;
+            } else if (hw & 0xF800) == 0x4800 {
+                has_pc_ldr = true;
+            } else if (hw & 0xF800) == 0xE000 && hw != 0xE000 {
+                has_branch = true;
+            }
+
+            if i + 1 < hws.len() {
+                let next = u16::from_le_bytes(hws[i + 1]);
+                // Thumb long-branch veneer: `LDR rN, [pc, #imm]` followed by `BX rN`.
+                if (hw & 0xF800) == 0x4800 {
+                    let reg = (hw >> 8) & 0x7;
+                    if next == (0x4700 | (reg << 3)) {
+                        has_veneer = true;
+                    }
+                }
+                // 32-bit Thumb BL instruction pair (`0xF000..=0xF7FF`, `0xF800..=0xFFFF`).
+                if (hw & 0xF800) == 0xF000 && (next & 0xF800) == 0xF800 {
+                    has_bl = true;
+                }
+            }
+        }
+
+        if has_veneer {
+            veneer_rows += 1;
+        }
+        // Require at least one strong ABI/call marker (PUSH {lr}, POP {pc}, BL, or BX)
+        // corroborated by a second distinct Thumb control-flow/PC-relative marker.
+        let strong_marker = has_push_lr || has_pop_pc || has_bl || has_bx;
+        let marker_count = usize::from(has_push_lr)
+            + usize::from(has_pop_pc)
+            + usize::from(has_bx)
+            + usize::from(has_bl)
+            + usize::from(has_pc_ldr)
+            + usize::from(has_branch);
+        if strong_marker && marker_count >= 2 {
+            stub_rows += 1;
+        }
+    }
+
+    veneer_rows.saturating_mul(100) >= row_count.saturating_mul(35)
+        || stub_rows.saturating_mul(100) >= row_count.saturating_mul(35)
 }
 
 fn is_pure_pointer_table(records: &RuntimeFixedRecords<'_>, effective_len: usize) -> bool {
@@ -527,32 +589,33 @@ fn detect_window_stride(window: &[u8], strides: &[usize], opts: &RecordTableScan
 fn trim_padding_bounds(effective: &[u8], start: usize, end: usize) -> (usize, usize) {
     let mut s = start;
     let mut e = end.min(effective.len());
-    // Trim leading runs of >= 8 uniform 0x00 or 0xFF bytes, stopping on a 4-byte boundary.
-    while s + 8 <= e {
+    // Trim leading runs of >= 8 uniform 0x00 or 0xFF bytes, preserving 4-byte alignment
+    // so a leading 0x00/0xFF byte of the first aligned record is not sliced off.
+    while s.checked_add(8).is_some_and(|next| next <= e) {
         let b = effective[s];
         if (b == 0x00 || b == 0xFF) && effective[s..s + 8].iter().all(|&x| x == b) {
             let mut run = s + 8;
             while run < e && effective[run] == b {
                 run += 1;
             }
-            // Snap to 4-byte boundary if the non-padding data starts aligned.
-            s = run & !3;
-            if s < run && effective[s..run].iter().all(|&x| x == b) {
-                s = run;
-            }
+            s = (run & !3).max(start);
         } else {
             break;
         }
     }
-    // Trim trailing runs of >= 8 uniform 0x00 or 0xFF bytes.
-    while e >= s + 8 {
+    // Trim trailing runs of >= 8 uniform 0x00 or 0xFF bytes, preserving 4-byte alignment
+    // so trailing zero/fill bytes of the last aligned record are not truncated.
+    while e >= s.saturating_add(8) {
         let b = effective[e - 1];
         if (b == 0x00 || b == 0xFF) && effective[e - 8..e].iter().all(|&x| x == b) {
             let mut run = e - 8;
             while run > s && effective[run - 1] == b {
                 run -= 1;
             }
-            e = run;
+            e = run.saturating_add(3).min(end) & !3;
+            if e < run {
+                e = run;
+            }
         } else {
             break;
         }
@@ -587,7 +650,10 @@ fn validate_merged_region(
     }
 
     let records = RuntimeFixedRecords::new(slice, stride).ok()?;
-    if is_arm_code_region(&records) || is_pure_pointer_table(&records, effective.len()) {
+    if is_arm_code_region(slice)
+        || is_thumb_code_region(&records)
+        || is_pure_pointer_table(&records, effective.len())
+    {
         return None;
     }
 
@@ -611,7 +677,7 @@ fn validate_merged_region(
         return None;
     }
 
-    let h_coprime = mean_column_entropy(slice, stride + 1)?;
+    let h_coprime = mean_column_entropy(slice, stride.checked_add(1)?)?;
     let coprime_drop = h_coprime - mean_col;
     if coprime_drop < opts.min_coprime_drop {
         return None;
@@ -897,5 +963,147 @@ mod tests {
             .expect("export from rom");
         let report2 = formatkit_schema::verify(&inferred, &rom, &NoopHooks);
         assert!(report2.ok, "verify issues: {:?}", report2.issues);
+
+        // Edge-case rejections: stride == 0, count == 0, overflow, OOB
+        assert!(export_record_table_schema_from_rom(&rom, 0x400, 0, 32, "bad").is_err());
+        assert!(export_record_table_schema_from_rom(&rom, 0x400, 16, 0, "bad").is_err());
+        assert!(export_record_table_schema_from_rom(&rom, 0x400, usize::MAX, 2, "bad").is_err());
+        assert!(export_record_table_schema_from_rom(&rom, usize::MAX, 16, 1, "bad").is_err());
+        assert!(export_record_table_schema_from_rom(&rom, 0x1FF0, 16, 4, "bad").is_err());
+    }
+
+    #[test]
+    fn rejects_thumb_veneers_and_thumb_function_stubs() {
+        let mut rom = vec![0x00u8; 0x3000];
+
+        // 0x0C0..0x4C0: 128 x 8-byte Thumb long-branch veneers (`LDR r4, [pc, #0]; BX r4; .word 0x08xxxxxx`)
+        for i in 0..128usize {
+            let off = 0xC0 + i * 8;
+            let target = 0x0800_1001u32 + (i as u32) * 0x24;
+            rom[off..off + 2].copy_from_slice(&0x4C00u16.to_le_bytes()); // LDR r4, [pc, #0]
+            rom[off + 2..off + 4].copy_from_slice(&0x4720u16.to_le_bytes()); // BX r4
+            rom[off + 4..off + 8].copy_from_slice(&target.to_le_bytes());
+        }
+
+        // 0x800..0xC80: 36 x 32-byte repeated Thumb function stubs (`LDR [pc]`, `BL`, `B`)
+        for i in 0..36usize {
+            let off = 0x800 + i * 32;
+            let stub: [u16; 16] = [
+                0xB500,                   // PUSH {lr}
+                0x4904,                   // LDR r1, [pc, #16]
+                0x1840,                   // ADDS r0, r0, r1
+                0x780A,                   // LDRB r2, [r1, #0]
+                0x0252,                   // LSLS r2, r2, #9
+                0x19D2,                   // ADDS r2, r2, r7
+                0x2100 | (i as u16),      // MOVS r1, #i
+                0xF00F,                   // BL hi
+                0xFF00 | (i as u16 * 3),  // BL lo
+                0xE16E,                   // B +0x2DC
+                0xBC02,                   // POP {r1}
+                0x4708,                   // BX r1
+                0x4064,
+                0x0202,
+                0x44EC,
+                0x0202,
+            ];
+            for (j, hw) in stub.iter().enumerate() {
+                rom[off + j * 2..off + j * 2 + 2].copy_from_slice(&hw.to_le_bytes());
+            }
+        }
+
+        let tables = scan_record_tables(&rom, RecordTableScanOptions::default());
+        assert!(
+            tables.is_empty(),
+            "expected Thumb veneers and stubs to be rejected, got {tables:?}"
+        );
+    }
+
+    #[test]
+    fn inferred_columns_tile_stride_and_csv_patch_roundtrips_pointer_u16_u32_columns() {
+        let rom = build_synthetic_record_table_rom();
+        let tables = scan_record_tables(&rom, RecordTableScanOptions::default());
+        assert_eq!(tables.len(), 1);
+        let tbl = &tables[0];
+
+        // Verify InferredColumn tiles 0..stride with zero overlap and zero gap
+        let mut cursor = 0usize;
+        for col in &tbl.columns {
+            assert_eq!(
+                col.offset, cursor,
+                "gap or overlap before column {col:?} in {:?}",
+                tbl.columns
+            );
+            assert!(matches!(col.width, 1 | 2 | 4));
+            cursor += col.width;
+        }
+        assert_eq!(cursor, tbl.stride);
+
+        // Round-trip CSV edit across u16_00, u8_02, and ptr_04 (0x08xxxxxx pointer column)
+        let schema = tbl.to_schema_doc();
+        let decoded = formatkit_schema::decode(&schema, &rom, &NoopHooks).expect("decode");
+        let csv = records_to_csv(&decoded).expect("records_to_csv");
+        let mut lines: Vec<String> = csv.lines().map(String::from).collect();
+        let headers: Vec<&str> = lines[0].split(',').collect();
+
+        let hp_col = headers.iter().position(|&h| h == "u16_00").expect("u16_00");
+        let ptr_col = headers.iter().position(|&h| h == "ptr_04").expect("ptr_04");
+
+        let mut row0: Vec<String> = lines[1].split(',').map(String::from).collect();
+        assert_eq!(row0[hp_col], "100");
+        assert_eq!(row0[ptr_col], format!("{}", 0x0800_1000u32));
+
+        let new_hp: u16 = 0x1234;
+        let new_ptr: u32 = 0x0801_2ABC;
+        row0[hp_col] = new_hp.to_string();
+        row0[ptr_col] = new_ptr.to_string();
+        lines[1] = row0.join(",");
+        let edited_csv = format!("{}\n", lines.join("\n"));
+
+        let edits = csv_to_edits(&edited_csv).expect("csv_to_edits");
+        let patched = formatkit_schema::patch(&schema, &rom, &edits, &NoopHooks)
+            .expect("patch pointer + u16 columns from CSV");
+
+        assert_eq!(patched.len(), rom.len());
+        assert_eq!(&patched[0x400..0x402], &new_hp.to_le_bytes());
+        assert_eq!(&patched[0x404..0x408], &new_ptr.to_le_bytes());
+
+        // Strict byte conservation: ONLY bytes 0x400..0x402 and 0x404..0x407 changed
+        // (0x407 remains 0x08 Wait State 0 bus prefix)!
+        let diff_offsets: Vec<usize> = rom
+            .iter()
+            .zip(patched.iter())
+            .enumerate()
+            .filter_map(|(idx, (a, b))| (a != b).then_some(idx))
+            .collect();
+        assert_eq!(diff_offsets, vec![0x400, 0x401, 0x404, 0x405, 0x406]);
+    }
+
+    #[test]
+    fn trim_padding_preserves_four_byte_alignment_when_first_record_byte_is_zero() {
+        let mut rom = vec![0x00u8; 0x2000];
+        // Table starts at 0x400 (4-byte aligned), and row 0's byte 0 is 0x00!
+        for i in 0..32usize {
+            let row = 0x400 + i * 16;
+            let hp = (i * 0x100) as u16; // row 0 has 0x00, 0x00 at +0..+2!
+            let atk = (20 + (i * 7) % 100) as u8;
+            let def = (10 + (i * 11) % 80) as u8;
+            let ptr = 0x0800_1000u32 + (i as u32) * 32;
+            let price = (50 + i * 25) as u16;
+            rom[row..row + 2].copy_from_slice(&hp.to_le_bytes());
+            rom[row + 2] = atk;
+            rom[row + 3] = def;
+            rom[row + 4..row + 8].copy_from_slice(&ptr.to_le_bytes());
+            rom[row + 8] = (i % 4) as u8;
+            rom[row + 9] = if i % 2 == 0 { 0x01 } else { 0x03 };
+            rom[row + 10..row + 12].copy_from_slice(&price.to_le_bytes());
+            rom[row + 12..row + 16].copy_from_slice(&((i as u32) * 3).to_le_bytes());
+        }
+        let tables = scan_record_tables(&rom, RecordTableScanOptions::default());
+        assert_eq!(tables.len(), 1);
+        assert_eq!(
+            tables[0].offset, 0x400,
+            "expected 4-byte-aligned offset 0x400, got 0x{:X}",
+            tables[0].offset
+        );
     }
 }

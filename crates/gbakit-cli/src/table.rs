@@ -124,6 +124,9 @@ fn cmd_table_scan(
     limit: Option<usize>,
     as_json: bool,
 ) -> Result<(), String> {
+    if min_entries == Some(0) {
+        return Err("usage: `--min-entries` must be at least 1".into());
+    }
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
 
     let pointer_tables = if matches!(kind, TableScanKind::Pointer | TableScanKind::All) {
@@ -294,6 +297,12 @@ fn cmd_table_export_schema(
 
     let (schema, kind_label, resolved_stride) = match resolved_kind {
         TableExportKind::Pointer => {
+            if stride.is_some() {
+                return Err(
+                    "usage: `--stride` cannot be used with `--kind pointer` (pointer entries are always 4 bytes)"
+                        .into(),
+                );
+            }
             let byte_len = count
                 .checked_mul(4)
                 .ok_or_else(|| "pointer table byte length overflow".to_string())?;
