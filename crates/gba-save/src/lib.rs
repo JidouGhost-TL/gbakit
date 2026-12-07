@@ -1590,9 +1590,9 @@ impl SaveDefinition {
                             value: range_end as u64,
                         });
                     }
-                    if !skip_key && key_offset >= range_start && key_offset < range_end {
+                    if !skip_key && key_offset < range_end && key_end > range_start {
                         return Err(Error::Malformed(
-                            "xor_key_mask with skip_key=false must not mask key_offset inside [range_start..range_end)".into(),
+                            "xor_key_mask with skip_key=false must not overlap key range with [range_start..range_end)".into(),
                         ));
                     }
                 }
@@ -5702,7 +5702,20 @@ mod tests {
         };
         assert!(bad_xor.validate().is_err());
 
-        // 3. XorKeyMask with skip_key=false is allowed when key_offset is outside [range_start..range_end)
+        // 3. XorKeyMask with skip_key=false and left-side partial overlap ([14..18) vs [16..64))
+        let bad_xor_left = SaveDefinition {
+            transforms: vec![SaveTransform::XorKeyMask {
+                key_offset: 14,
+                key_width: 4,
+                range_start: 16,
+                range_end: 64,
+                skip_key: false,
+            }],
+            ..bad_xor.clone()
+        };
+        assert!(bad_xor_left.validate().is_err());
+
+        // 4. XorKeyMask with skip_key=false is allowed when key range is outside [range_start..range_end)
         let ok_xor = SaveDefinition {
             transforms: vec![SaveTransform::XorKeyMask {
                 key_offset: 0,

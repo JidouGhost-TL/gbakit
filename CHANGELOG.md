@@ -2,6 +2,33 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.2.5] - 2026-12-07
+
+### Added
+- **100% Battery-Backed Save Corpus Coverage (`850 -> 1,451` embedded definitions, `+601` new):**
+  - Expanded `gba-saves` by `+601` new battery-backed save definitions, reaching **1,451** embedded definitions (**100.0%** of the active battery-backed canonical GBA library).
+  - Promoted **141** Tier-2 checksum upgrades and applied **75** live `libmgba` fuzz-verified save-definition fixes across the corpus.
+- **FormatKit `0.2.1` & `formatkit-schema` (`formatkit.schema/1`) Bridge:**
+  - Upgraded all workspace crates to `formatkit-* 0.2.1` and wired `formatkit-schema` into `gba-save` (`GbaDigestProvider`, `GbaSchemaHooks`, `SaveDefinition::to_schema_doc`, `verify_save_via_schema`, `decode_save_via_schema`, `patch_save_via_schema`) with **1,451 / 1,451** bit-for-bit corpus parity verified in CI (including `CopyGroup` mirror-slot synchronization).
+  - Added CLI subcommands `gbakit save export-schema <game_code> [-o <out.schema.json>]` and `gbakit schema decode|verify|patch` (with RFC-4180 CSV round-trip export/patching and schema-aware value coercion).
+- **Phase 3 ROM Table Scanners & Exporters (`pointer_table`, `data_table`, `gbakit table`):**
+  - Added `gba_rom::pointer_table` (Wait State 0 `0x08xxxxxx` pointer-table scanner with `formatkit.schema/1` `LookupTable` exporter) and `gba_rom::data_table` (entropy-drop fixed-stride record-table scanner with automatic `u8`/`u16`/`u32`/`rom_pointer` column inference and `RecordTable` schema exporter).
+  - Added `gbakit table scan` and `gbakit table export-schema` CLI subcommands.
+
+### Changed
+- **API Rename in `gba-rom`:** Renamed the low-level pointer-table scanner struct `gba_rom::PointerTable` to `gba_rom::RawPointerTable` so `gba_rom::pointer_table::PointerTable` owns the high-level schema-exporting pointer-table descriptor cleanly.
+
+### Fixed
+- **Save Transform & Schema Hardening:**
+  - Fixed `XorKeyMask` non-invertibility validation in both `gba-save` and `GbaSchemaHooks` to reject left-side partial overlaps (`key_offset < range_end && key_end > range_start` when `skip_key = false`).
+  - Skipped emitting edits for empty CSV cells targeting conditional or non-string `SparseFields` entries in `gbakit schema patch --csv` so inactive `Value::Null` conditional fields round-trip cleanly.
+  - Guarded `gbakit save export-schema <code> -o` against missing output path arguments.
+- **Record Table Scanner:**
+  - Capped per-window minimum length checks in `scan_record_tables` / `detect_window_stride` at `opts.min_bytes.min(SCAN_WINDOW_BYTES)` while preserving full `opts.min_bytes` enforcement on merged regions so multi-KiB tables are found when `min_bytes > 512`.
+- **Save Corpus Metadata & Live-Fuzz Verification:**
+  - Verified and documented live-fuzz edge cases for `B8ME` (full 1,800-frame boot confirms both `0x0000`/`0x1000` `0xCB0`-byte mirrors pass `sum16_le` + `sum16_le_inv`), `BPJE` (upstream boot bug writes stale `0x0202` CRC of erased `0xFF` bytes before initializing defaults), and `AN7J` (confirmed genuine `eeprom8k` via `IdentifyEeprom(0x40)`).
+  - Stripped trailing whitespace from `bitj.json` (`"ONMYOU ZERO"`) and `bkrj.json` (`"CHAILIEN NO"`).
+
 ## [0.2.4] - 2026-12-05
 
 ### Added

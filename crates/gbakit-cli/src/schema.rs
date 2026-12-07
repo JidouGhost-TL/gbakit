@@ -157,15 +157,19 @@ fn decode_hex_bytes(raw: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-fn lookup_top_level_field_type<'a>(schema: &'a SchemaDoc, path: &str) -> Option<&'a FieldType> {
+fn lookup_top_level_field<'a>(
+    schema: &'a SchemaDoc,
+    path: &str,
+) -> Option<&'a formatkit_schema::FieldSpec> {
     let fields = match &schema.body {
         BodySpec::SparseFields { fields } => fields,
         _ => return None,
     };
-    fields
-        .iter()
-        .find(|f| f.name == path)
-        .map(|f| &f.field_type)
+    fields.iter().find(|f| f.name == path)
+}
+
+fn lookup_top_level_field_type<'a>(schema: &'a SchemaDoc, path: &str) -> Option<&'a FieldType> {
+    lookup_top_level_field(schema, path).map(|f| &f.field_type)
 }
 
 fn parse_edit_value(raw: &str) -> Result<Value, String> {
@@ -367,6 +371,18 @@ fn parse_edits_csv(schema: &SchemaDoc, csv_text: &str) -> Result<Vec<FieldEdit>,
             }
             if row[0].is_empty() {
                 continue;
+            }
+            if row[1].is_empty() {
+                if let Some(field) = lookup_top_level_field(schema, &row[0]) {
+                    if field.condition.is_some()
+                        || !matches!(
+                            field.field_type,
+                            FieldType::FixedString { .. } | FieldType::TerminatedString { .. }
+                        )
+                    {
+                        continue;
+                    }
+                }
             }
             let val = parse_edit_value_for_schema(schema, &row[0], &row[1])?;
             edits.push(FieldEdit::new(row[0].clone(), val));

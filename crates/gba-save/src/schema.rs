@@ -7,8 +7,10 @@
 //! - [`GbaSchemaHooks`]: [`formatkit_schema::SchemaHooks`] combining
 //!   [`GbaDigestProvider`] with reversible GBA save transform hooks
 //!   (`"gba.xor_key_mask_from_offset"` and `"gba.dynamic_byte_rotate"`).
-//! - [`SaveDefinition::to_schema_doc`]: lossless conversion of any validated
-//!   [`SaveDefinition`] into a [`formatkit_schema::SchemaDoc`].
+//! - [`SaveDefinition::to_schema_doc`]: high-fidelity conversion of any validated
+//!   [`SaveDefinition`] into a [`formatkit_schema::SchemaDoc`] (note: `formatkit.schema/1`
+//!   IR omits `Bitmask` mask bits, `AsciiCharset`, and `Gt`/`Gte`/`Lt`/`Lte`/`BitClear`
+//!   field conditions).
 //! - [`verify_save_via_schema`], [`decode_save_via_schema`], and
 //!   [`patch_save_via_schema`]: convenience wrappers executing `formatkit-schema`
 //!   with [`GbaSchemaHooks`].
@@ -403,11 +405,11 @@ fn parse_and_validate_xor_key_mask(
             ),
         });
     }
-    if !skip_key && key_offset >= range_start && key_offset < range_end {
+    if !skip_key && key_offset < range_end && key_end > range_start {
         return Err(SchemaError::HookFailed {
             kind: "transform",
             name: hook.to_owned(),
-            detail: "non-invertible xor_key_mask: skip_key=false with key_offset inside range"
+            detail: "non-invertible xor_key_mask: skip_key=false with key range overlapping masked range"
                 .into(),
         });
     }
@@ -1213,6 +1215,20 @@ mod tests {
         ovf_rot.insert("shift_offset".into(), usize::MAX.to_string());
         assert!(hooks
             .transform_forward(TRANSFORM_DYNAMIC_ROTATE, &raw, &ovf_rot)
+            .is_err());
+
+        // Left-side partial overlap: key [2..6) overlaps masked range [4..16) with skip_key=false
+        let mut left_overlap = BTreeMap::new();
+        left_overlap.insert("key_offset".into(), "2".into());
+        left_overlap.insert("key_width".into(), "4".into());
+        left_overlap.insert("range_start".into(), "4".into());
+        left_overlap.insert("range_end".into(), "16".into());
+        left_overlap.insert("skip_key".into(), "false".into());
+        assert!(hooks
+            .transform_forward(TRANSFORM_XOR_KEY_MASK, &raw, &left_overlap)
+            .is_err());
+        assert!(hooks
+            .transform_reverse(TRANSFORM_XOR_KEY_MASK, &raw, &left_overlap)
             .is_err());
     }
 }

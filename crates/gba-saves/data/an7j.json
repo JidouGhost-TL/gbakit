@@ -62,5 +62,6 @@
       "confidence": "confirmed",
       "evidence": "Routine 0x08001f14/0x08001fb8 uses section table at data 0x081c6a84 (blocks [0,2,4,6,8,0x351,0x359] = 8 KiB) with CRC-16/GENIBUS (routine 0x080022e0: poly 0x1021, init 0xFFFF, xor_out 0xFFFF) stored at each section +0x00."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis (routine 0x08002050 calling IdentifyEeprom(0x40) plus section table blocks [0,2,4,6,8,0x351,0x359]) confirms genuine 64-Kbit / 8 KiB EEPROM (eeprom8k, eeprom_rev8=true). Initial boot only writes the 4 header slots (bytes 0..64, all 4 CRC-16/GENIBUS + magic 0x1810 verified), so auto-sizing emulators may initially create a 512-byte image until higher blocks are written."
 }

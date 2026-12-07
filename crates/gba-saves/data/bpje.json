@@ -24,5 +24,6 @@
       "confidence": "confirmed",
       "evidence": "Routine 0x080069e8 configures 4Kbit EEPROM via routine 0x0800a5c8(4); routine 0x08006ae8 reads 0x100 bytes and validates CRC-16/XMODEM (routine 0x08006954) over +0x04..+0x100 against +0x00."
     }
-  ]
+  ],
+  "notes": "Static ROM analysis (routine 0x08006ae8) confirms that on erased 0xFF EEPROM the boot initializer writes the stale crc16_xmodem([0xFF]*0xFC) = 0x0202 at +0x00 before populating the default payload at +0x04..+0x100 without recomputing the CRC (an unsealed boot default); real saves seal crc16_xmodem over +0x04..+0x100 at +0x00."
 }

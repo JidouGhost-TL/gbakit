@@ -527,7 +527,8 @@ fn infer_columns(records: &RuntimeFixedRecords<'_>, effective_len: usize) -> Vec
 /// Evaluate a candidate window and return the winning stride (if any).
 fn detect_window_stride(window: &[u8], strides: &[usize], opts: &RecordTableScanOptions) -> Option<usize> {
     let (ts, te) = trim_padding_bounds(window, 0, window.len());
-    if te.saturating_sub(ts) < opts.min_bytes {
+    let window_min_bytes = opts.min_bytes.min(SCAN_STEP_BYTES);
+    if te.saturating_sub(ts) < window_min_bytes {
         return None;
     }
     let window = &window[ts..te];
@@ -750,12 +751,13 @@ pub fn scan_record_tables(rom: &[u8], opts: RecordTableScanOptions) -> Vec<Recor
     };
 
     // Coarse pass: classify overlapping 512-byte windows at 256-byte steps.
+    let window_min_bytes = opts.min_bytes.min(SCAN_STEP_BYTES);
     let mut hits: Vec<(usize, usize, usize)> = Vec::new(); // (win_start, win_end, stride)
     let mut pos = start_aligned;
     while pos < effective_len {
         let win_end = pos.saturating_add(SCAN_WINDOW_BYTES).min(effective_len);
         let win_len = win_end - pos;
-        if win_len < opts.min_bytes {
+        if win_len < window_min_bytes {
             break;
         }
         if let Some(stride) = detect_window_stride(&effective[pos..win_end], &strides, &opts) {
@@ -1105,5 +1107,42 @@ mod tests {
             "expected 4-byte-aligned offset 0x400, got 0x{:X}",
             tables[0].offset
         );
+    }
+
+    #[test]
+    fn scan_record_tables_supports_min_bytes_above_scan_window() {
+        // Place a 2 KiB (128 x 16-byte) record table at 0x400 and a smaller 512 B (32 x 16-byte)
+        // table at 0x1400; with opts.min_bytes = 1024 only the 2 KiB table should be returned.
+        let mut rom = vec![0xFFu8; 0x2000];
+        let write_rows = |buf: &mut [u8], base: usize, count: usize| {
+            for i in 0..count {
+                let row = base + i * 16;
+                let hp = (100 + i * 5) as u16;
+                let atk = (20 + (i * 7) % 100) as u8;
+                let def = (10 + (i * 11) % 80) as u8;
+                let ptr = 0x0800_1000u32 + (i as u32) * 32;
+                let price = (50 + i * 25) as u16;
+                buf[row..row + 2].copy_from_slice(&hp.to_le_bytes());
+                buf[row + 2] = atk;
+                buf[row + 3] = def;
+                buf[row + 4..row + 8].copy_from_slice(&ptr.to_le_bytes());
+                buf[row + 8] = (i % 4) as u8;
+                buf[row + 9] = if i % 2 == 0 { 0x01 } else { 0x03 };
+                buf[row + 10..row + 12].copy_from_slice(&price.to_le_bytes());
+                buf[row + 12..row + 16].copy_from_slice(&((i as u32) * 3).to_le_bytes());
+            }
+        };
+        write_rows(&mut rom, 0x400, 128);
+        write_rows(&mut rom, 0x1400, 32);
+
+        let opts = RecordTableScanOptions {
+            min_bytes: 1024,
+            ..RecordTableScanOptions::default()
+        };
+        let tables = scan_record_tables(&rom, opts);
+        assert_eq!(tables.len(), 1, "expected only the >= 1024-byte table");
+        assert_eq!(tables[0].offset, 0x400);
+        assert_eq!(tables[0].stride, 16);
+        assert!(tables[0].byte_len >= 1024);
     }
 }

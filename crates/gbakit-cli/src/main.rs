@@ -4424,12 +4424,20 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
         }
         "save" if args.len() >= 2 && args[1] == "export-schema" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
-            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"]);
+            let has_out_flag = args[2..].iter().any(|a| a == "-o" || a == "--output");
+            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"])
+                .filter(|v| !is_cli_flag(v));
+            if has_out_flag && out_opt.is_none() {
+                return Err(
+                    "missing path argument for `-o`/`--output`; usage: `gbakit save export-schema <game_code> [-o <out.schema.json>] [--json]`"
+                        .into(),
+                );
+            }
             let pos_args = parse_all_positional_args(&args[2..], &[&["-o", "--output"]]);
             match pos_args.first() {
                 Some(code) => schema::cmd_save_export_schema(code, out_opt.map(Path::new), as_json),
                 None => Err(
-                    "usage: `gbakit save export-schema <game_code> -o <out.schema.json> [--json]`"
+                    "usage: `gbakit save export-schema <game_code> [-o <out.schema.json>] [--json]`"
                         .into(),
                 ),
             }

@@ -1396,3 +1396,127 @@ fn table_scan_export_schema_and_csv_patch_roundtrip() {
         );
     }
 }
+
+#[test]
+fn schema_csv_roundtrip_skips_inactive_conditional_field_and_export_schema_guards_missing_output() {
+    let dir = TempDir::new("schema_cond_csv");
+    let schema_path = dir.path().join("cond.schema.json");
+    let bin_path = dir.path().join("save.bin");
+    let csv_path = dir.path().join("decoded.csv");
+    let patched_path = dir.path().join("patched.bin");
+
+    // SparseFields schema with a mode flag, an unconditional score, and two conditional
+    // fields (u16 and FixedString) that are inactive when mode == 0.
+    let schema_json = serde_json::json!({
+        "schema_version": "formatkit.schema/1",
+        "id": "test.conditional_sparse",
+        "endian": "little",
+        "coverage": "sparse",
+        "outer_guards": [{ "kind": "exact_size", "bytes": 16 }],
+        "body": {
+            "kind": "sparse_fields",
+            "fields": [
+                { "name": "mode", "offset": 0, "field_type": { "kind": "u8" } },
+                { "name": "score", "offset": 2, "field_type": { "kind": "u16" } },
+                {
+                    "name": "bonus_score",
+                    "offset": 4,
+                    "field_type": { "kind": "u16" },
+                    "condition": { "kind": "equals", "field": "mode", "value": 1 }
+                },
+                {
+                    "name": "bonus_tag",
+                    "offset": 8,
+                    "field_type": { "kind": "fixed_string", "len": 4, "encoding": { "kind": "ascii" }, "pad": 0, "trim": true },
+                    "condition": { "kind": "equals", "field": "mode", "value": 1 }
+                }
+            ]
+        }
+    });
+    fs::write(
+        &schema_path,
+        serde_json::to_string_pretty(&schema_json).unwrap(),
+    )
+    .expect("write schema");
+
+    // Binary has mode = 0 (so bonus_score and bonus_tag are inactive / decode as Value::Null),
+    // score = 100, and non-zero sentinel bytes at offsets 4..12 that must be conserved untouched.
+    let mut raw = vec![0u8; 16];
+    raw[0] = 0; // mode = 0
+    raw[2..4].copy_from_slice(&100u16.to_le_bytes());
+    raw[4..6].copy_from_slice(&0xBEEFu16.to_le_bytes());
+    raw[8..12].copy_from_slice(b"KEEP");
+    fs::write(&bin_path, &raw).expect("write bin");
+
+    // 1. Decode to CSV
+    let dec = run_cli(&[
+        "schema",
+        "decode",
+        bin_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--csv",
+        csv_path.to_str().unwrap(),
+    ]);
+    assert!(
+        dec.status.success(),
+        "schema decode --csv failed: {}",
+        String::from_utf8_lossy(&dec.stderr)
+    );
+    let csv_text = fs::read_to_string(&csv_path).expect("read csv");
+    assert!(csv_text.contains("mode,0\n"), "csv was:\n{csv_text}");
+    assert!(csv_text.contains("score,100\n"), "csv was:\n{csv_text}");
+
+    // 2. Modify score=250 and include empty cells for the inactive conditional fields
+    //    (matching how Value::Null conditional fields serialize to empty CSV cells)
+    let mut edited_csv = csv_text.replace("score,100", "score,250");
+    if !edited_csv.contains("bonus_score,") {
+        edited_csv.push_str("bonus_score,\n");
+    }
+    if !edited_csv.contains("bonus_tag,") {
+        edited_csv.push_str("bonus_tag,\n");
+    }
+    fs::write(&csv_path, edited_csv).expect("write edited csv");
+
+    let pat = run_cli(&[
+        "schema",
+        "patch",
+        bin_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--csv",
+        csv_path.to_str().unwrap(),
+        "-o",
+        patched_path.to_str().unwrap(),
+    ]);
+    assert!(
+        pat.status.success(),
+        "schema patch --csv failed on inactive conditional fields: {}",
+        String::from_utf8_lossy(&pat.stderr)
+    );
+
+    let patched = fs::read(&patched_path).expect("read patched");
+    assert_eq!(patched.len(), 16);
+    assert_eq!(u16::from_le_bytes([patched[2], patched[3]]), 250);
+    // Inactive conditional bytes must remain conserved untouched
+    assert_eq!(&patched[4..6], &0xBEEFu16.to_le_bytes());
+    assert_eq!(&patched[8..12], b"KEEP");
+
+    // 3. `gbakit save export-schema <code?> -o` without a path must return a clear usage error
+    for bad in [
+        &["save", "export-schema", "BPRE", "-o"][..],
+        &["save", "export-schema", "BPRE", "--output", "--json"][..],
+    ] {
+        let out = run_cli(bad);
+        assert!(
+            !out.status.success(),
+            "expected error for {bad:?}, got stdout={}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("missing path argument"),
+            "expected clear usage error in stderr, got: {stderr}"
+        );
+    }
+}

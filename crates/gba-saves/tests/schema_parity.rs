@@ -399,3 +399,41 @@ fn gba_schema_hooks_reject_invalid_transform_bounds_and_non_invertible_params() 
         .transform_reverse(gba_save::TRANSFORM_DYNAMIC_ROTATE, &buf, &oob_rot)
         .is_err());
 }
+
+#[test]
+fn copy_group_mirror_sync_via_schema_patch() {
+    let def = gba_saves::find("A2UJ")
+        .expect("lookup A2UJ")
+        .expect("A2UJ save definition must exist");
+    assert!(
+        !def.copy_groups.is_empty(),
+        "A2UJ must declare mirror copy_groups"
+    );
+
+    let raw = build_synthetic_valid_save(&def);
+    assert!(verify_save(&def, &raw).expect("verify").valid);
+
+    // Edit ONLY the primary field in the `mother2_slot0_status` copy_group.
+    let patched = gba_save::patch_save_via_schema(
+        &def,
+        &raw,
+        &[FieldEdit::new(
+            "mother2_slot0_status_primary",
+            Value::UInt(42),
+        )],
+    )
+    .expect("patch_save_via_schema must succeed");
+
+    // Verify mirror slot was automatically synchronized to 42 and all checksums re-signed.
+    let decoded = gba_save::decode_save_via_schema(&def, &patched).expect("decode patched");
+    let obj = decoded.value.as_object().expect("object root");
+    assert_eq!(obj.get("mother2_slot0_status_primary"), Some(&Value::UInt(42)));
+    assert_eq!(obj.get("mother2_slot0_status_mirror"), Some(&Value::UInt(42)));
+
+    assert!(verify_save(&def, &patched).expect("post-patch verify_save").valid);
+    assert!(
+        gba_save::verify_save_via_schema(&def, &patched)
+            .expect("post-patch verify_save_via_schema")
+            .ok
+    );
+}
