@@ -9,7 +9,7 @@ use formatkit_core::{Error, Result};
 use gba_compress::{decode_lz77, encode_lz77, DEFAULT_MAX_OUTPUT};
 use gba_rom::{
     bus_to_rom_offset, find_free_space_prefer_ff, patch_rom_pointers, rom_offset_to_bus,
-    scan_pointer_tables, HEADER_SIZE,
+    scan_raw_pointer_tables, HEADER_SIZE,
 };
 use serde::{Deserialize, Serialize};
 
@@ -184,7 +184,7 @@ pub fn scan_string_tables(
         return Vec::new();
     }
 
-    let raw_tables = scan_pointer_tables(rom, min_entries);
+    let raw_tables = scan_raw_pointer_tables(rom, min_entries);
     let mut results = Vec::new();
 
     for table in raw_tables {

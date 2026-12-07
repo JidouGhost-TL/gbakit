@@ -15,7 +15,7 @@ use gba_compress::{
     decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
     decode_shinen_mode7,
 };
-use gba_rom::{bus_to_rom_offset, rom_offset_to_bus, scan_pointer_tables, AgbHeader};
+use gba_rom::{bus_to_rom_offset, rom_offset_to_bus, scan_raw_pointer_tables, AgbHeader};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -291,7 +291,7 @@ pub fn scan_palettes(rom: &[u8]) -> Vec<ScannedPalette> {
 
     // 1. Gather pointer table cross references
     let mut xref_offsets = HashSet::new();
-    let ptr_tables = scan_pointer_tables(rom, 4);
+    let ptr_tables = scan_raw_pointer_tables(rom, 4);
     for pt in &ptr_tables {
         for &entry in &pt.entries {
             if let Some(off) = bus_to_rom_offset(entry, rom.len()) {
@@ -671,7 +671,7 @@ pub fn scan_graphics_and_maps(
 
     // `scanned_ranges` is strictly increasing and non-overlapping from the forward pass above.
     // Scan for uncompressed tilesets referenced by ROM pointer tables
-    let tables = scan_pointer_tables(rom, 8);
+    let tables = scan_raw_pointer_tables(rom, 8);
     let mut candidate_raw_offsets: Vec<usize> = Vec::new();
     let mut seen_raw_offsets = HashSet::new();
 

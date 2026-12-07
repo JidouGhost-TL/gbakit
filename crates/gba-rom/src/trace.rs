@@ -5,7 +5,7 @@
 use formatkit_core::{Error, Result};
 use std::collections::{HashSet, VecDeque};
 
-use crate::{scan_pointer_tables, AgbHeader, ROM_BUS_BASE};
+use crate::{scan_raw_pointer_tables, AgbHeader, ROM_BUS_BASE};
 
 /// Execution mode for ARM7TDMI.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -144,7 +144,7 @@ pub fn analyze_trace(rom: &[u8]) -> Result<TraceAnalysisReport> {
     }
 
     // 2. Discover jump tables and pointer tables
-    let p_tables = scan_pointer_tables(rom, 4);
+    let p_tables = scan_raw_pointer_tables(rom, 4);
     let mut dev_jump_tables: Vec<DeveloperJumpTable> = Vec::new();
 
     for pt in &p_tables {

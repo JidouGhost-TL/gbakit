@@ -9,6 +9,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `rom.agb-header` | `rom` | parse, decode, edit | 3 | 192-byte AGB cartridge header, complement checksum, SDK save tags, trailing padding, peripheral signatures, and safe power-of-2 ROM expansion up to 32 MiB |
 | `rom.multiboot` | `rom` | parse, decode, reproduce | 3 | Embedded 256 KiB EWRAM MultiBoot payload scanning, extraction, and serial link server |
 | `rom.multicart` | `rom` | parse, decode | 3 | Bank-aligned (64 KiB) multi-cart compilation sub-ROM detection and recursive asset-map dispatch |
+| `rom.pointer-table` | `rom` | parse, decode, edit | 3 | Wait State 0 (0x08000000) ROM pointer-table discovery with zero-FP guards, sparse-NULL support, and formatkit.schema/1 export |
+| `rom.record-table` | `rom` | parse, decode, edit | 3 | Fixed-stride ROM data-table discovery via RuntimeFixedRecords column-entropy drop, automatic column inference, and formatkit.schema/1 CSV round-trip patching |
 | `code.arm-thumb-analysis` | `code` | parse, decode | 2 | ARM/Thumb pointer-table scanning, boot reachability trace, and callgraph extraction |
 | `compress.bios-lz77` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x11/0x12 LZ77 (VRAM-safe and WRAM) and LZ11 codecs |
 | `compress.bios-rle` | `compress` | parse, decode, reproduce | 3 | GBA BIOS SWI 0x14/0x15 run-length encoding |

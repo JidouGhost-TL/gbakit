@@ -97,6 +97,20 @@ impl CapabilitiesManifest {
                     notes: "Bank-aligned (64 KiB) multi-cart compilation sub-ROM detection and recursive asset-map dispatch",
                 },
                 FormatCapability {
+                    id: "rom.pointer-table",
+                    category: "rom",
+                    capabilities: vec!["parse", "decode", "edit"],
+                    tier: 3,
+                    notes: "Wait State 0 (0x08000000) ROM pointer-table discovery with zero-FP guards, sparse-NULL support, and formatkit.schema/1 export",
+                },
+                FormatCapability {
+                    id: "rom.record-table",
+                    category: "rom",
+                    capabilities: vec!["parse", "decode", "edit"],
+                    tier: 3,
+                    notes: "Fixed-stride ROM data-table discovery via RuntimeFixedRecords column-entropy drop, automatic column inference, and formatkit.schema/1 CSV round-trip patching",
+                },
+                FormatCapability {
                     id: "code.arm-thumb-analysis",
                     category: "code",
                     capabilities: vec!["parse", "decode"],

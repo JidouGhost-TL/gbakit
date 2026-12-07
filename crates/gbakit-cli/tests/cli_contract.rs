@@ -1125,3 +1125,201 @@ fn schema_patch_supports_bytes_hex_numeric_strings_and_csv_roundtrip() {
     ]);
     assert_ne!(bad_pat.status.code(), Some(0));
 }
+
+#[test]
+fn table_scan_export_schema_and_csv_patch_roundtrip() {
+    let dir = TempDir::new("table_roundtrip");
+
+    // Build a synthetic GBA ROM containing:
+    //  1) A 10-entry Wait State 0 pointer table at 0x200 (with 1 sparse NULL)
+    //  2) A 32-row x 16-byte structured record table at 0x400
+    let mut rom = vec![0xFFu8; 0x2000];
+    let ptrs: [u32; 10] = [
+        0x0800_1000,
+        0x0800_1020,
+        0x0000_0000,
+        0x0800_1040,
+        0x0800_1060,
+        0x0800_1080,
+        0x0800_10A0,
+        0x0800_10C0,
+        0x0800_10E0,
+        0x0800_1100,
+    ];
+    for (i, ptr) in ptrs.iter().enumerate() {
+        let off = 0x200 + i * 4;
+        rom[off..off + 4].copy_from_slice(&ptr.to_le_bytes());
+    }
+    for i in 0..32usize {
+        let row = 0x400 + i * 16;
+        let hp = (100 + i * 17) as u16;
+        let atk = (20 + (i * 7) % 100) as u8;
+        let def = (10 + (i * 11) % 80) as u8;
+        let ptr = 0x0800_1200u32 + (i as u32) * 32;
+        let elem = (i % 4) as u8;
+        let flags = if i % 2 == 0 { 0x01 } else { 0x03 };
+        let price = (50 + i * 25) as u16;
+        let extra = (i as u32) * 3;
+
+        rom[row..row + 2].copy_from_slice(&hp.to_le_bytes());
+        rom[row + 2] = atk;
+        rom[row + 3] = def;
+        rom[row + 4..row + 8].copy_from_slice(&ptr.to_le_bytes());
+        rom[row + 8] = elem;
+        rom[row + 9] = flags;
+        rom[row + 10..row + 12].copy_from_slice(&price.to_le_bytes());
+        rom[row + 12..row + 16].copy_from_slice(&extra.to_le_bytes());
+    }
+
+    let rom_path = dir.path().join("synthetic.gba");
+    fs::write(&rom_path, &rom).unwrap();
+
+    // 1. `gbakit table scan <rom.gba> --json` discovers both tables
+    let scan = run_cli(&["table", "scan", rom_path.to_str().unwrap(), "--json"]);
+    assert_eq!(
+        scan.status.code(),
+        Some(0),
+        "table scan failed: {}",
+        String::from_utf8_lossy(&scan.stderr)
+    );
+    let scan_v: Value = serde_json::from_slice(&scan.stdout).expect("table scan JSON");
+    assert_eq!(scan_v["ok"], true);
+    assert_eq!(scan_v["total_pointer_tables"], 1);
+    assert_eq!(scan_v["total_record_tables"], 1);
+    assert_eq!(scan_v["pointer_tables"][0]["offset"], "0x00000200");
+    assert_eq!(scan_v["pointer_tables"][0]["entries"], 10);
+    assert_eq!(scan_v["record_tables"][0]["offset"], "0x00000400");
+    assert_eq!(scan_v["record_tables"][0]["stride"], 16);
+    assert_eq!(scan_v["record_tables"][0]["count"], 32);
+
+    // 2. `gbakit table export-schema` for pointer table -> `gbakit schema verify` passes
+    let ptr_schema_path = dir.path().join("ptrs.schema.json");
+    let exp_ptr = run_cli(&[
+        "table",
+        "export-schema",
+        rom_path.to_str().unwrap(),
+        "--offset",
+        "0x200",
+        "--count",
+        "10",
+        "--kind",
+        "pointer",
+        "-o",
+        ptr_schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        exp_ptr.status.code(),
+        Some(0),
+        "table export-schema pointer failed: {}",
+        String::from_utf8_lossy(&exp_ptr.stderr)
+    );
+    let ver_ptr = run_cli(&[
+        "schema",
+        "verify",
+        rom_path.to_str().unwrap(),
+        "--schema",
+        ptr_schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        ver_ptr.status.code(),
+        Some(0),
+        "schema verify pointer table failed: {}",
+        String::from_utf8_lossy(&ver_ptr.stderr)
+    );
+
+    // 3. `gbakit table export-schema` for record table -> `schema decode --csv` -> edit -> `schema patch --csv`
+    let rec_schema_path = dir.path().join("records.schema.json");
+    let exp_rec = run_cli(&[
+        "table",
+        "export-schema",
+        rom_path.to_str().unwrap(),
+        "--offset",
+        "0x400",
+        "--count",
+        "32",
+        "--stride",
+        "16",
+        "--kind",
+        "record",
+        "-o",
+        rec_schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        exp_rec.status.code(),
+        Some(0),
+        "table export-schema record failed: {}",
+        String::from_utf8_lossy(&exp_rec.stderr)
+    );
+    let exp_rec_v: Value = serde_json::from_slice(&exp_rec.stdout).expect("export record JSON");
+    assert_eq!(exp_rec_v["ok"], true);
+    assert_eq!(exp_rec_v["schema_version"], "formatkit.schema/1");
+
+    let csv_path = dir.path().join("table.csv");
+    let dec = run_cli(&[
+        "schema",
+        "decode",
+        rom_path.to_str().unwrap(),
+        "--schema",
+        rec_schema_path.to_str().unwrap(),
+        "--csv",
+        csv_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        dec.status.code(),
+        Some(0),
+        "schema decode --csv failed: {}",
+        String::from_utf8_lossy(&dec.stderr)
+    );
+
+    // Edit row 0's `u8_02` (originally 20) -> 77 in CSV
+    let csv_text = fs::read_to_string(&csv_path).unwrap();
+    let mut lines: Vec<String> = csv_text.lines().map(String::from).collect();
+    assert_eq!(lines.len(), 33);
+    let headers: Vec<&str> = lines[0].split(',').collect();
+    let atk_col = headers
+        .iter()
+        .position(|&h| h == "u8_02")
+        .expect("u8_02 column in exported CSV");
+    let mut row0: Vec<String> = lines[1].split(',').map(String::from).collect();
+    assert_eq!(row0[atk_col], "20");
+    row0[atk_col] = "77".into();
+    lines[1] = row0.join(",");
+    let edited_csv_path = dir.path().join("edited.csv");
+    fs::write(&edited_csv_path, format!("{}\n", lines.join("\n"))).unwrap();
+
+    let patched_path = dir.path().join("patched.gba");
+    let pat = run_cli(&[
+        "schema",
+        "patch",
+        rom_path.to_str().unwrap(),
+        "--schema",
+        rec_schema_path.to_str().unwrap(),
+        "--csv",
+        edited_csv_path.to_str().unwrap(),
+        "-o",
+        patched_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        pat.status.code(),
+        Some(0),
+        "schema patch --csv failed: {}",
+        String::from_utf8_lossy(&pat.stderr)
+    );
+
+    // Strict byte conservation: ONLY offset 0x402 changed (20 -> 77)!
+    let patched = fs::read(&patched_path).unwrap();
+    assert_eq!(patched.len(), rom.len());
+    let diffs: Vec<usize> = rom
+        .iter()
+        .zip(patched.iter())
+        .enumerate()
+        .filter_map(|(idx, (a, b))| (a != b).then_some(idx))
+        .collect();
+    assert_eq!(diffs, vec![0x402]);
+    assert_eq!(patched[0x402], 77);
+}

@@ -18,8 +18,9 @@ use gbakit::gfx::{decode_palette, render_tile_4bpp_rgba};
 use gbakit::patches::{apply_patch_unified, BpsPatch, PatchFormat, UpsPatch};
 use gbakit::rom::{
     analyze_callgraph, analyze_trace, detect_peripherals, detect_rom_padding, expand_rom,
-    next_power_of_two_rom_size, parse_rom_size_spec, scan_embedded_multiboot, scan_pointer_tables,
-    scan_sdk_save_tags, AgbHeader, ExpandOptions, DEFAULT_EXPAND_FILL_BYTE,
+    next_power_of_two_rom_size, parse_rom_size_spec, scan_embedded_multiboot,
+    scan_raw_pointer_tables, scan_sdk_save_tags, AgbHeader, ExpandOptions,
+    DEFAULT_EXPAND_FILL_BYTE,
 };
 use gbakit::save::{
     decode_save, fix_checksums, probe_loose_save, trim_to_canonical_with_force, verify_save,
@@ -63,6 +64,7 @@ mod link;
 mod map;
 mod modding;
 mod schema;
+mod table;
 mod text;
 mod video;
 
@@ -432,7 +434,7 @@ fn cmd_decode(
 
 fn cmd_rom_tables(path: &Path, min_entries: usize) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
-    let tables = scan_pointer_tables(&bytes, min_entries);
+    let tables = scan_raw_pointer_tables(&bytes, min_entries);
     let table_items: Vec<serde_json::Value> = tables
         .iter()
         .map(|t| {
@@ -4108,6 +4110,11 @@ enum Commands {
         #[command(subcommand)]
         command: schema::SchemaCommands,
     },
+    /// Scan GBA ROM pointer tables & fixed-stride record tables and export formatkit.schema/1 schemas
+    Table {
+        #[command(subcommand)]
+        command: table::TableCommands,
+    },
 }
 
 #[derive(Serialize)]
@@ -4945,6 +4952,7 @@ fn main() -> ExitCode {
         Commands::Map { command } => (map::dispatch_map(command, cli.json), cli.json),
         Commands::Assets { command } => (map::dispatch_assets(command, cli.json), cli.json),
         Commands::Schema { command } => (schema::dispatch_schema(command, cli.json), cli.json),
+        Commands::Table { command } => (table::dispatch_table(command, cli.json), cli.json),
     };
 
     match res {

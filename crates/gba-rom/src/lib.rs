@@ -250,7 +250,19 @@ pub fn scan_sdk_save_tags(rom: &[u8]) -> Vec<(SdkSaveTag, usize)> {
 
 pub use formatkit_core::padding::{classify_padding, PaddingKind, PaddingSummary};
 pub use formatkit_core::NamespaceEntry;
-pub use formatkit_core::PointerTable;
+pub use formatkit_core::PointerTable as RawPointerTable;
+pub mod data_table;
+pub use data_table::{
+    export_record_table_schema, export_record_table_schema_from_rom, scan_record_tables,
+    InferredColumn, RecordTable, RecordTableScanOptions, DEFAULT_CANDIDATE_STRIDES,
+    DEFAULT_MIN_RECORD_BYTES, DEFAULT_MIN_RECORD_ROWS,
+};
+pub mod pointer_table;
+pub use pointer_table::{
+    export_pointer_table_schema, scan_pointer_tables, PointerTable, PointerTableEntry,
+    PointerTableScanOptions, DEFAULT_MAX_CONSECUTIVE_NULLS, DEFAULT_MAX_NULL_PERCENT,
+    DEFAULT_MIN_POINTER_ENTRIES,
+};
 pub mod trace;
 pub use trace::{
     analyze_trace, DeveloperJumpTable, RuntimeMode, TraceAnalysisReport, TraceAnalysisSummary,
@@ -344,9 +356,12 @@ pub fn parse_fixed_stride_offset_table(
 }
 
 /// Scan `rom` for non-overlapping, 4-byte aligned contiguous arrays of at least
-/// `min_entries` valid Wait State 0 ROM bus pointers (`0x08xxxxxx`..`0x09xxxxxx`)
+/// `min_entries` raw Wait State 0 ROM bus pointers (`0x08xxxxxx`..`0x09xxxxxx`)
 /// pointing within `rom.len()`, delegating to `formatkit_core::scan_u32_pointer_tables`.
-pub fn scan_pointer_tables(rom: &[u8], min_entries: usize) -> Vec<PointerTable> {
+///
+/// For strict zero-FP pointer table discovery with sparse-NULL handling and
+/// `formatkit.schema/1` export, prefer [`scan_pointer_tables`].
+pub fn scan_raw_pointer_tables(rom: &[u8], min_entries: usize) -> Vec<RawPointerTable> {
     let effective = &rom[..rom.len().min(MAX_ROM_SIZE)];
     formatkit_core::scan_u32_pointer_tables(
         effective,
@@ -620,22 +635,22 @@ mod tests {
             rom[off..off + 4].copy_from_slice(&ptr.to_le_bytes());
         }
 
-        let tables = scan_pointer_tables(&rom, 3);
+        let tables = scan_raw_pointer_tables(&rom, 3);
         assert_eq!(
             tables,
             vec![
-                PointerTable {
+                RawPointerTable {
                     offset: 0x20,
                     entries: t1.to_vec(),
                 },
-                PointerTable {
+                RawPointerTable {
                     offset: 0x1F0,
                     entries: t2.to_vec(),
                 },
             ]
         );
-        assert!(scan_pointer_tables(&rom, 0).is_empty());
-        assert!(scan_pointer_tables(&rom, 5).is_empty());
+        assert!(scan_raw_pointer_tables(&rom, 0).is_empty());
+        assert!(scan_raw_pointer_tables(&rom, 5).is_empty());
     }
 
     #[test]
