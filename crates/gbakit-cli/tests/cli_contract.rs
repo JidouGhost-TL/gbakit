@@ -996,3 +996,132 @@ fn save_export_schema_and_schema_decode_verify_patch_roundtrip() {
     let dec3_v: Value = serde_json::from_slice(&dec3.stdout).unwrap();
     assert_eq!(dec3_v["value"][&target_field.name], 9012);
 }
+
+#[test]
+fn schema_patch_supports_bytes_hex_numeric_strings_and_csv_roundtrip() {
+    let dir = TempDir::new("schema_bytes_and_strings");
+
+    // Minimal sparse schema with Bytes, FixedString, and U16 fields.
+    let schema_json = serde_json::json!({
+        "schema_version": "formatkit.schema/1",
+        "id": "test_bytes_strings",
+        "endian": "little",
+        "coverage": "sparse",
+        "outer_guards": [{ "kind": "exact_size", "bytes": 16 }],
+        "body": {
+            "kind": "sparse_fields",
+            "fields": [
+                {
+                    "name": "tag",
+                    "offset": 0,
+                    "field_type": { "kind": "fixed_string", "len": 6, "encoding": { "kind": "ascii" }, "pad": 0, "trim": true }
+                },
+                {
+                    "name": "score",
+                    "offset": 6,
+                    "field_type": { "kind": "u16" }
+                },
+                {
+                    "name": "raw_bytes",
+                    "offset": 8,
+                    "field_type": { "kind": "bytes", "len": 4 }
+                }
+            ]
+        }
+    });
+    let schema_path = dir.path().join("custom.schema.json");
+    fs::write(
+        &schema_path,
+        serde_json::to_string_pretty(&schema_json).unwrap(),
+    )
+    .unwrap();
+
+    let mut raw = vec![0u8; 16];
+    raw[0..4].copy_from_slice(b"HERO");
+    raw[6..8].copy_from_slice(&42u16.to_le_bytes());
+    raw[8..12].copy_from_slice(&[0x11, 0x22, 0x33, 0x44]);
+    let in_path = dir.path().join("in.bin");
+    fs::write(&in_path, &raw).unwrap();
+
+    // 1. Patch numeric-looking FixedString + hex Bytes via --set
+    let out_set = dir.path().join("out_set.bin");
+    let pat = run_cli(&[
+        "schema",
+        "patch",
+        in_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--set",
+        "tag=1234",
+        "--set",
+        "raw_bytes=hex:DEADBEEF",
+        "-o",
+        out_set.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        pat.status.code(),
+        Some(0),
+        "schema patch --set bytes/string failed: {}",
+        String::from_utf8_lossy(&pat.stderr)
+    );
+    let patched = fs::read(&out_set).unwrap();
+    assert_eq!(&patched[0..6], b"1234\0\0");
+    assert_eq!(&patched[8..12], &[0xDE, 0xAD, 0xBE, 0xEF]);
+
+    // 2. Export CSV from decode, then feed that exact CSV back into `schema patch --csv`
+    let csv_path = dir.path().join("roundtrip.csv");
+    let dec = run_cli(&[
+        "schema",
+        "decode",
+        out_set.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--csv",
+        csv_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        dec.status.code(),
+        Some(0),
+        "schema decode --csv failed: {}",
+        String::from_utf8_lossy(&dec.stderr)
+    );
+
+    let out_csv = dir.path().join("out_csv.bin");
+    let pat_csv = run_cli(&[
+        "schema",
+        "patch",
+        in_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--csv",
+        csv_path.to_str().unwrap(),
+        "-o",
+        out_csv.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        pat_csv.status.code(),
+        Some(0),
+        "schema patch --csv round-trip failed: {}",
+        String::from_utf8_lossy(&pat_csv.stderr)
+    );
+    assert_eq!(fs::read(&out_csv).unwrap(), patched);
+
+    // 3. Odd-length hex value fails cleanly with non-zero exit code
+    let bad_out = dir.path().join("bad.bin");
+    let bad_pat = run_cli(&[
+        "schema",
+        "patch",
+        in_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--set",
+        "raw_bytes=hex:ABC",
+        "-o",
+        bad_out.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_ne!(bad_pat.status.code(), Some(0));
+}

@@ -194,13 +194,33 @@ impl GbaDigestProvider {
                 })?;
                 match k {
                     "seed" => {
+                        if seed.is_some() {
+                            return Err(Error::Malformed(
+                                "duplicate GBA digest parameter `seed`".into(),
+                            ));
+                        }
                         seed = Some(parse_u32_param(v, "seed")?);
                     }
                     "xor_out" => {
+                        if xor_out.is_some() {
+                            return Err(Error::Malformed(
+                                "duplicate GBA digest parameter `xor_out`".into(),
+                            ));
+                        }
                         xor_out = Some(parse_u32_param(v, "xor_out")?);
                     }
                     "zero" => {
-                        for span in v.split(',').filter(|s| !s.is_empty()) {
+                        if v.is_empty() {
+                            return Err(Error::Malformed(
+                                "empty GBA digest `zero` parameter".into(),
+                            ));
+                        }
+                        for span in v.split(',') {
+                            if span.is_empty() {
+                                return Err(Error::Malformed(format!(
+                                    "empty zero range segment in `{v}`"
+                                )));
+                            }
                             let (s_str, e_str) = span.split_once("..").ok_or_else(|| {
                                 Error::Malformed(format!("malformed zero range `{span}`"))
                             })?;
@@ -1099,4 +1119,100 @@ pub fn patch_save_via_schema(
     let schema = def.to_schema_doc()?;
     let hooks = GbaSchemaHooks::new();
     formatkit_schema::patch(&schema, bytes, edits, &hooks)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn digest_provider_rejects_malformed_and_oob_query_params() {
+        let provider = GbaDigestProvider;
+        let data = [1u8, 2, 3, 4, 5, 6, 7, 8];
+
+        // Non-gba prefix & unknown algorithm
+        assert!(provider.digest("sha256", &data).is_err());
+        assert!(provider.digest("gba.not_real", &data).is_err());
+
+        // Malformed query syntax, duplicate params, overflow, and empty zero spans
+        for bad in [
+            "gba.sum8?seed",
+            "gba.sum8?seed=0x100000000",
+            "gba.sum8?seed=1&seed=2",
+            "gba.sum8?xor_out=1&xor_out=2",
+            "gba.sum8?unknown=1",
+            "gba.sum8?zero=",
+            "gba.sum8?zero=0..2,",
+            "gba.sum8?zero=0..2,,3..4",
+            "gba.sum8?zero=4..2",
+            "gba.sum8?zero=0..9",
+            "gba.sum8?zero=0..999999999999999999999999",
+            "gba.sum8?zero=abc..4",
+        ] {
+            assert!(
+                provider.digest(bad, &data).is_err(),
+                "expected `{bad}` to be rejected"
+            );
+        }
+
+        // Valid zero-range and seed/xor_out query
+        let expected_masked = [1u8, 2, 0, 0, 5, 6, 7, 8];
+        let direct = provider
+            .digest("gba.sum8?seed=0x10&xor_out=0xFF", &expected_masked)
+            .unwrap();
+        let masked = provider
+            .digest("gba.sum8?seed=0x10&xor_out=0xFF&zero=2..4", &data)
+            .unwrap();
+        assert_eq!(direct, masked);
+    }
+
+    #[test]
+    fn transform_hooks_roundtrip_and_reject_overflow() {
+        let hooks = GbaSchemaHooks::new();
+        let raw: Vec<u8> = (0u8..32).map(|i| i.wrapping_mul(7).wrapping_add(3)).collect();
+
+        // XorKeyMask round-trip parity with SaveTransform
+        let mut xor_params = BTreeMap::new();
+        xor_params.insert("key_offset".into(), "4".into());
+        xor_params.insert("key_width".into(), "4".into());
+        xor_params.insert("range_start".into(), "0".into());
+        xor_params.insert("range_end".into(), "32".into());
+        xor_params.insert("skip_key".into(), "true".into());
+
+        let fwd = hooks
+            .transform_forward(TRANSFORM_XOR_KEY_MASK, &raw, &xor_params)
+            .unwrap();
+        let rev = hooks
+            .transform_reverse(TRANSFORM_XOR_KEY_MASK, &fwd, &xor_params)
+            .unwrap();
+        assert_eq!(rev, raw);
+
+        // DynamicRotate round-trip parity with SaveTransform
+        let mut rot_params = BTreeMap::new();
+        rot_params.insert("shift_offset".into(), "0".into());
+        rot_params.insert("shift_mask".into(), "0x0F".into());
+        rot_params.insert("range_start".into(), "4".into());
+        rot_params.insert("range_end".into(), "32".into());
+
+        let rot_fwd = hooks
+            .transform_forward(TRANSFORM_DYNAMIC_ROTATE, &raw, &rot_params)
+            .unwrap();
+        let rot_rev = hooks
+            .transform_reverse(TRANSFORM_DYNAMIC_ROTATE, &rot_fwd, &rot_params)
+            .unwrap();
+        assert_eq!(rot_rev, raw);
+
+        // Overflow checks
+        let mut ovf_xor = xor_params.clone();
+        ovf_xor.insert("key_offset".into(), usize::MAX.to_string());
+        assert!(hooks
+            .transform_forward(TRANSFORM_XOR_KEY_MASK, &raw, &ovf_xor)
+            .is_err());
+
+        let mut ovf_rot = rot_params.clone();
+        ovf_rot.insert("shift_offset".into(), usize::MAX.to_string());
+        assert!(hooks
+            .transform_forward(TRANSFORM_DYNAMIC_ROTATE, &raw, &ovf_rot)
+            .is_err());
+    }
 }

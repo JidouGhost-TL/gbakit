@@ -261,16 +261,11 @@ fn corpus_1451_schema_bit_for_bit_parity() {
             "[{}] inner_guards_ok parity mismatch: {:?}",
             def.id, schema_rep.issues
         );
-        if !gba_magics_ok {
-            // A checksum stored_offset overlapped a magic_signature on this
-            // synthetic buffer; both engines agree inner_guards failed.
-            assert!(
-                !schema_rep.ok && !gba_rep.valid,
-                "[{}] expected both engines to reject magic mismatch",
-                def.id
-            );
-            continue;
-        }
+        assert!(
+            gba_magics_ok,
+            "[{}] synthetic fixed save failed gba_save magic_signatures: {gba_rep:?}",
+            def.id
+        );
         assert!(
             gba_rep.valid,
             "[{}] synthetic fixed save failed gba_save::verify_save: {gba_rep:?}",

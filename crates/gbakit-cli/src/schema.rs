@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
 use formatkit_schema::{
-    self, csv_to_edits, lut_to_csv, records_to_csv, DecodedDoc, FieldEdit, SchemaDoc, Value,
+    self, csv_to_edits, lut_to_csv, records_to_csv, BodySpec, DecodedDoc, FieldEdit, FieldType,
+    SchemaDoc, Value,
 };
 use gbakit::save::GbaSchemaHooks;
 
@@ -135,39 +136,127 @@ fn doc_to_csv(doc: &DecodedDoc) -> Result<String, String> {
     Err("decoded document root is not an object; cannot export CSV".into())
 }
 
-fn parse_edit_value(raw: &str) -> Value {
+fn decode_hex_bytes(raw: &str) -> Result<Vec<u8>, String> {
+    let cleaned: String = raw
+        .chars()
+        .filter(|c| !c.is_ascii_whitespace() && *c != '_')
+        .collect();
+    if !cleaned.len().is_multiple_of(2) {
+        return Err(format!(
+            "hex byte value `{raw}` must have an even number of hex digits"
+        ));
+    }
+    let mut out = Vec::with_capacity(cleaned.len() / 2);
+    let (pairs, _) = cleaned.as_bytes().as_chunks::<2>();
+    for pair in pairs {
+        let pair_str = std::str::from_utf8(pair).map_err(|_| format!("invalid hex `{raw}`"))?;
+        let byte = u8::from_str_radix(pair_str, 16)
+            .map_err(|_| format!("invalid hex byte `{pair_str}` in `{raw}`"))?;
+        out.push(byte);
+    }
+    Ok(out)
+}
+
+fn lookup_top_level_field_type<'a>(schema: &'a SchemaDoc, path: &str) -> Option<&'a FieldType> {
+    let fields = match &schema.body {
+        BodySpec::SparseFields { fields } => fields,
+        _ => return None,
+    };
+    fields
+        .iter()
+        .find(|f| f.name == path)
+        .map(|f| &f.field_type)
+}
+
+fn parse_edit_value(raw: &str) -> Result<Value, String> {
     let s = raw.trim();
+    if let Some(hex) = s.strip_prefix("hex:").or_else(|| s.strip_prefix("HEX:")) {
+        return Ok(Value::Bytes(decode_hex_bytes(hex)?));
+    }
+    if s.starts_with('"') && s.ends_with('"') && s.len() >= 2 {
+        if let Ok(unquoted) = serde_json::from_str::<String>(s) {
+            return Ok(Value::String(unquoted));
+        }
+    }
     if s == "null" {
-        return Value::Null;
+        return Ok(Value::Null);
     }
     if s == "true" {
-        return Value::Bool(true);
+        return Ok(Value::Bool(true));
     }
     if s == "false" {
-        return Value::Bool(false);
+        return Ok(Value::Bool(false));
     }
     if let Some(hex) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
         if let Ok(v) = u64::from_str_radix(hex, 16) {
-            return Value::UInt(v);
+            return Ok(Value::UInt(v));
         }
     }
     if let Ok(v) = s.parse::<u64>() {
-        return Value::UInt(v);
+        return Ok(Value::UInt(v));
     }
     if let Ok(v) = s.parse::<i64>() {
-        return Value::Int(v);
+        return Ok(Value::Int(v));
     }
     if let Ok(v) = s.parse::<f64>() {
         if v.is_finite() {
-            return Value::Float(v);
+            return Ok(Value::Float(v));
         }
     }
     if (s.starts_with('[') && s.ends_with(']')) || (s.starts_with('{') && s.ends_with('}')) {
         if let Ok(jv) = serde_json::from_str::<serde_json::Value>(s) {
-            return Value::from_json(&jv);
+            return Ok(Value::from_json(&jv));
         }
     }
-    Value::String(raw.to_owned())
+    Ok(Value::String(raw.to_owned()))
+}
+
+fn parse_edit_value_for_schema(
+    schema: &SchemaDoc,
+    path: &str,
+    raw: &str,
+) -> Result<Value, String> {
+    let s = raw.trim();
+    match lookup_top_level_field_type(schema, path) {
+        Some(FieldType::Bytes { .. } | FieldType::OpaqueBytes { .. }) => {
+            let hex = s
+                .strip_prefix("hex:")
+                .or_else(|| s.strip_prefix("HEX:"))
+                .or_else(|| s.strip_prefix("0x"))
+                .or_else(|| s.strip_prefix("0X"))
+                .unwrap_or(s);
+            Ok(Value::Bytes(decode_hex_bytes(hex)?))
+        }
+        Some(FieldType::FixedString { .. } | FieldType::TerminatedString { .. }) => {
+            if let Some(hex) = s.strip_prefix("hex:").or_else(|| s.strip_prefix("HEX:")) {
+                return Ok(Value::Bytes(decode_hex_bytes(hex)?));
+            }
+            if s.starts_with('"') && s.ends_with('"') && s.len() >= 2 {
+                if let Ok(unquoted) = serde_json::from_str::<String>(s) {
+                    return Ok(Value::String(unquoted));
+                }
+            }
+            Ok(Value::String(raw.to_owned()))
+        }
+        Some(FieldType::BitfieldArray { .. }) => {
+            if s.starts_with('[') && s.ends_with(']') {
+                return parse_edit_value(raw);
+            }
+            if s.is_empty() {
+                return Ok(Value::Array(Vec::new()));
+            }
+            let mut items = Vec::new();
+            for part in s.split(';') {
+                let v = part
+                    .trim()
+                    .parse::<u64>()
+                    .map_err(|_| format!("invalid bitfield array entry `{part}` for `{path}`"))?;
+                items.push(Value::UInt(v));
+            }
+            Ok(Value::Array(items))
+        }
+        _ => parse_edit_value(raw),
+    }
 }
 
 fn parse_csv_rows_simple(input: &str) -> Result<Vec<Vec<String>>, String> {
@@ -260,7 +349,7 @@ fn parse_csv_rows_simple(input: &str) -> Result<Vec<Vec<String>>, String> {
     Ok(rows)
 }
 
-fn parse_edits_csv(csv_text: &str) -> Result<Vec<FieldEdit>, String> {
+fn parse_edits_csv(schema: &SchemaDoc, csv_text: &str) -> Result<Vec<FieldEdit>, String> {
     let rows = parse_csv_rows_simple(csv_text)?;
     if rows.is_empty() {
         return Ok(Vec::new());
@@ -279,7 +368,8 @@ fn parse_edits_csv(csv_text: &str) -> Result<Vec<FieldEdit>, String> {
             if row[0].is_empty() {
                 continue;
             }
-            edits.push(FieldEdit::new(row[0].clone(), parse_edit_value(&row[1])));
+            let val = parse_edit_value_for_schema(schema, &row[0], &row[1])?;
+            edits.push(FieldEdit::new(row[0].clone(), val));
         }
         return Ok(edits);
     }
@@ -406,16 +496,18 @@ pub fn dispatch_schema(cmd: SchemaCommands, as_json: bool) -> Result<(), String>
             if let Some(ref csv_path) = csv {
                 let csv_text = fs::read_to_string(csv_path)
                     .map_err(|e| format!("read {}: {e}", csv_path.display()))?;
-                edits.extend(parse_edits_csv(&csv_text)?);
+                edits.extend(parse_edits_csv(&doc_schema, &csv_text)?);
             }
             for item in &set {
                 let (path, val_str) = item.split_once('=').ok_or_else(|| {
                     format!("invalid --set argument `{item}`: expected `<path>=<value>`")
                 })?;
-                if path.trim().is_empty() {
+                let trimmed_path = path.trim();
+                if trimmed_path.is_empty() {
                     return Err(format!("invalid --set argument `{item}`: empty path"));
                 }
-                edits.push(FieldEdit::new(path.trim().to_owned(), parse_edit_value(val_str)));
+                let val = parse_edit_value_for_schema(&doc_schema, trimmed_path, val_str)?;
+                edits.push(FieldEdit::new(trimmed_path.to_owned(), val));
             }
 
             let patched = formatkit_schema::patch(&doc_schema, &bytes, &edits, &hooks)
