@@ -4,6 +4,7 @@
 
 pub use formatkit_core as core;
 pub use formatkit_layout as layout;
+pub use formatkit_schema as schema;
 pub use gba_compress as compress;
 pub use gba_gfx as gfx;
 pub use gba_rom as rom;

@@ -7,6 +7,13 @@
 
 #![deny(unsafe_code)]
 
+pub mod schema;
+pub use schema::{
+    checksum_algorithm_from_name, checksum_algorithm_name, decode_save_via_schema,
+    patch_save_via_schema, verify_save_via_schema, GbaDigestProvider, GbaSchemaHooks,
+    TRANSFORM_DYNAMIC_ROTATE, TRANSFORM_XOR_KEY_MASK,
+};
+
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;

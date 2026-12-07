@@ -600,6 +600,13 @@ impl CapabilitiesManifest {
                     tier: 2,
                     notes: "Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export",
                 },
+                FormatCapability {
+                    id: "schema.formatkit-v1",
+                    category: "schema",
+                    capabilities: vec!["parse", "decode", "reproduce", "edit", "author"],
+                    tier: 1,
+                    notes: "Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`)",
+                },
             ],
             save_engines: vec![
                 "gba-save-v2",

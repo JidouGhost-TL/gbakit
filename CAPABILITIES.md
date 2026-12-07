@@ -1,6 +1,6 @@
 # gbakit Capabilities
 
-Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1`) for **gbakit 0.2.4** (FormatKit `0.2.0`).
+Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1`) for **gbakit 0.2.4** (FormatKit `0.2.1`).
 
 ## Supported Formats
 
@@ -81,6 +81,7 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `patch.classic-nes-unlock` | `patch` | parse, decode, reproduce, author | 3 | Generic Classic NES / Famicom Mini (F***) Stage 2 anti-piracy unlock (ROM-mirror, SRAM, EEPROM, SMC) with in-place Yaz0 recompression or boot trampoline and IPS generation |
 | `link.gba-protocols` | `link` | parse, decode | 3 | Multi-Play 16-bit, MultiBoot, Normal SPI, GameCube JOYBus, and Wireless Adapter (AGB-015 / RFU) capture dissection and virtual link bridge |
 | `map.asset-map-v1` | `map` | parse, decode, reproduce, author | 2 | Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export |
+| `schema.formatkit-v1` | `schema` | parse, decode, reproduce, edit, author | 1 | Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`) |
 
 ## Save Engines
 

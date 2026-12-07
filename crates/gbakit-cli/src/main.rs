@@ -62,6 +62,7 @@ mod ereader;
 mod link;
 mod map;
 mod modding;
+mod schema;
 mod text;
 mod video;
 
@@ -4102,6 +4103,11 @@ enum Commands {
         #[command(subcommand)]
         command: map::AssetsCommands,
     },
+    /// Decode, verify, and patch binary files using formatkit.schema/1 schemas
+    Schema {
+        #[command(subcommand)]
+        command: schema::SchemaCommands,
+    },
 }
 
 #[derive(Serialize)]
@@ -4409,6 +4415,18 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                 None => Err("missing required <save.sav> for `save inspect`".into()),
             }
         }
+        "save" if args.len() >= 2 && args[1] == "export-schema" => {
+            let as_json = args[2..].iter().any(|a| a == "--json");
+            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"]);
+            let pos_args = parse_all_positional_args(&args[2..], &[&["-o", "--output"]]);
+            match pos_args.first() {
+                Some(code) => schema::cmd_save_export_schema(code, out_opt.map(Path::new), as_json),
+                None => Err(
+                    "usage: `gbakit save export-schema <game_code> -o <out.schema.json> [--json]`"
+                        .into(),
+                ),
+            }
+        }
         "save" if args.len() >= 2 && args[1] == "export" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
             let format_opt = parse_flag_value(&args[2..], &["--format", "--def"]);
@@ -4526,7 +4544,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                 None => Err("missing required -o <out> option for `save fix`".into()),
             }
         }
-        "save" => Err("usage: `gbakit save inspect|export|import|set|probe|trim|info|verify|decode|fix ...`".into()),
+        "save" => Err("usage: `gbakit save inspect|export|export-schema|import|set|probe|trim|info|verify|decode|fix ...`".into()),
         "sound" if args.len() >= 7 && args[1] == "wav" => {
             let offset = parse_flag_value(&args[3..], &["--offset"]);
             let out = parse_flag_value(&args[3..], &["-o", "--output"]);
@@ -4926,6 +4944,7 @@ fn main() -> ExitCode {
         }
         Commands::Map { command } => (map::dispatch_map(command, cli.json), cli.json),
         Commands::Assets { command } => (map::dispatch_assets(command, cli.json), cli.json),
+        Commands::Schema { command } => (schema::dispatch_schema(command, cli.json), cli.json),
     };
 
     match res {

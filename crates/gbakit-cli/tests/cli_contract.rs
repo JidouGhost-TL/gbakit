@@ -84,7 +84,7 @@ fn version_human_and_build_identity_json() {
     assert_eq!(v["schema"], "formatkit.build-identity.v1");
     assert_eq!(v["tool"], "gbakit");
     assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(v["formatkit_version"], "0.2.0");
+    assert_eq!(v["formatkit_version"], "0.2.1");
     assert!(v["git_commit"].is_string() || v["git_commit"].is_null());
     assert!(v["git_dirty"].is_boolean());
     assert!(v["target"].as_str().is_some_and(|s| !s.is_empty()));
@@ -107,7 +107,7 @@ fn capabilities_schema_and_zero_drift() {
     assert_eq!(v["schema"], "formatkit.capabilities.v1");
     assert_eq!(v["tool"], "gbakit");
     assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
-    assert_eq!(v["formatkit_version"], "0.2.0");
+    assert_eq!(v["formatkit_version"], "0.2.1");
 
     let allowed = ["parse", "decode", "reproduce", "edit", "author"];
     let formats = v["formats"].as_array().expect("formats array");
@@ -774,4 +774,225 @@ fn patch_classic_nes_unlock_cli_roundtrip_and_flags() {
     assert_eq!(v_unprot["protected"], false);
     assert_eq!(v_unprot["checks_patched"], serde_json::json!([]));
     assert_eq!(fs::read(&out_unprot).unwrap(), unprot_bytes);
+}
+
+#[test]
+fn save_export_schema_and_schema_decode_verify_patch_roundtrip() {
+    let dir = TempDir::new("schema_roundtrip");
+
+    // Pick a real embedded GBA save definition that has at least one checksum
+    // and an unconstrained u16/u32/u8 field we can safely edit.
+    let def = gbakit::saves::all()
+        .expect("load embedded save defs")
+        .into_iter()
+        .find(|d| {
+            !d.checksums.is_empty()
+                && d.fields.iter().any(|f| {
+                    matches!(f.field_type, gbakit::save::FieldType::U16Le)
+                        && f.constraint.is_none()
+                        && f.condition.is_none()
+                        && !d.magic_signatures.iter().any(|m| {
+                            f.offset < m.offset + m.bytes.len() && f.offset + f.size > m.offset
+                        })
+                        && !d.checksums.iter().any(|c| {
+                            f.offset < c.stored_offset + c.algorithm.width()
+                                && f.offset + f.size > c.stored_offset
+                        })
+                        && !d.copy_groups.iter().any(|cg| cg.fields.contains(&f.name))
+                })
+        })
+        .expect("find suitable embedded save def");
+
+    let target_field = def
+        .fields
+        .iter()
+        .find(|f| {
+            matches!(f.field_type, gbakit::save::FieldType::U16Le)
+                && f.constraint.is_none()
+                && f.condition.is_none()
+                && !def.magic_signatures.iter().any(|m| {
+                    f.offset < m.offset + m.bytes.len() && f.offset + f.size > m.offset
+                })
+                && !def.checksums.iter().any(|c| {
+                    f.offset < c.stored_offset + c.algorithm.width()
+                        && f.offset + f.size > c.stored_offset
+                })
+                && !def.copy_groups.iter().any(|cg| cg.fields.contains(&f.name))
+        })
+        .expect("target u16_le field");
+
+    // 1. Export embedded save definition via `gbakit save export-schema <game_code> -o ... --json`
+    let schema_path = dir.path().join("save.schema.json");
+    let exp = run_cli(&[
+        "save",
+        "export-schema",
+        &def.game_code,
+        "-o",
+        schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        exp.status.code(),
+        Some(0),
+        "save export-schema failed: {}",
+        String::from_utf8_lossy(&exp.stderr)
+    );
+    let exp_v: Value = serde_json::from_slice(&exp.stdout).expect("export-schema JSON");
+    assert_eq!(exp_v["ok"], true);
+    assert_eq!(exp_v["schema_version"], "formatkit.schema/1");
+    assert_eq!(exp_v["game_code"], def.game_code);
+
+    // Build a valid synthetic save image for `def`
+    let mut logical = vec![0u8; def.size_bytes];
+    for sig in &def.magic_signatures {
+        logical[sig.offset..sig.offset + sig.bytes.len()].copy_from_slice(&sig.bytes);
+    }
+    logical[target_field.offset..target_field.offset + 2].copy_from_slice(&1234u16.to_le_bytes());
+    let mut raw = logical;
+    def.encode_from_logical(&mut raw);
+    gbakit::save::fix_checksums(&def, &mut raw).expect("fix_checksums");
+    let sav_path = dir.path().join("input.sav");
+    fs::write(&sav_path, &raw).unwrap();
+
+    // 2. `gbakit schema verify` PASSES on valid save
+    let ver = run_cli(&[
+        "schema",
+        "verify",
+        sav_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        ver.status.code(),
+        Some(0),
+        "schema verify failed: {}",
+        String::from_utf8_lossy(&ver.stderr)
+    );
+    let ver_v: Value = serde_json::from_slice(&ver.stdout).expect("verify JSON");
+    assert_eq!(ver_v["ok"], true);
+    assert_eq!(ver_v["outer_guards_ok"], true);
+    assert_eq!(ver_v["inner_guards_ok"], true);
+
+    // 3. `gbakit schema verify` FAILS on corrupted checksum
+    let mut corrupted = raw.clone();
+    def.decode_to_logical(&mut corrupted);
+    corrupted[def.checksums[0].stored_offset] ^= 0xFF;
+    def.encode_from_logical(&mut corrupted);
+    let bad_path = dir.path().join("corrupted.sav");
+    fs::write(&bad_path, &corrupted).unwrap();
+    let bad_ver = run_cli(&[
+        "schema",
+        "verify",
+        bad_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_ne!(bad_ver.status.code(), Some(0));
+    let bad_v: Value = serde_json::from_slice(&bad_ver.stdout).expect("bad verify JSON");
+    assert_eq!(bad_v["ok"], false);
+
+    // 4. `gbakit schema decode --csv`
+    let csv_out = dir.path().join("decoded.csv");
+    let dec = run_cli(&[
+        "schema",
+        "decode",
+        sav_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--csv",
+        csv_out.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        dec.status.code(),
+        Some(0),
+        "schema decode failed: {}",
+        String::from_utf8_lossy(&dec.stderr)
+    );
+    let dec_v: Value = serde_json::from_slice(&dec.stdout).expect("decode JSON");
+    assert_eq!(dec_v["ok"], true);
+    assert_eq!(dec_v["value"][&target_field.name], 1234);
+    assert!(csv_out.exists());
+
+    // 5. `gbakit schema patch --set <field>=5678 -o <patched_set.sav> --json`
+    let patched_set = dir.path().join("patched_set.sav");
+    let set_arg = format!("{}=5678", target_field.name);
+    let pat_set = run_cli(&[
+        "schema",
+        "patch",
+        sav_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--set",
+        &set_arg,
+        "-o",
+        patched_set.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        pat_set.status.code(),
+        Some(0),
+        "schema patch --set failed: {}",
+        String::from_utf8_lossy(&pat_set.stderr)
+    );
+    let pat_set_v: Value = serde_json::from_slice(&pat_set.stdout).expect("patch --set JSON");
+    assert_eq!(pat_set_v["ok"], true);
+    assert_eq!(pat_set_v["edits_applied"], 1);
+    let patched_bytes = fs::read(&patched_set).unwrap();
+    assert!(gbakit::save::verify_save(&def, &patched_bytes)
+        .expect("verify_save on patched_set")
+        .valid);
+
+    // Confirm decoded value is 5678
+    let dec2 = run_cli(&[
+        "schema",
+        "decode",
+        patched_set.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(dec2.status.code(), Some(0));
+    let dec2_v: Value = serde_json::from_slice(&dec2.stdout).unwrap();
+    assert_eq!(dec2_v["value"][&target_field.name], 5678);
+
+    // 6. `gbakit schema patch --csv <edits.csv> -o <patched_csv.sav> --json`
+    let edits_csv = dir.path().join("edits.csv");
+    fs::write(&edits_csv, format!("path,value\n{},9012\n", target_field.name)).unwrap();
+    let patched_csv = dir.path().join("patched_csv.sav");
+    let pat_csv = run_cli(&[
+        "schema",
+        "patch",
+        sav_path.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--csv",
+        edits_csv.to_str().unwrap(),
+        "-o",
+        patched_csv.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        pat_csv.status.code(),
+        Some(0),
+        "schema patch --csv failed: {}",
+        String::from_utf8_lossy(&pat_csv.stderr)
+    );
+    let patched_csv_bytes = fs::read(&patched_csv).unwrap();
+    assert!(gbakit::save::verify_save(&def, &patched_csv_bytes)
+        .expect("verify_save on patched_csv")
+        .valid);
+    let dec3 = run_cli(&[
+        "schema",
+        "decode",
+        patched_csv.to_str().unwrap(),
+        "--schema",
+        schema_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(dec3.status.code(), Some(0));
+    let dec3_v: Value = serde_json::from_slice(&dec3.stdout).unwrap();
+    assert_eq!(dec3_v["value"][&target_field.name], 9012);
 }
