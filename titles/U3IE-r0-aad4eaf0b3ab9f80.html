@@ -31,7 +31,7 @@
   <main>
 <p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>U3I</code></p>
 <h1>Boktai - The Sun Is in Your Hand (USA)</h1>
-<p><span class='badge badge-zinc'>Stateless / Passcode</span> <a href='../cartridge-hardware.html#rtc'><span class='badge badge-blue'>⏰ Real-Time Clock (RTC)</span></a> <a href='../cartridge-hardware.html#solar'><span class='badge badge-amber'>☀️ Solar Sensor</span></a> <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+<p><span class='badge badge-zinc'>Stateless / Passcode</span> <span class='badge badge-emerald'>gbakit Built-In</span> <a href='../cartridge-hardware.html#rtc'><span class='badge badge-blue'>⏰ Real-Time Clock (RTC)</span></a> <a href='../cartridge-hardware.html#solar'><span class='badge badge-amber'>☀️ Solar Sensor</span></a> <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
 
 <h2>Cartridge Identity</h2>
 <dl class="kv">
@@ -68,10 +68,11 @@
 </dl>
 
 
-<h2>Cartridge Storage Architecture: Stateless / Passcode</h2>
-<div class="callout">
-  <strong>Zero non-volatile battery hardware:</strong> This cartridge PCB contains ROM only (no SRAM, Flash, or EEPROM chips). Progression is preserved via on-screen passcodes or session-only gameplay. No <code>.sav</code> file is generated or required.
-</div>
+<h2>Battery Save Support in <code>gbakit</code></h2>
+<p><span class="badge badge-emerald">Built-in definition (U3IE)</span></p>
+<pre><code>gbakit save verify U3IE save.sav
+gbakit save decode U3IE save.sav
+gbakit save fix    U3IE damaged.sav -o repaired.sav</code></pre>
 
 
 
