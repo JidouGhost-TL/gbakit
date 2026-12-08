@@ -11,7 +11,7 @@ pub mod schema;
 pub use schema::{
     checksum_algorithm_from_name, checksum_algorithm_name, decode_save_via_schema,
     patch_save_via_schema, verify_save_via_schema, GbaDigestProvider, GbaSchemaHooks,
-    TRANSFORM_DYNAMIC_ROTATE, TRANSFORM_XOR_KEY_MASK,
+    TRANSFORM_DYNAMIC_ROTATE, TRANSFORM_XOR_KEY_MASK, VALIDATOR_NON_BLANK,
 };
 
 use std::borrow::Cow;
@@ -30,6 +30,13 @@ use serde::{Deserialize, Serialize};
 
 /// Maximum accepted save image size (1 MiB) to prevent OOM allocations from crafted definitions.
 pub const MAX_SAVE_SIZE: usize = 1024 * 1024;
+
+/// Returns `true` if `bytes` is empty or consists entirely of uniform unwritten/blank
+/// memory (`0x00` for cleared SRAM or `0xFF` for erased Flash/EEPROM).
+#[must_use]
+pub fn is_blank_save_buffer(bytes: &[u8]) -> bool {
+    bytes.is_empty() || bytes.iter().all(|&b| b == 0x00) || bytes.iter().all(|&b| b == 0xFF)
+}
 
 /// Returns `true` if `bytes` consists entirely of uniform unwritten/blank memory
 /// (either all `0x00` as in cleared SRAM, or all `0xFF` as in erased Flash/EEPROM),
@@ -2306,6 +2313,7 @@ fn verify_save_logical(def: &SaveDefinition, data: &[u8]) -> Result<Verification
     }
 
     let valid = size_matches
+        && !is_blank_save_buffer(data)
         && magics.iter().all(|m| m.valid)
         && checksums.iter().all(|c| c.valid);
 
@@ -2322,6 +2330,12 @@ fn verify_save_logical(def: &SaveDefinition, data: &[u8]) -> Result<Verification
 /// Verify all magic signatures and checksums of `data` against `def`.
 pub fn verify_save(def: &SaveDefinition, data: &[u8]) -> Result<VerificationReport> {
     def.validate()?;
+    if data.len() > MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: data.len() as u64,
+        });
+    }
     if def.has_logical_transform() {
         let mut logical = data.to_vec();
         def.decode_to_logical(&mut logical);
@@ -2485,6 +2499,12 @@ fn decode_save_logical(def: &SaveDefinition, data: &[u8]) -> Result<DecodedSave>
 /// Verify and decode all declared fields of `data` using `def`.
 pub fn decode_save(def: &SaveDefinition, data: &[u8]) -> Result<DecodedSave> {
     def.validate()?;
+    if data.len() > MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: data.len() as u64,
+        });
+    }
     if def.has_logical_transform() {
         let mut logical = data.to_vec();
         def.decode_to_logical(&mut logical);
@@ -2519,6 +2539,12 @@ fn fix_checksums_logical(def: &SaveDefinition, data: &mut [u8]) -> Result<Vec<Ch
 /// value).
 pub fn fix_checksums(def: &SaveDefinition, data: &mut [u8]) -> Result<Vec<ChecksumResult>> {
     def.validate()?;
+    if data.len() > MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: data.len() as u64,
+        });
+    }
     if def.has_logical_transform() {
         let mut logical = data.to_vec();
         def.decode_to_logical(&mut logical);
@@ -2529,6 +2555,68 @@ pub fn fix_checksums(def: &SaveDefinition, data: &mut [u8]) -> Result<Vec<Checks
     } else {
         fix_checksums_logical(def, data)
     }
+}
+
+/// Transactionally recompute and write all checksums declared in `def` into `data`,
+/// refusing blank (`0x00`/`0xFF`) images, definitions without checksums, oversized
+/// images, and images missing any required `magic_signatures`.
+///
+/// On error, `data` is guaranteed to remain bit-for-bit unmodified.
+pub fn fix_checksums_safe(def: &SaveDefinition, data: &mut [u8]) -> Result<Vec<ChecksumResult>> {
+    def.validate()?;
+    if data.len() > MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: data.len() as u64,
+        });
+    }
+    if is_blank_save_buffer(data) {
+        return Err(Error::Malformed(
+            "refusing to repair blank (all-0x00 or all-0xFF) save image".into(),
+        ));
+    }
+    if def.checksums.is_empty() {
+        return Err(Error::Unsupported(
+            "save definition declares no repair operation (no checksums)".into(),
+        ));
+    }
+
+    let mut staged = data.to_vec();
+    if def.has_logical_transform() {
+        def.decode_to_logical(&mut staged);
+    }
+    if is_blank_save_buffer(&staged) {
+        return Err(Error::Malformed(
+            "refusing to repair blank (all-0x00 or all-0xFF) logical save image".into(),
+        ));
+    }
+
+    for sig in &def.magic_signatures {
+        let end = sig.offset.checked_add(sig.bytes.len()).ok_or(Error::InvalidField {
+            what: "magic_offset",
+            value: sig.offset as u64,
+        })?;
+        if end > staged.len() {
+            return Err(Error::Truncated {
+                offset: sig.offset,
+                needed: sig.bytes.len(),
+                available: staged.len().saturating_sub(sig.offset),
+            });
+        }
+        if staged[sig.offset..end] != sig.bytes {
+            return Err(Error::Malformed(format!(
+                "refusing to repair save: missing required magic signature at offset 0x{:X}",
+                sig.offset
+            )));
+        }
+    }
+
+    let results = fix_checksums_logical(def, &mut staged)?;
+    if def.has_logical_transform() {
+        def.encode_from_logical(&mut staged);
+    }
+    data.copy_from_slice(&staged);
+    Ok(results)
 }
 
 fn set_field_logical(
@@ -2633,6 +2721,8 @@ fn set_field_logical(
 
 /// Set a named field in `data`, validating any declared [`FieldConstraint`]
 /// and optionally repairing all checksums afterward.
+///
+/// Transactional: on error, `data` is left unmodified.
 pub fn set_field(
     def: &SaveDefinition,
     data: &mut [u8],
@@ -2641,16 +2731,22 @@ pub fn set_field(
     repair: bool,
 ) -> Result<()> {
     def.validate()?;
-    if def.has_logical_transform() {
-        let mut logical = data.to_vec();
-        def.decode_to_logical(&mut logical);
-        set_field_logical(def, &mut logical, field_name, value, repair, true)?;
-        def.encode_from_logical(&mut logical);
-        data.copy_from_slice(&logical);
-        Ok(())
-    } else {
-        set_field_logical(def, data, field_name, value, repair, true)
+    if data.len() > MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: data.len() as u64,
+        });
     }
+    let mut staged = data.to_vec();
+    if def.has_logical_transform() {
+        def.decode_to_logical(&mut staged);
+    }
+    set_field_logical(def, &mut staged, field_name, value, repair, true)?;
+    if def.has_logical_transform() {
+        def.encode_from_logical(&mut staged);
+    }
+    data.copy_from_slice(&staged);
+    Ok(())
 }
 
 /// Match confidence returned by [`probe_loose_save`].
@@ -2701,7 +2797,7 @@ pub fn probe_loose_save<'a>(
     bytes: &[u8],
     definitions: &'a [SaveDefinition],
 ) -> Vec<ProbeMatch<'a>> {
-    if bytes.is_empty() {
+    if bytes.is_empty() || bytes.len() > MAX_SAVE_SIZE || is_blank_save_buffer(bytes) {
         return Vec::new();
     }
 
@@ -2710,6 +2806,9 @@ pub fn probe_loose_save<'a>(
 
     for def in definitions {
         let probe_len = def.size_bytes.min(bytes.len());
+        if is_blank_save_buffer(&bytes[..probe_len]) {
+            continue;
+        }
         let mut probe_data: Cow<'_, [u8]> = if def.eeprom_rev8 {
             if probe_len.is_multiple_of(8) || probe_len == bytes.len() {
                 let cached = rev8_full.get_or_insert_with(|| to_rev8(bytes));
@@ -2725,6 +2824,9 @@ pub fn probe_loose_save<'a>(
             for transform in &def.transforms {
                 transform.decode(owned);
             }
+        }
+        if is_blank_save_buffer(&probe_data) {
+            continue;
         }
 
         let magic_matched = !def.magic_signatures.is_empty()

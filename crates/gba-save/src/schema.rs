@@ -23,7 +23,7 @@ use formatkit_schema::{
     ChecksumSpec as SchemaChecksumSpec, CoverageMode, DecodedDoc,
     FieldCondition as SchemaFieldCondition, FieldEdit, FieldSpec as SchemaFieldSpec,
     FieldType as SchemaFieldType, FieldUiMeta, GuardSpec, ScalarWidth, SchemaDoc, SchemaError,
-    SchemaHooks, SchemaMetadata, SlotSpec, TextEncoding, TransformSpec,
+    SchemaHooks, SchemaMetadata, SlotSpec, TextEncoding, TransformSpec, Value as SchemaValue,
     VerificationReport as SchemaVerificationReport,
 };
 
@@ -37,6 +37,9 @@ pub const TRANSFORM_XOR_KEY_MASK: &str = "gba.xor_key_mask_from_offset";
 
 /// Transform hook name matching [`SaveTransform::DynamicRotate`].
 pub const TRANSFORM_DYNAMIC_ROTATE: &str = "gba.dynamic_byte_rotate";
+
+/// Validator hook name rejecting blank all-`0x00` or all-`0xFF` save images.
+pub const VALIDATOR_NON_BLANK: &str = "gba.non_blank";
 
 /// Canonical lowercase identifier for every [`ChecksumAlgorithm`] variant.
 pub const fn checksum_algorithm_name(algo: ChecksumAlgorithm) -> &'static str {
@@ -518,6 +521,104 @@ impl SchemaHooks for GbaSchemaHooks {
         transform.encode(&mut out);
         Ok(out)
     }
+
+    fn validate(&self, name: &str, doc: &DecodedDoc) -> std::result::Result<(), SchemaError> {
+        if name != VALIDATOR_NON_BLANK {
+            return Err(SchemaError::HookMissing {
+                kind: "validator",
+                name: name.to_owned(),
+            });
+        }
+
+        fn scan_val(v: &SchemaValue, has_non_zero: &mut bool, has_non_ff: &mut bool) {
+            match v {
+                SchemaValue::UInt(u) => {
+                    if *u != 0 {
+                        *has_non_zero = true;
+                    }
+                    if !matches!(*u, 0xFF | 0xFFFF | 0xFFFF_FFFF | u64::MAX) {
+                        *has_non_ff = true;
+                    }
+                }
+                SchemaValue::Int(i) => {
+                    if *i != 0 {
+                        *has_non_zero = true;
+                    }
+                    if *i != -1 {
+                        *has_non_ff = true;
+                    }
+                }
+                SchemaValue::Bytes(bs) => {
+                    for &b in bs {
+                        if b != 0 {
+                            *has_non_zero = true;
+                        }
+                        if b != 0xFF {
+                            *has_non_ff = true;
+                        }
+                    }
+                }
+                SchemaValue::String(s) => {
+                    if s.chars().any(|c| c != '\0') {
+                        *has_non_zero = true;
+                    }
+                    if s.chars().any(|c| c != '\0' && c != '\u{FFFD}') {
+                        *has_non_ff = true;
+                    }
+                }
+                SchemaValue::Array(arr) => {
+                    for item in arr {
+                        scan_val(item, has_non_zero, has_non_ff);
+                    }
+                }
+                SchemaValue::Object(map) => {
+                    for item in map.values() {
+                        scan_val(item, has_non_zero, has_non_ff);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let mut has_non_zero = false;
+        let mut has_non_ff = false;
+        scan_val(&doc.value, &mut has_non_zero, &mut has_non_ff);
+        for gap in &doc.unclaimed_gaps {
+            for &b in &gap.bytes {
+                if b != 0 {
+                    has_non_zero = true;
+                }
+                if b != 0xFF {
+                    has_non_ff = true;
+                }
+            }
+        }
+        for cs in &doc.checksum_results {
+            for &b in &cs.actual {
+                if b != 0 {
+                    has_non_zero = true;
+                }
+                if b != 0xFF {
+                    has_non_ff = true;
+                }
+            }
+        }
+        if !has_non_zero {
+            return Err(SchemaError::HookFailed {
+                kind: "validator",
+                name: name.to_owned(),
+                detail: "blank all-0x00 save image rejected".into(),
+            });
+        }
+        if !has_non_ff {
+            return Err(SchemaError::HookFailed {
+                kind: "validator",
+                name: name.to_owned(),
+                detail: "blank all-0xFF save image rejected".into(),
+            });
+        }
+        Ok(())
+    }
 }
 
 fn parse_label_key_i64(raw: &str) -> Option<i64> {
@@ -629,10 +730,14 @@ fn convert_field(field: &FieldSpec) -> Result<SchemaFieldSpec> {
             encoding: TextEncoding::Ascii,
             pad: 0,
             trim: true,
+            on_error: formatkit_schema::TextErrorPolicy::Replace,
         },
         FieldType::Bytes => {
             if packed_bcd_exact {
-                SchemaFieldType::PackedBcd { bytes: field.size }
+                SchemaFieldType::PackedBcd {
+                    bytes: field.size,
+                    digits: None,
+                }
             } else {
                 SchemaFieldType::Bytes { len: field.size }
             }
@@ -754,6 +859,7 @@ fn build_digest_spec(
         zero_stored_field: true,
         seed: None,
         xor_out: None,
+        condition: None,
     }
 }
 
@@ -962,6 +1068,7 @@ fn convert_checksum(cs: &ChecksumSpec) -> SchemaChecksumSpec {
             zero_stored_field: true,
             seed,
             xor_out,
+            condition: None,
         },
         None => build_digest_spec(cs, covered_ranges, &relative_zero_ranges),
     }
@@ -1083,7 +1190,7 @@ impl SaveDefinition {
                 self.game_code.clone(),
                 self.media.as_str().into(),
             ],
-            validator_hook: None,
+            validator_hook: Some(VALIDATOR_NON_BLANK.into()),
         };
 
         Ok(doc)
@@ -1095,6 +1202,12 @@ pub fn verify_save_via_schema(
     def: &SaveDefinition,
     bytes: &[u8],
 ) -> Result<SchemaVerificationReport> {
+    if bytes.len() > crate::MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: bytes.len() as u64,
+        });
+    }
     let schema = def.to_schema_doc()?;
     let hooks = GbaSchemaHooks::new();
     Ok(formatkit_schema::verify(&schema, bytes, &hooks))
@@ -1105,6 +1218,13 @@ pub fn decode_save_via_schema(
     def: &SaveDefinition,
     bytes: &[u8],
 ) -> std::result::Result<DecodedDoc, SchemaError> {
+    if bytes.len() > crate::MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: bytes.len() as u64,
+        }
+        .into());
+    }
     let schema = def.to_schema_doc()?;
     let hooks = GbaSchemaHooks::new();
     formatkit_schema::decode(&schema, bytes, &hooks)
@@ -1118,6 +1238,13 @@ pub fn patch_save_via_schema(
     bytes: &[u8],
     edits: &[FieldEdit],
 ) -> std::result::Result<Vec<u8>, SchemaError> {
+    if bytes.len() > crate::MAX_SAVE_SIZE {
+        return Err(Error::InvalidField {
+            what: "save_size_bytes",
+            value: bytes.len() as u64,
+        }
+        .into());
+    }
     let schema = def.to_schema_doc()?;
     let hooks = GbaSchemaHooks::new();
     formatkit_schema::patch(&schema, bytes, edits, &hooks)
