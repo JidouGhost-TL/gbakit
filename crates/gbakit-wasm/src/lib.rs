@@ -40,6 +40,7 @@ use gba_sound::{detect_sound_engines, DetectedSoundEngine};
 use gbakit::asset_map::{
     enrich_asset_map, generate_asset_map as generate_asset_map_doc, sha256_hex, GenerateOptions,
 };
+use gbakit::schema_data::{decode_schema_json, patch_schema_json, verify_schema_data};
 use js_sys::{Object, Reflect, Uint8Array};
 use serde_json::{json, Value as JsonValue};
 use wasm_bindgen::prelude::*;
@@ -1431,6 +1432,77 @@ pub fn schema_patch_csv_impl(
         .map_err(|e| format!("schema patch failed: {e}"))
 }
 
+/// Pure-Rust core implementation of [`preview_schema_asset`].
+pub fn preview_schema_asset_impl(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    schema_json: &str,
+) -> Result<String, String> {
+    let off = offset as usize;
+    let len = length as usize;
+    let end = off
+        .checked_add(len)
+        .ok_or_else(|| "schema asset offset + length overflow".to_string())?;
+    if end > rom.len() {
+        return Err(format!(
+            "schema asset range 0x{off:X}..0x{end:X} exceeds ROM length {}",
+            rom.len()
+        ));
+    }
+    let slice = &rom[off..end];
+    let schema_val: JsonValue =
+        serde_json::from_str(schema_json).map_err(|e| format!("parse schema JSON: {e}"))?;
+    let (schema_id, value, claimed_bytes) =
+        decode_schema_json(&schema_val, slice).map_err(|e| e.to_string())?;
+    let payload = json!({
+        "schema_id": schema_id,
+        "claimed_bytes": claimed_bytes,
+        "value": value,
+    });
+    serde_json::to_string_pretty(&payload).map_err(|e| format!("serialize schema preview: {e}"))
+}
+
+/// Pure-Rust core implementation of [`replace_schema_asset`].
+pub fn replace_schema_asset_impl(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    schema_json: &str,
+    edits_json: &str,
+) -> Result<Vec<u8>, String> {
+    let off = offset as usize;
+    let len = length as usize;
+    let end = off
+        .checked_add(len)
+        .ok_or_else(|| "schema asset offset + length overflow".to_string())?;
+    if end > rom.len() {
+        return Err(format!(
+            "schema asset range 0x{off:X}..0x{end:X} exceeds ROM length {}",
+            rom.len()
+        ));
+    }
+    let slice = &rom[off..end];
+    let schema_val: JsonValue =
+        serde_json::from_str(schema_json).map_err(|e| format!("parse schema JSON: {e}"))?;
+    let edits_val: JsonValue =
+        serde_json::from_str(edits_json).map_err(|e| format!("parse edits JSON: {e}"))?;
+    let patched =
+        patch_schema_json(&schema_val, slice, &edits_val).map_err(|e| e.to_string())?;
+    if patched.len() != slice.len() {
+        return Err(format!(
+            "patched schema slice length {} differs from original length {}",
+            patched.len(),
+            slice.len()
+        ));
+    }
+    verify_schema_data(&schema_val, &patched)
+        .map_err(|e| format!("post-patch schema verification failed: {e}"))?;
+    let mut out = rom.to_vec();
+    out[off..end].copy_from_slice(&patched);
+    Ok(out)
+}
+
 // -----------------------------------------------------------------------------
 // WebAssembly (`#[wasm_bindgen]`) Exports
 // -----------------------------------------------------------------------------
@@ -1654,6 +1726,32 @@ pub fn schema_patch_csv(
     csv_text: &str,
 ) -> Result<Vec<u8>, JsValue> {
     schema_patch_csv_impl(data, schema_json, csv_text).map_err(|e| JsValue::from_str(&e))
+}
+
+/// Decode a `gba.data.schema` ROM slice at `offset..offset+length` into structured JSON
+/// `{ schema_id, claimed_bytes, value }`.
+#[wasm_bindgen]
+pub fn preview_schema_asset(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    schema_json: &str,
+) -> Result<String, JsValue> {
+    preview_schema_asset_impl(rom, offset, length, schema_json).map_err(|e| JsValue::from_str(&e))
+}
+
+/// Patch a `gba.data.schema` ROM slice at `offset..offset+length` via an explicit edit list
+/// or full/partial decoded JSON tree, returning the patched ROM bytes with exact byte conservation.
+#[wasm_bindgen]
+pub fn replace_schema_asset(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    schema_json: &str,
+    edits_json: &str,
+) -> Result<Vec<u8>, JsValue> {
+    replace_schema_asset_impl(rom, offset, length, schema_json, edits_json)
+        .map_err(|e| JsValue::from_str(&e))
 }
 
 // -----------------------------------------------------------------------------
@@ -1992,5 +2090,100 @@ mod tests {
         let patched_rom =
             schema_patch_csv_impl(&rom, &rec_schema, &rec_csv).expect("patch record csv");
         assert_eq!(patched_rom, rom);
+    }
+
+    #[test]
+    fn preview_and_replace_schema_asset_conserves_untouched_bytes() {
+        let mut rom = synthetic_gba_rom(0x4000);
+        let off = 0x0600usize;
+        // 3 records x 6 bytes: id(u8), pad(unclaimed 0xAA/0xBB/0xCC), atk(u16), cost(u16)
+        let raw_table: [u8; 18] = [
+            1, 0xAA, 10, 0, 100, 0,
+            2, 0xBB, 25, 0, 250, 0,
+            3, 0xCC, 40, 0, 244, 1,
+        ];
+        rom[off..off + raw_table.len()].copy_from_slice(&raw_table);
+
+        let schema = json!({
+            "schema_version": "formatkit.schema/1",
+            "id": "gba.wasm_test.items",
+            "endian": "little",
+            "coverage": "sparse",
+            "body": {
+                "kind": "record_table",
+                "stride": 6,
+                "count": { "kind": "fixed", "count": 3 },
+                "fields": [
+                    { "name": "id", "offset": 0, "field_type": { "kind": "u8" }, "bounds": { "min": 1, "max": 100 } },
+                    { "name": "atk", "offset": 2, "field_type": { "kind": "u16" }, "bounds": { "min": 0, "max": 999 } },
+                    { "name": "cost", "offset": 4, "field_type": { "kind": "u16" } }
+                ]
+            }
+        })
+        .to_string();
+
+        // 1. Preview returns { schema_id, claimed_bytes, value }
+        let preview_str =
+            preview_schema_asset_impl(&rom, off as u32, raw_table.len() as u32, &schema)
+                .expect("preview_schema_asset");
+        let preview: JsonValue = serde_json::from_str(&preview_str).unwrap();
+        assert_eq!(preview["schema_id"], "gba.wasm_test.items");
+        assert_eq!(preview["claimed_bytes"], 15);
+        assert_eq!(preview["value"]["rows"][0]["atk"], 10);
+        assert_eq!(preview["value"]["rows"][2]["cost"], 500);
+
+        // 2. Replace via explicit edit list conserves unclaimed padding bytes + rest of ROM
+        let edits = json!([
+            { "path": "rows[0].atk", "value": 99 },
+            { "path": "rows[2].cost", "value": 777 }
+        ])
+        .to_string();
+        let patched_rom =
+            replace_schema_asset_impl(&rom, off as u32, raw_table.len() as u32, &schema, &edits)
+                .expect("replace_schema_asset edit list");
+        assert_eq!(patched_rom.len(), rom.len());
+        assert_eq!(&patched_rom[..off], &rom[..off]);
+        assert_eq!(&patched_rom[off + raw_table.len()..], &rom[off + raw_table.len()..]);
+        assert_eq!(patched_rom[off + 1], 0xAA);
+        assert_eq!(patched_rom[off + 7], 0xBB);
+        assert_eq!(patched_rom[off + 13], 0xCC);
+
+        // 3. Replace via edited full preview envelope (diff mode)
+        let mut edited_envelope: JsonValue = serde_json::from_str(
+            &preview_schema_asset_impl(&patched_rom, off as u32, raw_table.len() as u32, &schema)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(edited_envelope["value"]["rows"][0]["atk"], 99);
+        assert_eq!(edited_envelope["value"]["rows"][2]["cost"], 777);
+        edited_envelope["value"]["rows"][1]["atk"] = json!(88);
+        let patched_rom2 = replace_schema_asset_impl(
+            &patched_rom,
+            off as u32,
+            raw_table.len() as u32,
+            &schema,
+            &edited_envelope.to_string(),
+        )
+        .expect("replace_schema_asset tree diff");
+        assert_eq!(patched_rom2[off + 1], 0xAA);
+        assert_eq!(patched_rom2[off + 7], 0xBB);
+        assert_eq!(patched_rom2[off + 13], 0xCC);
+        let preview2: JsonValue = serde_json::from_str(
+            &preview_schema_asset_impl(&patched_rom2, off as u32, raw_table.len() as u32, &schema)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(preview2["value"]["rows"][1]["atk"], 88);
+
+        // 4. Out-of-bounds edit rejected
+        let bad_edits = json!([{ "path": "rows[0].atk", "value": 5000 }]).to_string();
+        assert!(replace_schema_asset_impl(
+            &rom,
+            off as u32,
+            raw_table.len() as u32,
+            &schema,
+            &bad_edits
+        )
+        .is_err());
     }
 }
