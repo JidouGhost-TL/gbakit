@@ -621,6 +621,13 @@ impl CapabilitiesManifest {
                     tier: 1,
                     notes: "Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`)",
                 },
+                FormatCapability {
+                    id: "gba.data.schema",
+                    category: "schema",
+                    capabilities: vec!["parse", "decode", "reproduce", "edit"],
+                    tier: 1,
+                    notes: "First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract|replace`)",
+                },
             ],
             save_engines: vec![
                 "gba-save-v2",

@@ -21,3 +21,4 @@ pub mod link;
 pub mod link_bridge;
 pub mod multiboot;
 pub mod rfu;
+pub mod schema_data;

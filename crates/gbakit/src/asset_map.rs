@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
+use crate::schema_data::{decode_schema_json, verify_schema_data, FORMAT_ID_DATA_SCHEMA};
 use gba_compress::{
     decode_a2m_lzss, decode_at4p, decode_camelot_format0, decode_camelot_format1,
     decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz, decode_diff_filter,
@@ -4061,6 +4062,52 @@ pub fn verify_asset_map(rom: &[u8], map: &AssetMap) -> VerifyReport {
     }
 }
 
+fn schema_entry_params(entry: &AssetEntry) -> Result<(&serde_json::Value, usize, usize), String> {
+    let mapping = entry.mapping.as_ref().ok_or_else(|| {
+        format!(
+            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema",
+            entry.id
+        )
+    })?;
+    let params = mapping.params.as_ref().ok_or_else(|| {
+        format!(
+            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema",
+            entry.id
+        )
+    })?;
+    let schema_val = params.get("schema").ok_or_else(|| {
+        format!(
+            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema",
+            entry.id
+        )
+    })?;
+    let header_bytes = params
+        .get("header_bytes")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0) as usize;
+    let trailer_bytes = params
+        .get("trailer_bytes")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0) as usize;
+    Ok((schema_val, header_bytes, trailer_bytes))
+}
+
+fn strip_framing<'a>(
+    slice: &'a [u8],
+    header_bytes: usize,
+    trailer_bytes: usize,
+    entry_id: &str,
+) -> Result<&'a [u8], String> {
+    let total_framing = header_bytes.saturating_add(trailer_bytes);
+    if total_framing > slice.len() {
+        return Err(format!(
+            "entry {entry_id:?} framing (header={header_bytes} + trailer={trailer_bytes}) exceeds slice length {}",
+            slice.len()
+        ));
+    }
+    Ok(&slice[header_bytes..slice.len() - trailer_bytes])
+}
+
 fn test_decode_entry(
     rom: &[u8],
     entry: &AssetEntry,
@@ -4068,6 +4115,24 @@ fn test_decode_entry(
     entry_by_id: &HashMap<&str, &AssetEntry>,
 ) -> Result<(), String> {
     let off = entry.offset.unwrap_or(0) as usize;
+
+    if entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA) {
+        let (schema_val, header_bytes, trailer_bytes) = schema_entry_params(entry)?;
+        if let Some(mapping) = entry
+            .mapping
+            .as_ref()
+            .filter(|m| m.kind == MappingKind::Compressed)
+        {
+            let codec = param_str(mapping, "codec").unwrap_or("lz77");
+            let decompressed = decode_compressed_slice(codec, slice)?;
+            let body = strip_framing(&decompressed, header_bytes, trailer_bytes, &entry.id)?;
+            verify_schema_data(schema_val, body).map_err(|e| e.to_string())?;
+        } else {
+            let body = strip_framing(slice, header_bytes, trailer_bytes, &entry.id)?;
+            verify_schema_data(schema_val, body).map_err(|e| e.to_string())?;
+        }
+        return Ok(());
+    }
 
     if let Some(mapping) = &entry.mapping {
         return match mapping.kind {
@@ -4563,8 +4628,39 @@ pub fn export_assets_with_map(
         let safe_id = sanitize_filename(&entry.id);
         let mut output_files = Vec::new();
 
+        // 0. Declarative formatkit.schema/1 data entries -> structured .json
+        if entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA) {
+            let (schema_val, header_bytes, trailer_bytes) = schema_entry_params(entry)?;
+            let decoded_buf;
+            let raw_bytes: &[u8] = if let Some(mapping) = entry
+                .mapping
+                .as_ref()
+                .filter(|m| m.kind == MappingKind::Compressed)
+            {
+                let codec = param_str(mapping, "codec").unwrap_or("lz77");
+                decoded_buf = decode_compressed_slice(codec, slice)?;
+                &decoded_buf
+            } else {
+                slice
+            };
+            let body = strip_framing(raw_bytes, header_bytes, trailer_bytes, &entry.id)?;
+            let (schema_id, value, claimed_bytes) =
+                decode_schema_json(schema_val, body).map_err(|e| format!("{}: {e}", entry.id))?;
+            let payload = serde_json::json!({
+                "schema_id": schema_id,
+                "claimed_bytes": claimed_bytes,
+                "value": value,
+            });
+            let json_text = serde_json::to_string_pretty(&payload)
+                .map_err(|e| format!("serialize schema json for {:?}: {e}", entry.id))?;
+            let rel = format!("{safe_id}.json");
+            let dst = out_dir.join(&rel);
+            fs::write(&dst, json_text).map_err(|e| format!("write {}: {e}", dst.display()))?;
+            output_files.push(rel);
+            files_written += 1;
+        }
         // 1. Archives -> extract members into <out_dir>/<id>/
-        if matches!(
+        else if matches!(
             entry.format_id.as_deref(),
             Some("archive.pack" | "archive.wayforward" | "archive.sfcd")
         ) {

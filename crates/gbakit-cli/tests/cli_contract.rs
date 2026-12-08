@@ -1520,3 +1520,194 @@ fn schema_csv_roundtrip_skips_inactive_conditional_field_and_export_schema_guard
         );
     }
 }
+
+#[test]
+fn gba_data_schema_map_verify_assets_extract_replace_cli() {
+    let dir = TempDir::new("gba_data_schema_cli");
+    let mut rom = vec![0xFFu8; 4096];
+    rom[0..4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+    rom[0x04] = 0x24;
+    rom[0xA0..0xAC].copy_from_slice(b"DATASCHEMA  ");
+    rom[0xAC..0xB0].copy_from_slice(b"ADSE");
+    rom[0xB0..0xB2].copy_from_slice(b"01");
+    rom[0xB2] = 0x96;
+    rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+    let table_off = 0x0200usize;
+    let raw_table: [u8; 18] = [
+        1, 0xAA, 10, 0, 100, 0,
+        2, 0xBB, 25, 0, 250, 0,
+        3, 0xCC, 40, 0, 244, 1,
+    ];
+    rom[table_off..table_off + raw_table.len()].copy_from_slice(&raw_table);
+
+    let rom_path = dir.path().join("test.gba");
+    fs::write(&rom_path, &rom).unwrap();
+
+    let schema = serde_json::json!({
+        "schema_version": "formatkit.schema/1",
+        "id": "synthetic.cli.items",
+        "endian": "little",
+        "coverage": "sparse",
+        "body": {
+            "kind": "record_table",
+            "stride": 6,
+            "count": { "kind": "fixed", "count": 3 },
+            "fields": [
+                { "name": "id", "offset": 0, "field_type": { "kind": "u8" }, "bounds": { "min": 1, "max": 100 } },
+                { "name": "atk", "offset": 2, "field_type": { "kind": "u16" }, "bounds": { "min": 0, "max": 999 } },
+                { "name": "cost", "offset": 4, "field_type": { "kind": "u16" } }
+            ]
+        }
+    });
+
+    let map_doc = serde_json::json!({
+        "schema": "formatkit.asset-map.v1",
+        "schema_version": 1,
+        "kit": "gbakit",
+        "media": {
+            "kind": "flat-rom",
+            "fingerprint": { "rom_sha256": gbakit::asset_map::sha256_hex(&rom) },
+            "total_bytes": rom.len()
+        },
+        "entries": [
+            {
+                "id": "items",
+                "offset": table_off,
+                "size": raw_table.len(),
+                "status": "mapped",
+                "format_id": "gba.data.schema",
+                "mapping": {
+                    "kind": "exe-indexed",
+                    "params": { "schema": schema }
+                }
+            }
+        ]
+    });
+    let map_path = dir.path().join("map.json");
+    fs::write(&map_path, serde_json::to_string_pretty(&map_doc).unwrap()).unwrap();
+
+    // 1. `gbakit map verify` passes 4-step gba.data.schema verification
+    let ver = run_cli(&[
+        "map",
+        "verify",
+        rom_path.to_str().unwrap(),
+        map_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        ver.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&ver.stderr)
+    );
+    let ver_v: Value = serde_json::from_slice(&ver.stdout).unwrap();
+    assert_eq!(ver_v["valid"], true);
+    assert_eq!(ver_v["entries_decoded"], 1);
+
+    // 2. `gbakit assets extract --id items` writes structured JSON with schema_id/claimed_bytes/value
+    let extracted_json_path = dir.path().join("items.json");
+    let ext = run_cli(&[
+        "assets",
+        "extract",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        map_path.to_str().unwrap(),
+        "--id",
+        "items",
+        "-o",
+        extracted_json_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        ext.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&ext.stderr)
+    );
+    let mut extracted: Value =
+        serde_json::from_str(&fs::read_to_string(&extracted_json_path).unwrap()).unwrap();
+    assert_eq!(extracted["schema_id"], "synthetic.cli.items");
+    assert_eq!(extracted["claimed_bytes"], 15);
+    assert_eq!(extracted["value"]["rows"][0]["atk"], 10);
+    assert_eq!(extracted["value"]["rows"][2]["cost"], 500);
+
+    // 3a. `gbakit assets replace` via explicit edit list
+    let edits_path = dir.path().join("edits.json");
+    fs::write(
+        &edits_path,
+        serde_json::to_string_pretty(&serde_json::json!([
+            { "path": "rows[0].atk", "value": 123 },
+            { "path": "rows[2].cost", "value": 888 }
+        ]))
+        .unwrap(),
+    )
+    .unwrap();
+    let rom_out1 = dir.path().join("patched1.gba");
+    let rep1 = run_cli(&[
+        "assets",
+        "replace",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        map_path.to_str().unwrap(),
+        "--id",
+        "items",
+        "--input",
+        edits_path.to_str().unwrap(),
+        "-o",
+        rom_out1.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        rep1.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&rep1.stderr)
+    );
+    let patched1 = fs::read(&rom_out1).unwrap();
+    assert_eq!(patched1[table_off + 1], 0xAA);
+    assert_eq!(patched1[table_off + 7], 0xBB);
+    assert_eq!(patched1[table_off + 13], 0xCC);
+    assert_eq!(
+        u16::from_le_bytes([patched1[table_off + 2], patched1[table_off + 3]]),
+        123
+    );
+    assert_eq!(
+        u16::from_le_bytes([patched1[table_off + 16], patched1[table_off + 17]]),
+        888
+    );
+
+    // 3b. `gbakit assets replace` via edited extracted JSON envelope (tree diff mode)
+    extracted["value"]["rows"][1]["atk"] = serde_json::json!(456);
+    let tree_path = dir.path().join("edited_tree.json");
+    fs::write(&tree_path, serde_json::to_string_pretty(&extracted).unwrap()).unwrap();
+    let rom_out2 = dir.path().join("patched2.gba");
+    let rep2 = run_cli(&[
+        "assets",
+        "replace",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        map_path.to_str().unwrap(),
+        "--id",
+        "items",
+        "--input",
+        tree_path.to_str().unwrap(),
+        "-o",
+        rom_out2.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(
+        rep2.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&rep2.stderr)
+    );
+    let patched2 = fs::read(&rom_out2).unwrap();
+    assert_eq!(patched2[table_off + 1], 0xAA);
+    assert_eq!(patched2[table_off + 7], 0xBB);
+    assert_eq!(patched2[table_off + 13], 0xCC);
+    assert_eq!(
+        u16::from_le_bytes([patched2[table_off + 8], patched2[table_off + 9]]),
+        456
+    );
+}
