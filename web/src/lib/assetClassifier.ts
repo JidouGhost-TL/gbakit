@@ -114,6 +114,7 @@ export function classifyAssetDomain(entry: AssetEntry): Exclude<SemanticDomain, 
 
   if (
     combined.includes("table.") ||
+    combined.includes("gba.data.schema") ||
     combined.includes("pointer") ||
     combined.includes("record") ||
     opaqueClass === "table"

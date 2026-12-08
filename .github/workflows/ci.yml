@@ -41,3 +41,31 @@ jobs:
           assert c["tool"] == "gbakit", c
           assert len(c["formats"]) > 0, c
           '
+
+  workbench-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: "v0.13.1"
+      - name: Build gbakit-wasm
+        run: wasm-pack build --target web --release crates/gbakit-wasm
+      - name: Install web dependencies
+        run: npm --prefix web ci
+      - name: Install Playwright Chromium
+        run: npx --prefix web playwright-core install chromium --with-deps
+      - name: Build GBA Browser Workbench
+        run: npm --prefix web run build
+      - name: Run Multi-Persona Playwright E2E Suite
+        run: node web/e2e/run-all.mjs

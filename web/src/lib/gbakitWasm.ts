@@ -2,6 +2,7 @@ import initWasm, {
   apply_patch,
   classic_nes_unlock,
   create_patch,
+  discover_sound_tracks,
   expand_rom_bytes,
   export_save_schema,
   export_table_schema,
@@ -15,7 +16,12 @@ import initWasm, {
   patch_save,
   preview_asset_rgba,
   preview_palette_rgba,
+  preview_schema_asset,
+  render_sound_track_wav,
+  render_tilemap_composite,
+  replace_asset_and_diff,
   replace_asset_bytes,
+  replace_schema_asset,
   scan_tables,
   schema_decode_csv,
   schema_patch_csv,
@@ -157,6 +163,33 @@ export interface ReplaceAssetOutput {
   relocated: boolean;
   new_offset: number;
   patched_pointers: number;
+}
+
+export interface ReplaceAssetAndDiffOutput {
+  rom: Uint8Array;
+  patch: Uint8Array;
+  relocated: boolean;
+  new_offset: number;
+  patched_pointers: number;
+}
+
+export interface SoundTrackEntry {
+  index: number;
+  name: string;
+  engine: string;
+  channels: number;
+  offset: number;
+}
+
+export interface SoundDiscoveryResult {
+  engines: SoundEngineInfo[];
+  tracks: SoundTrackEntry[];
+}
+
+export interface SchemaPreviewResult {
+  schema_id: string;
+  claimed_bytes: number;
+  value: unknown;
 }
 
 export interface SaveDefinitionSummary {
@@ -492,4 +525,100 @@ export function schemaPatchCsv(
   csvText: string,
 ): Uint8Array {
   return schema_patch_csv(data, schemaJson, csvText);
+}
+
+export function previewSchemaAsset(
+  rom: Uint8Array,
+  offset: number,
+  length: number,
+  schemaJson: string,
+): SchemaPreviewResult {
+  return JSON.parse(preview_schema_asset(rom, offset, length, schemaJson)) as SchemaPreviewResult;
+}
+
+export function replaceSchemaAsset(
+  rom: Uint8Array,
+  offset: number,
+  length: number,
+  schemaJson: string,
+  editsJson: string,
+): Uint8Array {
+  return replace_schema_asset(rom, offset, length, schemaJson, editsJson);
+}
+
+export function renderTilemapComposite(
+  rom: Uint8Array,
+  tilemapOffset: number,
+  tilemapLength: number,
+  tilemapFormat: string,
+  tilesOffset: number,
+  tilesLength: number,
+  tilesFormat: string,
+  paletteBytes: Uint8Array,
+  subPalette: number,
+  mapWidthTiles: number,
+  is8bpp: boolean,
+): RgbaImageOutput {
+  const res = render_tilemap_composite(
+    rom,
+    tilemapOffset,
+    tilemapLength,
+    tilemapFormat,
+    tilesOffset,
+    tilesLength,
+    tilesFormat,
+    paletteBytes,
+    subPalette,
+    mapWidthTiles,
+    is8bpp,
+  ) as { width: number; height: number; rgba: Uint8Array };
+  return {
+    width: res.width,
+    height: res.height,
+    rgba: res.rgba instanceof Uint8Array ? res.rgba : new Uint8Array(res.rgba),
+  };
+}
+
+export function discoverSoundTracks(rom: Uint8Array): SoundDiscoveryResult {
+  return JSON.parse(discover_sound_tracks(rom)) as SoundDiscoveryResult;
+}
+
+export function renderSoundTrackWav(
+  rom: Uint8Array,
+  trackIndex: number,
+  maxSeconds: number,
+  muteMask: number,
+): Uint8Array {
+  return render_sound_track_wav(rom, trackIndex, maxSeconds, muteMask);
+}
+
+export function replaceAssetAndDiff(
+  rom: Uint8Array,
+  offset: number,
+  capacity: number,
+  newBytes: Uint8Array,
+  allowRelocate: boolean,
+  patchFormat: PatchFormat,
+): ReplaceAssetAndDiffOutput {
+  const res = replace_asset_and_diff(
+    rom,
+    offset,
+    capacity,
+    newBytes,
+    allowRelocate,
+    patchFormat,
+  ) as {
+    rom: Uint8Array;
+    patch: Uint8Array;
+    relocated: boolean;
+    new_offset: number;
+    patched_pointers: number;
+  };
+  return {
+    rom: res.rom instanceof Uint8Array ? res.rom : new Uint8Array(res.rom),
+    patch: res.patch instanceof Uint8Array ? res.patch : new Uint8Array(res.patch),
+    relocated: Boolean(res.relocated),
+    new_offset: res.new_offset,
+    patched_pointers: res.patched_pointers,
+  };
 }
