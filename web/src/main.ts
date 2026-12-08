@@ -229,7 +229,10 @@ function wireDropzone(
   });
   inputEl.addEventListener("change", () => {
     const file = inputEl.files?.[0];
-    if (file) onFile(file);
+    if (file) {
+      onFile(file);
+      inputEl.value = "";
+    }
   });
 }
 
@@ -280,6 +283,7 @@ function renderShell(): void {
     <main class="main-content">
       <!-- TAB 1: ROM INSPECTOR & TOOLS -->
       <section id="panel-inspector" class="tab-panel active" data-testid="panel-inspector">
+        <div id="inspector-notice" data-testid="inspector-notice"></div>
         <div id="inspector-empty" class="card">
           <p class="muted" style="margin:0;">Load a <code>.gba</code> ROM above to inspect its header, audio engines, peripherals, Classic NES protection, free space, and ROM tools.</p>
         </div>
@@ -375,6 +379,8 @@ function renderShell(): void {
             <div class="form-row" style="margin:0;">
               <input id="asset-search-input" type="search" placeholder="Filter by ID, offset, format..." data-testid="asset-search-input" />
               <button id="scan-assets-btn" class="btn btn-primary" data-testid="scan-assets-btn">Generate Asset Map</button>
+              <label class="btn" for="import-asset-map-input">Import Asset Map JSON</label>
+              <input id="import-asset-map-input" class="visually-hidden" type="file" accept=".json" data-testid="import-asset-map-input" />
             </div>
           </div>
           <div id="asset-domain-tabs" class="pill-bar" data-testid="asset-domain-tabs"></div>
@@ -549,6 +555,7 @@ function renderShell(): void {
             <button id="save-fix-checksums-btn" class="btn" disabled data-testid="save-fix-checksums-btn">Fix Checksums</button>
             <button id="save-apply-btn" class="btn btn-success" disabled data-testid="save-apply-btn">Apply Edits &amp; Download .sav</button>
             <button id="save-export-schema-btn" class="btn btn-primary" disabled data-testid="save-export-schema-btn">Export formatkit.schema/1 JSON</button>
+            <button id="save-clear-btn" class="btn btn-danger" disabled data-testid="save-clear-btn">Clear Save</button>
           </div>
           <div id="save-notice"></div>
         </div>
@@ -959,6 +966,7 @@ function clearRomState(): void {
   byId<HTMLButtonElement>("table-decode-csv-btn").disabled = true;
   byId<HTMLButtonElement>("table-patch-csv-btn").disabled = true;
 
+  setNotice("inspector-notice", "clear");
   setNotice("expand-notice", "clear");
   setNotice("cnes-notice", "clear");
   setNotice("asset-notice", "clear");
@@ -1003,6 +1011,7 @@ function loadRomBytes(bytes: Uint8Array, name: string): void {
   byId<HTMLButtonElement>("table-decode-csv-btn").disabled = true;
   byId<HTMLButtonElement>("table-patch-csv-btn").disabled = true;
 
+  setNotice("inspector-notice", "clear");
   setNotice("asset-notice", "clear");
   setNotice("asset-action-notice", "clear");
   setNotice("table-notice", "clear");
@@ -1048,9 +1057,8 @@ function loadRomBytes(bytes: Uint8Array, name: string): void {
       runAudioDiscovery();
     }
   } catch (err) {
-    state.romInspection = null;
-    updateStatusBar();
-    setNotice("expand-notice", "err", `ROM inspect failed: ${String(err)}`);
+    clearRomState();
+    setNotice("inspector-notice", "err", `ROM inspect failed for "${name}": ${String(err)}`);
   }
 }
 
@@ -1598,6 +1606,8 @@ function getFieldInputMeta(f: SaveFieldEntry): FieldInputMeta {
     const c = f.constraint as Record<string, unknown>;
     if (typeof c.min === "number" && Number.isFinite(c.min)) min = c.min;
     if (typeof c.max === "number" && Number.isFinite(c.max)) max = c.max;
+    if (typeof c.minimum === "number" && Number.isFinite(c.minimum)) min = c.minimum;
+    if (typeof c.maximum === "number" && Number.isFinite(c.maximum)) max = c.maximum;
     if (c.Range && typeof c.Range === "object") {
       const r = c.Range as Record<string, unknown>;
       if (typeof r.min === "number" && Number.isFinite(r.min)) min = r.min;
@@ -1662,7 +1672,32 @@ function formatFieldValueForInput(val: unknown): string {
     return Number.isFinite(val) ? String(val) : "0";
   }
   if (typeof val === "object") {
+    if (Array.isArray(val)) {
+      return val
+        .map((b) => {
+          const n = Number(b);
+          return (Number.isFinite(n) ? n & 0xff : 0).toString(16).toUpperCase().padStart(2, "0");
+        })
+        .join("");
+    }
     const rec = val as Record<string, unknown>;
+    if (typeof rec.kind === "string" && "value" in rec) {
+      const inner = rec.value;
+      if (Array.isArray(inner)) {
+        return inner
+          .map((b) => {
+            const n = Number(b);
+            return (Number.isFinite(n) ? n & 0xff : 0).toString(16).toUpperCase().padStart(2, "0");
+          })
+          .join("");
+      }
+      if (typeof inner === "number") {
+        return Number.isFinite(inner) ? String(inner) : "0";
+      }
+      if (typeof inner === "string" || typeof inner === "boolean") {
+        return String(inner);
+      }
+    }
     const keys = Object.keys(rec);
     if (keys.length === 1) {
       const inner = rec[keys[0]];
@@ -1681,13 +1716,8 @@ function formatFieldValueForInput(val: unknown): string {
         return String(inner);
       }
     }
-    if (Array.isArray(val)) {
-      return val
-        .map((b) => {
-          const n = Number(b);
-          return (Number.isFinite(n) ? n & 0xff : 0).toString(16).toUpperCase().padStart(2, "0");
-        })
-        .join("");
+    if (typeof rec.raw === "number" && Number.isFinite(rec.raw)) {
+      return String(rec.raw);
     }
     return JSON.stringify(val);
   }
@@ -1747,6 +1777,7 @@ function renderSaveInspector(): void {
   const tbody = byId<HTMLTableSectionElement>("save-fields-body");
   const fixBtn = byId<HTMLButtonElement>("save-fix-checksums-btn");
   const applyBtn = byId<HTMLButtonElement>("save-apply-btn");
+  const clearBtn = byId<HTMLButtonElement>("save-clear-btn");
 
   const info = state.savInspection;
   if (!info) {
@@ -1755,11 +1786,13 @@ function renderSaveInspector(): void {
     tbody.innerHTML = `<tr><td colspan="6" class="muted">Select a game definition and upload a .sav file to inspect &amp; edit fields.</td></tr>`;
     fixBtn.disabled = true;
     applyBtn.disabled = true;
+    clearBtn.disabled = !state.savBytes;
     return;
   }
 
   fixBtn.disabled = false;
   applyBtn.disabled = false;
+  clearBtn.disabled = false;
 
   const checksumOkCount = info.checksums.filter((c) => c.valid === true || c.ok === true).length;
   const magicOkCount = info.magics.filter((m) => m.valid === true || m.ok === true).length;
@@ -2303,6 +2336,49 @@ function wireEvents(): void {
     }
   });
 
+  byId<HTMLInputElement>("import-asset-map-input").addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch (err) {
+        throw new Error(`Malformed Asset Map JSON: ${String(err)}`);
+      }
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Invalid Asset Map JSON: root must be an object");
+      }
+      const doc = parsed as Partial<AssetMapDoc>;
+      if (doc.schema !== "formatkit.asset-map.v1" || !Array.isArray(doc.entries)) {
+        throw new Error('Invalid Asset Map JSON: expected schema "formatkit.asset-map.v1" with entries[]');
+      }
+      state.assetMap = doc as AssetMapDoc;
+      state.selectedAssetId = null;
+      const palettes = getPaletteEntries();
+      state.selectedPaletteId = palettes.length > 0 ? palettes[0].id : "";
+      const tilesets = getTilesetEntries();
+      state.selectedTilesetId = tilesets.length > 0 ? tilesets[0].id : "";
+      renderAssetBrowser();
+      if (state.assetMap.entries.length > 0) {
+        selectAssetEntry(state.assetMap.entries[0].id);
+      } else {
+        renderAssetPreview();
+      }
+      setNotice(
+        "asset-notice",
+        "ok",
+        `Imported Asset Map "${file.name}" (${state.assetMap.entries.length} entries).`,
+      );
+    } catch (err) {
+      setNotice("asset-notice", "err", String(err));
+    } finally {
+      input.value = "";
+    }
+  });
+
   byId<HTMLInputElement>("asset-search-input").addEventListener("input", (e) => {
     state.assetSearch = (e.target as HTMLInputElement).value;
     renderAssetBrowser();
@@ -2545,12 +2621,39 @@ function wireEvents(): void {
         );
         return;
       }
-      state.savBytes = candidate;
-      state.savName = file.name;
-      updateStatusBar();
-      inspectLoadedSave();
+      if (!state.selectedSaveGameCode) {
+        setNotice("save-notice", "err", "Select a save definition before uploading a .sav file.");
+        return;
+      }
+      try {
+        const inspected = inspectSave(candidate, state.selectedSaveGameCode);
+        state.savBytes = candidate;
+        state.savName = file.name;
+        state.savInspection = inspected;
+        state.savPendingEdits.clear();
+        renderSaveInspector();
+        updateStatusBar();
+        setNotice("save-notice", "clear");
+      } catch (err) {
+        setNotice(
+          "save-notice",
+          "err",
+          `Inspect save failed for "${file.name}": ${String(err)}. Existing save buffer preserved.`,
+        );
+      }
     },
   );
+
+  byId<HTMLButtonElement>("save-clear-btn").addEventListener("click", () => {
+    state.savBytes = null;
+    state.savName = "";
+    state.savInspection = null;
+    state.savPendingEdits.clear();
+    byId<HTMLInputElement>("sav-file-input").value = "";
+    renderSaveInspector();
+    updateStatusBar();
+    setNotice("save-notice", "clear");
+  });
 
   byId<HTMLButtonElement>("save-fix-checksums-btn").addEventListener("click", () => {
     if (!state.savBytes || !state.selectedSaveGameCode) return;
@@ -2628,6 +2731,12 @@ function wireEvents(): void {
     } catch (err) {
       setNotice("table-notice", "err", `Table scan failed: ${String(err)}`);
     }
+  });
+
+  byId<HTMLTextAreaElement>("table-schema-textarea").addEventListener("input", () => {
+    const hasSchema = byId<HTMLTextAreaElement>("table-schema-textarea").value.trim().length > 0;
+    byId<HTMLButtonElement>("table-download-schema-btn").disabled = !hasSchema;
+    byId<HTMLButtonElement>("table-decode-csv-btn").disabled = !hasSchema || !state.romBytes;
   });
 
   byId<HTMLButtonElement>("table-download-schema-btn").addEventListener("click", () => {

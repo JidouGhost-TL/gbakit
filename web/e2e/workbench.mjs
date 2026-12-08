@@ -1,234 +1,24 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import {
+  DIST_DIR,
+  applyIpsPatch,
+  assertSentinelsUntouched,
+  buildCuratedAssetMapDoc,
+  buildSyntheticGbaRom,
+  createMonitoredPage,
+  launchBrowser,
+  parseWavPcm16,
+  readDownloadBytes,
+  startStaticServer,
+} from "./helpers.mjs";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const WEB_DIR = path.resolve(__dirname, "..");
-const DIST_DIR = path.join(WEB_DIR, "dist");
-
-const MIME_TYPES = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "application/javascript; charset=utf-8",
-  ".mjs": "application/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".wasm": "application/wasm",
-  ".json": "application/json; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-};
-
-function findChromiumExecutable() {
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) {
-    return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  }
-  const candidates = [
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-  ];
-  for (const c of candidates) {
-    if (fs.existsSync(c)) return c;
-  }
-  return undefined;
-}
-
-function startStaticServer(rootDir) {
-  return new Promise((resolve, reject) => {
-    const server = http.createServer((req, res) => {
-      const reqUrl = new URL(req.url || "/", "http://127.0.0.1");
-      let relPath = decodeURIComponent(reqUrl.pathname);
-      if (relPath === "/") relPath = "/index.html";
-      const filePath = path.resolve(rootDir, "." + relPath);
-      if (!filePath.startsWith(rootDir) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        res.writeHead(404);
-        res.end("Not found");
-        return;
-      }
-      const ext = path.extname(filePath).toLowerCase();
-      res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
-      fs.createReadStream(filePath).pipe(res);
-    });
-    server.on("error", reject);
-    server.listen(0, "127.0.0.1", () => {
-      const addr = server.address();
-      resolve({ server, port: addr.port, baseUrl: `http://127.0.0.1:${addr.port}` });
-    });
-  });
-}
-
-/**
- * Encode raw bytes as a valid GBA BIOS LZ77 (0x10) stream using back-references
- * when a repeating pattern is present, ensuring high compression ratio.
- */
-function encodeBiosLz77(raw) {
-  const out = [
-    0x10,
-    raw.length & 0xff,
-    (raw.length >> 8) & 0xff,
-    (raw.length >> 16) & 0xff,
-  ];
-  let pos = 0;
-  while (pos < raw.length) {
-    const flagIndex = out.length;
-    out.push(0);
-    let flags = 0;
-    for (let bit = 0; bit < 8 && pos < raw.length; bit++) {
-      let bestLen = 0;
-      let bestDist = 0;
-      const maxDist = Math.min(pos, 4096);
-      const maxLen = Math.min(18, raw.length - pos);
-      if (maxLen >= 3) {
-        for (let dist = 1; dist <= maxDist; dist++) {
-          let len = 0;
-          while (len < maxLen && raw[pos - dist + len] === raw[pos + len]) {
-            len++;
-          }
-          if (len > bestLen) {
-            bestLen = len;
-            bestDist = dist;
-            if (bestLen === maxLen) break;
-          }
-        }
-      }
-      if (bestLen >= 3) {
-        flags |= 0x80 >> bit;
-        const disp = bestDist - 1;
-        out.push((((bestLen - 3) & 0x0f) << 4) | ((disp >> 8) & 0x0f));
-        out.push(disp & 0xff);
-        pos += bestLen;
-      } else {
-        out.push(raw[pos]);
-        pos++;
-      }
-    }
-    out[flagIndex] = flags;
-  }
-  return Uint8Array.from(out);
-}
-
-/**
- * Purely synthetic 1 MiB GBA ROM fixture with ZERO copyrighted bytes:
- * - Valid GBA header (title="GBAKIT E2E", game_code="BTEE", valid complement checksum)
- * - Embedded SRAM_V113 SDK tag
- * - 16-entry Wait State 0 pointer table at 0x2000
- * - BIOS LZ77-compressed 4bpp tile sheet (32 tiles = 1024 B) at 0x4000
- * - 2-bank BGR555 palette (32 colors = 64 B) at 0x4800
- */
-function buildSyntheticGbaRom() {
-  const size = 0x100000; // 1 MiB
-  const rom = new Uint8Array(size);
-  rom.fill(0xff);
-
-  // Entry branch opcode
-  rom[0] = 0x2e;
-  rom[1] = 0x00;
-  rom[2] = 0x00;
-  rom[3] = 0xea;
-
-  // Header metadata
-  const title = "GBAKIT E2E  ";
-  for (let i = 0; i < 12; i++) rom[0xa0 + i] = title.charCodeAt(i);
-  const code = "BTEE";
-  for (let i = 0; i < 4; i++) rom[0xac + i] = code.charCodeAt(i);
-  rom[0xb0] = "0".charCodeAt(0);
-  rom[0xb1] = "1".charCodeAt(0);
-  rom[0xb2] = 0x96; // fixed value
-  rom[0xb3] = 0x00;
-  rom[0xb4] = 0x00;
-  for (let i = 0xb5; i <= 0xbb; i++) rom[i] = 0x00;
-  rom[0xbc] = 0x00; // software version
-
-  // Header complement checksum over 0xA0..0xBD
-  let sum = 0;
-  for (let i = 0xa0; i < 0xbd; i++) {
-    sum = (sum - rom[i]) & 0xff;
-  }
-  rom[0xbd] = (sum - 0x19) & 0xff;
-  rom[0xbe] = 0x00;
-  rom[0xbf] = 0x00;
-
-  // SDK save tag
-  const tag = "SRAM_V113\0\0";
-  for (let i = 0; i < tag.length; i++) rom[0x100 + i] = tag.charCodeAt(i);
-
-  // 16-entry Wait State 0 pointer table at 0x2000
-  const dv = new DataView(rom.buffer);
-  for (let i = 0; i < 16; i++) {
-    dv.setUint32(0x2000 + i * 4, 0x08008000 + i * 0x40, true);
-  }
-
-  // 64-row x 16-byte structured record table at 0x3000 (1024 B: high overall entropy ~3.8, low column entropy ~0.4)
-  for (let r = 0; r < 64; r++) {
-    const off = 0x3000 + r * 16;
-    rom[off + 0] = r + 1;
-    rom[off + 1] = 0x10;
-    rom[off + 2] = 0x20 + (r & 3);
-    rom[off + 3] = 0x30;
-    rom[off + 4] = 0x40;
-    rom[off + 5] = 0x50 + (r & 1);
-    rom[off + 6] = 0x60;
-    rom[off + 7] = 0x70;
-    rom[off + 8] = 0x80 + (r & 3);
-    rom[off + 9] = 0x90;
-    rom[off + 10] = 0xa0;
-    rom[off + 11] = 0xb0;
-    rom[off + 12] = 0xc0 + (r & 1);
-    rom[off + 13] = 0xd0;
-    rom[off + 14] = 0xe0;
-    rom[off + 15] = 0xf0;
-  }
-
-  // 32 synthetic 4bpp tiles (8x4 striped grid = 1024 bytes) with smooth tile coherence
-  // so BIOS LZ77 compresses well and enrich_asset_map classifies it as gfx.gba-tiles-4bpp.
-  const rawTiles = new Uint8Array(32 * 32);
-  for (let ty = 0; ty < 4; ty++) {
-    for (let tx = 0; tx < 8; tx++) {
-      const tileIdx = ty * 8 + tx;
-      for (let py = 0; py < 8; py++) {
-        const color = ((ty * 2 + (py < 4 ? 1 : 2) + (tx % 2)) % 14) + 1;
-        const packed = (color << 4) | color;
-        for (let bx = 0; bx < 4; bx++) {
-          rawTiles[tileIdx * 32 + py * 4 + bx] = packed;
-        }
-      }
-    }
-  }
-  const lzTiles = encodeBiosLz77(rawTiles);
-  rom.set(lzTiles, 0x4000);
-  // Pointer to 0x4000 at 0x200
-  dv.setUint32(0x200, 0x08004000, true);
-
-  // 256-color (16 sub-palettes = 512 bytes) BGR555 palette compressed with BIOS LZ77 at 0x4800
-  const rawPal = new Uint8Array(512);
-  const palDv = new DataView(rawPal.buffer);
-  for (let i = 0; i < 256; i++) {
-    const r = Math.min(31, (i % 64) >> 1);
-    const g = Math.min(31, (63 - (i % 64)) >> 1);
-    const b = Math.min(31, 16 + ((i >> 4) & 0x0f));
-    const bgr555 = r | (g << 5) | (b << 10);
-    palDv.setUint16(i * 2, bgr555, true);
-  }
-  const lzPal = encodeBiosLz77(rawPal);
-  rom.set(lzPal, 0x4800);
-  dv.setUint32(0x204, 0x08004800, true);
-
-  return rom;
-}
-
-async function readDownloadBytes(download) {
-  const tmpPath = await download.path();
-  assert.ok(tmpPath, "download path should exist");
-  return new Uint8Array(fs.readFileSync(tmpPath));
-}
-
-async function runSyntheticSuite(page, tmpDir) {
-  const romBytes = buildSyntheticGbaRom();
-  const romPath = path.join(tmpDir, "synthetic_e2e.gba");
+export async function runWorkbenchSuite(page, tmpDir) {
+  const romBytes = buildSyntheticGbaRom({ includeAudio: true });
+  const romPath = path.join(tmpDir, "synthetic_workbench.gba");
   fs.writeFileSync(romPath, romBytes);
 
   // -------------------------------------------------------------------------
@@ -243,6 +33,10 @@ async function runSyntheticSuite(page, tmpDir) {
   assert.equal(codeText, "BTEE", "ROM game code mismatch");
   assert.match(checksumText, /VALID/, "Header checksum should be VALID");
 
+  // Confirm LAZY Audio discovery: ZERO audio discovery before visiting Tab 6!
+  const preAudioCount = (await page.locator('[data-testid="audio-track-count"]').textContent()).trim();
+  assert.equal(preAudioCount, "0 tracks", "Audio discovery must NOT run before Tab 6 visit");
+
   // ROM Expander: 1 MiB -> Next Pow2 (2 MiB) + load back into workbench
   await page.locator('[data-testid="expand-size-select"]').selectOption("0");
   await page.locator('[data-testid="expand-fill-select"]').selectOption("255");
@@ -254,10 +48,10 @@ async function runSyntheticSuite(page, tmpDir) {
   assert.equal(expandedBytes.length, 0x200000, "Expanded ROM should be 2 MiB");
   const statusRomText = await page.locator('[data-testid="status-rom"]').textContent();
   assert.match(statusRomText, /2\.00 MiB/, "Status bar should reflect loaded 2 MiB expanded ROM");
-  console.log("  [OK] Tab 1: ROM Inspect + Expand (1 MiB -> 2 MiB)");
+  console.log("  [OK] Tab 1: ROM Inspect + Lazy Audio Pre-Check + Expand (1 MiB -> 2 MiB)");
 
   // -------------------------------------------------------------------------
-  // TAB 2: Asset Browser & Previewer (Strict gametl Section 7)
+  // TAB 2: Asset Browser, 1-Click IPS Diff, Composite Tilemap & gba.data.schema
   // -------------------------------------------------------------------------
   await page.locator('[data-testid="tab-assets"]').click();
   await page.locator('[data-testid="scan-assets-btn"]').click();
@@ -280,12 +74,11 @@ async function runSyntheticSuite(page, tmpDir) {
 
   // Switch to Images / Tiles and verify canvas renders non-blank pixels
   await page.locator('[data-testid="asset-domain-images"]').click();
-  const imageRows = page.locator('#asset-table-body tr[data-asset-id]');
+  const imageRows = page.locator("#asset-table-body tr[data-asset-id]");
   const imageCount = await imageRows.count();
   assert.ok(imageCount >= 1, `Expected >= 1 image/tile entry, got ${imageCount}`);
   await imageRows.first().click();
 
-  // Verify non-blank canvas render
   const canvasStats = await page.evaluate(() => {
     const c = document.getElementById("asset-preview-canvas");
     const ctx = c.getContext("2d");
@@ -299,13 +92,11 @@ async function runSyntheticSuite(page, tmpDir) {
   assert.ok(canvasStats.width >= 8 && canvasStats.height >= 8, `Canvas too small: ${JSON.stringify(canvasStats)}`);
   assert.ok(canvasStats.nonZeroAlpha > 0, "Canvas should render non-blank pixels");
 
-  // Exercise Sub-Palette slicer if > 1 sub-palette exists
+  // Exercise Sub-Palette slicer & Tiles/Row=4 -> 32px
   const subPalOptions = await page.locator('[data-testid="subpalette-select"] option').count();
   if (subPalOptions > 1) {
     await page.locator('[data-testid="subpalette-select"]').selectOption("1");
   }
-
-  // Exercise live Tiles/Row override -> 4 tiles/row => width = 32px
   await page.locator('[data-testid="tiles-per-row-select"]').selectOption("4");
   const updatedWidth = await page.evaluate(() => document.getElementById("asset-preview-canvas").width);
   assert.equal(updatedWidth, 32, "Tiles/Row=4 should yield 32px canvas width");
@@ -317,7 +108,73 @@ async function runSyntheticSuite(page, tmpDir) {
   ]);
   const extractedBytes = await readDownloadBytes(extractDl);
   assert.ok(extractedBytes.length > 0, "Extracted asset bytes should be non-empty");
-  console.log(`  [OK] Tab 2: Asset Browser (${imageCount} image entries, canvas ${canvasStats.width}x${canvasStats.height} -> width=${updatedWidth}px, extracted ${extractedBytes.length} B)`);
+
+  // Import curated Asset Map JSON (tileset, tilemap, palette, gba.data.schema)
+  const curatedMapPath = path.join(tmpDir, "curated.asset-map.json");
+  fs.writeFileSync(curatedMapPath, JSON.stringify(buildCuratedAssetMapDoc(), null, 2));
+  await page.locator('[data-testid="import-asset-map-input"]').setInputFiles(curatedMapPath);
+  await page.locator('[data-testid="asset-domain-tilemaps"]').click();
+
+  // Composite Tilemap <canvas> non-blank render
+  await page.locator('#asset-table-body tr[data-asset-id="tilemap_7200"]').click();
+  await page.locator('[data-testid="tilemap-composite-controls"]').waitFor({ state: "visible" });
+  await page.locator('[data-testid="tilemap-tileset-select"]').selectOption("tiles_raw_7000");
+  await page.locator('[data-testid="tilemap-width-select"]').selectOption("16");
+  await page.locator('[data-testid="tilemap-render-composite-btn"]').click();
+  const compositeStats = await page.evaluate(() => {
+    const c = document.getElementById("asset-preview-canvas");
+    const ctx = c.getContext("2d");
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let nonZeroAlpha = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 0) nonZeroAlpha++;
+    }
+    return { width: c.width, height: c.height, nonZeroAlpha };
+  });
+  assert.ok(compositeStats.width >= 16 && compositeStats.height >= 8, `Composite canvas too small: ${JSON.stringify(compositeStats)}`);
+  assert.ok(compositeStats.nonZeroAlpha > 0, "Composite tilemap canvas should render non-blank pixels");
+
+  // 1-Click replace_asset_and_diff IPS download + Node-side IPS apply verifying untouched sentinel bytes
+  await page.locator('[data-testid="asset-domain-images"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="tiles_raw_7000"]').click();
+  const replacementTiles = new Uint8Array(128).fill(0x77);
+  const replacementPath = path.join(tmpDir, "rep_tiles_128.bin");
+  fs.writeFileSync(replacementPath, replacementTiles);
+  await page.locator('[data-testid="asset-replace-input"]').setInputFiles(replacementPath);
+  await page.locator('[data-testid="asset-patch-format"]').selectOption("ips");
+  const [diffIpsDl] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator('[data-testid="asset-replace-diff-btn"]').click(),
+  ]);
+  const diffIpsBytes = await readDownloadBytes(diffIpsDl);
+  const appliedFromIps = applyIpsPatch(expandedBytes, diffIpsBytes);
+  assert.deepEqual(
+    appliedFromIps.slice(0x7000, 0x7000 + 128),
+    replacementTiles,
+    "1-click IPS patch should update target asset bytes at 0x7000",
+  );
+  assertSentinelsUntouched(appliedFromIps, "1-click replace_asset_and_diff IPS");
+
+  // gba.data.schema inline edit + unclaimed padding & sentinel conservation
+  await page.locator('[data-testid="asset-domain-tables"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="schema_items_7400"]').click();
+  await page.locator('[data-testid="schema-editor-panel"]').waitFor({ state: "visible" });
+  const decodedSchemaVal = JSON.parse(await page.locator('[data-testid="schema-editor-textarea"]').inputValue());
+  assert.equal(decodedSchemaVal.schema_id, "gba.e2e.items");
+  assert.equal(decodedSchemaVal.value.rows[0].atk, 10);
+  decodedSchemaVal.value.rows[0].atk = 77;
+  await page.locator('[data-testid="schema-editor-textarea"]').fill(JSON.stringify(decodedSchemaVal, null, 2));
+  const [schemaPatchDl] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator('[data-testid="schema-patch-btn"]').click(),
+  ]);
+  const schemaPatchedRom = await readDownloadBytes(schemaPatchDl);
+  assert.equal(schemaPatchedRom[0x7400 + 2], 77, "Schema inline edit should write rows[0].atk=77");
+  assert.equal(schemaPatchedRom[0x7400 + 1], 0xaa, "Unclaimed padding byte 0xAA must be conserved");
+  assert.equal(schemaPatchedRom[0x7400 + 7], 0xbb, "Unclaimed padding byte 0xBB must be conserved");
+  assert.equal(schemaPatchedRom[0x7400 + 13], 0xcc, "Unclaimed padding byte 0xCC must be conserved");
+  assertSentinelsUntouched(schemaPatchedRom, "gba.data.schema inline patch");
+  console.log("  [OK] Tab 2: Asset Browser + Composite Tilemap + 1-Click IPS Diff + gba.data.schema Inline Edit");
 
   // -------------------------------------------------------------------------
   // TAB 3: Save Editor (1,451 Built-In Definitions + formatkit-schema)
@@ -326,52 +183,37 @@ async function runSyntheticSuite(page, tmpDir) {
   const defCountText = (await page.locator('[data-testid="save-def-count"]').textContent()).replace(/,/g, "");
   assert.equal(Number(defCountText), 1451, `Expected 1451 save definitions, got ${defCountText}`);
 
-  // Search for AHRE and select it
   await page.locator('[data-testid="save-search-input"]').fill("AHRE");
   await page.locator('[data-testid="save-def-select"]').selectOption("AHRE");
 
-  // Export formatkit.schema/1 JSON
   const [schemaDl] = await Promise.all([
     page.waitForEvent("download"),
     page.locator('[data-testid="save-export-schema-btn"]').click(),
   ]);
-  const schemaBytes = await readDownloadBytes(schemaDl);
-  const schemaStr = Buffer.from(schemaBytes).toString("utf8");
-  const schemaDoc = JSON.parse(schemaStr);
-  assert.ok(
-    schemaStr.includes("formatkit.schema/1"),
-    `Exported save schema must reference formatkit.schema/1, got keys: ${Object.keys(schemaDoc).join(", ")}`,
-  );
+  const schemaStr = Buffer.from(await readDownloadBytes(schemaDl)).toString("utf8");
+  assert.ok(schemaStr.includes("formatkit.schema/1"), "Exported save schema must reference formatkit.schema/1");
 
-  // Create synthetic 512-byte AHRE save (magic signature from schema + counter_u16_at_0e = 1)
-  const savSize = 512;
-  const syntheticSav = new Uint8Array(savSize);
-  const ahreMagic = Buffer.from("Q00ABGPH", "ascii");
-  syntheticSav.set(ahreMagic, 0);
+  const syntheticSav = new Uint8Array(512);
+  syntheticSav.set(Buffer.from("Q00ABGPH", "ascii"), 0);
   syntheticSav[0x0e] = 1;
   const savPath = path.join(tmpDir, "synthetic_ahre.sav");
   fs.writeFileSync(savPath, syntheticSav);
 
   await page.locator('[data-testid="sav-file-input"]').setInputFiles(savPath);
   await page.locator('[data-testid="save-fix-checksums-btn"]').click();
-  const validBadge1 = (await page.locator('[data-testid="save-valid-badge"]').textContent()).trim();
-  assert.equal(validBadge1, "VALID", "Save should be VALID after Fix Checksums");
+  assert.equal((await page.locator('[data-testid="save-valid-badge"]').textContent()).trim(), "VALID");
 
-  // Edit counter_u16_at_0e (valid range 1..=256) and apply edits
-  const counterInput = page.locator('[data-testid="save-field-counter_u16_at_0e"]');
-  await counterInput.fill("42");
+  await page.locator('[data-testid="save-field-counter_u16_at_0e"]').fill("42");
   const [savDl] = await Promise.all([
     page.waitForEvent("download"),
     page.locator('[data-testid="save-apply-btn"]').click(),
   ]);
-  const patchedSavBytes = await readDownloadBytes(savDl);
-  assert.equal(patchedSavBytes.length, savSize, "Patched save size should match");
-  const validBadge2 = (await page.locator('[data-testid="save-valid-badge"]').textContent()).trim();
-  assert.equal(validBadge2, "VALID", "Patched save should re-verify as VALID");
-  console.log(`  [OK] Tab 3: Save Editor (1,451 defs, AHRE decode + edit + patch + re-verify + schema export)`);
+  assert.equal((await readDownloadBytes(savDl)).length, 512);
+  assert.equal((await page.locator('[data-testid="save-valid-badge"]').textContent()).trim(), "VALID");
+  console.log("  [OK] Tab 3: Save Editor (1,451 defs, AHRE decode + edit + patch + schema export)");
 
   // -------------------------------------------------------------------------
-  // TAB 4: Data Tables & Schema CSV Editor
+  // TAB 4: Data Tables + Hex+ASCII jumpToOffset + Schema CSV Patch
   // -------------------------------------------------------------------------
   await page.locator('[data-testid="tab-tables"]').click();
   await page.locator('[data-testid="table-scan-kind"]').selectOption("all");
@@ -382,28 +224,39 @@ async function runSyntheticSuite(page, tmpDir) {
   const tableCount = await exportBtns.count();
   assert.ok(tableCount >= 1, `Expected >= 1 discovered table, got ${tableCount}`);
 
-  // Prefer a record table if discovered so CSV has multi-row records; otherwise pointer table
+  // Test Hex+ASCII jumpToOffset from Data Tables
+  const firstJumpBtn = page.locator('[data-testid="table-jump-offset"]').first();
+  const jumpExpectedOffset = Number(await firstJumpBtn.getAttribute("data-jump-offset"));
+  await firstJumpBtn.click();
+  // Should switch to Tab 2 (assets) and populate Hex+ASCII Inspector at that offset
+  await page.locator("#panel-assets.active").waitFor({ state: "visible" });
+  const hexJumpVal = (await page.locator('[data-testid="hex-jump-input"]').inputValue()).trim();
+  const alignedExpected = jumpExpectedOffset & ~0x0f;
+  assert.equal(parseInt(hexJumpVal, 16), alignedExpected, `Hex jump input mismatch: ${hexJumpVal} vs 0x${alignedExpected.toString(16)}`);
+  const hexViewText = await page.locator('[data-testid="hex-inspector-view"]').textContent();
+  assert.ok(hexViewText.includes(`0x${alignedExpected.toString(16).toUpperCase().padStart(8, "0")}`), "Hex view should display jumped offset row");
+
+  // Return to Tab 4 for schema export + CSV decode + CSV patch
+  await page.locator('[data-testid="tab-tables"]').click();
   const recBtn = page.locator('#tables-list-body .table-export-btn[data-kind="record"]');
   if ((await recBtn.count()) > 0) {
     await recBtn.first().click();
   } else {
     await exportBtns.first().click();
   }
-
   const tableSchemaText = await page.locator('[data-testid="table-schema-textarea"]').inputValue();
   assert.ok(tableSchemaText.includes("formatkit.schema/1"), "Table schema should contain formatkit.schema/1");
 
   await page.locator('[data-testid="table-decode-csv-btn"]').click();
   const csvText = await page.locator('[data-testid="table-csv-textarea"]').inputValue();
-  assert.ok(csvText.trim().split(/\r?\n/).length >= 2, `Decoded CSV should have header + data, got: ${csvText}`);
+  assert.ok(csvText.trim().split(/\r?\n/).length >= 2, "Decoded CSV should have header + data");
 
   const [csvPatchDl] = await Promise.all([
     page.waitForEvent("download"),
     page.locator('[data-testid="table-patch-csv-btn"]').click(),
   ]);
-  const csvPatchedRom = await readDownloadBytes(csvPatchDl);
-  assert.equal(csvPatchedRom.length, 0x200000, "CSV-patched ROM should match loaded 2 MiB ROM length");
-  console.log(`  [OK] Tab 4: Data Tables (${tableCount} table(s), schema export + CSV decode + CSV patch)`);
+  assert.equal((await readDownloadBytes(csvPatchDl)).length, 0x200000);
+  console.log(`  [OK] Tab 4: Data Tables (${tableCount} table(s), jumpToOffset -> 0x${alignedExpected.toString(16)}, CSV patch)`);
 
   // -------------------------------------------------------------------------
   // TAB 5: Patcher (IPS Create + Apply Round-Trip)
@@ -427,23 +280,68 @@ async function runSyntheticSuite(page, tmpDir) {
     page.locator('[data-testid="patch-create-btn"]').click(),
   ]);
   const ipsBytes = await readDownloadBytes(ipsDl);
-  assert.equal(Buffer.from(ipsBytes.slice(0, 5)).toString("ascii"), "PATCH", "IPS patch should start with PATCH");
+  assert.equal(Buffer.from(ipsBytes.slice(0, 5)).toString("ascii"), "PATCH");
 
   const ipsPath = path.join(tmpDir, "roundtrip.ips");
   fs.writeFileSync(ipsPath, ipsBytes);
-
   await page.locator('[data-testid="patch-apply-orig-input"]').setInputFiles(origMiniPath);
   await page.locator('[data-testid="patch-apply-patch-input"]').setInputFiles(ipsPath);
   const [appliedDl] = await Promise.all([
     page.waitForEvent("download"),
     page.locator('[data-testid="patch-apply-btn"]').click(),
   ]);
-  const appliedBytes = await readDownloadBytes(appliedDl);
-  assert.deepEqual(appliedBytes, modMini, "Applied IPS patch output must match Modified ROM byte-for-byte");
+  assert.deepEqual(await readDownloadBytes(appliedDl), modMini);
   console.log(`  [OK] Tab 5: Patcher (IPS create ${ipsBytes.length} B + apply byte-exact round-trip)`);
+
+  // -------------------------------------------------------------------------
+  // TAB 6: Lazy Audio Discovery, WAV RIFF/PCM Non-Silence & Mute Silence, Blob Persistence
+  // -------------------------------------------------------------------------
+  // Confirm still 0 tracks right before visiting Tab 6
+  assert.equal((await page.locator('[data-testid="audio-track-count"]').textContent()).trim(), "0 tracks");
+  await page.locator('[data-testid="tab-audio"]').click();
+
+  // Lazy discovery should now have found the 2 synthetic M4A tracks
+  const postAudioCount = (await page.locator('[data-testid="audio-track-count"]').textContent()).trim();
+  assert.equal(postAudioCount, "2 tracks", `Expected 2 M4A tracks on Tab 6 visit, got: ${postAudioCount}`);
+
+  // Render Track #0 (2s) unmuted -> verify RIFF/PCM WAV non-silence
+  await page.locator('[data-testid="audio-duration-select"]').selectOption("2");
+  await page.locator('[data-testid="audio-render-btn"]').click();
+  const blobUrl1 = await page.locator('[data-testid="audio-bgm-player"]').getAttribute("src");
+  assert.ok(blobUrl1 && blobUrl1.startsWith("blob:"), `Expected blob: URL on <audio>, got ${blobUrl1}`);
+
+  const [unmutedWavDl] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator('[data-testid="audio-download-wav-btn"]').click(),
+  ]);
+  const unmutedStats = parseWavPcm16(await readDownloadBytes(unmutedWavDl));
+  assert.ok(unmutedStats.nonZeroSamples > 0, `Unmuted WAV must be non-silent: ${JSON.stringify(unmutedStats)}`);
+
+  // Mute Channel 0 -> re-render -> verify RIFF/PCM WAV silence
+  await page.locator('[data-testid="audio-mute-ch-0"]').click();
+  await page.locator('[data-testid="audio-render-btn"]').click();
+  const [mutedWavDl] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator('[data-testid="audio-download-wav-btn"]').click(),
+  ]);
+  const mutedStats = parseWavPcm16(await readDownloadBytes(mutedWavDl));
+  assert.equal(mutedStats.nonZeroSamples, 0, `Muted WAV must be silent, got ${mutedStats.nonZeroSamples} non-zero samples`);
+
+  // Reset mixer, re-render, and verify <audio> blob URL persists across tab switches
+  await page.locator('[data-testid="audio-reset-mixer-btn"]').click();
+  await page.locator('[data-testid="audio-render-btn"]').click();
+  const persistedBlobUrl = await page.locator('[data-testid="audio-bgm-player"]').getAttribute("src");
+  assert.ok(persistedBlobUrl && persistedBlobUrl.startsWith("blob:"), "Expected active blob URL");
+
+  await page.locator('[data-testid="tab-inspector"]').click();
+  await page.locator('[data-testid="tab-assets"]').click();
+  await page.locator('[data-testid="tab-audio"]').click();
+  const afterSwitchBlobUrl = await page.locator('[data-testid="audio-bgm-player"]').getAttribute("src");
+  assert.equal(afterSwitchBlobUrl, persistedBlobUrl, "<audio> blob URL must persist across tab switches");
+  console.log(`  [OK] Tab 6: Audio (lazy discovery -> 2 tracks, WAV non-silent=${unmutedStats.nonZeroSamples} samples, muted=0, blob persisted)`);
 }
 
-async function runRetailSuite(page, romPath, savPath, savCode) {
+export async function runRetailSuite(page, romPath, savPath, savCode) {
   console.log(`  Retail ROM: ${path.basename(romPath)}`);
   await page.locator('[data-testid="rom-file-input"]').setInputFiles(romPath);
   await page.locator('[data-testid="rom-title"]').waitFor({ state: "visible" });
@@ -478,7 +376,13 @@ async function runRetailSuite(page, romPath, savPath, savCode) {
     await page.locator('[data-testid="sav-file-input"]').setInputFiles(savPath);
     const validBadge = (await page.locator('[data-testid="save-valid-badge"]').textContent()).trim();
     const fieldCount = await page.locator("#save-fields-body tr").count();
-    console.log(`  [OK] Retail Tab 3: Save [${targetCode}] (${validBadge}, ${fieldCount} field rows)`);
+    // Assert 0 NaN values across all decoded fields
+    const nanCount = await page.evaluate(() => {
+      const inputs = Array.from(document.querySelectorAll("#save-fields-body input.save-field-input"));
+      return inputs.filter((el) => el.value === "NaN").length;
+    });
+    assert.equal(nanCount, 0, "Retail save fields must have 0 NaN values");
+    console.log(`  [OK] Retail Tab 3: Save [${targetCode}] (${validBadge}, ${fieldCount} field rows, 0 NaN)`);
   }
 
   // Tab 4: Data Tables
@@ -492,82 +396,31 @@ async function runRetailSuite(page, romPath, savPath, savCode) {
     await page.locator('[data-testid="table-decode-csv-btn"]').click();
   }
   console.log(`  [OK] Retail Tab 4: Data Tables (${tblCount} pointer tables discovered)`);
+
+  // Tab 6: Lazy Audio Discovery
+  await page.locator('[data-testid="tab-audio"]').click();
+  const audioTracks = (await page.locator('[data-testid="audio-track-count"]').textContent()).trim();
+  console.log(`  [OK] Retail Tab 6: Audio (${audioTracks})`);
 }
 
-async function main() {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   assert.ok(fs.existsSync(path.join(DIST_DIR, "index.html")), `Missing ${DIST_DIR}/index.html — run npm run build first`);
-
   const { server, baseUrl } = await startStaticServer(DIST_DIR);
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gbakit-e2e-"));
-  const consoleErrors = [];
-  const pageErrors = [];
-  const failedRequests = [];
-  const externalRequests = [];
-
-  const executablePath = findChromiumExecutable();
-  const browser = await chromium.launch({
-    headless: true,
-    executablePath,
-    args: ["--no-sandbox", "--disable-gpu"],
-  });
-
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gbakit-e2e-wb-"));
+  const browser = await launchBrowser();
   try {
-    const context = await browser.newContext({ acceptDownloads: true });
-    const page = await context.newPage();
-
-    page.on("console", (msg) => {
-      if (msg.type() === "error") consoleErrors.push(msg.text());
-    });
-    page.on("pageerror", (err) => {
-      pageErrors.push(String(err));
-    });
-    page.on("requestfailed", (req) => {
-      failedRequests.push(`${req.method()} ${req.url()} (${req.failure()?.errorText || "failed"})`);
-    });
-    page.on("response", (res) => {
-      if (res.status() >= 400) {
-        failedRequests.push(`HTTP ${res.status()} ${res.url()}`);
-      }
-      const url = res.url();
-      if (!url.startsWith(baseUrl) && !url.startsWith("blob:") && !url.startsWith("data:")) {
-        externalRequests.push(url);
-      }
-    });
-
-    await page.goto(baseUrl, { waitUntil: "networkidle" });
-    await page.waitForFunction(() => {
-      const el = document.querySelector('[data-testid="status-version"]');
-      return el && el.textContent && el.textContent.startsWith("gbakit v");
-    });
-
-    const versionText = await page.locator('[data-testid="status-version"]').textContent();
-    console.log(`Gbakit Workbench E2E started (${versionText})`);
-
+    const { context, page, assertZeroErrors } = await createMonitoredPage(browser, baseUrl);
     if (process.env.GBAKIT_E2E_ROM) {
-      await runRetailSuite(
-        page,
-        process.env.GBAKIT_E2E_ROM,
-        process.env.GBAKIT_E2E_SAV || "",
-        process.env.GBAKIT_E2E_SAV_CODE || "",
-      );
+      await runRetailSuite(page, process.env.GBAKIT_E2E_ROM, process.env.GBAKIT_E2E_SAV || "", process.env.GBAKIT_E2E_SAV_CODE || "");
     } else {
-      await runSyntheticSuite(page, tmpDir);
+      await runWorkbenchSuite(page, tmpDir);
     }
-
-    assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join(" | ")}`);
-    assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join(" | ")}`);
-    assert.deepEqual(failedRequests, [], `Failed HTTP requests: ${failedRequests.join(" | ")}`);
-    assert.deepEqual(externalRequests, [], `External CDN/network requests forbidden: ${externalRequests.join(" | ")}`);
-
-    console.log("PASS: 0 console errors, 0 page errors, 0 failed HTTP requests, 0 external requests!");
+    assertZeroErrors("workbench");
+    await context.close();
+    console.log("PASS [workbench]: 0 console errors, 0 page errors, 0 failed HTTP requests, 0 external requests");
   } finally {
     await browser.close();
     server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 }
-
-main().catch((err) => {
-  console.error("E2E FAILED:", err);
-  process.exit(1);
-});
