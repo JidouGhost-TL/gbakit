@@ -3,6 +3,7 @@ import {
   applyPatch,
   classicNesUnlock,
   createPatch,
+  discoverSoundTracks,
   ensureWasmReady,
   expandRomBytes,
   exportSaveSchema,
@@ -17,7 +18,12 @@ import {
   patchSave,
   previewAssetRgba,
   previewPaletteRgba,
+  previewSchemaAsset,
+  renderSoundTrackWav,
+  renderTilemapComposite,
+  replaceAssetAndDiff,
   replaceAssetBytes,
+  replaceSchemaAsset,
   scanTables,
   schemaDecodeCsv,
   schemaPatchCsv,
@@ -26,7 +32,9 @@ import {
   type PatchFormat,
   type RomInspection,
   type SaveDefinitionSummary,
+  type SaveFieldEntry,
   type SaveInspection,
+  type SoundDiscoveryResult,
   type TableExportKind,
   type TableScanKind,
   type TableScanResult,
@@ -51,14 +59,27 @@ import {
   formatHex,
   readFileAsBytes,
 } from "./lib/download.ts";
+import {
+  base64ToBytes,
+  bytesToBase64,
+  clearModProject,
+  exportModProjectJson,
+  loadModProject,
+  saveModProject,
+  validateAndParseModProjectJson,
+  type ModProjectDoc,
+  type QueuedModEntry,
+} from "./lib/modProjectDb.ts";
 
 // ---------------------------------------------------------------------------
 // Application State
 // ---------------------------------------------------------------------------
 
+type WorkbenchTab = "inspector" | "assets" | "saves" | "tables" | "patcher" | "audio";
+
 interface WorkbenchState {
   version: string;
-  activeTab: "inspector" | "assets" | "saves" | "tables" | "patcher";
+  activeTab: WorkbenchTab;
   // ROM state
   romBytes: Uint8Array | null;
   romName: string;
@@ -75,6 +96,12 @@ interface WorkbenchState {
   zoom: number;
   replaceFileBytes: Uint8Array | null;
   replaceFileName: string;
+  // Tilemap composite state
+  selectedTilesetId: string;
+  tilemapWidthTiles: number;
+  tilemapIs8bpp: boolean;
+  // Hex + ASCII Inspector state
+  hexOffset: number;
   // Save Editor state
   saveDefs: SaveDefinitionSummary[];
   selectedSaveGameCode: string;
@@ -88,7 +115,7 @@ interface WorkbenchState {
   selectedTable: { kind: TableExportKind; offset: number; count: number; stride: number } | null;
   activeSchemaJson: string;
   activeCsvText: string;
-  // Patcher state
+  // Patcher & Mod Studio state
   patchApplyOrigBytes: Uint8Array | null;
   patchApplyOrigName: string;
   patchApplyPatchBytes: Uint8Array | null;
@@ -97,6 +124,16 @@ interface WorkbenchState {
   patchCreateOrigName: string;
   patchCreateModBytes: Uint8Array | null;
   patchCreateModName: string;
+  modQueue: QueuedModEntry[];
+  // Audio / BGM Player state (lazy discovery)
+  audioDiscoveredForSha256: string | null;
+  audioDiscovery: SoundDiscoveryResult | null;
+  selectedAudioTrackIndex: number | null;
+  audioMuteBits: number; // bitmask for channels 0..7
+  audioSoloChannel: number | null; // 0..7 or null
+  audioDurationSec: number;
+  audioWavBytes: Uint8Array | null;
+  audioBlobUrl: string | null;
 }
 
 const state: WorkbenchState = {
@@ -116,6 +153,10 @@ const state: WorkbenchState = {
   zoom: 2,
   replaceFileBytes: null,
   replaceFileName: "",
+  selectedTilesetId: "",
+  tilemapWidthTiles: 32,
+  tilemapIs8bpp: false,
+  hexOffset: 0,
   saveDefs: [],
   selectedSaveGameCode: "",
   saveSearch: "",
@@ -135,9 +176,19 @@ const state: WorkbenchState = {
   patchCreateOrigName: "",
   patchCreateModBytes: null,
   patchCreateModName: "",
+  modQueue: [],
+  audioDiscoveredForSha256: null,
+  audioDiscovery: null,
+  selectedAudioTrackIndex: null,
+  audioMuteBits: 0,
+  audioSoloChannel: null,
+  audioDurationSec: 5,
+  audioWavBytes: null,
+  audioBlobUrl: null,
 };
 
 const ASSET_RENDER_LIMIT = 400;
+const HEX_PAGE_SIZE = 256;
 
 // ---------------------------------------------------------------------------
 // DOM Helpers
@@ -155,7 +206,8 @@ function setNotice(id: string, kind: "ok" | "err" | "info" | "clear", message = 
     el.innerHTML = "";
     return;
   }
-  el.innerHTML = `<div class="notice notice-${kind}">${escapeHtml(message)}</div>`;
+  const roleAttr = kind === "err" ? ' role="alert"' : ' role="status"';
+  el.innerHTML = `<div class="notice notice-${kind}"${roleAttr}>${escapeHtml(message)}</div>`;
 }
 
 function wireDropzone(
@@ -181,6 +233,16 @@ function wireDropzone(
   });
 }
 
+function isSchemaAssetEntry(entry: AssetEntry | null): boolean {
+  if (!entry) return false;
+  const fmt = (entry.format_id ?? "").toLowerCase();
+  const inner = getEffectiveInnerFormat(entry).toLowerCase();
+  return (
+    (fmt === "gba.data.schema" || inner === "gba.data.schema") &&
+    entry.mapping?.params?.schema !== undefined
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Shell Rendering
 // ---------------------------------------------------------------------------
@@ -193,7 +255,7 @@ function renderShell(): void {
         <span class="brand-logo">GBAKIT</span>
         <div>
           <h1>GBA Browser Workbench</h1>
-          <div class="brand-sub">100% Local WebAssembly ROM, Asset, Save, Table &amp; Patch Studio</div>
+          <div class="brand-sub">100% Local WebAssembly ROM, Asset, Save, Table, Audio &amp; Mod Studio</div>
         </div>
       </div>
       <div class="rom-loader-bar">
@@ -201,6 +263,7 @@ function renderShell(): void {
           <span>Load GBA ROM (.gba)</span>
           <span class="badge badge-info">Drop or Click</span>
         </div>
+        <button id="clear-rom-btn" class="btn btn-sm btn-danger" disabled data-testid="clear-rom-btn">Clear ROM</button>
         <input id="rom-file-input" class="visually-hidden" type="file" accept=".gba,.bin,.rom" data-testid="rom-file-input" />
       </div>
     </header>
@@ -210,7 +273,8 @@ function renderShell(): void {
       <button class="nav-tab" data-tab="assets" data-testid="tab-assets" role="tab">2. Asset Browser &amp; Previewer</button>
       <button class="nav-tab" data-tab="saves" data-testid="tab-saves" role="tab">3. Save Editor</button>
       <button class="nav-tab" data-tab="tables" data-testid="tab-tables" role="tab">4. Data Tables &amp; Schema CSV</button>
-      <button class="nav-tab" data-tab="patcher" data-testid="tab-patcher" role="tab">5. Patcher (IPS / BPS / UPS)</button>
+      <button class="nav-tab" data-tab="patcher" data-testid="tab-patcher" role="tab">5. Patcher &amp; Mod Studio</button>
+      <button class="nav-tab" data-tab="audio" data-testid="tab-audio" role="tab">6. Audio / BGM Player</button>
     </nav>
 
     <main class="main-content">
@@ -380,10 +444,45 @@ function renderShell(): void {
               </div>
             </div>
 
+            <!-- Composite Tilemap Controls (visible when a tilemap entry is selected) -->
+            <div id="tilemap-composite-controls" class="form-row" style="display:none;padding:8px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg);" data-testid="tilemap-composite-controls">
+              <div class="form-field">
+                <label for="tilemap-tileset-select">Composite Tileset</label>
+                <select id="tilemap-tileset-select" data-testid="tilemap-tileset-select">
+                  <option value="">Select Tileset...</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="tilemap-width-select">Map Width (Tiles)</label>
+                <select id="tilemap-width-select" data-testid="tilemap-width-select">
+                  <option value="16">16</option>
+                  <option value="32" selected>32</option>
+                  <option value="64">64</option>
+                </select>
+              </div>
+              <label class="checkbox-label" style="margin-top:14px;">
+                <input id="tilemap-8bpp-checkbox" type="checkbox" data-testid="tilemap-8bpp-checkbox" />
+                8bpp
+              </label>
+              <button id="tilemap-render-composite-btn" class="btn btn-primary" style="margin-top:14px;" data-testid="tilemap-render-composite-btn">Render Composite</button>
+            </div>
+
             <div class="canvas-stage" data-testid="asset-canvas-stage">
               <canvas id="asset-preview-canvas" width="1" height="1" data-testid="asset-preview-canvas"></canvas>
             </div>
             <div id="asset-preview-info" class="muted mono" style="margin-top:6px;font-size:11px;"></div>
+
+            <!-- Inline gba.data.schema JSON Editor (visible when a gba.data.schema entry is selected) -->
+            <div id="schema-editor-panel" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle);" data-testid="schema-editor-panel">
+              <div class="form-field" style="margin-bottom:8px;">
+                <label for="schema-editor-textarea">gba.data.schema Inline JSON Editor</label>
+                <textarea id="schema-editor-textarea" rows="10" data-testid="schema-editor-textarea"></textarea>
+              </div>
+              <div class="form-row">
+                <button id="schema-patch-btn" class="btn btn-success" data-testid="schema-patch-btn">Patch Schema &amp; Download .gba</button>
+                <button id="schema-queue-mod-btn" class="btn btn-primary" data-testid="schema-queue-mod-btn">Queue Schema Edit to Mod Studio</button>
+              </div>
+            </div>
 
             <div class="form-row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle);">
               <button id="asset-extract-btn" class="btn" disabled data-testid="asset-extract-btn">Extract / Download Bytes</button>
@@ -394,9 +493,30 @@ function renderShell(): void {
                 Allow Relocate
               </label>
               <button id="asset-replace-btn" class="btn btn-success" disabled data-testid="asset-replace-btn">Repack &amp; Download .gba</button>
+              <select id="asset-patch-format" data-testid="asset-patch-format" title="1-Click Patch Format">
+                <option value="ips">IPS</option>
+                <option value="bps">BPS</option>
+                <option value="ups">UPS</option>
+              </select>
+              <button id="asset-replace-diff-btn" class="btn btn-primary" disabled data-testid="asset-replace-diff-btn">Download IPS/BPS Patch</button>
+              <button id="asset-queue-mod-btn" class="btn" disabled data-testid="asset-queue-mod-btn">Queue to Mod Studio</button>
             </div>
             <div id="asset-action-notice"></div>
           </div>
+        </div>
+
+        <!-- Hex + ASCII Inspector -->
+        <div id="hex-inspector-card" class="card" data-testid="hex-inspector-card">
+          <div class="card-header">
+            <h3 class="card-title">Hex + ASCII Inspector</h3>
+            <div class="form-row" style="margin:0;">
+              <input id="hex-jump-input" type="text" class="mono" placeholder="0x000000" style="width:120px;" data-testid="hex-jump-input" />
+              <button id="hex-jump-btn" class="btn btn-sm btn-primary" data-testid="hex-jump-btn">Go</button>
+              <button id="hex-prev-btn" class="btn btn-sm" data-testid="hex-prev-btn">Prev 256B</button>
+              <button id="hex-next-btn" class="btn btn-sm" data-testid="hex-next-btn">Next 256B</button>
+            </div>
+          </div>
+          <pre id="hex-inspector-view" class="hex-inspector-pre" data-testid="hex-inspector-view">Load a ROM to inspect bytes at any offset.</pre>
         </div>
       </section>
 
@@ -488,7 +608,7 @@ function renderShell(): void {
                     <th>Offset</th>
                     <th>Count</th>
                     <th>Stride</th>
-                    <th>Metrics</th>
+                    <th>Metrics / Target</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -519,7 +639,7 @@ function renderShell(): void {
         </div>
       </section>
 
-      <!-- TAB 5: PATCHER -->
+      <!-- TAB 5: PATCHER & MOD STUDIO -->
       <section id="panel-patcher" class="tab-panel" data-testid="panel-patcher">
         <div class="grid-2">
           <div class="card">
@@ -575,6 +695,104 @@ function renderShell(): void {
             <div id="patch-create-notice"></div>
           </div>
         </div>
+
+        <!-- IndexedDB Multi-Asset Mod Studio -->
+        <div class="card" data-testid="mod-studio-card">
+          <div class="card-header">
+            <h2 class="card-title">Multi-Asset Mod Studio (IndexedDB Persisted)</h2>
+            <span id="mod-studio-count" class="badge badge-info" data-testid="mod-studio-count">0 queued</span>
+          </div>
+          <div class="form-row">
+            <button id="mod-export-json-btn" class="btn btn-sm" disabled data-testid="mod-export-json-btn">Export .gbakit-mod.json</button>
+            <label class="btn btn-sm" for="mod-import-json-input">Import .gbakit-mod.json</label>
+            <input id="mod-import-json-input" class="visually-hidden" type="file" accept=".json,.gbakit-mod.json" data-testid="mod-import-json-input" />
+            <button id="mod-clear-btn" class="btn btn-sm btn-danger" disabled data-testid="mod-clear-btn">Clear Queue</button>
+            <select id="mod-build-format" data-testid="mod-build-format">
+              <option value="ips">IPS (.ips)</option>
+              <option value="bps">BPS (.bps)</option>
+              <option value="ups">UPS (.ups)</option>
+            </select>
+            <button id="mod-build-patch-btn" class="btn btn-sm btn-primary" disabled data-testid="mod-build-patch-btn">Build Combined Patch</button>
+            <button id="mod-build-rom-btn" class="btn btn-sm btn-success" disabled data-testid="mod-build-rom-btn">Build Patched .gba</button>
+          </div>
+          <div id="mod-studio-notice"></div>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table data-testid="mod-studio-list">
+              <thead>
+                <tr>
+                  <th>Entry ID</th>
+                  <th>Kind</th>
+                  <th>Offset</th>
+                  <th>Capacity</th>
+                  <th>Relocate</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mod-studio-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: AUDIO / BGM PLAYER (Lazy Discovery, Persistent <audio>) -->
+      <section id="panel-audio" class="tab-panel" data-testid="panel-audio">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">GBA Audio / BGM Player (Lazy Discovery)</h2>
+            <div class="form-row" style="margin:0;">
+              <div class="form-field">
+                <label for="audio-duration-select">Render Length</label>
+                <select id="audio-duration-select" data-testid="audio-duration-select">
+                  <option value="2">2s</option>
+                  <option value="5" selected>5s</option>
+                  <option value="10">10s</option>
+                  <option value="15">15s</option>
+                </select>
+              </div>
+              <button id="audio-rescan-btn" class="btn btn-sm" style="margin-top:14px;" data-testid="audio-rescan-btn">Rescan Audio</button>
+            </div>
+          </div>
+          <div id="audio-engines-summary" class="form-row" data-testid="audio-engines-summary">
+            <span class="muted">Visit this tab with a ROM loaded to lazily scan audio engines and tracks.</span>
+          </div>
+          <div class="audio-player-bar">
+            <audio id="audio-bgm-player" controls data-testid="audio-bgm-player"></audio>
+            <button id="audio-render-btn" class="btn btn-primary" disabled data-testid="audio-render-btn">Render Track WAV</button>
+            <button id="audio-download-wav-btn" class="btn btn-success" disabled data-testid="audio-download-wav-btn">Download WAV</button>
+          </div>
+          <div id="audio-notice"></div>
+        </div>
+
+        <div class="split-pane">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Discovered Tracks</h3>
+              <span id="audio-track-count" class="muted mono" data-testid="audio-track-count">0 tracks</span>
+            </div>
+            <div class="table-wrap">
+              <table data-testid="audio-tracks-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Track Name</th>
+                    <th>Engine</th>
+                    <th>Ch</th>
+                    <th>Offset</th>
+                  </tr>
+                </thead>
+                <tbody id="audio-tracks-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Channel Mixer (Mute / Solo 0..7)</h3>
+              <button id="audio-reset-mixer-btn" class="btn btn-sm" data-testid="audio-reset-mixer-btn">Reset Mixer</button>
+            </div>
+            <div id="audio-channel-mixer" class="channel-mixer-grid" data-testid="audio-channel-mixer"></div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -597,6 +815,7 @@ function renderShell(): void {
 
 function updateStatusBar(): void {
   byId<HTMLElement>("status-version").textContent = `gbakit v${state.version}`;
+  byId<HTMLButtonElement>("clear-rom-btn").disabled = !state.romBytes;
   if (state.romBytes && state.romInspection) {
     const h = state.romInspection.header;
     byId<HTMLElement>("status-rom").textContent =
@@ -613,7 +832,7 @@ function updateStatusBar(): void {
   }
 }
 
-function switchTab(tab: WorkbenchState["activeTab"]): void {
+function switchTab(tab: WorkbenchTab): void {
   state.activeTab = tab;
   document.querySelectorAll<HTMLButtonElement>(".nav-tab").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tab);
@@ -621,19 +840,176 @@ function switchTab(tab: WorkbenchState["activeTab"]): void {
   document.querySelectorAll<HTMLElement>(".tab-panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `panel-${tab}`);
   });
+  // Lazy audio discovery on first visit to Tab 6
+  if (tab === "audio" && state.romBytes && state.romInspection) {
+    if (state.audioDiscoveredForSha256 !== state.romInspection.sha256) {
+      runAudioDiscovery();
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
-// ROM Loading & Tab 1: ROM Inspector & Tools
+// Hex + ASCII Inspector & jumpToOffset
 // ---------------------------------------------------------------------------
+
+function renderHexInspector(): void {
+  const pre = byId<HTMLElement>("hex-inspector-view");
+  const jumpInput = byId<HTMLInputElement>("hex-jump-input");
+
+  if (!state.romBytes || state.romBytes.length === 0) {
+    pre.textContent = "Load a ROM to inspect bytes at any offset.";
+    jumpInput.value = "";
+    return;
+  }
+
+  const maxOffset = Math.max(0, state.romBytes.length - 1);
+  const aligned = Math.max(0, Math.min(state.hexOffset, maxOffset)) & ~0x0f;
+  state.hexOffset = aligned;
+  jumpInput.value = formatHex(aligned, 6);
+
+  const end = Math.min(state.romBytes.length, aligned + HEX_PAGE_SIZE);
+  const lines: string[] = [];
+  for (let rowOff = aligned; rowOff < end; rowOff += 16) {
+    const hexParts: string[] = [];
+    let ascii = "";
+    for (let i = 0; i < 16; i++) {
+      if (rowOff + i < end) {
+        const b = state.romBytes[rowOff + i];
+        hexParts.push(b.toString(16).toUpperCase().padStart(2, "0"));
+        ascii += b >= 0x20 && b <= 0x7e ? String.fromCharCode(b) : ".";
+      } else {
+        hexParts.push("  ");
+        ascii += " ";
+      }
+      if (i === 7) hexParts.push("");
+    }
+    lines.push(`${formatHex(rowOff, 8)}  ${hexParts.join(" ")}  |${ascii}|`);
+  }
+  pre.textContent = lines.join("\n");
+}
+
+function jumpToOffset(offset: number): void {
+  if (!state.romBytes) return;
+  // Normalize GBA Wait State 0 bus address (0x08xxxxxx) to ROM file offset
+  let normalized = offset >>> 0;
+  if (normalized >= 0x08000000 && normalized < 0x0a000000) {
+    normalized = normalized - 0x08000000;
+  }
+  state.hexOffset = Math.max(0, Math.min(normalized, Math.max(0, state.romBytes.length - 1)));
+  switchTab("assets");
+  renderHexInspector();
+  byId<HTMLElement>("hex-inspector-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ---------------------------------------------------------------------------
+// ROM Loading, Cross-ROM Reset & Tab 1: ROM Inspector & Tools
+// ---------------------------------------------------------------------------
+
+function resetAudioState(): void {
+  state.audioDiscoveredForSha256 = null;
+  state.audioDiscovery = null;
+  state.selectedAudioTrackIndex = null;
+  state.audioMuteBits = 0;
+  state.audioSoloChannel = null;
+  state.audioWavBytes = null;
+  if (state.audioBlobUrl) {
+    URL.revokeObjectURL(state.audioBlobUrl);
+    state.audioBlobUrl = null;
+  }
+  const player = byId<HTMLAudioElement>("audio-bgm-player");
+  player.pause();
+  player.removeAttribute("src");
+  player.load();
+  setNotice("audio-notice", "clear");
+  renderAudioPanel();
+}
+
+function clearRomState(): void {
+  state.romBytes = null;
+  state.romName = "";
+  state.romInspection = null;
+  state.assetMap = null;
+  state.assetDomain = "all";
+  state.assetSearch = "";
+  state.selectedAssetId = null;
+  state.selectedPaletteId = "";
+  state.subPaletteIndex = 0;
+  state.subPaletteCount = 1;
+  state.tilesPerRow = 0;
+  state.replaceFileBytes = null;
+  state.replaceFileName = "";
+  state.selectedTilesetId = "";
+  state.hexOffset = 0;
+  state.tableScan = null;
+  state.selectedTable = null;
+  state.activeSchemaJson = "";
+  state.activeCsvText = "";
+  state.modQueue = [];
+
+  if (!state.savBytes) {
+    state.selectedSaveGameCode = state.saveDefs[0]?.game_code ?? "";
+    renderSaveDefinitionOptions();
+  }
+
+  byId<HTMLInputElement>("rom-file-input").value = "";
+  byId<HTMLInputElement>("asset-search-input").value = "";
+  byId<HTMLTextAreaElement>("table-schema-textarea").value = "";
+  byId<HTMLTextAreaElement>("table-csv-textarea").value = "";
+  byId<HTMLButtonElement>("table-download-schema-btn").disabled = true;
+  byId<HTMLButtonElement>("table-decode-csv-btn").disabled = true;
+  byId<HTMLButtonElement>("table-patch-csv-btn").disabled = true;
+
+  setNotice("expand-notice", "clear");
+  setNotice("cnes-notice", "clear");
+  setNotice("asset-notice", "clear");
+  setNotice("asset-action-notice", "clear");
+  setNotice("table-notice", "clear");
+  setNotice("table-csv-notice", "clear");
+  setNotice("mod-studio-notice", "clear");
+
+  resetAudioState();
+  renderInspector();
+  renderAssetBrowser();
+  renderAssetPreview();
+  renderHexInspector();
+  renderTablesList();
+  renderModStudio();
+  updateStatusBar();
+}
 
 function loadRomBytes(bytes: Uint8Array, name: string): void {
   state.romBytes = bytes;
   state.romName = name;
   state.assetMap = null;
+  state.assetDomain = "all";
+  state.assetSearch = "";
   state.selectedAssetId = null;
+  state.selectedPaletteId = "";
+  state.subPaletteIndex = 0;
+  state.replaceFileBytes = null;
+  state.replaceFileName = "";
+  state.selectedTilesetId = "";
+  state.hexOffset = 0;
   state.tableScan = null;
   state.selectedTable = null;
+  state.activeSchemaJson = "";
+  state.activeCsvText = "";
+  state.modQueue = [];
+
+  byId<HTMLInputElement>("asset-search-input").value = "";
+  byId<HTMLTextAreaElement>("table-schema-textarea").value = "";
+  byId<HTMLTextAreaElement>("table-csv-textarea").value = "";
+  byId<HTMLButtonElement>("table-download-schema-btn").disabled = true;
+  byId<HTMLButtonElement>("table-decode-csv-btn").disabled = true;
+  byId<HTMLButtonElement>("table-patch-csv-btn").disabled = true;
+
+  setNotice("asset-notice", "clear");
+  setNotice("asset-action-notice", "clear");
+  setNotice("table-notice", "clear");
+  setNotice("table-csv-notice", "clear");
+  setNotice("mod-studio-notice", "clear");
+
+  resetAudioState();
 
   try {
     state.romInspection = inspectRom(bytes);
@@ -643,11 +1019,34 @@ function loadRomBytes(bytes: Uint8Array, name: string): void {
     if (code && state.saveDefs.some((d) => d.game_code === code)) {
       state.selectedSaveGameCode = code;
       renderSaveDefinitionOptions();
+    } else if (!state.savBytes) {
+      state.selectedSaveGameCode = state.saveDefs[0]?.game_code ?? "";
+      renderSaveDefinitionOptions();
     }
-    // Reset asset & table views
+    // Reset asset, hex, table, and mod views
     renderAssetBrowser();
+    renderAssetPreview();
+    renderHexInspector();
     renderTablesList();
+    renderModStudio();
     updateStatusBar();
+
+    // Load persisted IndexedDB mod queue for this ROM SHA-256
+    const romSha = state.romInspection.sha256;
+    void loadModProject(romSha)
+      .then((proj) => {
+        if (state.romInspection?.sha256 !== romSha) return;
+        state.modQueue = proj ? proj.entries : [];
+        renderModStudio();
+      })
+      .catch(() => {
+        // IndexedDB unavailable in private mode; keep in-memory queue
+      });
+
+    // If user is currently on the Audio tab, trigger lazy discovery immediately
+    if (state.activeTab === "audio") {
+      runAudioDiscovery();
+    }
   } catch (err) {
     state.romInspection = null;
     updateStatusBar();
@@ -704,14 +1103,20 @@ function renderInspector(): void {
   const periphHtml =
     info.peripherals.length > 0
       ? info.peripherals
-          .map((p) => `<span class="badge badge-warn" style="margin-right:6px;">${escapeHtml(typeof p === "string" ? p : JSON.stringify(p))}</span>`)
+          .map(
+            (p) =>
+              `<span class="badge badge-warn" style="margin-right:6px;">${escapeHtml(typeof p === "string" ? p : JSON.stringify(p))}</span>`,
+          )
           .join("")
       : '<span class="muted">None detected</span>';
 
   const tagsHtml =
     info.sdk_save_tags.length > 0
       ? info.sdk_save_tags
-          .map((t) => `<span class="badge badge-ok" style="margin-right:6px;">${escapeHtml(t.tag)} @ ${escapeHtml(t.offset_hex)}</span>`)
+          .map(
+            (t) =>
+              `<span class="badge badge-ok" style="margin-right:6px;">${escapeHtml(t.tag)} @ ${escapeHtml(t.offset_hex)}</span>`,
+          )
           .join("")
       : '<span class="muted">None detected</span>';
 
@@ -752,6 +1157,11 @@ function renderInspector(): void {
 function getPaletteEntries(): AssetEntry[] {
   if (!state.assetMap) return [];
   return state.assetMap.entries.filter(isPaletteEntry);
+}
+
+function getTilesetEntries(): AssetEntry[] {
+  if (!state.assetMap) return [];
+  return state.assetMap.entries.filter((e) => classifyAssetDomain(e) === "images");
 }
 
 function getFilteredAssets(): AssetEntry[] {
@@ -821,6 +1231,22 @@ function renderPaletteDropdown(): void {
   select.innerHTML = options.join("");
 }
 
+function renderTilesetDropdown(): void {
+  const select = byId<HTMLSelectElement>("tilemap-tileset-select");
+  const tilesets = getTilesetEntries();
+  if (!state.selectedTilesetId && tilesets.length > 0) {
+    state.selectedTilesetId = tilesets[0].id;
+  }
+  const options = ['<option value="">Select Tileset...</option>'];
+  for (const t of tilesets) {
+    const off = t.offset !== undefined ? formatHex(t.offset) : "?";
+    options.push(
+      `<option value="${escapeHtml(t.id)}" ${t.id === state.selectedTilesetId ? "selected" : ""}>${escapeHtml(t.id)} (${off}, ${t.size} B)</option>`,
+    );
+  }
+  select.innerHTML = options.join("");
+}
+
 function updateSubPaletteOptions(paletteBytes: Uint8Array): void {
   const count = Math.max(1, Math.ceil(paletteBytes.length / 32));
   state.subPaletteCount = count;
@@ -858,6 +1284,7 @@ function getSelectedPaletteBytes(): Uint8Array {
 function renderAssetBrowser(): void {
   renderAssetDomainTabs();
   renderPaletteDropdown();
+  renderTilesetDropdown();
 
   const filtered = getFilteredAssets();
   const shown = filtered.slice(0, ASSET_RENDER_LIMIT);
@@ -904,7 +1331,6 @@ function selectAssetEntry(assetId: string | null): void {
   state.selectedAssetId = assetId;
   const entry = state.assetMap?.entries.find((e) => e.id === assetId) ?? null;
 
-  // Highlight row without full re-render
   document.querySelectorAll<HTMLTableRowElement>("#asset-table-body tr").forEach((tr) => {
     tr.classList.toggle("selected", tr.dataset.assetId === assetId);
   });
@@ -920,11 +1346,26 @@ function selectAssetEntry(assetId: string | null): void {
     state.subPaletteIndex = getInferredSubPalette(entry);
     const inferredW = getInferredTilesPerRow(entry);
     state.tilesPerRow = inferredW ?? 0;
-    byId<HTMLSelectElement>("tiles-per-row-select").value =
-      ["0", "1", "2", "4", "8", "12", "16", "24", "32"].includes(String(state.tilesPerRow))
-        ? String(state.tilesPerRow)
-        : "0";
+    byId<HTMLSelectElement>("tiles-per-row-select").value = [
+      "0",
+      "1",
+      "2",
+      "4",
+      "8",
+      "12",
+      "16",
+      "24",
+      "32",
+    ].includes(String(state.tilesPerRow))
+      ? String(state.tilesPerRow)
+      : "0";
     renderPaletteDropdown();
+    renderTilesetDropdown();
+
+    if (entry.offset !== undefined) {
+      state.hexOffset = entry.offset;
+      renderHexInspector();
+    }
   }
 
   renderAssetPreview();
@@ -944,12 +1385,49 @@ function drawRgbaToCanvas(rgba: Uint8Array, width: number, height: number, zoom:
   ctx.putImageData(imgData, 0, 0);
 }
 
+function renderCompositeTilemapPreview(): void {
+  const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
+  if (!entry || !state.romBytes || entry.offset === undefined) return;
+  const tileset = state.assetMap?.entries.find((e) => e.id === state.selectedTilesetId) ?? null;
+  if (!tileset || tileset.offset === undefined) {
+    setNotice("asset-action-notice", "err", "Select a tileset asset to render composite tilemap.");
+    return;
+  }
+  const infoEl = byId<HTMLElement>("asset-preview-info");
+  try {
+    const palBytes = getSelectedPaletteBytes();
+    updateSubPaletteOptions(palBytes);
+    const out = renderTilemapComposite(
+      state.romBytes,
+      entry.offset,
+      entry.size,
+      resolveWasmFormatString(entry),
+      tileset.offset,
+      tileset.size,
+      resolveWasmFormatString(tileset),
+      palBytes,
+      state.subPaletteIndex,
+      state.tilemapWidthTiles,
+      state.tilemapIs8bpp,
+    );
+    drawRgbaToCanvas(out.rgba, out.width, out.height, state.zoom);
+    infoEl.textContent = `Composite Tilemap ${out.width}x${out.height}px (${state.zoom}x) | map=${entry.id} + tiles=${tileset.id} | width=${state.tilemapWidthTiles} tiles | ${state.tilemapIs8bpp ? "8bpp" : "4bpp"}`;
+    setNotice("asset-action-notice", "clear");
+  } catch (err) {
+    setNotice("asset-action-notice", "err", `Composite render failed: ${String(err)}`);
+  }
+}
+
 function renderAssetPreview(): void {
   const metaEl = byId<HTMLElement>("asset-selected-meta");
   const infoEl = byId<HTMLElement>("asset-preview-info");
   const extractBtn = byId<HTMLButtonElement>("asset-extract-btn");
   const replaceBtn = byId<HTMLButtonElement>("asset-replace-btn");
+  const diffBtn = byId<HTMLButtonElement>("asset-replace-diff-btn");
+  const queueBtn = byId<HTMLButtonElement>("asset-queue-mod-btn");
   const canvas = byId<HTMLCanvasElement>("asset-preview-canvas");
+  const tilemapControls = byId<HTMLElement>("tilemap-composite-controls");
+  const schemaPanel = byId<HTMLElement>("schema-editor-panel");
 
   const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
   if (!entry || !state.romBytes || entry.offset === undefined) {
@@ -957,6 +1435,10 @@ function renderAssetPreview(): void {
     infoEl.textContent = "";
     extractBtn.disabled = true;
     replaceBtn.disabled = true;
+    diffBtn.disabled = true;
+    queueBtn.disabled = true;
+    tilemapControls.style.display = "none";
+    schemaPanel.style.display = "none";
     canvas.width = 1;
     canvas.height = 1;
     return;
@@ -964,10 +1446,34 @@ function renderAssetPreview(): void {
 
   metaEl.textContent = `${entry.id} @ ${formatHex(entry.offset)} (${entry.size} B)`;
   extractBtn.disabled = false;
-  replaceBtn.disabled = !state.replaceFileBytes;
+  const hasReplacement = Boolean(state.replaceFileBytes);
+  replaceBtn.disabled = !hasReplacement;
+  diffBtn.disabled = !hasReplacement;
+  queueBtn.disabled = !hasReplacement;
 
   const domain = classifyAssetDomain(entry);
   const wasmFmt = resolveWasmFormatString(entry);
+  tilemapControls.style.display = domain === "tilemaps" ? "flex" : "none";
+
+  // Inline gba.data.schema JSON Editor
+  if (isSchemaAssetEntry(entry)) {
+    schemaPanel.style.display = "block";
+    try {
+      const schemaStr = JSON.stringify(entry.mapping?.params?.schema);
+      const decoded = previewSchemaAsset(state.romBytes, entry.offset, entry.size, schemaStr);
+      byId<HTMLTextAreaElement>("schema-editor-textarea").value = JSON.stringify(decoded, null, 2);
+      infoEl.textContent = `gba.data.schema (${decoded.schema_id}, ${decoded.claimed_bytes} claimed B)`;
+      canvas.width = 1;
+      canvas.height = 1;
+      setNotice("asset-action-notice", "clear");
+    } catch (err) {
+      infoEl.textContent = `Schema decode failed: ${String(err)}`;
+      setNotice("asset-action-notice", "err", `Schema preview failed: ${String(err)}`);
+    }
+    return;
+  } else {
+    schemaPanel.style.display = "none";
+  }
 
   try {
     if (domain === "palettes") {
@@ -975,7 +1481,25 @@ function renderAssetPreview(): void {
       drawRgbaToCanvas(palOut.rgba, palOut.width, palOut.height, state.zoom);
       infoEl.textContent = `Palette: ${palOut.count} colors (${palOut.sub_palettes} sub-palettes), ${palOut.width}x${palOut.height}px`;
       setNotice("asset-action-notice", "clear");
-    } else if (domain === "images" || domain === "tilemaps") {
+    } else if (domain === "tilemaps") {
+      if (state.selectedTilesetId) {
+        renderCompositeTilemapPreview();
+      } else {
+        const palBytes = getSelectedPaletteBytes();
+        updateSubPaletteOptions(palBytes);
+        const out = previewAssetRgba(
+          state.romBytes,
+          entry.offset,
+          entry.size,
+          wasmFmt,
+          palBytes,
+          state.subPaletteIndex,
+          state.tilesPerRow,
+        );
+        drawRgbaToCanvas(out.rgba, out.width, out.height, state.zoom);
+        infoEl.textContent = `Raw Tilemap View ${out.width}x${out.height}px — select a Tileset above and click Render Composite.`;
+      }
+    } else if (domain === "images") {
       const palBytes = getSelectedPaletteBytes();
       updateSubPaletteOptions(palBytes);
       const out = previewAssetRgba(
@@ -991,7 +1515,6 @@ function renderAssetPreview(): void {
       infoEl.textContent = `Rendered ${out.width}x${out.height}px (${state.zoom}x zoom) | format=${wasmFmt} | sub-palette=#${state.subPaletteIndex} | tiles/row=${state.tilesPerRow === 0 ? "Auto" : state.tilesPerRow}`;
       setNotice("asset-action-notice", "clear");
     } else {
-      // Non-graphical asset: show hex summary
       const raw = extractAssetBytes(state.romBytes, entry.offset, entry.size, wasmFmt);
       canvas.width = 1;
       canvas.height = 1;
@@ -1007,8 +1530,83 @@ function renderAssetPreview(): void {
 }
 
 // ---------------------------------------------------------------------------
-// Tab 3: Save Editor
+// Tab 3: Save Editor (Safety Polish + Constraint-Aware Inputs)
 // ---------------------------------------------------------------------------
+
+function isBlankSaveBuffer(bytes: Uint8Array): boolean {
+  if (bytes.length === 0) return true;
+  let allZero = true;
+  let allFF = true;
+  for (let i = 0; i < bytes.length; i++) {
+    if (bytes[i] !== 0x00) allZero = false;
+    if (bytes[i] !== 0xff) allFF = false;
+    if (!allZero && !allFF) return false;
+  }
+  return allZero || allFF;
+}
+
+interface FieldInputMeta {
+  isNumeric: boolean;
+  isBytes: boolean;
+  min?: number;
+  max?: number;
+}
+
+function getFieldInputMeta(f: SaveFieldEntry): FieldInputMeta {
+  const ftStr = (
+    typeof f.field_type === "string" ? f.field_type : JSON.stringify(f.field_type)
+  ).toLowerCase();
+  const isBytes = ftStr.includes("bytes") || ftStr.includes("opaque");
+  const isString = ftStr.includes("string") || ftStr.includes("text");
+  const isNumeric =
+    !isBytes &&
+    !isString &&
+    (ftStr.includes("u8") ||
+      ftStr.includes("u16") ||
+      ftStr.includes("u32") ||
+      ftStr.includes("i8") ||
+      ftStr.includes("i16") ||
+      ftStr.includes("i32") ||
+      ftStr.includes("int") ||
+      ftStr.includes("uint"));
+
+  let min: number | undefined;
+  let max: number | undefined;
+  if (isNumeric) {
+    if (ftStr.includes("u8")) {
+      min = 0;
+      max = 255;
+    } else if (ftStr.includes("u16")) {
+      min = 0;
+      max = 65535;
+    } else if (ftStr.includes("u32")) {
+      min = 0;
+      max = 4294967295;
+    } else if (ftStr.includes("i8")) {
+      min = -128;
+      max = 127;
+    } else if (ftStr.includes("i16")) {
+      min = -32768;
+      max = 32767;
+    } else if (ftStr.includes("i32")) {
+      min = -2147483648;
+      max = 2147483647;
+    }
+  }
+
+  if (f.constraint && typeof f.constraint === "object") {
+    const c = f.constraint as Record<string, unknown>;
+    if (typeof c.min === "number" && Number.isFinite(c.min)) min = c.min;
+    if (typeof c.max === "number" && Number.isFinite(c.max)) max = c.max;
+    if (c.Range && typeof c.Range === "object") {
+      const r = c.Range as Record<string, unknown>;
+      if (typeof r.min === "number" && Number.isFinite(r.min)) min = r.min;
+      if (typeof r.max === "number" && Number.isFinite(r.max)) max = r.max;
+    }
+  }
+
+  return { isNumeric, isBytes, min, max };
+}
 
 function renderSaveDefinitionOptions(): void {
   const select = byId<HTMLSelectElement>("save-def-select");
@@ -1054,39 +1652,81 @@ function inspectLoadedSave(): void {
     renderSaveInspector();
     setNotice("save-notice", "clear");
   } catch (err) {
-    state.savInspection = null;
-    renderSaveInspector();
     setNotice("save-notice", "err", `Inspect save failed: ${String(err)}`);
   }
 }
 
 function formatFieldValueForInput(val: unknown): string {
   if (val === null || val === undefined) return "";
+  if (typeof val === "number") {
+    return Number.isFinite(val) ? String(val) : "0";
+  }
   if (typeof val === "object") {
     const rec = val as Record<string, unknown>;
-    // Tagged enum variants from Rust serde (e.g. { UInt: 42 }, { Int: -5 }, { String: "ASH" }, { Bytes: [...] })
     const keys = Object.keys(rec);
     if (keys.length === 1) {
       const inner = rec[keys[0]];
       if (Array.isArray(inner) && keys[0].toLowerCase().includes("byte")) {
-        return inner.map((b) => Number(b).toString(16).toUpperCase().padStart(2, "0")).join("");
+        return inner
+          .map((b) => {
+            const n = Number(b);
+            return (Number.isFinite(n) ? n & 0xff : 0).toString(16).toUpperCase().padStart(2, "0");
+          })
+          .join("");
       }
-      if (typeof inner === "string" || typeof inner === "number" || typeof inner === "boolean") {
+      if (typeof inner === "number") {
+        return Number.isFinite(inner) ? String(inner) : "0";
+      }
+      if (typeof inner === "string" || typeof inner === "boolean") {
         return String(inner);
       }
     }
     if (Array.isArray(val)) {
-      return val.map((b) => Number(b).toString(16).toUpperCase().padStart(2, "0")).join("");
+      return val
+        .map((b) => {
+          const n = Number(b);
+          return (Number.isFinite(n) ? n & 0xff : 0).toString(16).toUpperCase().padStart(2, "0");
+        })
+        .join("");
     }
     return JSON.stringify(val);
   }
   return String(val);
 }
 
-function parseFieldEditValue(raw: string, fieldType: unknown): unknown {
+function parseAndValidateFieldEdit(raw: string, spec: SaveFieldEntry): unknown {
   const s = raw.trim();
-  const ft = typeof fieldType === "string" ? fieldType.toLowerCase() : JSON.stringify(fieldType).toLowerCase();
-  if (ft.includes("string") || ft.includes("text") || ft.includes("bytes") || ft.includes("opaque")) {
+  const meta = getFieldInputMeta(spec);
+
+  if (meta.isBytes) {
+    const cleaned = s.replace(/^(0x|hex:)/i, "").replace(/[\s:_-]+/g, "");
+    if (cleaned.length === 0 || cleaned.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(cleaned)) {
+      throw new Error(`Invalid hex value for bytes field "${spec.name}": "${raw}"`);
+    }
+    return cleaned;
+  }
+
+  if (meta.isNumeric) {
+    if (!/^-?\d+$/.test(s) && !/^0x[0-9a-f]+$/i.test(s)) {
+      throw new Error(`Field "${spec.name}" expects an integer value, got "${raw}"`);
+    }
+    const n = /^0x/i.test(s) ? parseInt(s, 16) : Number(s);
+    if (!Number.isSafeInteger(n)) {
+      throw new Error(`Field "${spec.name}" value "${raw}" is not a valid integer`);
+    }
+    if (meta.min !== undefined && n < meta.min) {
+      throw new Error(`Field "${spec.name}" value ${n} is below minimum ${meta.min}`);
+    }
+    if (meta.max !== undefined && n > meta.max) {
+      throw new Error(`Field "${spec.name}" value ${n} exceeds maximum ${meta.max}`);
+    }
+    return n;
+  }
+
+  const ft = (
+    typeof spec.field_type === "string" ? spec.field_type : JSON.stringify(spec.field_type)
+  ).toLowerCase();
+  if (ft.includes("string") || ft.includes("text")) {
     return raw;
   }
   if (s === "true") return true;
@@ -1144,7 +1784,14 @@ function renderSaveInspector(): void {
       const valStr = state.savPendingEdits.has(f.name)
         ? state.savPendingEdits.get(f.name)!
         : formatFieldValueForInput(f.value);
+      const safeVal = valStr === "NaN" ? "0" : valStr;
       const typeStr = typeof f.field_type === "string" ? f.field_type : JSON.stringify(f.field_type);
+      const meta = getFieldInputMeta(f);
+      const inputType = meta.isNumeric ? "number" : "text";
+      const minAttr = meta.min !== undefined ? ` min="${meta.min}"` : "";
+      const maxAttr = meta.max !== undefined ? ` max="${meta.max}"` : "";
+      const stepAttr = meta.isNumeric ? ' step="1"' : "";
+      const placeholder = meta.isBytes ? ' placeholder="HEX bytes e.g. 0A1B"' : "";
       return `
         <tr>
           <td class="mono">${escapeHtml(f.name)}</td>
@@ -1154,12 +1801,12 @@ function renderSaveInspector(): void {
           <td class="mono muted">${escapeHtml(f.copy_group ?? "—")}</td>
           <td>
             <input
-              type="text"
+              type="${inputType}"${stepAttr}${minAttr}${maxAttr}${placeholder}
               class="mono save-field-input"
               data-field-name="${escapeHtml(f.name)}"
               data-testid="save-field-${escapeHtml(f.name)}"
-              value="${escapeHtml(valStr)}"
-              style="width:100%;min-width:140px;"
+              value="${escapeHtml(safeVal)}"
+              style="width:100%;min-width:120px;"
             />
           </td>
         </tr>
@@ -1176,7 +1823,7 @@ function renderSaveInspector(): void {
 }
 
 // ---------------------------------------------------------------------------
-// Tab 4: Data Tables & Schema CSV
+// Tab 4: Data Tables & Schema CSV (with jumpToOffset)
 // ---------------------------------------------------------------------------
 
 function renderTablesList(): void {
@@ -1192,13 +1839,19 @@ function renderTablesList(): void {
 
   const rows: string[] = [];
   for (const pt of scan.pointer_tables) {
+    const targetBus = (0x08000000 + pt.min_target_offset) >>> 0;
     rows.push(`
       <tr>
         <td><span class="badge badge-info">pointer</span></td>
-        <td class="mono">${escapeHtml(pt.offset_hex)}</td>
+        <td class="mono">
+          <button class="jump-offset-btn" data-jump-offset="${pt.offset}" data-testid="table-jump-offset" title="Jump to table in Hex Inspector">${escapeHtml(pt.offset_hex)}</button>
+        </td>
         <td class="mono">${pt.entries}</td>
         <td class="mono">4 B</td>
-        <td class="mono muted">align4=${pt.aligned4_percent}% distinct=${pt.distinct_targets}</td>
+        <td class="mono muted">
+          align4=${pt.aligned4_percent}% →
+          <button class="jump-offset-btn" data-jump-offset="${targetBus}" data-testid="table-jump-target" title="Jump to pointer target in Hex Inspector">${formatHex(targetBus, 8)}</button>
+        </td>
         <td>
           <button
             class="btn btn-sm table-export-btn"
@@ -1216,7 +1869,9 @@ function renderTablesList(): void {
     rows.push(`
       <tr>
         <td><span class="badge badge-ok">record</span></td>
-        <td class="mono">${escapeHtml(rt.offset_hex)}</td>
+        <td class="mono">
+          <button class="jump-offset-btn" data-jump-offset="${rt.offset}" data-testid="table-jump-offset" title="Jump to table in Hex Inspector">${escapeHtml(rt.offset_hex)}</button>
+        </td>
         <td class="mono">${rt.count}</td>
         <td class="mono">${rt.stride} B</td>
         <td class="mono muted">H=${rt.overall_entropy} drop=${rt.entropy_drop}</td>
@@ -1242,6 +1897,14 @@ function renderTablesList(): void {
   }
 
   tbody.innerHTML = rows.join("");
+
+  tbody.querySelectorAll<HTMLButtonElement>(".jump-offset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const off = Number(btn.dataset.jumpOffset);
+      if (Number.isFinite(off)) jumpToOffset(off);
+    });
+  });
+
   tbody.querySelectorAll<HTMLButtonElement>(".table-export-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       if (!state.romBytes) return;
@@ -1256,12 +1919,286 @@ function renderTablesList(): void {
         byId<HTMLTextAreaElement>("table-schema-textarea").value = schemaJson;
         byId<HTMLButtonElement>("table-download-schema-btn").disabled = false;
         byId<HTMLButtonElement>("table-decode-csv-btn").disabled = false;
-        setNotice("table-csv-notice", "ok", `Exported ${kind} table schema at ${formatHex(offset)} (${count} entries).`);
+        setNotice(
+          "table-csv-notice",
+          "ok",
+          `Exported ${kind} table schema at ${formatHex(offset)} (${count} entries).`,
+        );
       } catch (err) {
         setNotice("table-csv-notice", "err", `Export schema failed: ${String(err)}`);
       }
     });
   });
+}
+
+// ---------------------------------------------------------------------------
+// Tab 5: IndexedDB Multi-Asset Mod Studio
+// ---------------------------------------------------------------------------
+
+function buildCurrentModProjectDoc(): ModProjectDoc {
+  return {
+    schema: "gbakit.mod-project/1",
+    romSha256: state.romInspection?.sha256 ?? "",
+    romTitle: state.romInspection?.header.title ?? "",
+    romGameCode: state.romInspection?.header.game_code ?? "",
+    entries: [...state.modQueue],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function persistModQueue(): Promise<void> {
+  if (!state.romInspection?.sha256) return;
+  try {
+    if (state.modQueue.length === 0) {
+      await clearModProject(state.romInspection.sha256);
+    } else {
+      await saveModProject(buildCurrentModProjectDoc());
+    }
+  } catch {
+    // Ignore IndexedDB quota/private-mode errors gracefully
+  }
+}
+
+function enqueueModEntry(entry: QueuedModEntry): void {
+  const existingIdx = state.modQueue.findIndex((e) => e.id === entry.id);
+  if (existingIdx >= 0) {
+    state.modQueue[existingIdx] = entry;
+  } else {
+    state.modQueue.push(entry);
+  }
+  renderModStudio();
+  void persistModQueue();
+}
+
+function renderModStudio(): void {
+  const countEl = byId<HTMLElement>("mod-studio-count");
+  const tbody = byId<HTMLTableSectionElement>("mod-studio-body");
+  const hasEntries = state.modQueue.length > 0;
+  const hasRom = Boolean(state.romBytes && state.romInspection);
+
+  countEl.textContent = `${state.modQueue.length} queued`;
+  byId<HTMLButtonElement>("mod-export-json-btn").disabled = !hasEntries || !hasRom;
+  byId<HTMLButtonElement>("mod-clear-btn").disabled = !hasEntries;
+  byId<HTMLButtonElement>("mod-build-patch-btn").disabled = !hasEntries || !hasRom;
+  byId<HTMLButtonElement>("mod-build-rom-btn").disabled = !hasEntries || !hasRom;
+
+  if (!hasEntries) {
+    tbody.innerHTML = `<tr><td colspan="6" class="muted">No queued mods for this ROM. Queue edits from Asset Browser or import a .gbakit-mod.json file.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = state.modQueue
+    .map(
+      (m) => `
+      <tr data-mod-id="${escapeHtml(m.id)}">
+        <td class="mono">${escapeHtml(m.id)}</td>
+        <td><span class="badge ${m.kind === "schema-json" ? "badge-ok" : "badge-info"}">${escapeHtml(m.kind)}</span></td>
+        <td class="mono">${formatHex(m.offset, 6)}</td>
+        <td class="mono">${m.capacity} B</td>
+        <td class="mono">${m.allowRelocate ? "yes" : "no"}</td>
+        <td>
+          <button class="btn btn-sm btn-danger mod-remove-btn" data-mod-id="${escapeHtml(m.id)}">Remove</button>
+        </td>
+      </tr>
+    `,
+    )
+    .join("");
+
+  tbody.querySelectorAll<HTMLButtonElement>(".mod-remove-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.modId;
+      state.modQueue = state.modQueue.filter((m) => m.id !== id);
+      renderModStudio();
+      void persistModQueue();
+    });
+  });
+}
+
+function buildCombinedModRom(): Uint8Array {
+  if (!state.romBytes) throw new Error("No ROM loaded");
+  let working: Uint8Array = new Uint8Array(state.romBytes);
+  for (const mod of state.modQueue) {
+    if (mod.kind === "asset-bytes") {
+      if (!mod.bytesBase64) throw new Error(`Mod "${mod.id}" missing bytesBase64`);
+      const replacement = base64ToBytes(mod.bytesBase64);
+      const res = replaceAssetBytes(working, mod.offset, mod.capacity, replacement, mod.allowRelocate);
+      working = res.rom;
+    } else if (mod.kind === "schema-json") {
+      if (!mod.schemaJson || !mod.editsJson) {
+        throw new Error(`Schema mod "${mod.id}" missing schemaJson or editsJson`);
+      }
+      working = replaceSchemaAsset(working, mod.offset, mod.capacity, mod.schemaJson, mod.editsJson);
+    }
+  }
+  return working;
+}
+
+// ---------------------------------------------------------------------------
+// Tab 6: Audio / BGM Player (Lazy Discovery + Channel Mute/Solo)
+// ---------------------------------------------------------------------------
+
+function computeEffectiveMuteMask(): number {
+  if (state.audioSoloChannel !== null) {
+    // Mute every channel except the soloed channel
+    return ~(1 << state.audioSoloChannel) & 0xff;
+  }
+  return state.audioMuteBits & 0xff;
+}
+
+function runAudioDiscovery(): void {
+  if (!state.romBytes || !state.romInspection) return;
+  try {
+    state.audioDiscovery = discoverSoundTracks(state.romBytes);
+    state.audioDiscoveredForSha256 = state.romInspection.sha256;
+    state.selectedAudioTrackIndex =
+      state.audioDiscovery.tracks.length > 0 ? state.audioDiscovery.tracks[0].index : null;
+    renderAudioPanel();
+    if (state.audioDiscovery.tracks.length > 0) {
+      setNotice(
+        "audio-notice",
+        "info",
+        `Discovered ${state.audioDiscovery.tracks.length} playable track(s). Select a track and click Render Track WAV.`,
+      );
+    } else {
+      setNotice("audio-notice", "info", "No playable M4A songs or DirectSound PCM samples discovered in this ROM.");
+    }
+  } catch (err) {
+    setNotice("audio-notice", "err", `Audio discovery failed: ${String(err)}`);
+  }
+}
+
+function renderAudioChannelMixer(): void {
+  const container = byId<HTMLElement>("audio-channel-mixer");
+  const strips: string[] = [];
+  for (let ch = 0; ch < 8; ch++) {
+    const isMuted = (state.audioMuteBits & (1 << ch)) !== 0;
+    const isSolo = state.audioSoloChannel === ch;
+    strips.push(`
+      <div class="channel-strip">
+        <div class="channel-strip-label">Channel ${ch}</div>
+        <div class="channel-strip-btns">
+          <button class="btn btn-sm ${isMuted ? "btn-toggle-active" : ""}" data-audio-mute="${ch}" data-testid="audio-mute-ch-${ch}">M</button>
+          <button class="btn btn-sm ${isSolo ? "btn-solo-active" : ""}" data-audio-solo="${ch}" data-testid="audio-solo-ch-${ch}">S</button>
+        </div>
+      </div>
+    `);
+  }
+  container.innerHTML = strips.join("");
+
+  container.querySelectorAll<HTMLButtonElement>("[data-audio-mute]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ch = Number(btn.dataset.audioMute);
+      state.audioMuteBits ^= 1 << ch;
+      if (state.audioSoloChannel === ch) state.audioSoloChannel = null;
+      renderAudioChannelMixer();
+    });
+  });
+
+  container.querySelectorAll<HTMLButtonElement>("[data-audio-solo]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ch = Number(btn.dataset.audioSolo);
+      state.audioSoloChannel = state.audioSoloChannel === ch ? null : ch;
+      renderAudioChannelMixer();
+    });
+  });
+}
+
+function renderAudioPanel(): void {
+  const summaryEl = byId<HTMLElement>("audio-engines-summary");
+  const countEl = byId<HTMLElement>("audio-track-count");
+  const tbody = byId<HTMLTableSectionElement>("audio-tracks-body");
+  const renderBtn = byId<HTMLButtonElement>("audio-render-btn");
+  const dlBtn = byId<HTMLButtonElement>("audio-download-wav-btn");
+
+  renderAudioChannelMixer();
+
+  const disc = state.audioDiscovery;
+  if (!disc) {
+    summaryEl.innerHTML =
+      '<span class="muted">Load a ROM and visit this tab to lazily discover audio engines and tracks.</span>';
+    countEl.textContent = "0 tracks";
+    tbody.innerHTML =
+      '<tr><td colspan="5" class="muted">No audio scan performed yet.</td></tr>';
+    renderBtn.disabled = true;
+    dlBtn.disabled = !state.audioWavBytes;
+    return;
+  }
+
+  summaryEl.innerHTML =
+    disc.engines.length > 0
+      ? disc.engines
+          .map(
+            (e) =>
+              `<span class="badge badge-info">${escapeHtml(e.label)}</span> <span class="mono muted">${escapeHtml(e.detail ?? "")}</span>`,
+          )
+          .join(" ")
+      : '<span class="muted">No named engine banner detected (scanned raw DirectSound chains)</span>';
+
+  countEl.textContent = `${disc.tracks.length} tracks`;
+  renderBtn.disabled = state.selectedAudioTrackIndex === null;
+  dlBtn.disabled = !state.audioWavBytes;
+
+  if (disc.tracks.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="muted">No playable tracks found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = disc.tracks
+    .map((t) => {
+      const selected = t.index === state.selectedAudioTrackIndex ? "selected" : "";
+      return `
+        <tr class="clickable ${selected}" data-track-index="${t.index}">
+          <td class="mono">${t.index}</td>
+          <td class="mono">${escapeHtml(t.name)}</td>
+          <td><span class="badge badge-info">${escapeHtml(t.engine)}</span></td>
+          <td class="mono">${t.channels}</td>
+          <td class="mono">${formatHex(t.offset, 6)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  tbody.querySelectorAll<HTMLTableRowElement>("tr[data-track-index]").forEach((tr) => {
+    tr.addEventListener("click", () => {
+      state.selectedAudioTrackIndex = Number(tr.dataset.trackIndex);
+      renderAudioPanel();
+    });
+  });
+}
+
+function renderSelectedAudioTrack(): void {
+  if (!state.romBytes || state.selectedAudioTrackIndex === null) return;
+  try {
+    const muteMask = computeEffectiveMuteMask();
+    const wavBytes = renderSoundTrackWav(
+      state.romBytes,
+      state.selectedAudioTrackIndex,
+      state.audioDurationSec,
+      muteMask,
+    );
+    state.audioWavBytes = wavBytes;
+
+    if (state.audioBlobUrl) {
+      URL.revokeObjectURL(state.audioBlobUrl);
+    }
+    const copy = new Uint8Array(wavBytes.byteLength);
+    copy.set(wavBytes);
+    const blob = new Blob([copy], { type: "audio/wav" });
+    state.audioBlobUrl = URL.createObjectURL(blob);
+
+    const player = byId<HTMLAudioElement>("audio-bgm-player");
+    player.src = state.audioBlobUrl;
+    player.load();
+
+    byId<HTMLButtonElement>("audio-download-wav-btn").disabled = false;
+    setNotice(
+      "audio-notice",
+      "ok",
+      `Rendered Track #${state.selectedAudioTrackIndex} (${formatBytes(wavBytes.length)}, ${state.audioDurationSec}s, muteMask=0x${muteMask.toString(16).toUpperCase().padStart(2, "0")}).`,
+    );
+  } catch (err) {
+    setNotice("audio-notice", "err", `Audio render failed: ${String(err)}`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1272,12 +2209,12 @@ function wireEvents(): void {
   // Navigation tabs
   document.querySelectorAll<HTMLButtonElement>(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const tab = btn.dataset.tab as WorkbenchState["activeTab"];
+      const tab = btn.dataset.tab as WorkbenchTab;
       switchTab(tab);
     });
   });
 
-  // Global ROM loader
+  // Global ROM loader + Clear ROM
   wireDropzone(
     byId<HTMLElement>("rom-dropzone"),
     byId<HTMLInputElement>("rom-file-input"),
@@ -1287,6 +2224,10 @@ function wireEvents(): void {
     },
   );
 
+  byId<HTMLButtonElement>("clear-rom-btn").addEventListener("click", () => {
+    clearRomState();
+  });
+
   // Tab 1: ROM Expander
   byId<HTMLButtonElement>("expand-rom-btn").addEventListener("click", () => {
     if (!state.romBytes) return;
@@ -1295,7 +2236,8 @@ function wireEvents(): void {
     const loadBack = byId<HTMLInputElement>("expand-load-checkbox").checked;
     try {
       const res = expandRomBytes(state.romBytes, targetSize, fillByte, false);
-      const outName = state.romName.replace(/\.gba$/i, "") + `_expanded_${res.report.expanded_size}.gba`;
+      const outName =
+        state.romName.replace(/\.gba$/i, "") + `_expanded_${res.report.expanded_size}.gba`;
       downloadBytes(res.rom, outName);
       setNotice(
         "expand-notice",
@@ -1342,8 +2284,9 @@ function wireEvents(): void {
       state.selectedAssetId = null;
       const palettes = getPaletteEntries();
       state.selectedPaletteId = palettes.length > 0 ? palettes[0].id : "";
+      const tilesets = getTilesetEntries();
+      state.selectedTilesetId = tilesets.length > 0 ? tilesets[0].id : "";
       renderAssetBrowser();
-      // Auto-select first graphical asset if available
       const firstImg = state.assetMap.entries.find((e) => classifyAssetDomain(e) === "images");
       if (firstImg) {
         selectAssetEntry(firstImg.id);
@@ -1386,6 +2329,88 @@ function wireEvents(): void {
     renderAssetPreview();
   });
 
+  // Composite Tilemap Controls
+  byId<HTMLSelectElement>("tilemap-tileset-select").addEventListener("change", (e) => {
+    state.selectedTilesetId = (e.target as HTMLSelectElement).value;
+  });
+
+  byId<HTMLSelectElement>("tilemap-width-select").addEventListener("change", (e) => {
+    state.tilemapWidthTiles = Number((e.target as HTMLSelectElement).value) || 32;
+  });
+
+  byId<HTMLInputElement>("tilemap-8bpp-checkbox").addEventListener("change", (e) => {
+    state.tilemapIs8bpp = (e.target as HTMLInputElement).checked;
+  });
+
+  byId<HTMLButtonElement>("tilemap-render-composite-btn").addEventListener("click", () => {
+    renderCompositeTilemapPreview();
+  });
+
+  // Hex + ASCII Inspector navigation
+  byId<HTMLButtonElement>("hex-jump-btn").addEventListener("click", () => {
+    if (!state.romBytes) return;
+    const raw = byId<HTMLInputElement>("hex-jump-input").value.trim();
+    const parsed = /^0x/i.test(raw) ? parseInt(raw, 16) : parseInt(raw, 16);
+    if (!Number.isFinite(parsed) || parsed < 0) return;
+    jumpToOffset(parsed);
+  });
+
+  byId<HTMLButtonElement>("hex-prev-btn").addEventListener("click", () => {
+    if (!state.romBytes) return;
+    state.hexOffset = Math.max(0, state.hexOffset - HEX_PAGE_SIZE);
+    renderHexInspector();
+  });
+
+  byId<HTMLButtonElement>("hex-next-btn").addEventListener("click", () => {
+    if (!state.romBytes) return;
+    state.hexOffset = Math.min(
+      Math.max(0, state.romBytes.length - 16),
+      state.hexOffset + HEX_PAGE_SIZE,
+    );
+    renderHexInspector();
+  });
+
+  // Inline gba.data.schema editor buttons
+  byId<HTMLButtonElement>("schema-patch-btn").addEventListener("click", () => {
+    const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
+    if (!entry || !state.romBytes || entry.offset === undefined || !isSchemaAssetEntry(entry)) return;
+    const schemaStr = JSON.stringify(entry.mapping?.params?.schema);
+    const editsStr = byId<HTMLTextAreaElement>("schema-editor-textarea").value;
+    try {
+      const patched = replaceSchemaAsset(state.romBytes, entry.offset, entry.size, schemaStr, editsStr);
+      const outName = (state.romName.replace(/\.gba$/i, "") || "rom") + `_${entry.id}_schema.gba`;
+      downloadBytes(patched, outName);
+      setNotice("asset-action-notice", "ok", `Patched schema asset ${entry.id} → ${outName}.`);
+    } catch (err) {
+      setNotice("asset-action-notice", "err", `Schema patch failed: ${String(err)}`);
+    }
+  });
+
+  byId<HTMLButtonElement>("schema-queue-mod-btn").addEventListener("click", () => {
+    const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
+    if (!entry || !state.romBytes || entry.offset === undefined || !isSchemaAssetEntry(entry)) return;
+    const schemaStr = JSON.stringify(entry.mapping?.params?.schema);
+    const editsStr = byId<HTMLTextAreaElement>("schema-editor-textarea").value;
+    try {
+      // Dry-run validate before queueing
+      replaceSchemaAsset(state.romBytes, entry.offset, entry.size, schemaStr, editsStr);
+      enqueueModEntry({
+        id: entry.id,
+        kind: "schema-json",
+        label: `${entry.id} (schema)`,
+        offset: entry.offset,
+        capacity: entry.size,
+        allowRelocate: false,
+        schemaJson: schemaStr,
+        editsJson: editsStr,
+        createdAt: new Date().toISOString(),
+      });
+      setNotice("asset-action-notice", "ok", `Queued schema edit "${entry.id}" into Mod Studio.`);
+    } catch (err) {
+      setNotice("asset-action-notice", "err", `Schema validation failed: ${String(err)}`);
+    }
+  });
+
   byId<HTMLButtonElement>("asset-extract-btn").addEventListener("click", () => {
     const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId);
     if (!entry || !state.romBytes || entry.offset === undefined) return;
@@ -1408,8 +2433,15 @@ function wireEvents(): void {
     if (!file) return;
     state.replaceFileBytes = await readFileAsBytes(file);
     state.replaceFileName = file.name;
-    byId<HTMLButtonElement>("asset-replace-btn").disabled = !state.selectedAssetId;
-    setNotice("asset-action-notice", "info", `Loaded replacement: ${file.name} (${state.replaceFileBytes.length} B).`);
+    const enabled = Boolean(state.selectedAssetId);
+    byId<HTMLButtonElement>("asset-replace-btn").disabled = !enabled;
+    byId<HTMLButtonElement>("asset-replace-diff-btn").disabled = !enabled;
+    byId<HTMLButtonElement>("asset-queue-mod-btn").disabled = !enabled;
+    setNotice(
+      "asset-action-notice",
+      "info",
+      `Loaded replacement: ${file.name} (${state.replaceFileBytes.length} B).`,
+    );
   });
 
   byId<HTMLButtonElement>("asset-replace-btn").addEventListener("click", () => {
@@ -1437,6 +2469,57 @@ function wireEvents(): void {
     }
   });
 
+  // 1-Click IPS/BPS/UPS Patch Export via replace_asset_and_diff
+  byId<HTMLButtonElement>("asset-replace-diff-btn").addEventListener("click", () => {
+    const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId);
+    if (!entry || !state.romBytes || entry.offset === undefined || !state.replaceFileBytes) return;
+    const allowRelocate = byId<HTMLInputElement>("asset-allow-relocate").checked;
+    const capacity = entry.reserved_capacity ?? entry.size;
+    const fmt = byId<HTMLSelectElement>("asset-patch-format").value as PatchFormat;
+    try {
+      const res = replaceAssetAndDiff(
+        state.romBytes,
+        entry.offset,
+        capacity,
+        state.replaceFileBytes,
+        allowRelocate,
+        fmt,
+      );
+      const outName = `${state.romName.replace(/\.gba$/i, "") || "rom"}_${entry.id}.${fmt}`;
+      downloadBytes(res.patch, outName);
+      setNotice(
+        "asset-action-notice",
+        "ok",
+        `Exported ${fmt.toUpperCase()} patch ${outName} (${res.patch.length} B, relocated=${res.relocated}, patched_pointers=${res.patched_pointers}).`,
+      );
+    } catch (err) {
+      setNotice("asset-action-notice", "err", `Patch export failed: ${String(err)}`);
+    }
+  });
+
+  // Queue Asset Replacement into IndexedDB Mod Studio
+  byId<HTMLButtonElement>("asset-queue-mod-btn").addEventListener("click", () => {
+    const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId);
+    if (!entry || !state.romBytes || entry.offset === undefined || !state.replaceFileBytes) return;
+    const allowRelocate = byId<HTMLInputElement>("asset-allow-relocate").checked;
+    const capacity = entry.reserved_capacity ?? entry.size;
+    enqueueModEntry({
+      id: entry.id,
+      kind: "asset-bytes",
+      label: `${entry.id} (${state.replaceFileName || "replacement"})`,
+      offset: entry.offset,
+      capacity,
+      allowRelocate,
+      bytesBase64: bytesToBase64(state.replaceFileBytes),
+      createdAt: new Date().toISOString(),
+    });
+    setNotice(
+      "asset-action-notice",
+      "ok",
+      `Queued "${entry.id}" (${state.replaceFileBytes.length} B) into Mod Studio.`,
+    );
+  });
+
   // Tab 3: Save Editor
   byId<HTMLInputElement>("save-search-input").addEventListener("input", (e) => {
     state.saveSearch = (e.target as HTMLInputElement).value;
@@ -1453,7 +2536,16 @@ function wireEvents(): void {
     byId<HTMLElement>("sav-dropzone"),
     byId<HTMLInputElement>("sav-file-input"),
     async (file) => {
-      state.savBytes = await readFileAsBytes(file);
+      const candidate = await readFileAsBytes(file);
+      if (isBlankSaveBuffer(candidate)) {
+        setNotice(
+          "save-notice",
+          "err",
+          `Refused blank save file "${file.name}" (all 0x00 / 0xFF bytes). Existing save buffer preserved.`,
+        );
+        return;
+      }
+      state.savBytes = candidate;
       state.savName = file.name;
       updateStatusBar();
       inspectLoadedSave();
@@ -1478,11 +2570,13 @@ function wireEvents(): void {
       const editsObj: Record<string, unknown> = {};
       for (const [name, rawVal] of state.savPendingEdits.entries()) {
         const spec = state.savInspection.fields.find((f) => f.name === name);
-        editsObj[name] = parseFieldEditValue(rawVal, spec?.field_type ?? "");
+        if (!spec) continue;
+        editsObj[name] = parseAndValidateFieldEdit(rawVal, spec);
       }
       const patched = patchSave(state.savBytes, state.selectedSaveGameCode, editsObj);
       state.savBytes = patched;
-      const outName = (state.savName.replace(/\.sav$/i, "") || state.selectedSaveGameCode) + "_edited.sav";
+      const outName =
+        (state.savName.replace(/\.sav$/i, "") || state.selectedSaveGameCode) + "_edited.sav";
       downloadBytes(patched, outName);
       inspectLoadedSave();
       setNotice(
@@ -1491,6 +2585,7 @@ function wireEvents(): void {
         `Patched ${Object.keys(editsObj).length} field(s) & re-signed checksums → ${outName}.`,
       );
     } catch (err) {
+      // Preserve loaded save buffer untouched on validation/patch error
       setNotice("save-notice", "err", `Patch save failed: ${String(err)}`);
     }
   });
@@ -1499,8 +2594,16 @@ function wireEvents(): void {
     if (!state.selectedSaveGameCode) return;
     try {
       const schemaJson = exportSaveSchema(state.selectedSaveGameCode);
-      downloadText(schemaJson, `${state.selectedSaveGameCode.toLowerCase()}.schema.json`, "application/json");
-      setNotice("save-notice", "ok", `Exported formatkit.schema/1 JSON for ${state.selectedSaveGameCode}.`);
+      downloadText(
+        schemaJson,
+        `${state.selectedSaveGameCode.toLowerCase()}.schema.json`,
+        "application/json",
+      );
+      setNotice(
+        "save-notice",
+        "ok",
+        `Exported formatkit.schema/1 JSON for ${state.selectedSaveGameCode}.`,
+      );
     } catch (err) {
       setNotice("save-notice", "err", `Export schema failed: ${String(err)}`);
     }
@@ -1561,7 +2664,11 @@ function wireEvents(): void {
       const patched = schemaPatchCsv(state.romBytes, schema, csv);
       const outName = (state.romName.replace(/\.gba$/i, "") || "rom") + "_csv_patched.gba";
       downloadBytes(patched, outName);
-      setNotice("table-csv-notice", "ok", `Patched ROM from CSV (${formatBytes(patched.length)}) → ${outName}.`);
+      setNotice(
+        "table-csv-notice",
+        "ok",
+        `Patched ROM from CSV (${formatBytes(patched.length)}) → ${outName}.`,
+      );
     } catch (err) {
       setNotice("table-csv-notice", "err", `CSV patch failed: ${String(err)}`);
     }
@@ -1574,7 +2681,8 @@ function wireEvents(): void {
     async (file) => {
       state.patchApplyOrigBytes = await readFileAsBytes(file);
       state.patchApplyOrigName = file.name;
-      byId<HTMLElement>("patch-apply-orig-label").textContent = `${file.name} (${formatBytes(state.patchApplyOrigBytes.length)})`;
+      byId<HTMLElement>("patch-apply-orig-label").textContent =
+        `${file.name} (${formatBytes(state.patchApplyOrigBytes.length)})`;
     },
   );
 
@@ -1584,7 +2692,8 @@ function wireEvents(): void {
     async (file) => {
       state.patchApplyPatchBytes = await readFileAsBytes(file);
       state.patchApplyPatchName = file.name;
-      byId<HTMLElement>("patch-apply-patch-label").textContent = `${file.name} (${formatBytes(state.patchApplyPatchBytes.length)})`;
+      byId<HTMLElement>("patch-apply-patch-label").textContent =
+        `${file.name} (${formatBytes(state.patchApplyPatchBytes.length)})`;
     },
   );
 
@@ -1595,7 +2704,8 @@ function wireEvents(): void {
     }
     state.patchApplyOrigBytes = state.romBytes;
     state.patchApplyOrigName = state.romName;
-    byId<HTMLElement>("patch-apply-orig-label").textContent = `${state.romName} (${formatBytes(state.romBytes.length)})`;
+    byId<HTMLElement>("patch-apply-orig-label").textContent =
+      `${state.romName} (${formatBytes(state.romBytes.length)})`;
   });
 
   byId<HTMLButtonElement>("patch-apply-btn").addEventListener("click", () => {
@@ -1623,7 +2733,8 @@ function wireEvents(): void {
     async (file) => {
       state.patchCreateOrigBytes = await readFileAsBytes(file);
       state.patchCreateOrigName = file.name;
-      byId<HTMLElement>("patch-create-orig-label").textContent = `${file.name} (${formatBytes(state.patchCreateOrigBytes.length)})`;
+      byId<HTMLElement>("patch-create-orig-label").textContent =
+        `${file.name} (${formatBytes(state.patchCreateOrigBytes.length)})`;
     },
   );
 
@@ -1633,7 +2744,8 @@ function wireEvents(): void {
     async (file) => {
       state.patchCreateModBytes = await readFileAsBytes(file);
       state.patchCreateModName = file.name;
-      byId<HTMLElement>("patch-create-mod-label").textContent = `${file.name} (${formatBytes(state.patchCreateModBytes.length)})`;
+      byId<HTMLElement>("patch-create-mod-label").textContent =
+        `${file.name} (${formatBytes(state.patchCreateModBytes.length)})`;
     },
   );
 
@@ -1656,6 +2768,107 @@ function wireEvents(): void {
       setNotice("patch-create-notice", "err", `Create patch failed: ${String(err)}`);
     }
   });
+
+  // Tab 5: Mod Studio actions
+  byId<HTMLButtonElement>("mod-export-json-btn").addEventListener("click", () => {
+    if (!state.romInspection || state.modQueue.length === 0) return;
+    const json = exportModProjectJson(buildCurrentModProjectDoc());
+    const base = state.romName.replace(/\.gba$/i, "") || state.romInspection.header.game_code || "project";
+    downloadText(json, `${base}.gbakit-mod.json`, "application/json");
+    setNotice("mod-studio-notice", "ok", `Exported ${state.modQueue.length} mod(s) to ${base}.gbakit-mod.json.`);
+  });
+
+  byId<HTMLInputElement>("mod-import-json-input").addEventListener("change", async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = validateAndParseModProjectJson(text, state.romInspection?.sha256);
+      state.modQueue = parsed.entries;
+      renderModStudio();
+      await persistModQueue();
+      setNotice(
+        "mod-studio-notice",
+        "ok",
+        `Imported ${parsed.entries.length} mod(s) from ${file.name}.`,
+      );
+    } catch (err) {
+      setNotice("mod-studio-notice", "err", `Import rejected: ${String(err)}`);
+    } finally {
+      input.value = "";
+    }
+  });
+
+  byId<HTMLButtonElement>("mod-clear-btn").addEventListener("click", () => {
+    state.modQueue = [];
+    renderModStudio();
+    void persistModQueue();
+    setNotice("mod-studio-notice", "info", "Cleared mod queue.");
+  });
+
+  byId<HTMLButtonElement>("mod-build-patch-btn").addEventListener("click", () => {
+    if (!state.romBytes || state.modQueue.length === 0) return;
+    const fmt = byId<HTMLSelectElement>("mod-build-format").value as PatchFormat;
+    try {
+      const combinedRom = buildCombinedModRom();
+      const patchBytes = createPatch(state.romBytes, combinedRom, fmt);
+      const outName = `${state.romName.replace(/\.gba$/i, "") || "mod"}_combined.${fmt}`;
+      downloadBytes(patchBytes, outName);
+      setNotice(
+        "mod-studio-notice",
+        "ok",
+        `Built combined ${fmt.toUpperCase()} patch (${patchBytes.length} B from ${state.modQueue.length} mod(s)) → ${outName}.`,
+      );
+    } catch (err) {
+      setNotice("mod-studio-notice", "err", `Build combined patch failed: ${String(err)}`);
+    }
+  });
+
+  byId<HTMLButtonElement>("mod-build-rom-btn").addEventListener("click", () => {
+    if (!state.romBytes || state.modQueue.length === 0) return;
+    try {
+      const combinedRom = buildCombinedModRom();
+      const outName = `${state.romName.replace(/\.gba$/i, "") || "mod"}_combined.gba`;
+      downloadBytes(combinedRom, outName);
+      setNotice(
+        "mod-studio-notice",
+        "ok",
+        `Built patched ROM (${formatBytes(combinedRom.length)} from ${state.modQueue.length} mod(s)) → ${outName}.`,
+      );
+    } catch (err) {
+      setNotice("mod-studio-notice", "err", `Build patched ROM failed: ${String(err)}`);
+    }
+  });
+
+  // Tab 6: Audio / BGM Player
+  byId<HTMLSelectElement>("audio-duration-select").addEventListener("change", (e) => {
+    state.audioDurationSec = Number((e.target as HTMLSelectElement).value) || 5;
+  });
+
+  byId<HTMLButtonElement>("audio-rescan-btn").addEventListener("click", () => {
+    if (!state.romBytes) {
+      setNotice("audio-notice", "err", "Load a GBA ROM first.");
+      return;
+    }
+    runAudioDiscovery();
+  });
+
+  byId<HTMLButtonElement>("audio-render-btn").addEventListener("click", () => {
+    renderSelectedAudioTrack();
+  });
+
+  byId<HTMLButtonElement>("audio-download-wav-btn").addEventListener("click", () => {
+    if (!state.audioWavBytes || state.selectedAudioTrackIndex === null) return;
+    const base = state.romName.replace(/\.gba$/i, "") || "gba";
+    downloadBytes(state.audioWavBytes, `${base}_track_${state.selectedAudioTrackIndex}.wav`, "audio/wav");
+  });
+
+  byId<HTMLButtonElement>("audio-reset-mixer-btn").addEventListener("click", () => {
+    state.audioMuteBits = 0;
+    state.audioSoloChannel = null;
+    renderAudioChannelMixer();
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1672,8 +2885,11 @@ async function bootstrap(): Promise<void> {
   byId<HTMLElement>("save-def-count").textContent = state.saveDefs.length.toLocaleString();
   renderSaveDefinitionOptions();
   renderAssetBrowser();
+  renderHexInspector();
   renderSaveInspector();
   renderTablesList();
+  renderModStudio();
+  renderAudioPanel();
   updateStatusBar();
 }
 
@@ -1681,6 +2897,6 @@ bootstrap().catch((err) => {
   console.error("Gbakit Workbench bootstrap error:", err);
   const app = document.getElementById("app");
   if (app) {
-    app.innerHTML = `<div class="main-content"><div class="notice notice-err">Failed to initialize gbakit-wasm: ${escapeHtml(String(err))}</div></div>`;
+    app.innerHTML = `<div class="main-content"><div class="notice notice-err" role="alert">Failed to initialize gbakit-wasm: ${escapeHtml(String(err))}</div></div>`;
   }
 });

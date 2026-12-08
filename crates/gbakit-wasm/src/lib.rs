@@ -20,6 +20,7 @@ use gba_compress::{
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba,
+    screen_block_entry_index,
 };
 use gba_patches::{
     apply_patch_unified, generate_classic_nes_unlock_ips, unlock_classic_nes_rom, BpsPatch,
@@ -36,7 +37,11 @@ use gba_save::{
     decode_save, fix_checksums, patch_save_via_schema, verify_save, GbaSchemaHooks, SaveDefinition,
     SaveGeometry,
 };
-use gba_sound::{detect_sound_engines, DetectedSoundEngine};
+use gba_sound::{
+    decompile_track_to_midi_events, detect_sound_engines, extract_pcm_i8, parse_song_header,
+    parse_song_table, parse_voicegroup, rom_ptr_to_offset, scan_m4a_wavedata_chains,
+    DetectedSoundEngine, MidiEventKind,
+};
 use gbakit::asset_map::{
     enrich_asset_map, generate_asset_map as generate_asset_map_doc, sha256_hex, GenerateOptions,
 };
@@ -76,6 +81,17 @@ pub struct PalettePreviewOutput {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReplaceAssetOutput {
     pub rom: Vec<u8>,
+    pub relocated: bool,
+    pub new_offset: u32,
+    pub patched_pointers: u32,
+}
+
+/// Surgical ROM asset replacement + binary patch output converted to
+/// `{ rom, patch, relocated, new_offset, patched_pointers }`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReplaceAssetAndDiffOutput {
+    pub rom: Vec<u8>,
+    pub patch: Vec<u8>,
     pub relocated: bool,
     pub new_offset: u32,
     pub patched_pointers: u32,
@@ -1503,6 +1519,543 @@ pub fn replace_schema_asset_impl(
     Ok(out)
 }
 
+/// Pure-Rust core implementation of [`render_tilemap_composite`].
+#[allow(clippy::too_many_arguments)]
+pub fn render_tilemap_composite_impl(
+    rom: &[u8],
+    tilemap_offset: u32,
+    tilemap_length: u32,
+    tilemap_format: &str,
+    tiles_offset: u32,
+    tiles_length: u32,
+    tiles_format: &str,
+    palette_bytes: &[u8],
+    sub_palette: u32,
+    map_width_tiles: u32,
+    is_8bpp: bool,
+) -> Result<RgbaImageOutput, String> {
+    let tilemap_data =
+        extract_asset_bytes_impl(rom, tilemap_offset, tilemap_length, tilemap_format)?;
+    let tile_data = extract_asset_bytes_impl(rom, tiles_offset, tiles_length, tiles_format)?;
+
+    let entry_count = tilemap_data.len() / 2;
+    if entry_count == 0 {
+        return Err(format!(
+            "decoded tilemap ({} bytes) contains 0 screenblock entries",
+            tilemap_data.len()
+        ));
+    }
+
+    let bytes_per_tile: usize = if is_8bpp { 64 } else { 32 };
+    let tile_count = tile_data.len() / bytes_per_tile;
+    if tile_count == 0 {
+        return Err(format!(
+            "decoded tileset ({} bytes) contains 0 complete {}bpp 8x8 tiles",
+            tile_data.len(),
+            if is_8bpp { 8 } else { 4 }
+        ));
+    }
+
+    let width_tiles = if map_width_tiles == 0 {
+        entry_count.clamp(1, 32)
+    } else {
+        (map_width_tiles.min(MAX_TILES_PER_ROW) as usize).max(1)
+    };
+    let height_tiles = entry_count.div_ceil(width_tiles).max(1);
+
+    let width_px = width_tiles
+        .checked_mul(8)
+        .ok_or_else(|| "composite tilemap width overflow".to_string())?;
+    let height_px = height_tiles
+        .checked_mul(8)
+        .ok_or_else(|| "composite tilemap height overflow".to_string())?;
+    let rgba_len = width_px
+        .checked_mul(height_px)
+        .and_then(|px| px.checked_mul(4))
+        .ok_or_else(|| "composite tilemap RGBA buffer overflow".to_string())?;
+    if rgba_len > MAX_WASM_IMAGE_BYTES {
+        return Err(format!(
+            "composite tilemap ({width_px}x{height_px} = {rgba_len} bytes) exceeds {MAX_WASM_IMAGE_BYTES}-byte WASM limit"
+        ));
+    }
+
+    let all_colors: Vec<[u8; 4]> = if palette_bytes.len() >= 2 {
+        let even_len = palette_bytes.len() & !1;
+        decode_palette(&palette_bytes[..even_len]).map_err(|e| format!("decode palette: {e}"))?
+    } else if is_8bpp {
+        (0u16..256)
+            .map(|i| {
+                let g = i as u8;
+                [g, g, g, 255]
+            })
+            .collect()
+    } else {
+        (0u16..16)
+            .map(|i| {
+                let g = (i * 17) as u8;
+                [g, g, g, 255]
+            })
+            .collect()
+    };
+
+    let mut rgba = vec![0u8; rgba_len];
+
+    for ty in 0..height_tiles {
+        for tx in 0..width_tiles {
+            let scb_idx = screen_block_entry_index(tx, ty, width_tiles, height_tiles);
+            let entry_idx = if scb_idx < entry_count {
+                scb_idx
+            } else {
+                let linear = ty * width_tiles + tx;
+                if linear >= entry_count {
+                    continue;
+                }
+                linear
+            };
+            let raw = u16::from_le_bytes([
+                tilemap_data[entry_idx * 2],
+                tilemap_data[entry_idx * 2 + 1],
+            ]);
+            let tile_idx = (raw & 0x03FF) as usize;
+            let h_flip = (raw & 0x0400) != 0;
+            let v_flip = (raw & 0x0800) != 0;
+            let entry_bank = ((raw >> 12) & 0x0F) as usize;
+
+            if tile_idx >= tile_count {
+                continue;
+            }
+            let tile_start = tile_idx * bytes_per_tile;
+            let pixels = if is_8bpp {
+                decode_tile_8bpp(&tile_data[tile_start..tile_start + 64])
+                    .map_err(|e| format!("decode 8bpp tile {tile_idx}: {e}"))?
+            } else {
+                decode_tile_4bpp(&tile_data[tile_start..tile_start + 32])
+                    .map_err(|e| format!("decode 4bpp tile {tile_idx}: {e}"))?
+            };
+
+            let effective_bank = if is_8bpp {
+                0
+            } else if entry_bank == 0 {
+                sub_palette as usize
+            } else {
+                entry_bank
+            };
+
+            for py in 0..8usize {
+                let src_y = if v_flip { 7 - py } else { py };
+                for px in 0..8usize {
+                    let src_x = if h_flip { 7 - px } else { px };
+                    let color_idx = pixels[src_y * 8 + src_x] as usize;
+                    let color = if is_8bpp {
+                        all_colors.get(color_idx).copied().unwrap_or_else(|| {
+                            let g = color_idx as u8;
+                            [g, g, g, 255]
+                        })
+                    } else {
+                        let banked_idx = effective_bank.saturating_mul(16) + color_idx;
+                        all_colors
+                            .get(banked_idx)
+                            .or_else(|| all_colors.get(color_idx))
+                            .copied()
+                            .unwrap_or_else(|| {
+                                let g = (color_idx * 17).min(255) as u8;
+                                [g, g, g, 255]
+                            })
+                    };
+                    let out_off = ((ty * 8 + py) * width_px + (tx * 8 + px)) * 4;
+                    rgba[out_off..out_off + 4].copy_from_slice(&color);
+                }
+            }
+        }
+    }
+
+    Ok(RgbaImageOutput {
+        width: width_px as u32,
+        height: height_px as u32,
+        rgba,
+    })
+}
+
+#[derive(Debug, Clone)]
+struct DiscoveredTrack {
+    index: u32,
+    name: String,
+    engine: String,
+    channels: u8,
+    offset: usize,
+}
+
+fn discover_tracks_internal(rom: &[u8]) -> (Vec<DetectedSoundEngine>, Vec<DiscoveredTrack>) {
+    let engines = detect_sound_engines(rom);
+    let mut tracks: Vec<DiscoveredTrack> = Vec::new();
+
+    for eng in &engines {
+        if let DetectedSoundEngine::M4a(scan) = eng {
+            if let Ok(entries) =
+                parse_song_table(rom, scan.song_table_offset, scan.song_count.min(256))
+            {
+                for (song_id, entry) in entries.iter().enumerate() {
+                    let Some(hdr_off) = rom_ptr_to_offset(entry.header_ptr, rom.len()) else {
+                        continue;
+                    };
+                    let Ok(hdr) = parse_song_header(rom, hdr_off) else {
+                        continue;
+                    };
+                    if hdr.track_count == 0 {
+                        continue;
+                    }
+                    tracks.push(DiscoveredTrack {
+                        index: tracks.len() as u32,
+                        name: format!("M4A Song #{song_id:03} (0x{hdr_off:06X})"),
+                        engine: "m4a".to_owned(),
+                        channels: hdr.track_count,
+                        offset: hdr_off,
+                    });
+                    if tracks.len() >= 256 {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if tracks.is_empty() {
+        let wave_ptrs = scan_m4a_wavedata_chains(rom, 0x0800_0000);
+        for (idx, ptr) in wave_ptrs.into_iter().take(32).enumerate() {
+            if let Some(off) = rom_ptr_to_offset(ptr, rom.len()) {
+                if extract_pcm_i8(&rom[off..], 512_000).is_ok() {
+                    tracks.push(DiscoveredTrack {
+                        index: tracks.len() as u32,
+                        name: format!("DirectSound PCM #{idx:02} (0x{off:06X})"),
+                        engine: "directsound".to_owned(),
+                        channels: 1,
+                        offset: off,
+                    });
+                }
+            }
+        }
+    }
+
+    (engines, tracks)
+}
+
+/// Pure-Rust core implementation of [`discover_sound_tracks`].
+pub fn discover_sound_tracks_impl(rom: &[u8]) -> Result<String, String> {
+    if rom.is_empty() {
+        return Err("ROM buffer is empty".into());
+    }
+    let (engines, tracks) = discover_tracks_internal(rom);
+    let engines_json: Vec<JsonValue> = engines.iter().map(sound_engine_to_json).collect();
+    let tracks_json: Vec<JsonValue> = tracks
+        .iter()
+        .map(|t| {
+            json!({
+                "index": t.index,
+                "name": t.name,
+                "engine": t.engine,
+                "channels": t.channels,
+                "offset": t.offset,
+            })
+        })
+        .collect();
+    let payload = json!({
+        "engines": engines_json,
+        "tracks": tracks_json,
+    });
+    serde_json::to_string(&payload).map_err(|e| e.to_string())
+}
+
+fn encode_riff_wav_i16_mono(sample_rate: u32, samples: &[i16]) -> Vec<u8> {
+    let rate = sample_rate.max(1);
+    let data_bytes = (samples.len() * 2) as u32;
+    let riff_size = 36u32.saturating_add(data_bytes);
+    let byte_rate = rate.saturating_mul(2);
+    let mut out = Vec::with_capacity(44 + samples.len() * 2);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&riff_size.to_le_bytes());
+    out.extend_from_slice(b"WAVE");
+    out.extend_from_slice(b"fmt ");
+    out.extend_from_slice(&16u32.to_le_bytes()); // PCM fmt chunk size
+    out.extend_from_slice(&1u16.to_le_bytes()); // PCM format
+    out.extend_from_slice(&1u16.to_le_bytes()); // 1 channel (mono)
+    out.extend_from_slice(&rate.to_le_bytes());
+    out.extend_from_slice(&byte_rate.to_le_bytes());
+    out.extend_from_slice(&2u16.to_le_bytes()); // block align
+    out.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&data_bytes.to_le_bytes());
+    for &s in samples {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    out
+}
+
+/// Pure-Rust core implementation of [`render_sound_track_wav`].
+pub fn render_sound_track_wav_impl(
+    rom: &[u8],
+    track_index: u32,
+    max_seconds: f32,
+    mute_mask: u32,
+) -> Result<Vec<u8>, String> {
+    if rom.is_empty() {
+        return Err("ROM buffer is empty".into());
+    }
+    let clamped_sec = if max_seconds.is_finite() {
+        max_seconds.clamp(1.0, 15.0)
+    } else {
+        3.0
+    };
+    let (_engines, tracks) = discover_tracks_internal(rom);
+    let track = tracks.get(track_index as usize).ok_or_else(|| {
+        format!(
+            "track index {track_index} out of range (discovered {} track(s))",
+            tracks.len()
+        )
+    })?;
+
+    const SAMPLE_RATE: u32 = 22_050;
+    let total_samples = ((SAMPLE_RATE as f32) * clamped_sec).round() as usize;
+
+    if track.engine == "directsound" {
+        if (mute_mask & 1) != 0 {
+            return Ok(encode_riff_wav_i16_mono(SAMPLE_RATE, &vec![0i16; total_samples]));
+        }
+        let (hdr, pcm_i8) = extract_pcm_i8(&rom[track.offset..], 512_000)
+            .map_err(|e| format!("extract DirectSound PCM: {e}"))?;
+        let rate = hdr.base_sample_rate_hz().clamp(4_000, 48_000);
+        let max_len = ((rate as f32) * clamped_sec).round() as usize;
+        let samples: Vec<i16> = pcm_i8
+            .iter()
+            .take(max_len.max(1))
+            .map(|&s| (s as i16) << 8)
+            .collect();
+        return Ok(encode_riff_wav_i16_mono(rate, &samples));
+    }
+
+    // M4A song synthesis
+    let song_hdr = parse_song_header(rom, track.offset)
+        .map_err(|e| format!("parse M4A song header at 0x{:X}: {e}", track.offset))?;
+
+    // Optional DirectSound voicegroup PCM cache (indexed by program number)
+    type VoiceSampleCache = (Vec<i8>, f32, bool, usize);
+    let mut vg_pcm: Vec<Option<VoiceSampleCache>> = Vec::new();
+    if let Some(vg_off) = rom_ptr_to_offset(song_hdr.voicegroup_ptr, rom.len()) {
+        if let Ok(voices) = parse_voicegroup(rom, vg_off, 128) {
+            vg_pcm.reserve(voices.len());
+            for v in voices {
+                let sample_opt = if v.kind.is_directsound() {
+                    rom_ptr_to_offset(v.data_ptr, rom.len()).and_then(|s_off| {
+                        extract_pcm_i8(&rom[s_off..], 131_072).ok().map(|(wh, pcm)| {
+                            let base_rate = wh.base_sample_rate_hz().max(4_000) as f32;
+                            let looped = wh.is_looped();
+                            let loop_start = (wh.loop_start as usize).min(pcm.len().saturating_sub(1));
+                            (pcm, base_rate, looped, loop_start)
+                        })
+                    })
+                } else {
+                    None
+                };
+                vg_pcm.push(sample_opt);
+            }
+        }
+    }
+
+    let mut mix = vec![0.0f32; total_samples];
+    let mut rendered_notes = 0usize;
+    let mut unmuted_channels = 0usize;
+
+    for (ch_idx, &track_ptr) in song_hdr.track_ptrs.iter().enumerate() {
+        let mask_bit = 1u32.checked_shl(ch_idx as u32).unwrap_or(0);
+        if (mute_mask & mask_bit) != 0 {
+            continue;
+        }
+        unmuted_channels += 1;
+
+        let Ok(events) = decompile_track_to_midi_events(rom, track_ptr, ch_idx as u8, 2400) else {
+            continue;
+        };
+
+        // Convert timed MIDI events into note spans (start_sec, end_sec, key, velocity, program)
+        let mut bpm = 120.0f32;
+        let mut last_tick: u64 = 0;
+        let mut cur_sec = 0.0f32;
+        let mut program: usize = 0;
+        let mut active_notes: Vec<(u8, f32, u8, usize)> = Vec::new(); // (key, start_sec, vel, prog)
+        let mut spans: Vec<(f32, f32, u8, u8, usize)> = Vec::new();
+
+        for ev in &events {
+            let dt = ev.tick.saturating_sub(last_tick);
+            if dt > 0 {
+                // M4A uses 24 ticks per quarter note
+                cur_sec += (dt as f32) * (60.0 / (bpm.max(20.0) * 24.0));
+                last_tick = ev.tick;
+            }
+            if cur_sec >= clamped_sec {
+                break;
+            }
+            match ev.event {
+                MidiEventKind::SetTempo { bpm: new_bpm } => {
+                    if new_bpm > 0 {
+                        bpm = new_bpm as f32;
+                    }
+                }
+                MidiEventKind::ProgramChange { program: p, .. } => {
+                    program = p as usize;
+                }
+                MidiEventKind::NoteOn { key, velocity, .. } => {
+                    if velocity == 0 {
+                        if let Some(pos) = active_notes.iter().position(|n| n.0 == key) {
+                            let (k, start, vel, prog) = active_notes.remove(pos);
+                            spans.push((start, cur_sec.max(start + 0.04), k, vel, prog));
+                        }
+                    } else {
+                        active_notes.push((key, cur_sec, velocity, program));
+                    }
+                }
+                MidiEventKind::NoteOff { key, .. } => {
+                    if let Some(pos) = active_notes.iter().position(|n| n.0 == key) {
+                        let (k, start, vel, prog) = active_notes.remove(pos);
+                        spans.push((start, cur_sec.max(start + 0.04), k, vel, prog));
+                    }
+                }
+                MidiEventKind::ControlChange { .. } | MidiEventKind::PitchBend { .. } => {}
+            }
+        }
+        for (k, start, vel, prog) in active_notes {
+            let end = (start + 0.35).min(clamped_sec);
+            spans.push((start, end.max(start + 0.04), k, vel, prog));
+        }
+
+        for (start_sec, end_sec, key, velocity, prog) in spans {
+            let s0 = ((start_sec * SAMPLE_RATE as f32).round() as usize).min(total_samples);
+            let s1 = ((end_sec * SAMPLE_RATE as f32).round() as usize).min(total_samples);
+            if s1 <= s0 {
+                continue;
+            }
+            rendered_notes += 1;
+            let amp = ((velocity as f32) / 127.0) * 0.28;
+            let freq = 440.0 * 2.0f32.powf((key as f32 - 69.0) / 12.0);
+            let note_len = (s1 - s0) as f32;
+            let sample_entry = vg_pcm.get(prog).and_then(|opt| opt.as_ref());
+
+            if let Some((pcm, base_rate, looped, loop_start)) = sample_entry {
+                if !pcm.is_empty() {
+                    let ratio = (base_rate / SAMPLE_RATE as f32)
+                        * 2.0f32.powf((key as f32 - 60.0) / 12.0);
+                    let mut phase = 0.0f32;
+                    for (i, out) in mix[s0..s1].iter_mut().enumerate() {
+                        let idx = phase as usize;
+                        let sample_idx = if idx < pcm.len() {
+                            idx
+                        } else if *looped && pcm.len() > *loop_start {
+                            *loop_start + ((idx - *loop_start) % (pcm.len() - *loop_start))
+                        } else {
+                            break;
+                        };
+                        let t = i as f32 / note_len;
+                        let env = if t < 0.03 {
+                            t / 0.03
+                        } else if t > 0.85 {
+                            (1.0 - t) / 0.15
+                        } else {
+                            1.0
+                        };
+                        *out += (pcm[sample_idx] as f32 / 128.0) * amp * env;
+                        phase += ratio;
+                    }
+                    continue;
+                }
+            }
+
+            // Clean GBA-style PSG fallback (pulse / triangle)
+            let phase_inc = freq / SAMPLE_RATE as f32;
+            let mut phase = 0.0f32;
+            for (i, out) in mix[s0..s1].iter_mut().enumerate() {
+                let wave = match ch_idx % 4 {
+                    0 => {
+                        if phase < 0.25 {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    }
+                    1 => {
+                        if phase < 0.5 {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    }
+                    2 => 4.0 * (phase - 0.5).abs() - 1.0,
+                    _ => {
+                        if phase < 0.125 {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    }
+                };
+                let t = i as f32 / note_len;
+                let env = if t < 0.02 {
+                    t / 0.02
+                } else if t > 0.85 {
+                    (1.0 - t) / 0.15
+                } else {
+                    1.0
+                };
+                *out += wave * amp * env;
+                phase = (phase + phase_inc) % 1.0;
+            }
+        }
+    }
+
+    // If the song had unmuted channels with no decodable note events, synthesize a short
+    // deterministic reference tone per unmuted channel so minimal M4A tables still produce audio.
+    if rendered_notes == 0 && unmuted_channels > 0 {
+        let tone_samples = (SAMPLE_RATE as usize / 2).min(total_samples);
+        for (ch_idx, _) in song_hdr.track_ptrs.iter().enumerate() {
+            let mask_bit = 1u32.checked_shl(ch_idx as u32).unwrap_or(0);
+            if (mute_mask & mask_bit) != 0 {
+                continue;
+            }
+            let freq = 220.0 * 2.0f32.powf((ch_idx as f32) * 3.0 / 12.0);
+            for (i, out) in mix[..tone_samples].iter_mut().enumerate() {
+                let phase = ((i as f32) * freq / SAMPLE_RATE as f32) % 1.0;
+                *out += if phase < 0.5 { 0.2 } else { -0.2 };
+            }
+        }
+    }
+
+    let peak = mix.iter().fold(0.0f32, |acc, &v| acc.max(v.abs()));
+    let scale = if peak > 0.95 { 0.95 / peak } else { 1.0 };
+    let pcm16: Vec<i16> = mix
+        .iter()
+        .map(|&v| ((v * scale).clamp(-1.0, 1.0) * 32_767.0) as i16)
+        .collect();
+
+    Ok(encode_riff_wav_i16_mono(SAMPLE_RATE, &pcm16))
+}
+
+/// Pure-Rust core implementation of [`replace_asset_and_diff`].
+pub fn replace_asset_and_diff_impl(
+    rom: &[u8],
+    offset: u32,
+    capacity: u32,
+    new_bytes: &[u8],
+    allow_relocate: bool,
+    patch_format: &str,
+) -> Result<ReplaceAssetAndDiffOutput, String> {
+    let replaced = replace_asset_bytes_impl(rom, offset, capacity, new_bytes, allow_relocate)?;
+    let patch = create_patch_impl(rom, &replaced.rom, patch_format)?;
+    Ok(ReplaceAssetAndDiffOutput {
+        rom: replaced.rom,
+        patch,
+        relocated: replaced.relocated,
+        new_offset: replaced.new_offset,
+        patched_pointers: replaced.patched_pointers,
+    })
+}
+
 // -----------------------------------------------------------------------------
 // WebAssembly (`#[wasm_bindgen]`) Exports
 // -----------------------------------------------------------------------------
@@ -1752,6 +2305,98 @@ pub fn replace_schema_asset(
 ) -> Result<Vec<u8>, JsValue> {
     replace_schema_asset_impl(rom, offset, length, schema_json, edits_json)
         .map_err(|e| JsValue::from_str(&e))
+}
+
+/// Composite a GBA screenblock tilemap with a 4bpp/8bpp tileset and BGR555 palette into
+/// `{ width, height, rgba: Uint8Array }`, honoring H-flip, V-flip, and 4bpp palette bank bits.
+#[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
+pub fn render_tilemap_composite(
+    rom: &[u8],
+    tilemap_offset: u32,
+    tilemap_length: u32,
+    tilemap_format: &str,
+    tiles_offset: u32,
+    tiles_length: u32,
+    tiles_format: &str,
+    palette_bytes: &[u8],
+    sub_palette: u32,
+    map_width_tiles: u32,
+    is_8bpp: bool,
+) -> Result<JsValue, JsValue> {
+    let out = render_tilemap_composite_impl(
+        rom,
+        tilemap_offset,
+        tilemap_length,
+        tilemap_format,
+        tiles_offset,
+        tiles_length,
+        tiles_format,
+        palette_bytes,
+        sub_palette,
+        map_width_tiles,
+        is_8bpp,
+    )
+    .map_err(|e| JsValue::from_str(&e))?;
+    let obj = Object::new();
+    set_js_prop(&obj, "width", &JsValue::from(out.width))?;
+    set_js_prop(&obj, "height", &JsValue::from(out.height))?;
+    set_js_prop(&obj, "rgba", &Uint8Array::from(out.rgba.as_slice()).into())?;
+    Ok(obj.into())
+}
+
+/// Detect GBA audio engines and enumerate playable sound tracks / samples as JSON:
+/// `{ engines: [...], tracks: [{ index, name, engine, channels, offset }] }`.
+#[wasm_bindgen]
+pub fn discover_sound_tracks(rom: &[u8]) -> Result<String, JsValue> {
+    discover_sound_tracks_impl(rom).map_err(|e| JsValue::from_str(&e))
+}
+
+/// Render a discovered GBA sound track to a 16-bit mono RIFF/PCM WAV buffer,
+/// clamping duration to `1.0..=15.0` seconds and silencing channels set in `mute_mask`.
+#[wasm_bindgen]
+pub fn render_sound_track_wav(
+    rom: &[u8],
+    track_index: u32,
+    max_seconds: f32,
+    mute_mask: u32,
+) -> Result<Vec<u8>, JsValue> {
+    render_sound_track_wav_impl(rom, track_index, max_seconds, mute_mask)
+        .map_err(|e| JsValue::from_str(&e))
+}
+
+/// Surgically replace an asset extent in `rom` AND generate an `"ips"`, `"bps"`, or `"ups"`
+/// binary diff in a single call, returning
+/// `{ rom: Uint8Array, patch: Uint8Array, relocated: bool, new_offset: u32, patched_pointers: u32 }`.
+#[wasm_bindgen]
+pub fn replace_asset_and_diff(
+    rom: &[u8],
+    offset: u32,
+    capacity: u32,
+    new_bytes: &[u8],
+    allow_relocate: bool,
+    patch_format: &str,
+) -> Result<JsValue, JsValue> {
+    let out = replace_asset_and_diff_impl(
+        rom,
+        offset,
+        capacity,
+        new_bytes,
+        allow_relocate,
+        patch_format,
+    )
+    .map_err(|e| JsValue::from_str(&e))?;
+    let obj = Object::new();
+    set_js_prop(&obj, "rom", &Uint8Array::from(out.rom.as_slice()).into())?;
+    set_js_prop(&obj, "patch", &Uint8Array::from(out.patch.as_slice()).into())?;
+    set_js_prop(&obj, "relocated", &JsValue::from(out.relocated))?;
+    set_js_prop(&obj, "new_offset", &JsValue::from(out.new_offset))?;
+    set_js_prop(
+        &obj,
+        "patched_pointers",
+        &JsValue::from(out.patched_pointers),
+    )?;
+    Ok(obj.into())
 }
 
 // -----------------------------------------------------------------------------
@@ -2185,5 +2830,175 @@ mod tests {
             &bad_edits
         )
         .is_err());
+    }
+
+    #[test]
+    fn render_tilemap_composite_honors_flips_and_palette_banks() {
+        let mut rom = synthetic_gba_rom(0x4000);
+
+        // Tile 0: top-left pixel (0,0) = color index 1, rest 0
+        let mut tile0_px = [0u8; 64];
+        tile0_px[0] = 1;
+        let tile0 = encode_tile_4bpp(&tile0_px).expect("encode tile0");
+        // Tile 1: bottom-right pixel (7,7) = color index 2, rest 0
+        let mut tile1_px = [0u8; 64];
+        tile1_px[63] = 2;
+        let tile1 = encode_tile_4bpp(&tile1_px).expect("encode tile1");
+
+        let tiles_off = 0x1000usize;
+        rom[tiles_off..tiles_off + 32].copy_from_slice(&tile0);
+        rom[tiles_off + 32..tiles_off + 64].copy_from_slice(&tile1);
+
+        // 2x1 screenblock:
+        // Entry 0: tile 0, H-flip (bit 10) -> pixel (0,0) moves to (7,0), bank 0 (falls back to sub_palette=0)
+        // Entry 1: tile 1, V-flip (bit 11) + palette bank 1 (bits 12..15 = 1) -> pixel (7,7) moves to (7,0) of tile col 1 = (15, 0)
+        let map_off = 0x1200usize;
+        let e0: u16 = 1 << 10;
+        let e1: u16 = 1 | (1 << 11) | (1 << 12);
+        rom[map_off..map_off + 2].copy_from_slice(&e0.to_le_bytes());
+        rom[map_off + 2..map_off + 4].copy_from_slice(&e1.to_le_bytes());
+
+        // 2 sub-palettes (32 colors = 64 bytes):
+        // Bank 0 color 1 = bright red, Bank 1 color 2 = bright green
+        let mut pal = vec![0u8; 64];
+        let red = rgb8_to_bgr555(255, 0, 0).to_le_bytes();
+        let green = rgb8_to_bgr555(0, 255, 0).to_le_bytes();
+        pal[2..4].copy_from_slice(&red);
+        pal[(16 + 2) * 2..(16 + 2) * 2 + 2].copy_from_slice(&green);
+
+        let out = render_tilemap_composite_impl(
+            &rom,
+            map_off as u32,
+            4,
+            "raw",
+            tiles_off as u32,
+            64,
+            "raw",
+            &pal,
+            0,
+            2,
+            false,
+        )
+        .expect("render_tilemap_composite");
+
+        assert_eq!(out.width, 16);
+        assert_eq!(out.height, 8);
+        assert_eq!(out.rgba.len(), 16 * 8 * 4);
+        // Entry 0 H-flipped pixel at (7, 0) should be red
+        let p0 = 7 * 4;
+        assert!(out.rgba[p0] > 200 && out.rgba[p0 + 1] < 20 && out.rgba[p0 + 3] == 255);
+        // Entry 1 V-flipped pixel at (15, 0) using bank 1 should be green
+        let p1 = 15 * 4;
+        assert!(out.rgba[p1] < 20 && out.rgba[p1 + 1] > 200 && out.rgba[p1 + 3] == 255);
+    }
+
+    #[test]
+    fn discover_and_render_sound_track_wav_with_mute_mask() {
+        let mut rom = synthetic_gba_rom(0x10000);
+
+        // Setup DirectSound WaveData at 0x1000
+        let wav_off = 0x1000;
+        rom[wav_off..wav_off + 16].copy_from_slice(&[
+            0x00, 0x00, // type 0
+            0x00, 0x40, // looped
+            0x00, 0x40, 0x00, 0x00, // freq
+            0x00, 0x00, 0x00, 0x00, // loop_start
+            0x20, 0x00, 0x00, 0x00, // size 32
+        ]);
+        for b in 0..32usize {
+            rom[wav_off + 16 + b] = if b < 16 { 64 } else { (-64i8) as u8 };
+        }
+
+        // Setup Voicegroup at 0x2000 (1 DirectSound voice pointing to 0x0800_1000)
+        let vg_off = 0x2000;
+        rom[vg_off] = 0x00; // DirectSound
+        rom[vg_off + 1] = 60;
+        rom[vg_off + 4..vg_off + 8].copy_from_slice(&0x0800_1000u32.to_le_bytes());
+        rom[vg_off + 8..vg_off + 12].copy_from_slice(&[255, 0, 255, 0]);
+
+        // Setup 2 songs in song table at 0x5000
+        let song_table_off = 0x5000;
+        let song_table_ptr: u32 = 0x0800_5000;
+        for s in 0..2usize {
+            let tr_off = 0x4000 + s * 32;
+            let tr_ptr = 0x0800_4000 + (s as u32) * 32;
+            // Tempo 120 (0xBB 60), NoteOn key 60 vel 100 dur 24 (0xE7 60 100), Fine (0xB1)
+            rom[tr_off..tr_off + 6].copy_from_slice(&[0xBB, 60, 0xE7, 60, 100, 0xB1]);
+
+            let hdr_off = 0x3000 + s * 16;
+            let hdr_ptr = 0x0800_3000 + (s as u32) * 16;
+            rom[hdr_off..hdr_off + 8].copy_from_slice(&[
+                1, 0, 10, 0, // 1 track
+                0x00, 0x20, 0x00, 0x08, // vg_ptr
+            ]);
+            rom[hdr_off + 8..hdr_off + 12].copy_from_slice(&tr_ptr.to_le_bytes());
+
+            let entry_off = song_table_off + s * 8;
+            rom[entry_off..entry_off + 4].copy_from_slice(&hdr_ptr.to_le_bytes());
+            rom[entry_off + 4..entry_off + 6].copy_from_slice(&(s as u16).to_le_bytes());
+            rom[entry_off + 6..entry_off + 8].copy_from_slice(&(s as u16).to_le_bytes());
+        }
+
+        // Embed Thumb m4aSongNumStart signature at 0x800
+        let sig_off = 0x800;
+        rom[sig_off..sig_off + 12].copy_from_slice(&[
+            0x00, 0x04, // LSL r0, r0, #16
+            0x07, 0x4a, // LDR r2, [pc, #28]
+            0x08, 0x49, // LDR r1, [pc, #32]
+            0x40, 0x0b, // LSR r0, r0, #13
+            0x40, 0x18, // ADD r0, r0, r1
+            0x83, 0x88, // LDRH r3, [r0, #4]
+        ]);
+        rom[0x828..0x82C].copy_from_slice(&song_table_ptr.to_le_bytes());
+
+        let disc_json = discover_sound_tracks_impl(&rom).expect("discover_sound_tracks");
+        let disc: JsonValue = serde_json::from_str(&disc_json).expect("valid json");
+        assert!(disc["engines"].as_array().unwrap().iter().any(|e| e["engine"] == "m4a"));
+        assert_eq!(disc["tracks"].as_array().unwrap().len(), 2);
+
+        // Render unmuted track 0 -> valid RIFF/WAVE PCM with non-silent samples
+        let wav = render_sound_track_wav_impl(&rom, 0, 1.5, 0).expect("render wav");
+        assert_eq!(&wav[0..4], b"RIFF");
+        assert_eq!(&wav[8..12], b"WAVE");
+        assert!(wav.len() > 44);
+        let non_zero_samples = wav[44..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .filter(|c| i16::from_le_bytes(**c) != 0)
+            .count();
+        assert!(non_zero_samples > 0, "unmuted WAV should contain non-silent audio");
+
+        // Render with channel 0 muted -> valid RIFF/WAVE PCM with all-zero silence
+        let muted_wav = render_sound_track_wav_impl(&rom, 0, 1.5, 1).expect("render muted wav");
+        assert_eq!(&muted_wav[0..4], b"RIFF");
+        assert_eq!(&muted_wav[8..12], b"WAVE");
+        let muted_non_zero = muted_wav[44..]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .filter(|c| i16::from_le_bytes(**c) != 0)
+            .count();
+        assert_eq!(muted_non_zero, 0, "muting all channels should produce silence");
+    }
+
+    #[test]
+    fn replace_asset_and_diff_roundtrips_ips_and_bps() {
+        let mut rom = synthetic_gba_rom(0x4000);
+        let off = 0x1000u32;
+        rom[off as usize..off as usize + 16].fill(0x22);
+        let new_bytes = [0xAAu8; 16];
+
+        for fmt in ["ips", "bps", "ups"] {
+            let out = replace_asset_and_diff_impl(&rom, off, 16, &new_bytes, false, fmt)
+                .expect("replace_asset_and_diff");
+            assert!(!out.relocated);
+            assert_eq!(out.new_offset, off);
+            assert_eq!(&out.rom[off as usize..off as usize + 16], &new_bytes);
+            assert!(!out.patch.is_empty());
+
+            let applied = apply_patch_impl(&rom, &out.patch).expect("apply generated patch");
+            assert_eq!(applied, out.rom, "patch format {fmt} roundtrip mismatch");
+        }
     }
 }

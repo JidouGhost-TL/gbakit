@@ -586,3 +586,176 @@ tbody tr.clickable {
   gap: 14px;
   flex-wrap: wrap;
 }
+
+/* Hex + ASCII Inspector */
+.hex-inspector-pre {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-width: 100%;
+  white-space: pre;
+  color: var(--text);
+}
+
+.jump-offset-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.jump-offset-btn:hover {
+  background: var(--accent-dim);
+  border-color: rgba(88, 166, 255, 0.35);
+}
+
+/* Audio Player & Channel Mixer */
+.audio-player-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.audio-player-bar audio {
+  flex: 1;
+  min-width: 220px;
+  max-width: 100%;
+  height: 36px;
+}
+
+.channel-mixer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.channel-strip {
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.channel-strip-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.channel-strip-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-toggle-active {
+  background: var(--red-dim);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.btn-solo-active {
+  background: var(--yellow-dim);
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.btn-danger {
+  background: var(--red-dim);
+  border-color: rgba(248, 81, 73, 0.45);
+  color: var(--red);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: rgba(248, 81, 73, 0.25);
+}
+
+/* Mobile Responsive Layout (390x844 zero horizontal overflow) */
+@media (max-width: 640px) {
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  .topbar {
+    padding: 10px 12px;
+  }
+
+  .nav-tabs {
+    padding: 0 8px;
+    max-width: 100vw;
+  }
+
+  .nav-tab {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .main-content {
+    padding: 10px;
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  .card {
+    padding: 10px 12px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+  }
+
+  .split-pane,
+  .grid-2,
+  .grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .form-field {
+    min-width: 0 !important;
+    max-width: 100%;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="search"],
+  select,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .dropzone-inline,
+  .dropzone-box {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+  }
+
+  .statusbar {
+    padding: 8px 12px;
+  }
+}
