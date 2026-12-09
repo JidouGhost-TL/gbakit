@@ -91,6 +91,12 @@ fn parse_offset(s: &str) -> Result<usize, String> {
 }
 
 fn write_file_with_parents(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if path.is_dir() {
+        return Err(format!(
+            "refusing to write file output to existing directory {}",
+            path.display()
+        ));
+    }
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
     }

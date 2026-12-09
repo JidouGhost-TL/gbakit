@@ -58,6 +58,12 @@ fn load_schema(path: &Path) -> Result<SchemaDoc, String> {
 }
 
 fn write_file_with_parents(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    if path.is_dir() {
+        return Err(format!(
+            "refusing to write file output to existing directory {}",
+            path.display()
+        ));
+    }
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
     }
@@ -563,9 +569,17 @@ pub fn cmd_save_export_schema(
     out_path: Option<&Path>,
     as_json: bool,
 ) -> Result<(), String> {
-    let def = gbakit::saves::find(game_code_or_id)
-        .map_err(|e| format!("lookup save definition `{game_code_or_id}`: {e}"))?
-        .ok_or_else(|| format!("unknown GBA save definition `{game_code_or_id}`"))?;
+    let def_path = Path::new(game_code_or_id);
+    let def = if def_path.is_file() {
+        let text = fs::read_to_string(def_path)
+            .map_err(|e| format!("read {}: {e}", def_path.display()))?;
+        gbakit::save::SaveDefinition::from_json(&text)
+            .map_err(|e| format!("parse save definition {}: {e}", def_path.display()))?
+    } else {
+        gbakit::saves::find(game_code_or_id)
+            .map_err(|e| format!("lookup save definition `{game_code_or_id}`: {e}"))?
+            .ok_or_else(|| format!("unknown GBA save definition `{game_code_or_id}`"))?
+    };
 
     let schema = def
         .to_schema_doc()

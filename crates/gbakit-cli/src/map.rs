@@ -120,6 +120,12 @@ fn read_asset_map(path: &Path) -> Result<AssetMap, String> {
 }
 
 fn check_file_overwrite(path: &Path, force: bool) -> Result<(), String> {
+    if path.is_dir() {
+        return Err(format!(
+            "refusing to write file output to existing directory {}",
+            path.display()
+        ));
+    }
     if path.exists() && !force {
         return Err(format!(
             "refusing to overwrite existing file {} without --force",
