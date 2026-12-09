@@ -25,22 +25,20 @@ jobs:
         run: cargo test --workspace
       - name: Run clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: CLI contract smoke tests
+      - name: Release integrity gate (check-release.py)
         shell: bash
         run: |
-          cargo run -p gbakit-cli -- --version --json > version.json
-          cargo run -p gbakit-cli -- capabilities --json > caps.json
           PYTHON="$(command -v python3 || command -v python)"
-          "$PYTHON" -c '
-          import json
-          v = json.load(open("version.json"))
-          assert v["schema"] == "formatkit.build-identity.v1", v
-          assert v["tool"] == "gbakit", v
-          c = json.load(open("caps.json"))
-          assert c["schema"] == "formatkit.capabilities.v1", c
-          assert c["tool"] == "gbakit", c
-          assert len(c["formats"]) > 0, c
-          '
+          "$PYTHON" tools/check-release.py --json
+      - name: Build release CLI binary
+        run: cargo build --release --bin gbakit
+      - name: Release CLI smoke suite (release-smoke.py)
+        shell: bash
+        run: |
+          PYTHON="$(command -v python3 || command -v python)"
+          BIN="target/release/gbakit"
+          if [ -f "target/release/gbakit.exe" ]; then BIN="target/release/gbakit.exe"; fi
+          "$PYTHON" tools/release-smoke.py --bin "$BIN" --json
 
   workbench-e2e:
     runs-on: ubuntu-latest
