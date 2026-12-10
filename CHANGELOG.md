@@ -2,6 +2,28 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.2.6] - 2026-12-09
+
+### Added
+- **WebAssembly Bindings (`crates/gbakit-wasm`) & 6-Tab Offline GBA Browser Workbench (`web/`):**
+  - Added `crates/gbakit-wasm` exposing **24** WebAssembly bindings (`1.73 MiB` gzipped) for ROM inspection, expansion, Classic NES unlocking, semantic asset-map scanning/enrichment, `gba.data.schema` editing, save verification/decoding/patching, IPS/BPS diffing, and audio rendering.
+  - Added the 6-tab offline GBA Browser Workbench (`web/`): ROM Inspector / Expander / Classic NES Unlock, Semantic Asset Browser with Composite Tilemap + Hex/ASCII + `gba.data.schema` editor + 1-click IPS/BPS diff, **1,451**-definition Save Editor, Data Tables CSV editor, IndexedDB Mod Studio, and lazy Audio/BGM Player with mute/solo controls.
+- **Multi-Persona Adversarial Playwright E2E Suite & CI Job:**
+  - Added `web/e2e/run-all.mjs` covering 4 adversarial persona suites (plus optional retail fixture support) with `0/0/0/0` console/page/network/assertion errors, wired into the `workbench-e2e` GitHub Actions CI job.
+- **First-Class `gba.data.schema` End-to-End Support (`79` Registered Formats):**
+  - Wired `gba.data.schema` across `asset_map.rs`, `gbakit map verify` (4-step verification gate including bit-exact no-op patch verification), `gbakit assets extract|replace`, and `gbakit-wasm`, bringing registered format coverage to **79** formats.
+- **Release Integrity & Smoke Gates:**
+  - Added `tools/release-smoke.py` (**14/14** end-to-end CLI smoke checks), `tools/check-release.py` (version/pin, license, privacy, and artifact verification), and dual `LICENSE-MIT` / `LICENSE-APACHE` license files.
+
+### Changed
+- **FormatKit `=0.2.2` Exact Pinning:**
+  - Pinned all `formatkit-*` workspace dependencies to exact `=0.2.2` releases from crates.io.
+
+### Fixed
+- **Save Safety & Adversarial Hardening:**
+  - Added adversarial save safety test suites (`repair_safety`, `recognition_precedence`, `review_engine`), blank `0x00`/`0xFF` anti-fabrication guards, and transactional `fix_checksums_safe` repair paths.
+  - Added CLI directory-output refusal guards preventing accidental overwrites when an output path points to an existing directory.
+
 ## [0.2.5] - 2026-12-07
 
 ### Added
