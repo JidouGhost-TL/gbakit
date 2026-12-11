@@ -30,6 +30,7 @@ pub mod a2m_archive;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod bandai_mmm;
+pub mod bpe_archives;
 pub mod brow;
 pub mod camelot_archive;
 pub mod chunsoft_siro;
@@ -60,6 +61,7 @@ pub mod orbital_tiles;
 pub mod pac3;
 pub mod piff_rbhf;
 pub mod plt_engine;
+pub mod pucrunch;
 pub mod riff_scr;
 pub mod rnc2;
 pub mod rocket_2n;
@@ -213,6 +215,18 @@ pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
 /// Canonical format ID for Camelot custom LZ / MTF compressed streams (`compress.camelot-lz`).
 pub const FORMAT_ID_CAMELOT_LZ: &str = "compress.camelot-lz";
 
+/// Canonical format ID for GBA PuCrunch compressed streams (`compress.pucrunch`).
+pub const FORMAT_ID_PUCRUNCH: &str = "compress.pucrunch";
+
+/// Canonical format ID for Marvelous `"DATA"` Philip Gage BPE archives (`studio.marvelous-bpe-data`).
+pub const FORMAT_ID_MARVELOUS_BPE_DATA: &str = "studio.marvelous-bpe-data";
+
+/// Canonical format ID for Namco `"KW\0\0"` Philip Gage BPE archives (`studio.namco-kw-bpe`).
+pub const FORMAT_ID_NAMCO_KW_BPE: &str = "studio.namco-kw-bpe";
+
+/// Canonical format ID for Namco `"Pf"` Philip Gage BPE pack archives (`studio.namco-pf-bpe`).
+pub const FORMAT_ID_NAMCO_PF_BPE: &str = "studio.namco-pf-bpe";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -285,6 +299,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(rnc2::scan_rnc2(rom));
     found.extend(webfoot_lz::scan_webfoot_lz(rom));
     found.extend(camelot_archive::scan_camelot_archive(rom));
+    // Wave 8 (PuCrunch + Philip Gage BPE Studio Archives)
+    found.extend(pucrunch::scan_pucrunch(rom));
+    found.extend(bpe_archives::scan_marvelous_bpe_data(rom));
+    found.extend(bpe_archives::scan_namco_kw_bpe(rom));
+    found.extend(bpe_archives::scan_namco_pf_bpe(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -564,6 +583,27 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let asset = camelot_archive::parse_camelot_lz(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_PUCRUNCH => {
+            let asset = pucrunch::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MARVELOUS_BPE_DATA => {
+            let archive =
+                bpe_archives::parse_marvelous_bpe_data(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_NAMCO_KW_BPE => {
+            let archive = bpe_archives::parse_namco_kw_bpe(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_NAMCO_PF_BPE => {
+            let archive = bpe_archives::parse_namco_pf_bpe(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

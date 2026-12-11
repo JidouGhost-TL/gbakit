@@ -12,13 +12,14 @@ use std::path::Path;
 
 use crate::schema_data::{decode_schema_json, verify_schema_data, FORMAT_ID_DATA_SCHEMA};
 use gba_compress::{
-    decode_a2m_lzss, decode_at4p, decode_camelot_format0, decode_camelot_format1,
-    decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz, decode_diff_filter,
-    decode_ez00, decode_griptonite_huff, decode_griptonite_m3, decode_hudson_lz, decode_huffman,
-    decode_konami_dict, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_rle,
-    decode_rle_excl, decode_sgga, decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz,
-    CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, RLE_EXCL_MAX_OUTPUT,
-    SGGA_MAX_OUTPUT,
+    decode_a2m_lzss, decode_at4p, decode_bpe_marvelous, decode_bpe_namco, decode_camelot_format0,
+    decode_camelot_format1, decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz,
+    decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
+    decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
+    decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle, decode_rle_excl, decode_sgga,
+    decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz, BPE_MAX_OUTPUT,
+    CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT,
+    RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -33,10 +34,12 @@ use gba_rom::{
     FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
-    FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MISTIC_BURP, FORMAT_ID_MTO0,
-    FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
+    FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MARVELOUS_BPE_DATA, FORMAT_ID_MBM_MCM,
+    FORMAT_ID_MISTIC_BURP, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NAMCO_KW_BPE,
+    FORMAT_ID_NAMCO_PF_BPE, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
     FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
-    FORMAT_ID_PLT_ENGINE, FORMAT_ID_RIFF_SCR, FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N,
+    FORMAT_ID_PLT_ENGINE, FORMAT_ID_PUCRUNCH, FORMAT_ID_RIFF_SCR, FORMAT_ID_RNC2,
+    FORMAT_ID_ROCKET_2N,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
     FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_ISO_LEVEL, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, HEADER_SIZE, ROM_BUS_BASE,
@@ -4245,7 +4248,11 @@ fn test_decode_entry(
             | FORMAT_ID_MISTIC_BURP
             | FORMAT_ID_RNC2
             | FORMAT_ID_WEBFOOT_LZ
-            | FORMAT_ID_CAMELOT_LZ => {
+            | FORMAT_ID_CAMELOT_LZ
+            | FORMAT_ID_PUCRUNCH
+            | FORMAT_ID_MARVELOUS_BPE_DATA
+            | FORMAT_ID_NAMCO_KW_BPE
+            | FORMAT_ID_NAMCO_PF_BPE => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_CAMELOT_ARCHIVE => {
@@ -4282,6 +4289,11 @@ fn test_decode_entry(
             }
             "compress.sgga" => {
                 decode_sgga(slice, SGGA_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            }
+            "compress.bpe" => {
+                decode_bpe_marvelous(slice, BPE_MAX_OUTPUT)
+                    .or_else(|_| decode_bpe_namco(slice, BPE_MAX_OUTPUT))
+                    .map_err(|e| e.to_string())?;
             }
             "gfx.gba-palette" => {
                 decode_palette(slice).map_err(|e| e.to_string())?;
@@ -4406,6 +4418,11 @@ fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String>
         "camelot-lz2" | "camelot_lz2" | "camelot-lz2-mtf" => {
             decode_camelot_format2(slice, CAMELOT_LZ_MAX_OUTPUT)
         }
+        "pucrunch" | "compress.pucrunch" => decode_pucrunch(slice, PUCRUNCH_MAX_OUTPUT),
+        "bpe" | "compress.bpe" => decode_bpe_marvelous(slice, BPE_MAX_OUTPUT)
+            .or_else(|_| decode_bpe_namco(slice, BPE_MAX_OUTPUT)),
+        "bpe-marvelous" | "bpe_marvelous" => decode_bpe_marvelous(slice, BPE_MAX_OUTPUT),
+        "bpe-namco" | "bpe_namco" => decode_bpe_namco(slice, BPE_MAX_OUTPUT),
         other => return Err(format!("unsupported compression codec {other:?}")),
     }
     .map_err(|e| e.to_string())?;
