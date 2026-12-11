@@ -68,7 +68,9 @@ pub struct MulticartSubRom {
 
 /// Scan `rom` at `>= 0x10000` on 64 KiB (`0x10000`) bank-aligned boundaries for embedded
 /// full GBA sub-ROMs matching the exact 156-byte boot logo (`+0x04..+0xA0`), fixed `0x96`
-/// byte (`+0xB2`), and valid header complement checksum (`+0xBD`).
+/// byte (`+0xB2`), and either a valid header complement checksum (`+0xBD`) or a standard
+/// ARM branch entry opcode (`0xEAxxxxxx`, for compilation carts that patch header metadata
+/// without recomputing `+0xBD`).
 ///
 /// Each discovered sub-ROM spans `[sub_base .. next_sub_base_or_end]`.
 pub fn scan_multicart_subroms(rom: &[u8]) -> Vec<MulticartSubRom> {
@@ -82,7 +84,7 @@ pub fn scan_multicart_subroms(rom: &[u8]) -> Vec<MulticartSubRom> {
     while off.checked_add(HEADER_SIZE).is_some_and(|end| end <= effective_len) {
         if rom[off + 0xB2] == FIXED_VALUE && has_agb_nintendo_logo(&rom[off..]) {
             if let Ok(hdr) = AgbHeader::parse(&rom[off..]) {
-                if hdr.is_valid() {
+                if hdr.is_valid() || (hdr.entry_opcode >> 24) == 0xEA {
                     found.push((off, hdr));
                 }
             }
@@ -805,8 +807,9 @@ mod tests {
         sub2[0xBD] = compute_header_complement(&sub2[0xA0..0xBD]);
         rom[0x30000..0x30000 + sub2.len()].copy_from_slice(&sub2);
 
-        // Corrupted checksum at 0x40000 (must be ignored)
-        let mut bad_chk = sub2;
+        // Corrupted checksum without valid ARM branch entry at 0x40000 (must be ignored)
+        let mut bad_chk = sub2.clone();
+        bad_chk[0x00..0x04].copy_from_slice(&0x0000_0000u32.to_le_bytes());
         bad_chk[0xBD] ^= 0x01;
         rom[0x40000..0x40000 + bad_chk.len()].copy_from_slice(&bad_chk);
 
@@ -818,5 +821,16 @@ mod tests {
         assert_eq!(subs[1].offset, 0x30000);
         assert_eq!(subs[1].length, 0x20000);
         assert_eq!(subs[1].game_code, "BS2E");
+
+        // Patched-checksum sub-ROM with valid ARM branch (0xEAxxxxxx) + exact logo + 0x96 IS accepted
+        let mut patched = sub2;
+        patched[0xAC..0xB0].copy_from_slice(b"BS3E");
+        patched[0xBD] ^= 0x01;
+        rom[0x40000..0x40000 + patched.len()].copy_from_slice(&patched);
+        let subs2 = scan_multicart_subroms(&rom);
+        assert_eq!(subs2.len(), 3);
+        assert_eq!(subs2[2].offset, 0x40000);
+        assert_eq!(subs2[2].length, 0x10000);
+        assert_eq!(subs2[2].game_code, "BS3E");
     }
 }

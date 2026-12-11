@@ -471,7 +471,7 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
     let abs_lo = abs_base.saturating_add(HEADER_SIZE as u32);
     let abs_hi = abs_base.saturating_add(window_w_u32);
 
-    let sample_len = sub_slice.len().min(256 * 1024);
+    let sample_len = sub_slice.len().min(1024 * 1024);
     let mut rel_count = 0usize;
     let mut abs_count = 0usize;
     for chunk in sub_slice[..sample_len].as_chunks::<4>().0 {
@@ -483,10 +483,32 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
         }
     }
 
-    if abs_count > rel_count && abs_count >= 16 {
+    if abs_count > rel_count && (abs_count >= 16 || (rel_count == 0 && abs_count >= 4)) {
         abs_base
     } else {
         ROM_BUS_BASE
+    }
+}
+
+/// Preserve the native scanner priority hierarchy when re-emitting recursive depth-1
+/// sub-ROM entries into the outer depth-0 overlap resolver so low-priority sub-ROM
+/// probes (e.g. 32-byte `gfx.gba-palette` at 60) never shadow higher-priority outer
+/// detections (e.g. `audio.*` at 80 or `compress.bios-*` at 70).
+fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>) -> u8 {
+    if status == AssetStatus::Opaque {
+        return 94;
+    }
+    match format_id {
+        Some(FORMAT_ID_PIFF_RBHF | FORMAT_ID_ROCKET_2N | FORMAT_ID_MISTIC_BURP) => 90,
+        Some(f) if f.starts_with("archive.") => 88,
+        Some(f) if f.starts_with("studio.") => 87,
+        Some("rom.multiboot") => 86,
+        Some(f) if f.starts_with("video.") => 85,
+        Some(f) if f.starts_with("audio.") => 80,
+        Some(f) if f.starts_with("compress.") => 70,
+        Some("gfx.gba-palette") => 60,
+        Some(f) if f.starts_with("gfx.gba-vram-") => 58,
+        _ => 75,
     }
 }
 
@@ -627,11 +649,7 @@ fn generate_asset_map_inner(
                             100u8,
                         )
                     } else {
-                        let prio = if entry.status == AssetStatus::Opaque {
-                            94u8
-                        } else {
-                            84u8
-                        };
+                        let prio = subrom_entry_priority(entry.status, entry.format_id.as_deref());
                         (
                             format!("subrom{sub_idx}_{}", entry.id),
                             entry.format_id,
@@ -769,58 +787,62 @@ fn generate_asset_map_inner(
 
     // 3b. Wave-1..Wave-5 unified studio formats
     // PIFF/RBHF uses priority 90 (> archive.pack's 88) to explicitly disambiguate PIFF PACK sub-chunks.
-    for ext in scan_all_studio_formats(rom) {
-        if ext.size > 0
-            && ext
-                .offset
-                .checked_add(ext.size)
-                .is_some_and(|e| e <= rom.len())
-        {
-            let ext_end = ext.offset + ext.size;
-            // If a verified studio container ends with sector/alignment zero-padding that blends
-            // into trailing ROM zero-padding, advance the trailing padding start past `ext_end`
-            // so the container is not discarded by priority-95 trailing padding.
-            for cand in &mut candidates {
-                if cand.id.starts_with("trailing_padding_")
-                    && ext.offset < cand.offset
-                    && ext_end > cand.offset
-                    && ext_end <= cand.offset + cand.size
-                {
-                    let old_off = cand.offset as u64;
-                    let old_sz = cand.size as u64;
-                    let trim = ext_end - cand.offset;
-                    cand.offset = ext_end;
-                    cand.size -= trim;
-                    cand.id = format!("trailing_padding_{ext_end:08x}");
-                    for fs in &mut free_space {
-                        if fs.offset == old_off && fs.size == old_sz {
-                            fs.offset = cand.offset as u64;
-                            fs.size = cand.size as u64;
+    // Studio scanners that follow 0x08000000 ROM pointers only apply when `base_bus_addr == ROM_BUS_BASE`
+    // (statically re-linked sub-ROMs are already scanned at depth == 0 with outer ROM bus addresses).
+    if base_bus_addr == ROM_BUS_BASE {
+        for ext in scan_all_studio_formats(rom) {
+            if ext.size > 0
+                && ext
+                    .offset
+                    .checked_add(ext.size)
+                    .is_some_and(|e| e <= rom.len())
+            {
+                let ext_end = ext.offset + ext.size;
+                // If a verified studio container ends with sector/alignment zero-padding that blends
+                // into trailing ROM zero-padding, advance the trailing padding start past `ext_end`
+                // so the container is not discarded by priority-95 trailing padding.
+                for cand in &mut candidates {
+                    if cand.id.starts_with("trailing_padding_")
+                        && ext.offset < cand.offset
+                        && ext_end > cand.offset
+                        && ext_end <= cand.offset + cand.size
+                    {
+                        let old_off = cand.offset as u64;
+                        let old_sz = cand.size as u64;
+                        let trim = ext_end - cand.offset;
+                        cand.offset = ext_end;
+                        cand.size -= trim;
+                        cand.id = format!("trailing_padding_{ext_end:08x}");
+                        for fs in &mut free_space {
+                            if fs.offset == old_off && fs.size == old_sz {
+                                fs.offset = cand.offset as u64;
+                                fs.size = cand.size as u64;
+                            }
                         }
                     }
                 }
+                free_space.retain(|fs| fs.size > 0);
+                let priority = if ext.format_id == FORMAT_ID_PIFF_RBHF
+                    || ext.format_id == FORMAT_ID_ROCKET_2N
+                    || ext.format_id == FORMAT_ID_MISTIC_BURP
+                {
+                    90
+                } else {
+                    87
+                };
+                candidates.push(CandidateExtent {
+                    priority,
+                    offset: ext.offset,
+                    size: ext.size,
+                    id: format!("{}_{:08x}", ext.subkind, ext.offset),
+                    status: AssetStatus::Identified,
+                    format_id: Some(ext.format_id.to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                });
             }
-            free_space.retain(|fs| fs.size > 0);
-            let priority = if ext.format_id == FORMAT_ID_PIFF_RBHF
-                || ext.format_id == FORMAT_ID_ROCKET_2N
-                || ext.format_id == FORMAT_ID_MISTIC_BURP
-            {
-                90
-            } else {
-                87
-            };
-            candidates.push(CandidateExtent {
-                priority,
-                offset: ext.offset,
-                size: ext.size,
-                id: format!("{}_{:08x}", ext.subkind, ext.offset),
-                status: AssetStatus::Identified,
-                format_id: Some(ext.format_id.to_string()),
-                reserved_capacity: None,
-                references: Vec::new(),
-                mapping: None,
-                verified: Some(true),
-            });
         }
     }
 
@@ -923,7 +945,11 @@ fn generate_asset_map_inner(
 
     // 7c. Static binary PPU-transfer scanner (CpuFastSet / CpuSet / inline DMA3)
     // recovering headerless VRAM tiles and Palette RAM extents in unclaimed ROM regions.
-    collect_ppu_transfer_candidates(rom, &mut candidates);
+    // `scan_ppu_transfers` resolves literal-pool pointers relative to `0x08000000`, so skip it
+    // on statically re-linked sub-ROM slices (already scanned accurately at depth == 0).
+    if base_bus_addr == ROM_BUS_BASE {
+        collect_ppu_transfer_candidates(rom, &mut candidates);
+    }
 
     // Deterministic overlap resolution: higher priority wins, then earlier offset, then larger size.
     candidates.sort_by(|a, b| {
@@ -948,8 +974,12 @@ fn generate_asset_map_inner(
         accepted.insert(start, (end, cand));
     }
 
-    // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding over unclaimed gaps
+    // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
+    // 0xFF (>= 64 KiB) / 0x00 (>= 128 KiB) bank padding over unclaimed gaps
     collect_alternating_noisy_padding_in_gaps(rom, &mut accepted, &mut free_space);
+    if depth == 0 {
+        collect_interior_uniform_padding_in_gaps(rom, &mut accepted);
+    }
 
     // Assemble 100% byte-accounted entry list with unknown gaps filled
     let mut entries: Vec<AssetEntry> = Vec::with_capacity(accepted.len() * 2 + 1);
@@ -1364,6 +1394,97 @@ fn collect_alternating_noisy_padding_in_gaps(
                         opaque_class: Some(OpaqueClass::Padding),
                         evidence: Some(format!(
                             "alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding ({pages} pages)"
+                        )),
+                    }),
+                    verified: Some(true),
+                },
+            ),
+        );
+    }
+}
+
+/// Minimum contiguous length for an interior unclaimed `0xFF` mask-ROM padding run (64 KiB).
+const INTERIOR_FF_PAD_MIN_BYTES: usize = 64 * 1024;
+/// Minimum contiguous length for an interior unclaimed `0x00` mask-ROM padding run (128 KiB,
+/// strictly larger than the entire 96 KiB GBA VRAM).
+const INTERIOR_ZERO_PAD_MIN_BYTES: usize = 128 * 1024;
+
+/// Detect large contiguous uniform `0xFF` (`>= 64 KiB`) and `0x00` (`>= 128 KiB`) mask-ROM
+/// padding runs inside unclaimed gaps (e.g. inter-bank padding between multi-cart sub-ROMs
+/// or trailing bank padding followed by a small footer).
+fn collect_interior_uniform_padding_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    if rom.len() < INTERIOR_FF_PAD_MIN_BYTES {
+        return;
+    }
+
+    let mut gaps: Vec<(usize, usize)> = Vec::new();
+    let mut cursor = 0usize;
+    for (&start, &(end, _)) in accepted.iter() {
+        if start > cursor && start - cursor >= INTERIOR_FF_PAD_MIN_BYTES {
+            gaps.push((cursor, start));
+        }
+        cursor = cursor.max(end);
+    }
+    if rom.len() > cursor && rom.len() - cursor >= INTERIOR_FF_PAD_MIN_BYTES {
+        gaps.push((cursor, rom.len()));
+    }
+
+    let mut new_extents: Vec<(usize, usize, u8)> = Vec::new();
+    for (gap_start, gap_end) in gaps {
+        let slice = &rom[gap_start..gap_end];
+        let mut i = 0usize;
+        while i < slice.len() {
+            let b = slice[i];
+            if b == 0xFF || b == 0x00 {
+                let min_len = if b == 0xFF {
+                    INTERIOR_FF_PAD_MIN_BYTES
+                } else {
+                    INTERIOR_ZERO_PAD_MIN_BYTES
+                };
+                if slice.len() - i < min_len {
+                    break;
+                }
+                let mut j = i + 1;
+                while j < slice.len() && slice[j] == b {
+                    j += 1;
+                }
+                if j - i >= min_len {
+                    new_extents.push((gap_start + i, gap_start + j, b));
+                }
+                i = j;
+            } else {
+                i += 1;
+            }
+        }
+    }
+
+    for (start, end, fill) in new_extents {
+        let size = end - start;
+        accepted.insert(
+            start,
+            (
+                end,
+                CandidateExtent {
+                    priority: 40,
+                    offset: start,
+                    size,
+                    id: format!("interior_padding_{start:08x}"),
+                    status: AssetStatus::Opaque,
+                    format_id: None,
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: Some(AssetMapping {
+                        kind: MappingKind::Opaque,
+                        params: None,
+                        paired_with: None,
+                        relations: BTreeMap::new(),
+                        inner_format: None,
+                        opaque_class: Some(OpaqueClass::Padding),
+                        evidence: Some(format!(
+                            "uniform interior mask-ROM 0x{fill:02X} padding ({size} bytes)"
                         )),
                     }),
                     verified: Some(true),
@@ -4191,7 +4312,10 @@ fn test_decode_entry(
             }
             FORMAT_ID_MULTICART_SUBROM => {
                 let hdr = AgbHeader::parse(slice).map_err(|e| e.to_string())?;
-                if !hdr.is_valid() || !has_agb_nintendo_logo(slice) {
+                if hdr.fixed_value != gba_rom::FIXED_VALUE
+                    || !has_agb_nintendo_logo(slice)
+                    || (!hdr.is_valid() && (hdr.entry_opcode >> 24) != 0xEA)
+                {
                     return Err("invalid multicart sub-ROM header or boot logo".to_string());
                 }
             }
@@ -6023,6 +6147,70 @@ mod tests {
         assert_eq!(
             detect_subrom_base_bus_addr(&abs_sub, sub_offset),
             ROM_BUS_BASE + sub_offset as u32
+        );
+    }
+
+    #[test]
+    fn detect_subrom_base_bus_addr_handles_small_sub_offset_sparse_abs_pointers() {
+        let sub_offset = 0x0003_0000usize;
+        let mut abs_sub = vec![0u8; 0x80000];
+        // Only 8 absolute pointers in [0x080300C0..0x08060000] and 0 relative pointers
+        for i in 0..8usize {
+            let off = 0x200 + i * 4;
+            let abs_ptr = ROM_BUS_BASE + sub_offset as u32 + 0x1000 + (i as u32) * 16;
+            abs_sub[off..off + 4].copy_from_slice(&abs_ptr.to_le_bytes());
+        }
+        assert_eq!(
+            detect_subrom_base_bus_addr(&abs_sub, sub_offset),
+            ROM_BUS_BASE + sub_offset as u32
+        );
+    }
+
+    #[test]
+    fn multicart_patched_checksum_subrom_and_interior_padding_verify() {
+        let mut rom = vec![0x5Au8; 0x40000];
+        // Valid outer header at 0x0
+        rom[0x00..0x04].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[0x04..0xA0].copy_from_slice(&gba_rom::AGB_NINTENDO_LOGO);
+        rom[0xA0..0xAC].copy_from_slice(b"MULTICART\0\0\0");
+        rom[0xAC..0xB0].copy_from_slice(b"TST1");
+        rom[0xB0..0xB2].copy_from_slice(b"01");
+        rom[0xB2] = gba_rom::FIXED_VALUE;
+        rom[0xBD] = gba_rom::compute_header_complement(&rom[0xA0..0xBD]);
+
+        // Sub-ROM at 0x10000 with patched/stale checksum byte (+0xBD) but exact logo + 0x96 + ARM branch
+        let sub = 0x10000usize;
+        rom[sub..sub + 4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[sub + 0x04..sub + 0xA0].copy_from_slice(&gba_rom::AGB_NINTENDO_LOGO);
+        rom[sub + 0xA0..sub + 0xAC].copy_from_slice(b"PATCHEDSUB\0\0");
+        rom[sub + 0xAC..sub + 0xB0].copy_from_slice(b"SUB1");
+        rom[sub + 0xB0..sub + 0xB2].copy_from_slice(b"01");
+        rom[sub + 0xB2] = gba_rom::FIXED_VALUE;
+        rom[sub + 0xBD] = gba_rom::compute_header_complement(&rom[sub + 0xA0..sub + 0xBD]).wrapping_add(1);
+
+        // Interior 0xFF padding run (72 KiB) followed by a non-FF trailer before ROM end
+        rom[0x20000..0x32000].fill(0xFF);
+        rom[0x32000..0x40000].fill(0xA5);
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(sub as u64)
+                    && e.format_id.as_deref() == Some(FORMAT_ID_MULTICART_SUBROM)
+            }),
+            "expected patched-checksum sub-ROM at 0x10000 to be detected"
+        );
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(0x20000)
+                    && e.size == 0x12000
+                    && e.status == AssetStatus::Opaque
+                    && e.mapping.as_ref().and_then(|m| m.opaque_class) == Some(OpaqueClass::Padding)
+            }),
+            "expected 72 KiB interior 0xFF padding run to be detected"
         );
     }
 
