@@ -36,6 +36,8 @@ pub mod camelot_lz;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
+pub mod konami_kceo_f0;
+pub mod konami_lz2bit;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod rle_excl;
@@ -76,6 +78,18 @@ pub use griptonite_huff::{
 pub use griptonite_m3::{
     decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,
     GriptoniteM3Header, GRIPTONITE_M3_MAX_DICT, GRIPTONITE_M3_MAX_OUTPUT,
+};
+pub use konami_kceo_f0::{
+    decode_konami_kceo_f0, decode_konami_kceo_f0_chunk_into, decode_konami_kceo_f0_with_stats,
+    encode_konami_kceo_f0, encode_konami_kceo_f0_with_history, parse_konami_kceo_f0_header,
+    validate_konami_kceo_f0_chunk, KonamiKceoF0Stats, KONAMI_KCEO_F0_ARM_SIG,
+    KONAMI_KCEO_F0_CMP_SIG, KONAMI_KCEO_F0_HEADER_LEN, KONAMI_KCEO_F0_MAX_HISTORY,
+    KONAMI_KCEO_F0_MAX_OUTPUT, KONAMI_KCEO_F0_MAX_PREFIX, KONAMI_KCEO_F0_MIN_OUTPUT,
+    MAGIC_KONAMI_KCEO_F0,
+};
+pub use konami_lz2bit::{
+    decode_konami_lz2bit, encode_konami_lz2bit, validate_konami_lz2bit, KONAMI_LZ2BIT_ARM_SIG,
+    KONAMI_LZ2BIT_MAX_OUTPUT, KONAMI_LZ2BIT_THUMB_SIG,
 };
 pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_with_stats, detect_natsume_le, encode_natsume_le,
