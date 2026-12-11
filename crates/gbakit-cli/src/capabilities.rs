@@ -531,6 +531,13 @@ impl CapabilitiesManifest {
                     notes: "Vicarious Visions RLE isometric level banks (metatiles, row-indexed RLE tilemap layers, 256-color RGB555 palette, and hybrid 4bpp/8bpp/mini-palette tile banks) with byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.vv-sprite-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Vicarious Visions self-referential sprite banks (20-byte header, 24-byte animations, 44-byte frames, 8-byte OAM pieces, 4bpp tile pools, and RGB555 palettes in self-contained and pooled pack layouts)",
+                },
+                FormatCapability {
                     id: "studio.mistic-burp",
                     category: "studio",
                     capabilities: vec!["parse", "decode", "reproduce"],
