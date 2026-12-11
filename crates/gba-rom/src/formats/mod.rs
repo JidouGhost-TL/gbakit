@@ -58,6 +58,7 @@ pub mod nsp8;
 pub mod nsq0;
 pub mod orbital_tiles;
 pub mod pac3;
+pub mod pcm_voice;
 pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod riff_scr;
@@ -212,6 +213,15 @@ pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
 
 /// Canonical format ID for Camelot custom LZ / MTF compressed streams (`compress.camelot-lz`).
 pub const FORMAT_ID_CAMELOT_LZ: &str = "compress.camelot-lz";
+
+/// Canonical format ID for Krawall full `Sample* samples[]` voice/SFX banks (`audio.krawall-voice`).
+pub const FORMAT_ID_KRAWALL_VOICE: &str = "audio.krawall-voice";
+
+/// Canonical format ID for Shin'en GAX full `{rom_ptr, length}` FX/speech sample tables (`audio.gax-fx-sample`).
+pub const FORMAT_ID_GAX_FX_SAMPLE: &str = "audio.gax-fx-sample";
+
+/// Canonical format ID for Engine Software 12-byte self-describing SFX/voice banks (`audio.engine-sw-sfx`).
+pub const FORMAT_ID_ENGINE_SW_SFX: &str = "audio.engine-sw-sfx";
 
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

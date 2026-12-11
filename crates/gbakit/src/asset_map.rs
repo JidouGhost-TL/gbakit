@@ -30,9 +30,11 @@ use gba_rom::{
     FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
-    FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
+    FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GAX_FX_SAMPLE,
+    FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
-    FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
+    FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_KRAWALL_VOICE,
+    FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MISTIC_BURP, FORMAT_ID_MTO0,
     FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
     FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
@@ -2012,6 +2014,42 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
         emit_m4a_wavedata_pointers(rom, ROM_BUS_BASE, &chain_ptrs, out);
     }
     collect_digital_eclipse_pcm_candidates(rom, ROM_BUS_BASE, out);
+
+    // Streamed PCM / Voice Bank scanners (priority 79: below primary audio pools at 80 and
+    // archives at 88 so existing samples/containers are never clobbered, above BIOS/gfx at <=76).
+    for s in gba_rom::formats::pcm_voice::scan_krawall_voice(rom) {
+        push_audio_sample_with_priority(
+            out,
+            rom.len(),
+            s.offset,
+            s.size,
+            "krawall_voice",
+            FORMAT_ID_KRAWALL_VOICE,
+            79,
+        );
+    }
+    for s in gba_rom::formats::pcm_voice::scan_gax_fx_sample(rom) {
+        push_audio_sample_with_priority(
+            out,
+            rom.len(),
+            s.offset,
+            s.size,
+            "gax_fx",
+            FORMAT_ID_GAX_FX_SAMPLE,
+            79,
+        );
+    }
+    for s in gba_rom::formats::pcm_voice::scan_engine_sw_sfx(rom) {
+        push_audio_sample_with_priority(
+            out,
+            rom.len(),
+            s.offset,
+            s.size,
+            "engine_sw_sfx",
+            FORMAT_ID_ENGINE_SW_SFX,
+            79,
+        );
+    }
 }
 
 fn push_audio_sample(
@@ -2022,9 +2060,21 @@ fn push_audio_sample(
     prefix: &str,
     format_id: &str,
 ) {
+    push_audio_sample_with_priority(out, rom_len, offset, size, prefix, format_id, 80);
+}
+
+fn push_audio_sample_with_priority(
+    out: &mut Vec<CandidateExtent>,
+    rom_len: usize,
+    offset: usize,
+    size: usize,
+    prefix: &str,
+    format_id: &str,
+    priority: u8,
+) {
     if size > 0 && offset.checked_add(size).is_some_and(|end| end <= rom_len) {
         out.push(CandidateExtent {
-            priority: 80,
+            priority,
             offset,
             size,
             id: format!("{prefix}_sample_{offset:08x}"),
@@ -4297,6 +4347,18 @@ fn test_decode_entry(
             }
             "audio.m4a-wavedata" => {
                 extract_pcm_i8(slice, 16 * 1024 * 1024).map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_KRAWALL_VOICE => {
+                gba_rom::formats::pcm_voice::validate_krawall_voice_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_GAX_FX_SAMPLE => {
+                gba_rom::formats::pcm_voice::validate_gax_fx_sample_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_ENGINE_SW_SFX => {
+                gba_rom::formats::pcm_voice::validate_engine_sw_sfx_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             _ => {}
         }

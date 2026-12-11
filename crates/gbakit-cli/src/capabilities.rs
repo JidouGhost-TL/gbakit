@@ -524,6 +524,27 @@ impl CapabilitiesManifest {
                     notes: "Chained 4-byte-aligned 0x53-tagged audio packet streams with zero-gap verification and byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "audio.krawall-voice",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Krawall full Sample* pointer tables (18-byte Sample headers, unsigned 8-bit PCM voice/commentary/SFX banks, and 64-byte 0x80 interpolation guard verification)",
+                },
+                FormatCapability {
+                    id: "audio.gax-fx-sample",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Shin'en GAX full {rom_ptr, length} FX/speech sample tables with {0, 0} empty-slot traversal and unsigned 8-bit PCM verification",
+                },
+                FormatCapability {
+                    id: "audio.engine-sw-sfx",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Engine Software 12-byte self-describing {rel_offset, length, sample_rate} signed 8-bit PCM SFX/voice banks with exact zero-gap contiguity verification",
+                },
+                FormatCapability {
                     id: "studio.vv-iso-level",
                     category: "studio",
                     capabilities: vec!["parse", "decode", "reproduce"],
