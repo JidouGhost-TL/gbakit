@@ -68,6 +68,7 @@ pub mod scrp;
 pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod vv_iso_level;
+pub mod vv_sprite_bank;
 pub mod vv_tiles;
 pub mod webfoot;
 pub mod webfoot_lz;
@@ -198,6 +199,9 @@ pub const FORMAT_ID_STREAM53_AUDIO: &str = "audio.stream53";
 /// Canonical format ID for Vicarious Visions RLE isometric level banks (`studio.vv-iso-level`).
 pub const FORMAT_ID_VV_ISO_LEVEL: &str = "studio.vv-iso-level";
 
+/// Canonical format ID for Vicarious Visions Self-Referential Sprite Banks (`studio.vv-sprite-bank`).
+pub const FORMAT_ID_VV_SPRITE_BANK: &str = "studio.vv-sprite-bank";
+
 /// Canonical format ID for Mistic Software hierarchical `Burp` VFS archives (`studio.mistic-burp`).
 pub const FORMAT_ID_MISTIC_BURP: &str = "studio.mistic-burp";
 
@@ -285,6 +289,8 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(rnc2::scan_rnc2(rom));
     found.extend(webfoot_lz::scan_webfoot_lz(rom));
     found.extend(camelot_archive::scan_camelot_archive(rom));
+    // Wave 8 (Studio Archives)
+    found.extend(vv_sprite_bank::scan_vv_sprite_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -565,6 +571,7 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
+        FORMAT_ID_VV_SPRITE_BANK => vv_sprite_bank::validate(slice).map_err(|e| e.to_string()),
         other => Err(format!("unknown studio format_id {other:?}")),
     }
 }
