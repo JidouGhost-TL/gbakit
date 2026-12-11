@@ -27,7 +27,8 @@ use gba_gfx::{
 use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
-    scan_ppu_transfers, validate_studio_format_slice, AgbHeader, ArchiveFormat, PpuTargetKind,
+    scan_pointer_tables, scan_ppu_transfers, validate_studio_format_slice, AgbHeader,
+    ArchiveFormat, PointerTableScanOptions, PpuTargetKind,
     FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
@@ -41,9 +42,10 @@ use gba_rom::{
     FORMAT_ID_MISTIC_BURP, FORMAT_ID_MTO0, FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NAMCO_KW_BPE,
     FORMAT_ID_NAMCO_PF_BPE, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
     FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
-    FORMAT_ID_PLT_ENGINE, FORMAT_ID_PUCRUNCH, FORMAT_ID_RIFF_SCR, FORMAT_ID_RNC2,
-    FORMAT_ID_ROCKET_2N,
+    FORMAT_ID_PLT_ENGINE, FORMAT_ID_POINTER_TABLE, FORMAT_ID_PUCRUNCH, FORMAT_ID_RIFF_SCR,
+    FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
+    FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE,
     FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, HEADER_SIZE, ROM_BUS_BASE,
@@ -515,6 +517,8 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>) -> u8 {
         Some(f) if f.starts_with("compress.") => 70,
         Some("gfx.gba-palette") => 60,
         Some(f) if f.starts_with("gfx.gba-vram-") => 58,
+        Some(FORMAT_ID_TEXT_ASCII_TABLE | FORMAT_ID_TEXT_SJIS_TABLE) => 56,
+        Some(FORMAT_ID_POINTER_TABLE) => 54,
         _ => 75,
     }
 }
@@ -935,11 +939,20 @@ fn generate_asset_map_inner(
         &mut probe_targets,
     );
 
+    // 7a. Verified Wait State 0 (`0x08000000`) pointer tables (prio 54) and
+    // pointer-guided ASCII / Shift-JIS null-terminated string pools (prio 56).
+    let ptr_text_spans = if base_bus_addr == ROM_BUS_BASE {
+        collect_pointer_table_and_text_candidates(rom, &mut candidates)
+    } else {
+        Vec::new()
+    };
+
     // Probe pointer targets (plus bounded linear scan on small ROMs <= 256 KiB) for BIOS streams & palettes
     collect_probed_gfx_and_compress_candidates(
         rom,
         &probe_targets,
         &ptr_table_emitted,
+        &ptr_text_spans,
         &mut candidates,
     );
 
@@ -2546,6 +2559,7 @@ fn collect_probed_gfx_and_compress_candidates(
     rom: &[u8],
     probe_targets: &[usize],
     already_emitted: &HashSet<usize>,
+    ptr_text_spans: &[(usize, usize)],
     out: &mut Vec<CandidateExtent>,
 ) {
     let mut bios_probed = 0usize;
@@ -2565,7 +2579,7 @@ fn collect_probed_gfx_and_compress_candidates(
                 continue;
             }
         }
-        if pal_probed < MAX_AUTO_PROBED_ENTRIES {
+        if pal_probed < MAX_AUTO_PROBED_ENTRIES && !offset_in_sorted_spans(off, ptr_text_spans) {
             if let Some(cand) = probe_palette_at(rom, off) {
                 out.push(cand);
                 pal_probed += 1;
@@ -3080,6 +3094,67 @@ fn collect_ppu_transfer_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
             verified: Some(true),
         });
     }
+}
+
+fn offset_in_sorted_spans(off: usize, spans: &[(usize, usize)]) -> bool {
+    let idx = spans.partition_point(|&(_, end)| end <= off);
+    spans
+        .get(idx)
+        .is_some_and(|&(start, end)| off >= start && off < end)
+}
+
+fn collect_pointer_table_and_text_candidates(
+    rom: &[u8],
+    out: &mut Vec<CandidateExtent>,
+) -> Vec<(usize, usize)> {
+    let tables = scan_pointer_tables(rom, PointerTableScanOptions::default());
+    if tables.is_empty() {
+        return Vec::new();
+    }
+
+    // Front 5: Pointer-guided ASCII / Shift-JIS string pools (priority 56, above raw pointer tables).
+    let mut text_spans: Vec<(usize, usize)> = Vec::new();
+    for ext in gba_rom::formats::ptr_text::scan_ptr_text_from_tables(rom, &tables) {
+        if let Some(end) = ext.offset.checked_add(ext.size) {
+            if end <= rom.len() {
+                text_spans.push((ext.offset, end));
+            }
+        }
+        out.push(CandidateExtent {
+            priority: 56,
+            offset: ext.offset,
+            size: ext.size,
+            id: format!("{}_{:08x}", ext.encoding.id_prefix(), ext.offset),
+            status: AssetStatus::Identified,
+            format_id: Some(ext.format_id().to_string()),
+            reserved_capacity: None,
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+    }
+    text_spans.sort_unstable();
+
+    // Front 4: Verified Wait State 0 (`0x08000000`) pointer tables (priority 54, strictly below
+    // audio/archives/compression/PPU-transfers/palettes/text so higher-confidence assets always win).
+    for tbl in tables {
+        if tbl.byte_len > 0 && tbl.offset.checked_add(tbl.byte_len).is_some_and(|e| e <= rom.len()) {
+            out.push(CandidateExtent {
+                priority: 54,
+                offset: tbl.offset,
+                size: tbl.byte_len,
+                id: format!("ptr_table_{:08x}", tbl.offset),
+                status: AssetStatus::Identified,
+                format_id: Some(FORMAT_ID_POINTER_TABLE.to_string()),
+                reserved_capacity: None,
+                references: Vec::new(),
+                mapping: None,
+                verified: Some(true),
+            });
+        }
+    }
+
+    text_spans
 }
 
 fn probe_palette_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
@@ -4511,6 +4586,39 @@ fn test_decode_entry(
             FORMAT_ID_ENGINE_SW_SFX => {
                 gba_rom::formats::pcm_voice::validate_engine_sw_sfx_in_rom(rom, off, slice.len())
                     .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_POINTER_TABLE => {
+                if slice.len() < 4 || !slice.len().is_multiple_of(4) {
+                    return Err(format!(
+                        "pointer table slice {} bytes is not a non-empty 4-byte multiple",
+                        slice.len()
+                    ));
+                }
+                let effective_len = rom.len().min(gba_rom::MAX_ROM_SIZE);
+                let min_bus = ROM_BUS_BASE + HEADER_SIZE as u32;
+                let max_bus = ROM_BUS_BASE + effective_len as u32;
+                let mut non_null = 0usize;
+                for (idx, &chunk) in slice.as_chunks::<4>().0.iter().enumerate() {
+                    let raw = u32::from_le_bytes(chunk);
+                    if raw == 0 {
+                        continue;
+                    }
+                    if raw < min_bus || raw >= max_bus {
+                        return Err(format!(
+                            "pointer table entry #{idx} (0x{raw:08X}) outside valid Wait State 0 ROM range [0x{min_bus:08X}, 0x{max_bus:08X})"
+                        ));
+                    }
+                    non_null += 1;
+                }
+                if non_null == 0 {
+                    return Err("pointer table contains no non-null ROM pointers".to_string());
+                }
+            }
+            FORMAT_ID_TEXT_ASCII_TABLE => {
+                gba_rom::formats::ptr_text::validate_ascii_table_slice(slice)?;
+            }
+            FORMAT_ID_TEXT_SJIS_TABLE => {
+                gba_rom::formats::ptr_text::validate_sjis_table_slice(slice)?;
             }
             _ => {}
         }
@@ -6590,5 +6698,103 @@ mod tests {
                 .any(|e| e.offset == Some(0x4000) && e.format_id.as_deref() == Some("compress.bios-lz77")),
             "claimed BIOS LZ77 stream must be preserved"
         );
+    }
+
+    #[test]
+    fn enrolls_pointer_tables_and_ascii_sjis_text_pools_and_verifies() {
+        let mut rom = vec![0xAAu8; 0x6000];
+        let hdr = make_synthetic_rom();
+        rom[..0xC0].copy_from_slice(&hdr[..0xC0]);
+
+        // Place an ASCII string pool at 0x1000 referenced by a 10-entry pointer table at 0x0400
+        let ascii_strings: &[&[u8]] = &[
+            b"NEW GAME",
+            b"CONTINUE",
+            b"OPTIONS",
+            b"SOUND TEST",
+            b"HIGH SCORES",
+            b"CREDITS",
+            b"STAGE SELECT",
+            b"TIME ATTACK",
+            b"MULTIPLAYER",
+            b"PRESS START",
+        ];
+        let mut cur = 0x1000usize;
+        for (i, s) in ascii_strings.iter().enumerate() {
+            let ptr = ROM_BUS_BASE + cur as u32;
+            rom[0x0400 + i * 4..0x0400 + (i + 1) * 4].copy_from_slice(&ptr.to_le_bytes());
+            rom[cur..cur + s.len()].copy_from_slice(s);
+            rom[cur + s.len()] = 0;
+            let next = cur + s.len() + 1;
+            let aligned = (next + 3) & !3;
+            rom[next..aligned].fill(0);
+            cur = aligned;
+        }
+
+        // Place a Shift-JIS string pool at 0x2000 referenced by a 9-entry pointer table at 0x0600
+        let sjis_strings: &[&[u8]] = &[
+            &[0x82, 0xCD, 0x82, 0xB6, 0x82, 0xDF, 0x82, 0xE9],
+            &[0x82, 0xC2, 0x82, 0xC3, 0x82, 0xAB, 0x82, 0xA9, 0x82, 0xE7],
+            &[0x83, 0x49, 0x83, 0x76, 0x83, 0x56, 0x83, 0x87, 0x83, 0x93],
+            &[0x83, 0x5A, 0x81, 0x5B, 0x83, 0x75],
+            &[0x83, 0x8D, 0x81, 0x5B, 0x83, 0x68],
+            &[0x83, 0x41, 0x83, 0x43, 0x83, 0x65, 0x83, 0x80],
+            &[0x82, 0xBB, 0x82, 0xA4, 0x82, 0xD1],
+            &[0x83, 0x58, 0x83, 0x65, 0x81, 0x5B, 0x83, 0x5E, 0x83, 0x58],
+            &[0x82, 0xA0, 0x82, 0xA2, 0x82, 0xA4, 0x82, 0xA6, 0x82, 0xA8],
+        ];
+        let mut scur = 0x2000usize;
+        for (i, s) in sjis_strings.iter().enumerate() {
+            let ptr = ROM_BUS_BASE + scur as u32;
+            rom[0x0600 + i * 4..0x0600 + (i + 1) * 4].copy_from_slice(&ptr.to_le_bytes());
+            rom[scur..scur + s.len()].copy_from_slice(s);
+            rom[scur + s.len()] = 0;
+            let next = scur + s.len() + 1;
+            let aligned = (next + 3) & !3;
+            rom[next..aligned].fill(0);
+            scur = aligned;
+        }
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        assert!(
+            map.entries
+                .iter()
+                .any(|e| e.offset == Some(0x0400) && e.format_id.as_deref() == Some(FORMAT_ID_POINTER_TABLE)),
+            "expected ASCII pointer table at 0x0400"
+        );
+        assert!(
+            map.entries
+                .iter()
+                .any(|e| e.offset == Some(0x0600) && e.format_id.as_deref() == Some(FORMAT_ID_POINTER_TABLE)),
+            "expected Shift-JIS pointer table at 0x0600"
+        );
+        assert!(
+            map.entries
+                .iter()
+                .any(|e| e.offset == Some(0x1000) && e.format_id.as_deref() == Some(FORMAT_ID_TEXT_ASCII_TABLE)),
+            "expected text.ascii-table at 0x1000"
+        );
+        assert!(
+            map.entries
+                .iter()
+                .any(|e| e.offset == Some(0x2000) && e.format_id.as_deref() == Some(FORMAT_ID_TEXT_SJIS_TABLE)),
+            "expected text.sjis-table at 0x2000"
+        );
+
+        // Corrupt a pointer table entry to OOB address -> verify must fail
+        let mut bad_rom = rom.clone();
+        bad_rom[0x0400..0x0404].copy_from_slice(&0x09FF_FFF0u32.to_le_bytes());
+        let mut bad_map = map.clone();
+        for e in &mut bad_map.entries {
+            if e.offset == Some(0x0400) {
+                let slice = &bad_rom[0x0400..0x0400 + e.size as usize];
+                e.sha256 = Some(sha256_hex(slice));
+            }
+        }
+        let bad_vr = verify_asset_map(&bad_rom, &bad_map);
+        assert!(!bad_vr.valid, "OOB pointer table must fail verify");
     }
 }

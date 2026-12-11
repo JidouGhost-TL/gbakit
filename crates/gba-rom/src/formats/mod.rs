@@ -66,6 +66,7 @@ pub mod pac3;
 pub mod pcm_voice;
 pub mod piff_rbhf;
 pub mod plt_engine;
+pub mod ptr_text;
 pub mod pucrunch;
 pub mod riff_scr;
 pub mod rnc2;
@@ -257,6 +258,12 @@ pub const FORMAT_ID_GAX_FX_SAMPLE: &str = "audio.gax-fx-sample";
 
 /// Canonical format ID for Engine Software 12-byte self-describing SFX/voice banks (`audio.engine-sw-sfx`).
 pub const FORMAT_ID_ENGINE_SW_SFX: &str = "audio.engine-sw-sfx";
+
+/// Canonical format ID for pointer-guided null-terminated printable ASCII string pools (`text.ascii-table`).
+pub const FORMAT_ID_TEXT_ASCII_TABLE: &str = "text.ascii-table";
+
+/// Canonical format ID for pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools (`text.sjis-table`).
+pub const FORMAT_ID_TEXT_SJIS_TABLE: &str = "text.sjis-table";
 
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

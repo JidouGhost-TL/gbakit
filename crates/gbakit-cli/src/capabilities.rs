@@ -671,6 +671,20 @@ impl CapabilitiesManifest {
                     notes: "1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables",
                 },
                 FormatCapability {
+                    id: "text.ascii-table",
+                    category: "text",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-guided null-terminated printable ASCII string pools discovered via verified Wait State 0 pointer tables",
+                },
+                FormatCapability {
+                    id: "text.sjis-table",
+                    category: "text",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools discovered via verified Wait State 0 pointer tables",
+                },
+                FormatCapability {
                     id: "save.gba-schema-v2",
                     category: "save",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

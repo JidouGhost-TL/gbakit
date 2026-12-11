@@ -15,6 +15,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{HEADER_SIZE, MAX_ROM_SIZE, ROM_BUS_BASE};
 
+/// Canonical format ID for verified Wait State 0 (`0x08000000`) ROM pointer tables (`rom.pointer-table`).
+pub const FORMAT_ID_POINTER_TABLE: &str = "rom.pointer-table";
+
 /// Default minimum number of entries required for a scanned pointer table (`>= 32` bytes).
 pub const DEFAULT_MIN_POINTER_ENTRIES: usize = 8;
 /// Default maximum percentage of sparse NULL (`0x00000000`) entries permitted inside a table.
