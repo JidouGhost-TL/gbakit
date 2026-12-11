@@ -57,6 +57,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.nfp` | `studio` | parse, decode, reproduce | 3 | NFP1.1/NFP2.0 self-describing named virtual-filesystem (VFS) archives with symmetric repacking |
 | `studio.flightplan` | `studio` | parse, decode, reproduce | 3 | Flight-Plan shift-offset recursive sector archives with typed chunk/LZ77/ADPCM leaf validation and symmetric repacking |
 | `studio.konami-kce-cardart` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCE 6bpp/8bpp card-art mega-banks with symmetric 6bpp codec and byte-identical repacking |
+| `studio.konami-kce-lz2bit` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCE 2-bit-tag LZ archives (v1, v2_nohdr, v2_hdr, Layout 1A/1B, and 32 MiB dual-bank cartridges) with full decompression and byte-identical repacking |
+| `studio.konami-kceo-f0` | `studio` | parse, decode, reproduce | 3 | Code-anchored Konami KCEO 0xF0 variable-length LZ/RLE streams and strip-chained frames with shared sliding-window history and byte-identical repacking |
 | `video.fvgb` | `video` | parse, decode, reproduce | 3 | FVGB GBA video containers with length-prefixed frames, audio track, chapter seek table, and symmetric repacking |
 | `video.svq1-gba` | `video` | parse, decode, reproduce | 3 | SVQ1 GBA video containers with frame timing flags, monotonic keyframe tables, SVQ1 bitstream, audio track, and symmetric repacking |
 | `studio.vicarious-visions-tiles` | `studio` | parse, decode, reproduce | 3 | Vicarious Visions contiguous length-prefixed 4bpp/8bpp tileset packs with blank tile #0 validation and byte-identical repacking |

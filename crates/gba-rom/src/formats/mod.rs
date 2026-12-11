@@ -44,7 +44,9 @@ pub mod griptonite_huff;
 pub mod is_asc03;
 pub mod jcg_engine;
 pub mod konami_kce_cardart;
+pub mod konami_kce_lz2bit;
 pub mod konami_kce_vfs;
+pub mod konami_kceo_f0;
 pub mod lv_dir;
 pub mod map0;
 pub mod marker_bundles;
@@ -217,6 +219,13 @@ pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
 /// Canonical format ID for Camelot custom LZ / MTF compressed streams (`compress.camelot-lz`).
 pub const FORMAT_ID_CAMELOT_LZ: &str = "compress.camelot-lz";
 
+/// Canonical format ID for Konami KCE 2-bit-tag LZ archives (`studio.konami-kce-lz2bit`).
+pub const FORMAT_ID_KONAMI_KCE_LZ2BIT: &str = "studio.konami-kce-lz2bit";
+
+/// Canonical format ID for Konami KCEO `0xF0` variable-length LZ/RLE streams and strip chains
+/// (`studio.konami-kceo-f0`).
+pub const FORMAT_ID_KONAMI_KCEO_F0: &str = "studio.konami-kceo-f0";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -291,6 +300,8 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(camelot_archive::scan_camelot_archive(rom));
     // Wave 8 (Studio Archives)
     found.extend(vv_sprite_bank::scan_vv_sprite_banks(rom));
+    found.extend(konami_kce_lz2bit::scan_konami_kce_lz2bit(rom));
+    found.extend(konami_kceo_f0::scan_konami_kceo_f0(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -572,6 +583,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         FORMAT_ID_VV_SPRITE_BANK => vv_sprite_bank::validate(slice).map_err(|e| e.to_string()),
+        FORMAT_ID_KONAMI_KCE_LZ2BIT => {
+            let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KONAMI_KCEO_F0 => {
+            let asset = konami_kceo_f0::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
 }
