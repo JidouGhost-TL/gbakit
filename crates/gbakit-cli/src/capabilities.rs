@@ -559,6 +559,20 @@ impl CapabilitiesManifest {
                     notes: "Camelot GBA Master Asset Archives (self-pointer table + 16-byte ASCII build timestamp, language-nibble pointer masking, nested u32/u16 sub-archives, and embedded Format 0/1/2/DECOMP3 streams) with byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.griptonite-raw-bg",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Griptonite / BIOS-0x00 pointer-paired uncompressed tileset/BG blobs and companion 16/256-color BGR555 palettes with byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.jupiter-aob",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Jupiter 32-byte .aob/.acl sprite archives with GBA hardware OAM frame descriptors, exact OAM-derived 4bpp/8bpp tile sheet sizing, and companion BGR555 palettes",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

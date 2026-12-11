@@ -31,7 +31,8 @@ use gba_rom::{
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
     FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
-    FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
+    FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
+    FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE, FORMAT_ID_JUPITER_AOB,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_LV_DIR, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MBM_MCM, FORMAT_ID_MISTIC_BURP, FORMAT_ID_MTO0,
     FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
@@ -4223,6 +4224,7 @@ fn test_decode_entry(
             | FORMAT_ID_GRIPTONITE_GFX
             | FORMAT_ID_GRIPTONITE_HUFF
             | FORMAT_ID_GRIPTONITE_BG_M3
+            | FORMAT_ID_GRIPTONITE_RAW_BG
             | FORMAT_ID_STING_LZ16
             | FORMAT_ID_KONAMI_KCE_CARDBANK
             | FORMAT_ID_A2M_ARCHIVE
@@ -4254,6 +4256,10 @@ fn test_decode_entry(
             }
             FORMAT_ID_VV_ISO_LEVEL => {
                 gba_rom::formats::vv_iso_level::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_JUPITER_AOB => {
+                gba_rom::formats::jupiter_aob::validate_in_rom(rom, off, slice.len())
                     .map_err(|e| e.to_string())?;
             }
             "video.mobiclip-v1" => {

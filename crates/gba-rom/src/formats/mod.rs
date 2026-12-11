@@ -41,8 +41,10 @@ pub mod gif_embed;
 pub mod griptonite_bg_m3;
 pub mod griptonite_gfx;
 pub mod griptonite_huff;
+pub mod griptonite_raw_bg;
 pub mod is_asc03;
 pub mod jcg_engine;
+pub mod jupiter_aob;
 pub mod konami_kce_cardart;
 pub mod konami_kce_vfs;
 pub mod lv_dir;
@@ -137,6 +139,12 @@ pub const FORMAT_ID_GRIPTONITE_HUFF: &str = "studio.griptonite-huff";
 
 /// Canonical format ID for Griptonite BG / Screen Mode-3 containers (`flags` + palette + tilemap + `u16` + Mode-3).
 pub const FORMAT_ID_GRIPTONITE_BG_M3: &str = "studio.griptonite-bg-m3";
+
+/// Canonical format ID for Griptonite / BIOS-`0x00` pointer-paired uncompressed tileset/BG + palette assets.
+pub const FORMAT_ID_GRIPTONITE_RAW_BG: &str = "studio.griptonite-raw-bg";
+
+/// Canonical format ID for Jupiter `.aob`/`.acl` OAM sprite & animation archives.
+pub const FORMAT_ID_JUPITER_AOB: &str = "studio.jupiter-aob";
 
 /// Canonical format ID for Sting 16-bit split-stream LZ16 compressed asset streams.
 pub const FORMAT_ID_STING_LZ16: &str = "studio.sting-lz16";
@@ -285,6 +293,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(rnc2::scan_rnc2(rom));
     found.extend(webfoot_lz::scan_webfoot_lz(rom));
     found.extend(camelot_archive::scan_camelot_archive(rom));
+    // Wave 8 (Studio Archives & Raw GFX)
+    found.extend(griptonite_raw_bg::scan_griptonite_raw_bg(rom));
+    found.extend(jupiter_aob::scan_jupiter_aob(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -562,6 +573,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_CAMELOT_LZ => {
             let asset = camelot_archive::parse_camelot_lz(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GRIPTONITE_RAW_BG => {
+            let asset = griptonite_raw_bg::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_JUPITER_AOB => {
+            let asset = jupiter_aob::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
