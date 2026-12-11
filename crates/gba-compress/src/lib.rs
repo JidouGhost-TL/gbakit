@@ -32,6 +32,7 @@
 
 pub mod a2m_lzss;
 pub mod at4p;
+pub mod bpe;
 pub mod camelot_lz;
 pub mod ez00;
 pub mod griptonite_huff;
@@ -40,6 +41,7 @@ pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
 pub mod natsume_le;
 pub mod nsp8;
+pub mod pucrunch;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
@@ -56,6 +58,10 @@ pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
     At4pKind, AT3P_HEADER_LEN, AT4P_HEADER_LEN, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT3P,
     MAGIC_AT4P,
+};
+pub use bpe::{
+    decode_bpe, decode_bpe_marvelous, decode_bpe_namco, encode_bpe, parse_bpe_header, BpeHeader,
+    BpeSizeMode, BPE_HEADER_LEN, BPE_MAX_COMP, BPE_MAX_OUTPUT,
 };
 pub use camelot_lz::{
     apply_camelot_thumb_bl_bcj, decode_camelot_format0, decode_camelot_format0_with_stats,
@@ -100,6 +106,13 @@ pub use nsp8::{
     decode_nsp8, decode_nsp8_with_stats, detect_nsp8, encode_nsp8, parse_nsp8_header,
     validate_nsp8_stream, Nsp8Header, Nsp8Mode, Nsp8Stats, MAGIC_NSP8, NSP8_HEADER_LEN,
     NSP8_MAX_OUTPUT,
+};
+pub use pucrunch::{
+    decode_pucrunch, decode_pucrunch_raw, decode_pucrunch_raw_with_stats,
+    decode_pucrunch_with_stats, decode_pucrunch_wrapped_with_stats, detect_pucrunch_raw,
+    encode_pucrunch_raw, encode_pucrunch_wrapped, parse_pucrunch_header, PuCrunchHeader,
+    PuCrunchStats, MAGIC_PUCRUNCH, PUCRUNCH_GBA_CONST, PUCRUNCH_MAX_OUTPUT,
+    PUCRUNCH_MAX_RLE_TABLE, PUCRUNCH_RAW_HEADER_LEN, PUCRUNCH_WRAPPER_LEN,
 };
 pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,
