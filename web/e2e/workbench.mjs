@@ -260,7 +260,42 @@ export async function runWorkbenchSuite(page, tmpDir) {
     return { width: c.width, height: c.height, nonZeroAlpha };
   });
   assert.ok(mobiusCanvasStats.width >= 8 && mobiusCanvasStats.height >= 8 && mobiusCanvasStats.nonZeroAlpha > 0, `Mobius LZ tileset should render non-blank canvas: ${JSON.stringify(mobiusCanvasStats)}`);
-  console.log("  [OK] Tab 2 (v2): Inline Audio Preview + Wave-8/9 Studio Archive/Text/Tileset Inspector + Edge Cases");
+
+  // 7. Wave-10/11 Previews: audio.fullfat-sample-bank (WAV + sample bank table)
+  await page.locator('[data-testid="asset-domain-audio"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="fullfat_bank_dc00"]').click();
+  await page.locator('[data-testid="asset-audio-panel"]').waitFor({ state: "visible" });
+  await page.locator('[data-testid="asset-archive-panel"]').waitFor({ state: "visible" });
+  const ffAudioMeta = (await page.locator('[data-testid="asset-audio-meta"]').textContent()).trim();
+  assert.match(ffAudioMeta, /fullfat-oki-adpcm-xor-ec/, `Expected FullFat OKI ADPCM encoding, got "${ffAudioMeta}"`);
+  assert.match(ffAudioMeta, /11025 Hz/, `Expected 11025 Hz for FullFat audio, got "${ffAudioMeta}"`);
+  const ffRows = await page.locator("#asset-archive-tbody tr").count();
+  assert.equal(ffRows, 2, `Expected 2 FullFat samples in archive inspector, got ${ffRows}`);
+
+  // 8. Wave-10/11 Previews: studio.halfbrick-hbpak & studio.torus-dpak
+  await page.locator('[data-testid="asset-domain-other"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="hbpak_d000"]').click();
+  await page.locator('[data-testid="asset-archive-panel"]').waitFor({ state: "visible" });
+  const hbSummary = (await page.locator('[data-testid="asset-archive-summary"]').textContent()).trim();
+  assert.match(hbSummary, /2 files/, `Unexpected HBPak summary: "${hbSummary}"`);
+  const hbBody = await page.locator("#asset-archive-tbody").textContent();
+  assert.ok(hbBody.includes("actors\\hero.set") && hbBody.includes("levels\\stage1.map"), `HBPak should list named files, got "${hbBody}"`);
+
+  await page.locator('#asset-table-body tr[data-asset-id="torus_dpak_d400"]').click();
+  const dpakSummary = (await page.locator('[data-testid="asset-archive-summary"]').textContent()).trim();
+  assert.match(dpakSummary, /2 sections/, `Unexpected DPAK summary: "${dpakSummary}"`);
+  const dpakBody = await page.locator("#asset-archive-tbody").textContent();
+  assert.ok(dpakBody.includes("MUSC Audio"), `DPAK should classify MUSC section, got "${dpakBody}"`);
+
+  // 9. Wave-10/11 Previews: gfx.jpeg-jfif (with Digital Eclipse 0xFF1A normalization metadata)
+  await page.locator('[data-testid="asset-domain-images"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="jpeg_jfif_d800"]').click();
+  await page.locator('[data-testid="asset-archive-panel"]').waitFor({ state: "visible" });
+  const jpgSummary = (await page.locator('[data-testid="asset-archive-summary"]').textContent()).trim();
+  assert.match(jpgSummary, /24x16px/, `Unexpected JPEG summary: "${jpgSummary}"`);
+  assert.match(jpgSummary, /0xFF1A/, `Expected DE 0xFF1A variant note in JPEG summary: "${jpgSummary}"`);
+
+  console.log("  [OK] Tab 2 (v2.1): Inline Audio + Wave-8/9/10/11 Studio Archive/Text/Tileset/JPEG/FullFat Previews");
 
   // -------------------------------------------------------------------------
   // TAB 3: Save Editor (1,451 Built-In Definitions + formatkit-schema)
@@ -342,7 +377,16 @@ export async function runWorkbenchSuite(page, tmpDir) {
     page.locator('[data-testid="table-patch-csv-btn"]').click(),
   ]);
   assert.equal((await readDownloadBytes(csvPatchDl)).length, 0x200000);
-  console.log(`  [OK] Tab 4: Data Tables (${tableCount} table(s), jumpToOffset -> 0x${alignedExpected.toString(16)}, CSV patch)`);
+  // Bundled Flagship gba.data.schema Quick-Load (>= 12 packs)
+  const bundledSchemaCount = await page.locator('[data-testid="bundled-schema-select"] option').count();
+  assert.ok(bundledSchemaCount >= 12, `Expected >= 12 bundled flagship schemas, got ${bundledSchemaCount}`);
+  await page.locator('[data-testid="bundled-schema-select"]').selectOption("gba.bpee.battle_moves");
+  await page.locator('[data-testid="bundled-schema-load-btn"]').click();
+  const bundledLoadedText = await page.locator('[data-testid="table-schema-textarea"]').inputValue();
+  const bundledParsed = JSON.parse(bundledLoadedText);
+  assert.equal(bundledParsed.schema_version, "formatkit.schema/1", "Loaded bundled schema must be formatkit.schema/1");
+  assert.equal(bundledParsed.id, "gba.bpee.battle_moves", "Loaded bundled schema ID mismatch");
+  console.log(`  [OK] Tab 4: Data Tables (${tableCount} table(s), jumpToOffset -> 0x${alignedExpected.toString(16)}, CSV patch, ${bundledSchemaCount} bundled flagship schemas)`);
 
   // -------------------------------------------------------------------------
   // TAB 5: Patcher (IPS Create + Apply Round-Trip)

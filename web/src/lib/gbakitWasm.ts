@@ -10,10 +10,13 @@ import initWasm, {
   fix_save_checksums,
   gbakit_version,
   generate_asset_map,
+  get_bundled_data_schema,
   inspect_rom,
   inspect_save,
   inspect_studio_asset,
+  list_bundled_data_schemas,
   list_save_definitions,
+  normalize_jpeg_jfif,
   patch_save,
   preview_asset_rgba,
   preview_audio_asset_wav,
@@ -352,7 +355,7 @@ export interface StudioTextString {
 
 export interface StudioAssetInspection {
   format_id: string;
-  kind: "archive" | "pointer_table" | "text_table" | "tileset" | "sprite_bank";
+  kind: "archive" | "pointer_table" | "text_table" | "tileset" | "sprite_bank" | "image";
   summary: string;
   entry_count: number;
   truncated: boolean;
@@ -360,6 +363,21 @@ export interface StudioAssetInspection {
   metadata?: Record<string, unknown>;
   entries?: StudioSubEntry[];
   strings?: StudioTextString[];
+}
+
+export interface BundledDataSchemaSummary {
+  id: string;
+  game_code: string;
+  revision: number;
+  game_title: string;
+  table_name: string;
+  rom_offset: number;
+  rom_offset_hex: string;
+  stride: number;
+  rows: number;
+  fields: number;
+  filename: string;
+  byte_len: number;
 }
 
 export type PatchFormat = "ips" | "bps" | "ups";
@@ -423,6 +441,18 @@ export function inspectStudioAsset(
   format: string,
 ): StudioAssetInspection {
   return JSON.parse(inspect_studio_asset(rom, offset, length, format)) as StudioAssetInspection;
+}
+
+export function normalizeJpegJfif(rom: Uint8Array, offset: number, length: number): Uint8Array {
+  return normalize_jpeg_jfif(rom, offset, length);
+}
+
+export function listBundledDataSchemas(): BundledDataSchemaSummary[] {
+  return JSON.parse(list_bundled_data_schemas()) as BundledDataSchemaSummary[];
+}
+
+export function getBundledDataSchema(id: string): string {
+  return get_bundled_data_schema(id);
 }
 
 export function inspectRom(rom: Uint8Array): RomInspection {

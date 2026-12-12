@@ -83,9 +83,11 @@ export function classifyAssetDomain(entry: AssetEntry): Exclude<SemanticDomain, 
     inner.includes("tile") ||
     inner.includes("bitmap") ||
     inner.includes("sprite") ||
+    inner.includes("dimps-bg") ||
     fmt.startsWith("gfx.") ||
     fmt.includes("4bpp") ||
-    fmt.includes("8bpp")
+    fmt.includes("8bpp") ||
+    fmt.includes("dimps-bg")
   ) {
     return "images";
   }
@@ -183,6 +185,16 @@ const STUDIO_INSPECTABLE_FORMATS = new Set([
   "studio.torus-southpaw-tex-bank",
   "studio.vv-sprite-bank",
   "studio.mobius-lz-tileset",
+  "studio.torus-dpak",
+  "studio.halfbrick-hbpak",
+  "studio.visual-impact-vfs",
+  "studio.independent-arts-daup",
+  "studio.capcom-mmbn-sprite",
+  "studio.digitaleclipse-sprite-bank",
+  "studio.dimps-stage-map",
+  "studio.dimps-bg",
+  "audio.fullfat-sample-bank",
+  "gfx.jpeg-jfif",
   "rom.pointer-table",
   "text.ascii-table",
   "text.sjis-table",
@@ -192,6 +204,11 @@ const STUDIO_VISUAL_PREVIEW_FORMATS = new Set([
   "studio.mobius-lz-tileset",
   "studio.torus-southpaw-tex-bank",
   "studio.vv-sprite-bank",
+  "studio.capcom-mmbn-sprite",
+  "studio.digitaleclipse-sprite-bank",
+  "studio.dimps-bg",
+  "studio.dimps-stage-map",
+  "gfx.jpeg-jfif",
 ]);
 
 export function isAudioAssetEntry(entry: AssetEntry | null): boolean {
