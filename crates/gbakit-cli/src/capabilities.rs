@@ -832,6 +832,27 @@ impl CapabilitiesManifest {
                     notes: "Dimps GBA Engine Sonic Advance 1/2/3 stage bundles (RGB555 palette, 4bpp tileset, collision heightmaps/angles/flags, 12x12 metatiles, 8-bit/16-bit FG/BG layouts, and trailing 0x64-byte MapLayer0/MapLayer1/Collision triad) with metatile rendering and byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.visual-impact-vfs-v1",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Visual Impact v1 flat VFS archives (16-byte directory records in Mode A and Mode B, raw payloads, and 0x01234567 Haruhiko Okumura LZSS streams) with full decompression and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.mto-lzpack",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "MTO Racing / GT Advance wrapped GBA BIOS-LZ77 packs (Variants A, B, and C with BIOS mid-match truncation support and contiguous chain verification) with decompression and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.climax-gfx-bundle",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Climax Hot Wheels contiguous GFX bundles (BGR555 palette, 4bpp/8bpp tiles, 16-bit screenblock tilemaps, trailing 48-byte descriptor, and companion frame-pointer table) with RGBA frame rendering and byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

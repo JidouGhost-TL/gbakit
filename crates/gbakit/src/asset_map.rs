@@ -33,7 +33,7 @@ use gba_rom::{
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_BROWNIE_OFFSET_BANK,
     FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CAPCOM_MMBN_SPRITE,
-    FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
+    FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB, FORMAT_ID_CLIMAX_GFX_BUNDLE,
     FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK, FORMAT_ID_DIMPS_BG,
     FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
@@ -48,7 +48,7 @@ use gba_rom::{
     FORMAT_ID_MAGICPOCKETS_VFS, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MARVELOUS_BPE_DATA, FORMAT_ID_MBM_MCM,
     FORMAT_ID_MISTIC_BURP, FORMAT_ID_MOBIUS_CCSF, FORMAT_ID_MOBIUS_GSM_VOICE,
-    FORMAT_ID_MOBIUS_LZ_TILESET, FORMAT_ID_MOBIUS_SFX_PCM, FORMAT_ID_MTO0,
+    FORMAT_ID_MOBIUS_LZ_TILESET, FORMAT_ID_MOBIUS_SFX_PCM, FORMAT_ID_MTO0, FORMAT_ID_MTO_LZPACK,
     FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NAMCO_KW_BPE,
     FORMAT_ID_NAMCO_PF_BPE, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
     FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
@@ -58,6 +58,7 @@ use gba_rom::{
     FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TORUS_DPAK,
     FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_VANGUARD_SPRITE_PACK, FORMAT_ID_VIDEO_FVGB,
     FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VISUAL_IMPACT_LZ87, FORMAT_ID_VISUAL_IMPACT_VFS,
+    FORMAT_ID_VISUAL_IMPACT_VFS_V1,
     FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZLIB, HEADER_SIZE, ROM_BUS_BASE,
@@ -525,7 +526,8 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>) -> u8 {
                 | FORMAT_ID_ROCKET_2N
                 | FORMAT_ID_MISTIC_BURP
                 | FORMAT_ID_INDEPENDENT_ARTS_DAUP
-                | FORMAT_ID_VISUAL_IMPACT_VFS,
+                | FORMAT_ID_VISUAL_IMPACT_VFS
+                | FORMAT_ID_VISUAL_IMPACT_VFS_V1,
         ) => 90,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
@@ -858,6 +860,7 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_TORUS_DPAK
                     || ext.format_id == FORMAT_ID_INDEPENDENT_ARTS_DAUP
                     || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS
+                    || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS_V1
                     || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
                 {
                     90
@@ -4548,8 +4551,14 @@ fn test_decode_entry(
             | FORMAT_ID_FULLFAT_SAMPLE_BANK
             | FORMAT_ID_GZIP
             | FORMAT_ID_ZLIB
-            | FORMAT_ID_CAPCOM_MMBN_SPRITE => {
+            | FORMAT_ID_CAPCOM_MMBN_SPRITE
+            | FORMAT_ID_VISUAL_IMPACT_VFS_V1
+            | FORMAT_ID_MTO_LZPACK => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_CLIMAX_GFX_BUNDLE => {
+                gba_rom::formats::climax_gfx::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_DIMPS_BG => {
                 gba_rom::formats::dimps_stage::validate_bg_in_rom(rom, off, slice.len())
