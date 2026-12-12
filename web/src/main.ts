@@ -11,12 +11,15 @@ import {
   extractAssetBytes,
   fixSaveChecksums,
   generateAssetMap,
+  getBundledDataSchema,
   getGbakitVersion,
   getRegisteredFormatCount,
   inspectRom,
   inspectSave,
   inspectStudioAsset,
+  listBundledDataSchemas,
   listSaveDefinitions,
+  normalizeJpegJfif,
   patchSave,
   previewAssetRgba,
   previewAudioAssetWav,
@@ -32,6 +35,7 @@ import {
   schemaPatchCsv,
   type AssetEntry,
   type AssetMapDoc,
+  type BundledDataSchemaSummary,
   type PatchFormat,
   type RomInspection,
   type SaveDefinitionSummary,
@@ -121,6 +125,7 @@ interface WorkbenchState {
   savInspection: SaveInspection | null;
   savPendingEdits: Map<string, string>;
   // Data Tables state
+  bundledDataSchemas: BundledDataSchemaSummary[];
   tableScan: TableScanResult | null;
   selectedTable: { kind: TableExportKind; offset: number; count: number; stride: number } | null;
   activeSchemaJson: string;
@@ -177,6 +182,7 @@ const state: WorkbenchState = {
   savName: "",
   savInspection: null,
   savPendingEdits: new Map(),
+  bundledDataSchemas: [],
   tableScan: null,
   selectedTable: null,
   activeSchemaJson: "",
@@ -677,6 +683,13 @@ function renderShell(): void {
                 <button id="table-patch-csv-btn" class="btn btn-sm btn-success" disabled data-testid="table-patch-csv-btn">Patch CSV &amp; Download</button>
               </div>
             </div>
+            <div class="form-row" style="margin-bottom:10px;align-items:flex-end;" data-testid="bundled-schema-bar">
+              <div class="form-field" style="flex:1;">
+                <label for="bundled-schema-select">Bundled Flagship Schemas</label>
+                <select id="bundled-schema-select" data-testid="bundled-schema-select"></select>
+              </div>
+              <button id="bundled-schema-load-btn" class="btn btn-sm btn-primary" data-testid="bundled-schema-load-btn">Load</button>
+            </div>
             <div class="form-field" style="margin-bottom:10px;">
               <label for="table-schema-textarea">formatkit.schema/1 JSON</label>
               <textarea id="table-schema-textarea" rows="7" placeholder="Select a discovered table and click Export Schema..." data-testid="table-schema-textarea"></textarea>
@@ -1014,6 +1027,93 @@ function decodeSjisHex(hex: string | undefined, fallbackText: string): string {
   }
 }
 
+function renderBundledDataSchemaOptions(): void {
+  const select = byId<HTMLSelectElement>("bundled-schema-select");
+  const loadBtn = byId<HTMLButtonElement>("bundled-schema-load-btn");
+  if (!state.bundledDataSchemas.length) {
+    select.innerHTML = `<option value="">(No bundled schemas)</option>`;
+    loadBtn.disabled = true;
+    return;
+  }
+
+  const loadedCode = state.romInspection?.header.game_code?.trim().toUpperCase() ?? "";
+  const prevValue = select.value;
+  const matching = loadedCode
+    ? state.bundledDataSchemas.filter((s) => s.game_code.toUpperCase() === loadedCode)
+    : [];
+  const others = loadedCode
+    ? state.bundledDataSchemas.filter((s) => s.game_code.toUpperCase() !== loadedCode)
+    : state.bundledDataSchemas;
+
+  const formatOption = (s: BundledDataSchemaSummary, isMatch: boolean): string => {
+    const prefix = isMatch ? "★ [MATCH] " : "";
+    const label = `${prefix}[${s.game_code} v${s.revision}] ${s.game_title} — ${s.table_name} (${s.rows} rows, ${s.stride}B @ ${s.rom_offset_hex})`;
+    return `<option value="${escapeHtml(s.id)}" data-game-code="${escapeHtml(s.game_code)}"${isMatch ? ' data-rom-match="true"' : ""}>${escapeHtml(label)}</option>`;
+  };
+
+  if (matching.length > 0) {
+    select.innerHTML =
+      `<optgroup label="Matching Loaded ROM (${escapeHtml(loadedCode)})">` +
+      matching.map((s) => formatOption(s, true)).join("") +
+      `</optgroup>` +
+      `<optgroup label="Other Flagship Schemas">` +
+      others.map((s) => formatOption(s, false)).join("") +
+      `</optgroup>`;
+    select.value = matching[0].id;
+  } else {
+    select.innerHTML = others.map((s) => formatOption(s, false)).join("");
+    if (prevValue && state.bundledDataSchemas.some((s) => s.id === prevValue)) {
+      select.value = prevValue;
+    } else {
+      select.value = state.bundledDataSchemas[0].id;
+    }
+  }
+  loadBtn.disabled = false;
+}
+
+function renderJpegPreviewToCanvas(
+  romBytes: Uint8Array,
+  offset: number,
+  size: number,
+  inspected: StudioAssetInspection,
+  infoEl: HTMLElement,
+): void {
+  const canvas = byId<HTMLCanvasElement>("asset-preview-canvas");
+  try {
+    const stdJpeg = normalizeJpegJfif(romBytes, offset, size);
+    const blob = new Blob([stdJpeg.slice().buffer], { type: "image/jpeg" });
+    infoEl.textContent = `${inspected.summary} | Standard JPEG ${stdJpeg.length.toLocaleString()} B`;
+    if (typeof createImageBitmap === "function") {
+      void createImageBitmap(blob)
+        .then((bmp) => {
+          const z = Math.max(1, state.zoom);
+          canvas.width = bmp.width * z;
+          canvas.height = bmp.height * z;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+          }
+          bmp.close();
+          infoEl.textContent = `${inspected.summary} | Preview ${bmp.width}x${bmp.height}px (${z}x)`;
+        })
+        .catch(() => {
+          canvas.width = 1;
+          canvas.height = 1;
+          infoEl.textContent = `${inspected.summary} (normalized JPEG ${stdJpeg.length.toLocaleString()} B)`;
+        });
+    } else {
+      canvas.width = 1;
+      canvas.height = 1;
+    }
+  } catch (err) {
+    canvas.width = 1;
+    canvas.height = 1;
+    infoEl.textContent = `${inspected.summary} (JPEG normalize failed: ${String(err)})`;
+  }
+}
+
 function renderAssetArchiveInspector(entry: AssetEntry): StudioAssetInspection | null {
   const panel = byId<HTMLElement>("asset-archive-panel");
   const summaryEl = byId<HTMLElement>("asset-archive-summary");
@@ -1178,6 +1278,7 @@ function clearRomState(): void {
   renderAssetPreview();
   renderHexInspector();
   renderTablesList();
+  renderBundledDataSchemaOptions();
   renderModStudio();
   updateStatusBar();
 }
@@ -1234,6 +1335,7 @@ function loadRomBytes(bytes: Uint8Array, name: string): void {
     renderAssetPreview();
     renderHexInspector();
     renderTablesList();
+    renderBundledDataSchemaOptions();
     renderModStudio();
     updateStatusBar();
 
@@ -1690,37 +1792,48 @@ function renderAssetPreview(): void {
     schemaPanel.style.display = "none";
   }
 
-  // Inline Audio Preview Panel (Wave-8/9 PCM/GSM/Krawall/GAX/EngineSW/M4A)
+  // Inline Audio Preview Panel (Wave-8/9/10/11 PCM/GSM/Krawall/GAX/EngineSW/M4A/FullFat)
   if (isAudioAssetEntry(entry)) {
     canvas.width = 1;
     canvas.height = 1;
     renderAssetAudioPreview(entry);
-    infoEl.textContent = `AUDIO (${entry.format_id ?? "raw-audio"}, ${entry.size.toLocaleString()} B)`;
+    if (isInspectableStudioOrTableEntry(entry)) {
+      const inspected = renderAssetArchiveInspector(entry);
+      infoEl.textContent = inspected
+        ? inspected.summary
+        : `AUDIO (${entry.format_id ?? "raw-audio"}, ${entry.size.toLocaleString()} B)`;
+    } else {
+      infoEl.textContent = `AUDIO (${entry.format_id ?? "raw-audio"}, ${entry.size.toLocaleString()} B)`;
+    }
     setNotice("asset-action-notice", "clear");
     return;
   }
 
-  // Inline Wave-8/9 Studio Archive / Pointer Table / Text Table Inspector
+  // Inline Wave-8/9/10/11 Studio Archive / Pointer Table / Text Table / JPEG Inspector
   if (isInspectableStudioOrTableEntry(entry)) {
     const inspected = renderAssetArchiveInspector(entry);
     if (inspected && hasStudioVisualPreview(entry) && inspected.has_visual_preview) {
-      try {
-        const palBytes = getSelectedPaletteBytes();
-        const out = previewAssetRgba(
-          state.romBytes,
-          entry.offset,
-          entry.size,
-          inspected.format_id,
-          palBytes,
-          state.subPaletteIndex,
-          state.tilesPerRow,
-        );
-        drawRgbaToCanvas(out.rgba, out.width, out.height, state.zoom);
-        infoEl.textContent = `${inspected.summary} | Preview ${out.width}x${out.height}px (${state.zoom}x)`;
-      } catch (err) {
-        canvas.width = 1;
-        canvas.height = 1;
-        infoEl.textContent = `${inspected.summary} (visual preview unavailable: ${String(err)})`;
+      if (inspected.format_id === "gfx.jpeg-jfif") {
+        renderJpegPreviewToCanvas(state.romBytes, entry.offset, entry.size, inspected, infoEl);
+      } else {
+        try {
+          const palBytes = getSelectedPaletteBytes();
+          const out = previewAssetRgba(
+            state.romBytes,
+            entry.offset,
+            entry.size,
+            inspected.format_id,
+            palBytes,
+            state.subPaletteIndex,
+            state.tilesPerRow,
+          );
+          drawRgbaToCanvas(out.rgba, out.width, out.height, state.zoom);
+          infoEl.textContent = `${inspected.summary} | Preview ${out.width}x${out.height}px (${state.zoom}x)`;
+        } catch (err) {
+          canvas.width = 1;
+          canvas.height = 1;
+          infoEl.textContent = `${inspected.summary} (visual preview unavailable: ${String(err)})`;
+        }
       }
     } else {
       canvas.width = 1;
@@ -2989,6 +3102,26 @@ function wireEvents(): void {
     byId<HTMLButtonElement>("table-decode-csv-btn").disabled = !hasSchema || !state.romBytes;
   });
 
+  byId<HTMLButtonElement>("bundled-schema-load-btn").addEventListener("click", () => {
+    const select = byId<HTMLSelectElement>("bundled-schema-select");
+    const id = select.value;
+    if (!id) return;
+    try {
+      const schemaJson = getBundledDataSchema(id);
+      state.activeSchemaJson = schemaJson;
+      byId<HTMLTextAreaElement>("table-schema-textarea").value = schemaJson;
+      byId<HTMLButtonElement>("table-download-schema-btn").disabled = false;
+      byId<HTMLButtonElement>("table-decode-csv-btn").disabled = !state.romBytes;
+      const meta = state.bundledDataSchemas.find((s) => s.id === id);
+      const label = meta
+        ? `${meta.game_title} [${meta.game_code}] — ${meta.table_name} (${meta.rows} rows, ${meta.stride}B @ ${meta.rom_offset_hex})`
+        : id;
+      setNotice("table-csv-notice", "ok", `Loaded bundled schema: ${label}.`);
+    } catch (err) {
+      setNotice("table-csv-notice", "err", `Failed to load bundled schema: ${String(err)}`);
+    }
+  });
+
   byId<HTMLButtonElement>("table-download-schema-btn").addEventListener("click", () => {
     const schema = byId<HTMLTextAreaElement>("table-schema-textarea").value.trim();
     if (!schema) return;
@@ -3264,8 +3397,10 @@ async function bootstrap(): Promise<void> {
   state.version = getGbakitVersion();
   state.formatCount = getRegisteredFormatCount();
   state.saveDefs = listSaveDefinitions();
+  state.bundledDataSchemas = listBundledDataSchemas();
   byId<HTMLElement>("save-def-count").textContent = state.saveDefs.length.toLocaleString();
   renderSaveDefinitionOptions();
+  renderBundledDataSchemaOptions();
   renderAssetBrowser();
   renderHexInspector();
   renderSaveInspector();

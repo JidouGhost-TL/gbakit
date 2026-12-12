@@ -911,6 +911,18 @@ pub fn preview_asset_rgba_impl(
     if fmt_lower == gba_rom::formats::FORMAT_ID_VV_SPRITE_BANK {
         return preview_vv_sprite_bank_rgba(rom, offset, length, sub_palette);
     }
+    if fmt_lower == gba_rom::formats::FORMAT_ID_CAPCOM_MMBN_SPRITE {
+        return preview_capcom_mmbn_sprite_rgba(rom, offset, length, sub_palette);
+    }
+    if fmt_lower == gba_rom::formats::FORMAT_ID_DE_SPRITE_BANK {
+        return preview_de_sprite_bank_rgba(rom, offset, length, sub_palette);
+    }
+    if fmt_lower == gba_rom::formats::FORMAT_ID_DIMPS_BG {
+        return preview_dimps_bg_rgba(rom, offset, length);
+    }
+    if fmt_lower == gba_rom::formats::FORMAT_ID_DIMPS_STAGE_MAP {
+        return preview_dimps_stage_map_rgba(rom, offset, length, sub_palette);
+    }
 
     let (_codec_opt, bpp) = parse_asset_format(format);
     let tile_data = extract_asset_bytes_impl(rom, offset, length, format)?;
@@ -2274,6 +2286,161 @@ fn preview_vv_sprite_bank_rgba(
     Err("studio.vv-sprite-bank contains no non-empty decodable OAM frames".to_string())
 }
 
+fn parse_de_sprite_bank_from_rom(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+) -> Result<gba_rom::formats::digitaleclipse::DeSpriteBank, String> {
+    let start = offset as usize;
+    let len = length as usize;
+    if len < gba_rom::formats::digitaleclipse::SPRITE_HEADER_SIZE {
+        return Err(format!(
+            "studio.digitaleclipse-sprite-bank length ({len}) smaller than 8-byte header"
+        ));
+    }
+    let end = start
+        .checked_add(len)
+        .filter(|&e| e <= rom.len())
+        .ok_or_else(|| {
+            format!(
+                "studio.digitaleclipse-sprite-bank extent 0x{start:X}..+0x{len:X} exceeds ROM size ({} bytes)",
+                rom.len()
+            )
+        })?;
+    let bank_base = if start >= gba_rom::formats::digitaleclipse::BANK_WINDOW {
+        gba_rom::formats::digitaleclipse::BANK_WINDOW
+    } else {
+        0
+    };
+    let hdr_off = end - gba_rom::formats::digitaleclipse::SPRITE_HEADER_SIZE;
+    gba_rom::formats::digitaleclipse::parse_sprite_bank_at_header(rom, bank_base, hdr_off)
+        .map_err(|e| format!("parse studio.digitaleclipse-sprite-bank: {e}"))
+}
+
+fn preview_capcom_mmbn_sprite_rgba(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    anim_hint: u32,
+) -> Result<RgbaImageOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let spr = gba_rom::formats::capcom_mmbn::parse(slice)
+        .map_err(|e| format!("parse studio.capcom-mmbn-sprite: {e}"))?;
+    let hint = anim_hint as usize;
+    if hint < spr.num_anims() {
+        if let Some(frames) = spr.anim_frames(hint) {
+            for fidx in 0..frames.len() {
+                if let Ok((rgba, w, h)) = spr.decode_frame_rgba(hint, fidx) {
+                    if w > 0 && h > 0 && !rgba.is_empty() && rgba.len() <= MAX_WASM_IMAGE_BYTES {
+                        return Ok(RgbaImageOutput {
+                            width: w as u32,
+                            height: h as u32,
+                            rgba,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    for aidx in 0..spr.num_anims() {
+        if let Some(frames) = spr.anim_frames(aidx) {
+            for fidx in 0..frames.len() {
+                if let Ok((rgba, w, h)) = spr.decode_frame_rgba(aidx, fidx) {
+                    if w > 0 && h > 0 && !rgba.is_empty() && rgba.len() <= MAX_WASM_IMAGE_BYTES {
+                        return Ok(RgbaImageOutput {
+                            width: w as u32,
+                            height: h as u32,
+                            rgba,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    Err("studio.capcom-mmbn-sprite contains no non-empty decodable OAM frames".to_string())
+}
+
+fn preview_de_sprite_bank_rgba(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    image_hint: u32,
+) -> Result<RgbaImageOutput, String> {
+    let bank = parse_de_sprite_bank_from_rom(rom, offset, length)?;
+    if bank.images.is_empty() {
+        return Err("studio.digitaleclipse-sprite-bank contains 0 unique images".to_string());
+    }
+    let idx = (image_hint as usize).min(bank.images.len() - 1);
+    let (rgba, w, h) = bank
+        .decode_image_rgba(idx)
+        .map_err(|e| format!("decode studio.digitaleclipse-sprite-bank image #{idx}: {e}"))?;
+    if w == 0 || h == 0 || rgba.len() > MAX_WASM_IMAGE_BYTES {
+        return Err(format!(
+            "studio.digitaleclipse-sprite-bank image ({w}x{h}) invalid or exceeds WASM limit"
+        ));
+    }
+    Ok(RgbaImageOutput {
+        width: w as u32,
+        height: h as u32,
+        rgba,
+    })
+}
+
+fn preview_dimps_bg_rgba(rom: &[u8], offset: u32, length: u32) -> Result<RgbaImageOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let bg = gba_rom::formats::dimps_stage::parse_bg(slice)
+        .map_err(|e| format!("parse studio.dimps-bg: {e}"))?;
+    let (rgba, w, h) = bg
+        .decode_rgba()
+        .map_err(|e| format!("decode studio.dimps-bg RGBA: {e}"))?;
+    if w == 0 || h == 0 || rgba.len() > MAX_WASM_IMAGE_BYTES {
+        return Err(format!(
+            "studio.dimps-bg image ({w}x{h}) invalid or exceeds WASM limit"
+        ));
+    }
+    Ok(RgbaImageOutput {
+        width: w as u32,
+        height: h as u32,
+        rgba,
+    })
+}
+
+fn preview_dimps_stage_map_rgba(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    metatile_hint: u32,
+) -> Result<RgbaImageOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let stage = gba_rom::formats::dimps_stage::parse_stage_map(slice)
+        .map_err(|e| format!("parse studio.dimps-stage-map: {e}"))?;
+    if stage.num_metatiles == 0 {
+        return Err("studio.dimps-stage-map contains 0 metatiles".to_string());
+    }
+    let idx = (metatile_hint as usize).min(stage.num_metatiles - 1);
+    let (rgba, w, h) = stage
+        .decode_metatile_rgba(idx)
+        .map_err(|e| format!("decode studio.dimps-stage-map metatile #{idx}: {e}"))?;
+    if w == 0 || h == 0 || rgba.len() > MAX_WASM_IMAGE_BYTES {
+        return Err(format!(
+            "studio.dimps-stage-map metatile ({w}x{h}) invalid or exceeds WASM limit"
+        ));
+    }
+    Ok(RgbaImageOutput {
+        width: w as u32,
+        height: h as u32,
+        rgba,
+    })
+}
+
+/// Pure-Rust core implementation of [`normalize_jpeg_jfif`].
+pub fn normalize_jpeg_jfif_impl(rom: &[u8], offset: u32, length: u32) -> Result<Vec<u8>, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let jpg = gba_rom::formats::jpeg_jfif::parse(slice)
+        .map_err(|e| format!("parse gfx.jpeg-jfif: {e}"))?;
+    Ok(jpg.to_standard_jpeg())
+}
+
 /// Synthesize a lightweight 8 kHz mono PCM16 envelope preview from GSM 06.10 Full-Rate frames
 /// (each 33-byte frame = 160 samples = 20 ms at 8000 Hz) using each subframe's 6-bit `xmaxc`
 /// energy parameter and quantized RPE pulse signs.
@@ -2403,6 +2570,42 @@ pub fn preview_audio_asset_wav_impl(
                 .map(|&b| i16::from(b as i8) << 8)
                 .collect();
             (rate, pcm, "pcm-s8-engine-sw")
+        }
+        gba_rom::formats::FORMAT_ID_FULLFAT_SAMPLE_BANK => {
+            let bank = gba_rom::formats::fullfat_audio::parse(slice)
+                .map_err(|e| format!("parse audio.fullfat-sample-bank: {e}"))?;
+            let sample = bank
+                .samples
+                .iter()
+                .find(|s| !s.payload.is_empty())
+                .ok_or_else(|| {
+                    "audio.fullfat-sample-bank contains 0 non-empty samples".to_string()
+                })?;
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                11_025
+            };
+            let decoded = sample.decode_pcm();
+            let (pcm, enc): (Vec<i16>, &str) = match sample.codec {
+                gba_rom::formats::fullfat_audio::FullFatCodec::OkiAdpcmXorEc => (
+                    decoded
+                        .into_iter()
+                        .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                        .map(|s| (i32::from(s) * 128).clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16)
+                        .collect(),
+                    "fullfat-oki-adpcm-xor-ec",
+                ),
+                gba_rom::formats::fullfat_audio::FullFatCodec::SignedPcm8 => (
+                    decoded
+                        .into_iter()
+                        .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                        .map(|s| s << 8)
+                        .collect(),
+                    "fullfat-pcm-s8",
+                ),
+            };
+            (rate, pcm, enc)
         }
         "audio.m4a-wavedata" | "audio.m4a.directsound" | "m4a-wavedata" => {
             let (hdr, raw_i8) = extract_pcm_i8(slice, MAX_AUDIO_PREVIEW_SAMPLES)
@@ -2867,6 +3070,503 @@ pub fn inspect_studio_asset_impl(
                 "strings": strings,
             })
         }
+        gba_rom::formats::FORMAT_ID_TORUS_DPAK => {
+            let arc = gba_rom::formats::torus_dpak::parse(slice)
+                .map_err(|e| format!("parse studio.torus-dpak: {e}"))?;
+            let total = arc.entries.len();
+            let tag_str = decode_ascii_preview(&arc.tag).trim_end_matches('.').to_string();
+            let entries: Vec<JsonValue> = arc
+                .entries
+                .iter()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|e| {
+                    let abs_off = base + e.rel_offset as usize;
+                    let (kind, detail) = match e.kind {
+                        gba_rom::formats::torus_dpak::TorusSectionKind::MuscAudio => (
+                            "MUSC Audio".to_string(),
+                            format!("type=0x{:X}, rel +0x{:X}", e.section_type, e.rel_offset),
+                        ),
+                        gba_rom::formats::torus_dpak::TorusSectionKind::PathNavmesh => (
+                            "PATH Navmesh".to_string(),
+                            format!("type=0x{:X}, rel +0x{:X}", e.section_type, e.rel_offset),
+                        ),
+                        gba_rom::formats::torus_dpak::TorusSectionKind::StringTable {
+                            num_strings,
+                        } => (
+                            "StringTable".to_string(),
+                            format!("{num_strings} strings, rel +0x{:X}", e.rel_offset),
+                        ),
+                        gba_rom::formats::torus_dpak::TorusSectionKind::Typed(t) => (
+                            format!("Type 0x{t:X}"),
+                            format!("rel +0x{:X}", e.rel_offset),
+                        ),
+                    };
+                    json!({
+                        "index": e.index,
+                        "name": format!("section_{:03}", e.index),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": e.payload.len(),
+                        "kind": kind,
+                        "detail": detail,
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_TORUS_DPAK,
+                "kind": "archive",
+                "summary": format!(
+                    "Torus DPAK Archive: {total} sections ({} B, tag {tag_str:?})",
+                    arc.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "section_count": total,
+                    "tag": tag_str,
+                    "consumed_end": arc.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_HALFBRICK_HBPAK => {
+            let arc = gba_rom::formats::halfbrick_hbpak::parse(slice)
+                .map_err(|e| format!("parse studio.halfbrick-hbpak: {e}"))?;
+            let total = arc.entries.len();
+            let entries: Vec<JsonValue> = arc
+                .entries
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, e)| {
+                    let abs_off = base + e.rel_offset as usize;
+                    let detail = match e.hash {
+                        Some(h) => format!("hash=0x{h:08X}, rel +0x{:X}", e.rel_offset),
+                        None => format!("rel +0x{:X}", e.rel_offset),
+                    };
+                    json!({
+                        "index": idx,
+                        "name": e.name,
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": e.size,
+                        "kind": if e.hash.is_some() { "Hashed" } else { "File" },
+                        "detail": detail,
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_HALFBRICK_HBPAK,
+                "kind": "archive",
+                "summary": format!(
+                    "Halfbrick HBPak: {total} files ({}, {} B)",
+                    arc.stride.subkind(),
+                    arc.archive_size
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "file_count": total,
+                    "stride": arc.stride.subkind(),
+                    "build_path": arc.build_path,
+                    "dir_offset": arc.dir_offset,
+                    "archive_size": arc.archive_size,
+                    "consumed_end": arc.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_VISUAL_IMPACT_VFS => {
+            let arc = gba_rom::formats::visual_impact::parse_vfs(slice)
+                .map_err(|e| format!("parse studio.visual-impact-vfs: {e}"))?;
+            let total = arc.entries.len();
+            let entries: Vec<JsonValue> = arc
+                .entries
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, e)| {
+                    let abs_off = base + e.rel_offset as usize;
+                    json!({
+                        "index": idx,
+                        "name": format!("asset_{idx:04}"),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": e.raw_size,
+                        "kind": format!("{:?}", e.kind),
+                        "detail": format!(
+                            "flags={}, aligned={} B, rel +0x{:X}",
+                            e.flags, e.aligned_size, e.rel_offset
+                        ),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_VISUAL_IMPACT_VFS,
+                "kind": "archive",
+                "summary": format!(
+                    "Visual Impact VFS: {total} sub-assets ({} VI-magic hits, {} B)",
+                    arc.vi_magic_hits, arc.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "entry_count": total,
+                    "vi_magic_hits": arc.vi_magic_hits,
+                    "consumed_end": arc.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_INDEPENDENT_ARTS_DAUP => {
+            let arc = gba_rom::formats::independent_arts::parse(slice)
+                .map_err(|e| format!("parse studio.independent-arts-daup: {e}"))?;
+            let total = arc.entries.len();
+            let entries: Vec<JsonValue> = arc
+                .entries
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, e)| {
+                    let abs_off = base + e.rel_offset as usize;
+                    json!({
+                        "index": idx,
+                        "name": format!("0x{:08X}", e.id_hash),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": e.byte_size,
+                        "kind": format!("{:?}", e.kind),
+                        "detail": format!("hash=0x{:08X}, rel +0x{:X}", e.id_hash, e.rel_offset),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_INDEPENDENT_ARTS_DAUP,
+                "kind": "archive",
+                "summary": format!(
+                    "Independent Arts DAUP: {total} entries (v{}, {} B)",
+                    arc.version, arc.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "entry_count": total,
+                    "version": arc.version,
+                    "body_size": arc.body_size,
+                    "consumed_end": arc.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_CAPCOM_MMBN_SPRITE => {
+            let spr = gba_rom::formats::capcom_mmbn::parse(slice)
+                .map_err(|e| format!("parse studio.capcom-mmbn-sprite: {e}"))?;
+            let total = spr.num_anims();
+            let entries: Vec<JsonValue> = (0..total)
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|idx| {
+                    let rel = spr.anim_offsets[idx];
+                    let abs_off = base + 4 + rel as usize;
+                    let fcnt = spr.anim_frame_range(idx).map_or(0, |r| r.len());
+                    json!({
+                        "index": idx,
+                        "name": format!("anim_{idx:03}"),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": fcnt,
+                        "kind": "Animation",
+                        "detail": format!("{fcnt} frames, rel +0x{rel:X}"),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_CAPCOM_MMBN_SPRITE,
+                "kind": "sprite_bank",
+                "summary": format!(
+                    "Capcom MMBN Sprite: {} anims, {} frames (max {} VRAM tiles, {} B)",
+                    spr.num_anims(),
+                    spr.num_frames(),
+                    spr.max_vram_tiles,
+                    spr.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": spr.num_frames() > 0,
+                "metadata": {
+                    "num_anims": spr.num_anims(),
+                    "num_frames": spr.num_frames(),
+                    "max_vram_tiles": spr.max_vram_tiles,
+                    "flags": spr.flags,
+                    "consumed_end": spr.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_DE_SPRITE_BANK => {
+            let bank = parse_de_sprite_bank_from_rom(rom, offset, length)?;
+            let total = bank.images.len();
+            let entries: Vec<JsonValue> = bank
+                .images
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, img)| {
+                    json!({
+                        "index": idx,
+                        "name": format!("image_{idx:03}"),
+                        "offset": img.offset,
+                        "offset_hex": format!("0x{:08X}", img.offset),
+                        "size": img.oam_parts.len(),
+                        "kind": "SpriteImage",
+                        "detail": format!(
+                            "{}x{}px, {} OAM parts, pal @ 0x{:X}",
+                            img.width, img.height, img.oam_parts.len(), img.palette_offset
+                        ),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_DE_SPRITE_BANK,
+                "kind": "sprite_bank",
+                "summary": format!(
+                    "Digital Eclipse Sprite Bank: {} anims, {} frames, {} unique images ({} B)",
+                    bank.anims.len(),
+                    bank.total_frames,
+                    total,
+                    bank.consumed_end()
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": total > 0,
+                "metadata": {
+                    "num_anims": bank.anims.len(),
+                    "total_frames": bank.total_frames,
+                    "num_images": total,
+                    "bank_base": bank.bank_base,
+                    "consumed_end": bank.consumed_end(),
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_DIMPS_STAGE_MAP => {
+            let stage = gba_rom::formats::dimps_stage::parse_stage_map(slice)
+                .map_err(|e| format!("parse studio.dimps-stage-map: {e}"))?;
+            let l0 = &stage.triad.layer0;
+            let l1 = &stage.triad.layer1;
+            let col = &stage.triad.collision;
+            let to_off = |ptr: u32| ptr.saturating_sub(gba_rom::ROM_BUS_BASE) as usize;
+            let sections: Vec<(&str, usize, usize, &str)> = vec![
+                ("palette_rgb555", to_off(l0.pal_ptr), stage.palette_rgb555.len(), "Palette"),
+                ("tiles_4bpp", to_off(l0.tiles_ptr), stage.tiles_4bpp.len(), "Tiles 4bpp"),
+                ("heightmaps", to_off(col.heightmaps_ptr), stage.heightmaps.len(), "Collision"),
+                ("angles", to_off(col.angles_ptr), stage.angles.len(), "Collision"),
+                ("flags", to_off(col.flags_ptr), stage.flags.len(), "Collision"),
+                ("metatiles", to_off(l0.metatiles_ptr), stage.metatiles.len(), "Metatiles"),
+                ("fg_layout", to_off(l0.layout_ptr), stage.fg_layout.len(), "Layout FG"),
+                ("bg_layout", to_off(l1.layout_ptr), stage.bg_layout.len(), "Layout BG"),
+                ("triad_desc", base + stage.consumed_end.saturating_sub(gba_rom::formats::dimps_stage::STAGE_TRIAD_SIZE), gba_rom::formats::dimps_stage::STAGE_TRIAD_SIZE, "Descriptor"),
+            ];
+            let entries: Vec<JsonValue> = sections
+                .into_iter()
+                .enumerate()
+                .map(|(idx, (name, off, sz, kind))| {
+                    json!({
+                        "index": idx,
+                        "name": name,
+                        "offset": off,
+                        "offset_hex": format!("0x{off:08X}"),
+                        "size": sz,
+                        "kind": kind,
+                        "detail": format!("{sz} B"),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_DIMPS_STAGE_MAP,
+                "kind": "archive",
+                "summary": format!(
+                    "Dimps Stage Map: {}x{} metatiles ({}x{} tiles/mt), {} metatiles, {} col tiles ({}-bit)",
+                    l0.map_w, l0.map_h, l0.mt_w, l0.mt_h, stage.num_metatiles, stage.num_col_tiles, stage.layout_bpp
+                ),
+                "entry_count": entries.len(),
+                "truncated": false,
+                "has_visual_preview": stage.num_metatiles > 0,
+                "metadata": {
+                    "map_w": l0.map_w,
+                    "map_h": l0.map_h,
+                    "mt_w": l0.mt_w,
+                    "mt_h": l0.mt_h,
+                    "num_metatiles": stage.num_metatiles,
+                    "num_col_tiles": stage.num_col_tiles,
+                    "layout_bpp": stage.layout_bpp,
+                    "pal_cnt": l0.pal_cnt,
+                    "consumed_end": stage.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_DIMPS_BG => {
+            let bg = gba_rom::formats::dimps_stage::parse_bg(slice)
+                .map_err(|e| format!("parse studio.dimps-bg: {e}"))?;
+            let to_off = |ptr: u32| ptr.saturating_sub(gba_rom::ROM_BUS_BASE) as usize;
+            let entries = vec![
+                json!({
+                    "index": 0,
+                    "name": "palette_rgb555",
+                    "offset": to_off(bg.desc.pal_ptr),
+                    "offset_hex": format!("0x{:08X}", to_off(bg.desc.pal_ptr)),
+                    "size": bg.palette_rgb555.len(),
+                    "kind": "Palette",
+                    "detail": format!("{} colors", bg.desc.pal_cnt),
+                }),
+                json!({
+                    "index": 1,
+                    "name": "tiles",
+                    "offset": to_off(bg.desc.tiles_ptr),
+                    "offset_hex": format!("0x{:08X}", to_off(bg.desc.tiles_ptr)),
+                    "size": bg.tiles.len(),
+                    "kind": "Tiles",
+                    "detail": format!("{} B", bg.tiles.len()),
+                }),
+                json!({
+                    "index": 2,
+                    "name": "tilemap",
+                    "offset": to_off(bg.desc.map_ptr),
+                    "offset_hex": format!("0x{:08X}", to_off(bg.desc.map_ptr)),
+                    "size": bg.tilemap.len(),
+                    "kind": "Tilemap",
+                    "detail": format!("{}x{} ({}-bit)", bg.desc.w_tiles, bg.desc.h_tiles, bg.map_bpp),
+                }),
+                json!({
+                    "index": 3,
+                    "name": "bg_desc",
+                    "offset": base + bg.consumed_end.saturating_sub(gba_rom::formats::dimps_stage::BG_DESC_SIZE),
+                    "offset_hex": format!("0x{:08X}", base + bg.consumed_end.saturating_sub(gba_rom::formats::dimps_stage::BG_DESC_SIZE)),
+                    "size": gba_rom::formats::dimps_stage::BG_DESC_SIZE,
+                    "kind": "Descriptor",
+                    "detail": "28 B trailing struct",
+                }),
+            ];
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_DIMPS_BG,
+                "kind": "tileset",
+                "summary": format!(
+                    "Dimps BG: {}x{} tiles ({}x{}px), {} colors, {}-bit map ({} B)",
+                    bg.desc.w_tiles,
+                    bg.desc.h_tiles,
+                    usize::from(bg.desc.w_tiles) * 8,
+                    usize::from(bg.desc.h_tiles) * 8,
+                    bg.desc.pal_cnt,
+                    bg.map_bpp,
+                    bg.consumed_end
+                ),
+                "entry_count": entries.len(),
+                "truncated": false,
+                "has_visual_preview": true,
+                "metadata": {
+                    "w_tiles": bg.desc.w_tiles,
+                    "h_tiles": bg.desc.h_tiles,
+                    "width_px": usize::from(bg.desc.w_tiles) * 8,
+                    "height_px": usize::from(bg.desc.h_tiles) * 8,
+                    "pal_cnt": bg.desc.pal_cnt,
+                    "map_bpp": bg.map_bpp,
+                    "tiles_sz": bg.desc.tiles_sz,
+                    "consumed_end": bg.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_FULLFAT_SAMPLE_BANK => {
+            let bank = gba_rom::formats::fullfat_audio::parse(slice)
+                .map_err(|e| format!("parse audio.fullfat-sample-bank: {e}"))?;
+            let total = bank.samples.len();
+            let entries: Vec<JsonValue> = bank
+                .samples
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, s)| {
+                    let abs_off = base + s.rel_offset;
+                    let codec_str = match s.codec {
+                        gba_rom::formats::fullfat_audio::FullFatCodec::OkiAdpcmXorEc => {
+                            "OKI-ADPCM-XOR-EC"
+                        }
+                        gba_rom::formats::fullfat_audio::FullFatCodec::SignedPcm8 => "PCM-S8",
+                    };
+                    json!({
+                        "index": idx,
+                        "name": format!("sample_{idx:03}"),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": s.payload_size,
+                        "kind": codec_str,
+                        "detail": format!("loop={}, rel +0x{:X}", s.loop_offset, s.rel_offset),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_FULLFAT_SAMPLE_BANK,
+                "kind": "archive",
+                "summary": format!(
+                    "Full Fat Sample Bank: {total} samples ({} B)",
+                    bank.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "sample_count": total,
+                    "consumed_end": bank.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_JPEG_JFIF => {
+            let jpg = gba_rom::formats::jpeg_jfif::parse(slice)
+                .map_err(|e| format!("parse gfx.jpeg-jfif: {e}"))?;
+            let variant_note = if jpg.is_de_ff1a_variant() {
+                " [DE 0xFF1A -> 0xFFDA normalized]"
+            } else {
+                ""
+            };
+            let entries = vec![json!({
+                "index": 0,
+                "name": "jfif_image",
+                "offset": base,
+                "offset_hex": format!("0x{base:08X}"),
+                "size": jpg.consumed_end,
+                "kind": if jpg.is_de_ff1a_variant() { "JPEG (DE 0xFF1A)" } else { "JPEG (Standard)" },
+                "detail": format!(
+                    "{}x{}px, {} comp, SOS=0xFF{:02X} @ +0x{:X}",
+                    jpg.width, jpg.height, jpg.components, jpg.sos_marker, jpg.sos_marker_offset
+                ),
+            })];
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_JPEG_JFIF,
+                "kind": "image",
+                "summary": format!(
+                    "JFIF JPEG: {}x{}px, {} comp, SOS=0xFF{:02X}{} ({} B)",
+                    jpg.width, jpg.height, jpg.components, jpg.sos_marker, variant_note, jpg.consumed_end
+                ),
+                "entry_count": 1,
+                "truncated": false,
+                "has_visual_preview": true,
+                "metadata": {
+                    "width": jpg.width,
+                    "height": jpg.height,
+                    "components": jpg.components,
+                    "sos_marker": jpg.sos_marker,
+                    "sos_marker_offset": jpg.sos_marker_offset,
+                    "is_de_ff1a_variant": jpg.is_de_ff1a_variant(),
+                    "byte_len": jpg.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
         other => {
             return Err(format!(
                 "unsupported studio/table inspection format '{other}'"
@@ -2875,6 +3575,217 @@ pub fn inspect_studio_asset_impl(
     };
 
     serde_json::to_string(&payload).map_err(|e| format!("serialize studio inspection JSON: {e}"))
+}
+
+// -----------------------------------------------------------------------------
+// Bundled Flagship `gba.data.schema` Catalog (12 Retail-Verified Packs)
+// -----------------------------------------------------------------------------
+
+struct BundledDataSchemaEntry {
+    id: &'static str,
+    game_code: &'static str,
+    revision: u8,
+    game_title: &'static str,
+    table_name: &'static str,
+    rom_offset: u32,
+    stride: u32,
+    rows: u32,
+    fields: u32,
+    filename: &'static str,
+    json: &'static str,
+}
+
+const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
+    BundledDataSchemaEntry {
+        id: "gba.bpee.battle_moves",
+        game_code: "BPEE",
+        revision: 0,
+        game_title: "Pokemon Emerald",
+        table_name: "Battle Moves",
+        rom_offset: 0x31C898,
+        stride: 12,
+        rows: 355,
+        fields: 9,
+        filename: "bpee_battle_moves.schema.json",
+        json: include_str!("../../../schemas/data/bpee_battle_moves.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpee.species_info",
+        game_code: "BPEE",
+        revision: 0,
+        game_title: "Pokemon Emerald",
+        table_name: "Species Info",
+        rom_offset: 0x3203CC,
+        stride: 28,
+        rows: 412,
+        fields: 23,
+        filename: "bpee_species_info.schema.json",
+        json: include_str!("../../../schemas/data/bpee_species_info.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpee.items",
+        game_code: "BPEE",
+        revision: 0,
+        game_title: "Pokemon Emerald",
+        table_name: "Items",
+        rom_offset: 0x5839A0,
+        stride: 44,
+        rows: 377,
+        fields: 13,
+        filename: "bpee_items.schema.json",
+        json: include_str!("../../../schemas/data/bpee_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpre.battle_moves",
+        game_code: "BPRE",
+        revision: 1,
+        game_title: "Pokemon FireRed",
+        table_name: "Battle Moves",
+        rom_offset: 0x250C74,
+        stride: 12,
+        rows: 355,
+        fields: 9,
+        filename: "bpre_battle_moves.schema.json",
+        json: include_str!("../../../schemas/data/bpre_battle_moves.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpre.species_info",
+        game_code: "BPRE",
+        revision: 1,
+        game_title: "Pokemon FireRed",
+        table_name: "Species Info",
+        rom_offset: 0x2547F4,
+        stride: 28,
+        rows: 412,
+        fields: 23,
+        filename: "bpre_species_info.schema.json",
+        json: include_str!("../../../schemas/data/bpre_species_info.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpre.items",
+        game_code: "BPRE",
+        revision: 1,
+        game_title: "Pokemon FireRed",
+        table_name: "Items",
+        rom_offset: 0x3DB098,
+        stride: 44,
+        rows: 375,
+        fields: 13,
+        filename: "bpre_items.schema.json",
+        json: include_str!("../../../schemas/data/bpre_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.ae7e.items",
+        game_code: "AE7E",
+        revision: 0,
+        game_title: "Fire Emblem",
+        table_name: "Items",
+        rom_offset: 0xBE222C,
+        stride: 36,
+        rows: 159,
+        fields: 20,
+        filename: "ae7e_items.schema.json",
+        json: include_str!("../../../schemas/data/ae7e_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.ae7e.classes",
+        game_code: "AE7E",
+        revision: 0,
+        game_title: "Fire Emblem",
+        table_name: "Classes",
+        rom_offset: 0xBE015C,
+        stride: 84,
+        rows: 100,
+        fields: 40,
+        filename: "ae7e_classes.schema.json",
+        json: include_str!("../../../schemas/data/ae7e_classes.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.agse.items",
+        game_code: "AGSE",
+        revision: 0,
+        game_title: "Golden Sun",
+        table_name: "Items",
+        rom_offset: 0x07B6A8,
+        stride: 44,
+        rows: 269,
+        fields: 10,
+        filename: "agse_items.schema.json",
+        json: include_str!("../../../schemas/data/agse_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.agse.abilities",
+        game_code: "AGSE",
+        revision: 0,
+        game_title: "Golden Sun",
+        table_name: "Abilities",
+        rom_offset: 0x07EE58,
+        stride: 16,
+        rows: 519,
+        fields: 9,
+        filename: "agse_abilities.schema.json",
+        json: include_str!("../../../schemas/data/agse_abilities.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.afxe.items",
+        game_code: "AFXE",
+        revision: 0,
+        game_title: "Final Fantasy Tactics Advance",
+        table_name: "Items",
+        rom_offset: 0x51D180,
+        stride: 32,
+        rows: 376,
+        fields: 16,
+        filename: "afxe_items.schema.json",
+        json: include_str!("../../../schemas/data/afxe_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.afxe.abilities",
+        game_code: "AFXE",
+        revision: 0,
+        game_title: "Final Fantasy Tactics Advance",
+        table_name: "Abilities",
+        rom_offset: 0x55187C,
+        stride: 28,
+        rows: 347,
+        fields: 10,
+        filename: "afxe_abilities.schema.json",
+        json: include_str!("../../../schemas/data/afxe_abilities.schema.json"),
+    },
+];
+
+/// Pure-Rust core implementation of [`list_bundled_data_schemas`].
+pub fn list_bundled_data_schemas_impl() -> String {
+    let items: Vec<JsonValue> = BUNDLED_DATA_SCHEMAS
+        .iter()
+        .map(|s| {
+            json!({
+                "id": s.id,
+                "game_code": s.game_code,
+                "revision": s.revision,
+                "game_title": s.game_title,
+                "table_name": s.table_name,
+                "rom_offset": s.rom_offset,
+                "rom_offset_hex": format!("0x{:06X}", s.rom_offset),
+                "stride": s.stride,
+                "rows": s.rows,
+                "fields": s.fields,
+                "filename": s.filename,
+                "byte_len": s.json.len(),
+            })
+        })
+        .collect();
+    serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_owned())
+}
+
+/// Pure-Rust core implementation of [`get_bundled_data_schema`].
+pub fn get_bundled_data_schema_impl(id: &str) -> Result<String, String> {
+    let needle = id.trim();
+    BUNDLED_DATA_SCHEMAS
+        .iter()
+        .find(|s| s.id.eq_ignore_ascii_case(needle) || s.filename.eq_ignore_ascii_case(needle))
+        .map(|s| s.json.to_owned())
+        .ok_or_else(|| format!("unknown bundled data schema {id:?}"))
 }
 
 // -----------------------------------------------------------------------------
@@ -3248,8 +4159,8 @@ pub fn preview_audio_asset_wav(
     Ok(obj.into())
 }
 
-/// Inspect a Wave-8/9 studio archive, pointer table, or ASCII/Shift-JIS text table entry
-/// and return structured JSON describing its sub-entries or decoded strings.
+/// Inspect a Wave-8/9/10/11 studio archive, pointer table, text table, or embedded image entry
+/// and return structured JSON describing its sub-entries, metadata, or decoded strings.
 #[wasm_bindgen]
 pub fn inspect_studio_asset(
     rom: &[u8],
@@ -3258,6 +4169,25 @@ pub fn inspect_studio_asset(
     format: &str,
 ) -> Result<String, JsValue> {
     inspect_studio_asset_impl(rom, offset, length, format).map_err(|e| JsValue::from_str(&e))
+}
+
+/// Parse an embedded `gfx.jpeg-jfif` image at `offset..offset+length` and return standard
+/// JFIF JPEG bytes (normalizing Digital Eclipse's `0xFF1A` SOS marker to `0xFFDA` when present).
+#[wasm_bindgen]
+pub fn normalize_jpeg_jfif(rom: &[u8], offset: u32, length: u32) -> Result<Vec<u8>, JsValue> {
+    normalize_jpeg_jfif_impl(rom, offset, length).map_err(|e| JsValue::from_str(&e))
+}
+
+/// Return a compact JSON array listing all 12 bundled retail-verified flagship `gba.data.schema` packs.
+#[wasm_bindgen]
+pub fn list_bundled_data_schemas() -> String {
+    list_bundled_data_schemas_impl()
+}
+
+/// Return the full `formatkit.schema/1` JSON text for a bundled flagship schema by `id` or `filename`.
+#[wasm_bindgen]
+pub fn get_bundled_data_schema(id: &str) -> Result<String, JsValue> {
+    get_bundled_data_schema_impl(id).map_err(|e| JsValue::from_str(&e))
 }
 
 // -----------------------------------------------------------------------------
@@ -4079,5 +5009,376 @@ mod tests {
         // Error edge cases
         assert!(inspect_studio_asset_impl(&rom, 0x1000, 0, "studio.brownie-offset-bank").is_err());
         assert!(inspect_studio_asset_impl(&rom, 0x1000, 16, "studio.unknown-format").is_err());
+    }
+
+    #[test]
+    fn bundled_data_schemas_catalog_and_retrieval() {
+        let list_json = list_bundled_data_schemas_impl();
+        let items: Vec<JsonValue> = serde_json::from_str(&list_json).expect("valid schema list JSON");
+        assert_eq!(items.len(), 12);
+
+        for item in &items {
+            let id = item["id"].as_str().expect("id string");
+            let filename = item["filename"].as_str().expect("filename string");
+            let by_id = get_bundled_data_schema_impl(id).expect("get by id");
+            let by_file = get_bundled_data_schema_impl(filename).expect("get by filename");
+            assert_eq!(by_id, by_file);
+            let parsed: JsonValue = serde_json::from_str(&by_id).expect("valid schema JSON");
+            assert_eq!(parsed["schema_version"], "formatkit.schema/1");
+            assert_eq!(parsed["id"], id);
+        }
+
+        assert!(get_bundled_data_schema_impl("gba.nonexistent.table").is_err());
+    }
+
+    #[test]
+    fn preview_fullfat_sample_bank_audio_and_inspection() {
+        let mut rom = synthetic_gba_rom(0x4000);
+        let bank_off = 0x1000usize;
+        // Build 2-sample bank: sample 0 = OKI ADPCM XOR 0xEC (32 B -> 64 samples), sample 1 = S8 PCM (24 B)
+        let mut bank = Vec::new();
+        // Sample 0 header: codec=0, payload_size=32, loop_offset=0, reserved=0
+        bank.extend_from_slice(&0u32.to_le_bytes());
+        bank.extend_from_slice(&32u32.to_le_bytes());
+        bank.extend_from_slice(&0u32.to_le_bytes());
+        bank.extend_from_slice(&0u32.to_le_bytes());
+        for i in 0..32u8 {
+            bank.push((0x37u8.wrapping_add(i.wrapping_mul(7))) ^ 0xEC);
+        }
+        // Sample 1 header: codec=1, payload_size=24, loop_offset=4, reserved=0
+        bank.extend_from_slice(&1u32.to_le_bytes());
+        bank.extend_from_slice(&24u32.to_le_bytes());
+        bank.extend_from_slice(&4u32.to_le_bytes());
+        bank.extend_from_slice(&0u32.to_le_bytes());
+        for i in 0..24u8 {
+            bank.push((i as i8).wrapping_mul(4) as u8);
+        }
+        rom[bank_off..bank_off + bank.len()].copy_from_slice(&bank);
+
+        let wav_out = preview_audio_asset_wav_impl(
+            &rom,
+            bank_off as u32,
+            bank.len() as u32,
+            "audio.fullfat-sample-bank",
+            0,
+        )
+        .expect("fullfat wav preview");
+        assert_eq!(&wav_out.wav[0..4], b"RIFF");
+        assert_eq!(wav_out.sample_rate, 11_025);
+        assert_eq!(wav_out.sample_count, 64);
+        assert_eq!(wav_out.encoding, "fullfat-oki-adpcm-xor-ec");
+
+        let insp: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                bank_off as u32,
+                bank.len() as u32,
+                "audio.fullfat-sample-bank",
+            )
+            .expect("fullfat inspect"),
+        )
+        .unwrap();
+        assert_eq!(insp["entry_count"], 2);
+        assert_eq!(insp["entries"][0]["kind"], "OKI-ADPCM-XOR-EC");
+        assert_eq!(insp["entries"][1]["kind"], "PCM-S8");
+    }
+
+    #[test]
+    fn inspect_wave10_11_archives_and_jpeg_jfif() {
+        let mut rom = synthetic_gba_rom(0x8000);
+
+        // 1. studio.torus-dpak at 0x1000 (2 sections: MUSC + typed)
+        let dpak_off = 0x1000usize;
+        let sec0_off = 16u32 + 2 * 16; // 48
+        let sec0_payload = b"MUSC\x01\x00\x00\x00\x10\x00\x00\x00\xAA\xBB\xCC\xDD";
+        let sec1_off = sec0_off + sec0_payload.len() as u32;
+        let sec1_payload = b"TEST_SECTION_DATA_01";
+        let mut dpak = Vec::new();
+        dpak.extend_from_slice(b"DPAK");
+        dpak.extend_from_slice(&2u16.to_le_bytes());
+        dpak.extend_from_slice(b"Torus\0");
+        dpak.extend_from_slice(&0u32.to_le_bytes());
+        // Dir entry 0
+        dpak.extend_from_slice(&1u32.to_le_bytes());
+        dpak.extend_from_slice(&sec0_off.to_le_bytes());
+        dpak.extend_from_slice(&(sec0_payload.len() as u32).to_le_bytes());
+        dpak.extend_from_slice(&0u32.to_le_bytes());
+        // Dir entry 1
+        dpak.extend_from_slice(&0x42u32.to_le_bytes());
+        dpak.extend_from_slice(&sec1_off.to_le_bytes());
+        dpak.extend_from_slice(&(sec1_payload.len() as u32).to_le_bytes());
+        dpak.extend_from_slice(&0u32.to_le_bytes());
+        dpak.extend_from_slice(sec0_payload);
+        dpak.extend_from_slice(sec1_payload);
+        rom[dpak_off..dpak_off + dpak.len()].copy_from_slice(&dpak);
+
+        let dpak_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&rom, dpak_off as u32, dpak.len() as u32, "studio.torus-dpak")
+                .expect("torus-dpak inspect"),
+        )
+        .unwrap();
+        assert_eq!(dpak_json["entry_count"], 2);
+        assert_eq!(dpak_json["entries"][0]["kind"], "MUSC Audio");
+        assert_eq!(dpak_json["entries"][1]["kind"], "Type 0x42");
+
+        // 2. studio.halfbrick-hbpak at 0x2000
+        let hbpak_off = 0x2000usize;
+        let hbpak = gba_rom::formats::halfbrick_hbpak::HalfbrickHbpak::pack(
+            "c:\\build\\test.pak",
+            gba_rom::formats::halfbrick_hbpak::HbpakStride::Unhashed,
+            &[
+                ("actors\\hero.set", None, b"HERO_DATA_1234"),
+                ("levels\\stage1.map", None, b"STAGE1_MAP_5678"),
+            ],
+        )
+        .expect("pack hbpak")
+        .to_bytes()
+        .expect("serialize hbpak");
+        rom[hbpak_off..hbpak_off + hbpak.len()].copy_from_slice(&hbpak);
+        let hb_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                hbpak_off as u32,
+                hbpak.len() as u32,
+                "studio.halfbrick-hbpak",
+            )
+            .expect("hbpak inspect"),
+        )
+        .unwrap();
+        assert_eq!(hb_json["entry_count"], 2);
+        assert_eq!(hb_json["entries"][0]["name"], "actors\\hero.set");
+        assert_eq!(hb_json["entries"][1]["name"], "levels\\stage1.map");
+
+        // 3. studio.visual-impact-vfs at 0x3000 (4 entries, 1 with VIMGV2.0)
+        let vi_off = 0x3000usize;
+        let vi_dir_end = 4 + 4 * 16; // 68
+        let p0 = b"VIMGV2.0\x00\x00\x00\x00"; // 12 B
+        let p1 = b"VANMV1.1\x01\x02\x03\x04"; // 12 B
+        let p2 = b".LOCV1.0\x05\x06\x07\x08"; // 12 B
+        let p3 = b"RAW_DATA_END"; // 12 B
+        let mut vi = Vec::new();
+        vi.extend_from_slice(&4u32.to_le_bytes());
+        let mut cur_rel = vi_dir_end as u32;
+        for p in [p0.as_slice(), p1.as_slice(), p2.as_slice(), p3.as_slice()] {
+            vi.extend_from_slice(&0u32.to_le_bytes()); // flags
+            vi.extend_from_slice(&(p.len() as u32).to_le_bytes()); // aligned_size
+            vi.extend_from_slice(&cur_rel.to_le_bytes()); // rel_offset
+            vi.extend_from_slice(&(p.len() as u32).to_le_bytes()); // raw_size
+            cur_rel += p.len() as u32;
+        }
+        vi.extend_from_slice(p0);
+        vi.extend_from_slice(p1);
+        vi.extend_from_slice(p2);
+        vi.extend_from_slice(p3);
+        rom[vi_off..vi_off + vi.len()].copy_from_slice(&vi);
+        let vi_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                vi_off as u32,
+                vi.len() as u32,
+                "studio.visual-impact-vfs",
+            )
+            .expect("vi-vfs inspect"),
+        )
+        .unwrap();
+        assert_eq!(vi_json["entry_count"], 4);
+        assert_eq!(vi_json["entries"][0]["kind"], "VimgRaw");
+        assert_eq!(vi_json["entries"][1]["kind"], "Vanm");
+
+        // 4. studio.independent-arts-daup at 0x4000 (2 entries + zero sentinel)
+        let daup_off = 0x4000usize;
+        let daup_dir_end = 16 + (2 + 1) * 12; // 52
+        let d0 = vec![0xAAu8; 16];
+        let d1 = vec![0xBBu8; 20];
+        let total_daup = daup_dir_end + d0.len() + d1.len();
+        let mut daup = vec![0u8; total_daup];
+        daup[0..4].copy_from_slice(b"DAUP");
+        daup[4..8].copy_from_slice(&((total_daup - 8) as u32).to_le_bytes());
+        daup[8..12].copy_from_slice(&0u32.to_le_bytes()); // version
+        daup[12..16].copy_from_slice(&2u32.to_le_bytes()); // entry_count
+        // Entry 0
+        daup[16..20].copy_from_slice(&0x0000_1111u32.to_le_bytes());
+        daup[20..24].copy_from_slice(&(d0.len() as u32).to_le_bytes());
+        daup[24..28].copy_from_slice(&(daup_dir_end as u32).to_le_bytes());
+        // Entry 1
+        daup[28..32].copy_from_slice(&0x0000_2222u32.to_le_bytes());
+        daup[32..36].copy_from_slice(&(d1.len() as u32).to_le_bytes());
+        daup[36..40].copy_from_slice(&((daup_dir_end + d0.len()) as u32).to_le_bytes());
+        // Sentinel (40..52) stays 0
+        daup[daup_dir_end..daup_dir_end + d0.len()].copy_from_slice(&d0);
+        daup[daup_dir_end + d0.len()..total_daup].copy_from_slice(&d1);
+        rom[daup_off..daup_off + daup.len()].copy_from_slice(&daup);
+        let daup_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                daup_off as u32,
+                daup.len() as u32,
+                "studio.independent-arts-daup",
+            )
+            .expect("daup inspect"),
+        )
+        .unwrap();
+        assert_eq!(daup_json["entry_count"], 2);
+        assert_eq!(daup_json["entries"][0]["name"], "0x00001111");
+        assert_eq!(daup_json["entries"][1]["name"], "0x00002222");
+
+        // 5. gfx.jpeg-jfif with Digital Eclipse 0xFF1A SOS marker at 0x5000
+        let jpg_off = 0x5000usize;
+        let mut jpg: Vec<u8> = Vec::new();
+        jpg.extend_from_slice(b"\xFF\xD8"); // SOI
+        // APP0 JFIF (len=16)
+        jpg.extend_from_slice(b"\xFF\xE0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00");
+        // DQT (len=4)
+        jpg.extend_from_slice(b"\xFF\xDB\x00\x04\x00\x10");
+        // SOF0: prec=8, h=16, w=24, comps=1 (len=11)
+        jpg.extend_from_slice(b"\xFF\xC0\x00\x0B\x08\x00\x10\x00\x18\x01\x01\x11\x00");
+        // DHT (len=4)
+        jpg.extend_from_slice(b"\xFF\xC4\x00\x04\x00\x00");
+        // SOS (Digital Eclipse 0xFF1A variant, ns=1, len=8)
+        let sos_idx = jpg.len() + 1;
+        jpg.extend_from_slice(b"\xFF\x1A\x00\x08\x01\x01\x00\x00\x3F\x00");
+        // Entropy bytes + EOI
+        jpg.extend_from_slice(b"\x12\x34\xFF\x00\x56\xFF\xD9");
+        rom[jpg_off..jpg_off + jpg.len()].copy_from_slice(&jpg);
+
+        let jpg_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&rom, jpg_off as u32, jpg.len() as u32, "gfx.jpeg-jfif")
+                .expect("jpeg-jfif inspect"),
+        )
+        .unwrap();
+        assert_eq!(jpg_json["kind"], "image");
+        assert_eq!(jpg_json["metadata"]["width"], 24);
+        assert_eq!(jpg_json["metadata"]["height"], 16);
+        assert_eq!(jpg_json["metadata"]["is_de_ff1a_variant"], true);
+        assert_eq!(jpg_json["has_visual_preview"], true);
+
+        let norm = normalize_jpeg_jfif_impl(&rom, jpg_off as u32, jpg.len() as u32)
+            .expect("normalize jpeg");
+        assert_eq!(norm.len(), jpg.len());
+        assert_eq!(norm[sos_idx], 0xDA);
+    }
+
+    #[test]
+    fn inspect_and_preview_wave10_11_dimps_bg_and_mmbn_sprite() {
+        let mut rom = synthetic_gba_rom(0x6000);
+
+        // 1. studio.dimps-bg at 0x1000 (2x2 tiles = 16x16px, 16 colors, 16-bit map)
+        let bg_off = 0x1000usize;
+        let pal_ptr = gba_rom::ROM_BUS_BASE + bg_off as u32;
+        let pal_cnt = 16u16;
+        let tiles_off = bg_off + 32;
+        let tiles_ptr = gba_rom::ROM_BUS_BASE + tiles_off as u32;
+        let tiles_sz = 32u32; // 1 4bpp tile
+        let map_off = tiles_off + tiles_sz as usize;
+        let map_ptr = gba_rom::ROM_BUS_BASE + map_off as u32;
+        let map_sz = 2 * 2 * 2; // 8 bytes
+        let desc_off = map_off + map_sz;
+        let bg_len = (desc_off + 28) - bg_off;
+
+        // Write 16-color BGR555 palette (color 1 = red)
+        let red = rgb8_to_bgr555(255, 0, 0).to_le_bytes();
+        rom[bg_off + 2..bg_off + 4].copy_from_slice(&red);
+        // Write 1 4bpp tile filled with color index 1
+        let tile = encode_tile_4bpp(&[1u8; 64]).unwrap();
+        rom[tiles_off..tiles_off + 32].copy_from_slice(&tile);
+        // Write 2x2 tilemap all pointing to tile 0
+        rom[map_off..map_off + 8].fill(0);
+        // Write 28-byte DimpsBgDesc
+        let desc = gba_rom::formats::dimps_stage::DimpsBgDesc {
+            w_tiles: 2,
+            h_tiles: 2,
+            flags: 0,
+            tiles_ptr,
+            tiles_sz,
+            pal_ptr,
+            pal_off: 0,
+            pal_cnt,
+            map_ptr,
+        };
+        rom[desc_off..desc_off + 28].copy_from_slice(&desc.to_bytes());
+
+        let bg_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&rom, bg_off as u32, bg_len as u32, "studio.dimps-bg")
+                .expect("dimps-bg inspect"),
+        )
+        .unwrap();
+        assert_eq!(bg_json["metadata"]["width_px"], 16);
+        assert_eq!(bg_json["metadata"]["height_px"], 16);
+        assert_eq!(bg_json["has_visual_preview"], true);
+
+        let bg_rgba =
+            preview_asset_rgba_impl(&rom, bg_off as u32, bg_len as u32, "studio.dimps-bg", &[], 0, 0)
+                .expect("dimps-bg rgba");
+        assert_eq!(bg_rgba.width, 16);
+        assert_eq!(bg_rgba.height, 16);
+        assert_eq!(bg_rgba.rgba[0], 255); // Red pixel
+
+        // 2. studio.capcom-mmbn-sprite at 0x2000 (1 anim, 1 frame, 1 8x8 OAM piece)
+        let spr_off = 0x2000usize;
+        // Relative to base = spr_off + 4:
+        // anim_offsets[0] = 4 (size 4)
+        // frame_desc[0] at rel 4..24 (size 20)
+        // tiles chunk at rel 24: u32 size(32) + 32B tile = 36B -> ends at 60
+        // pal chunk at rel 60: u32 size(32) + 32B pal = 36B -> ends at 96
+        // sub_off at rel 96: 4B zero -> ends at 100
+        // oam_off at rel 100: u32 sublist_off(4) + 5B piece + 5B FF terminator + 2B align4 = 16B -> ends at 116
+        let mut spr = Vec::new();
+        spr.extend_from_slice(&1u16.to_le_bytes()); // max_vram_tiles
+        spr.push(0); // flags
+        spr.push(1); // num_anims
+        spr.extend_from_slice(&4u32.to_le_bytes()); // anim_offsets[0]
+        // frame_desc[0]
+        spr.extend_from_slice(&24u32.to_le_bytes()); // tiles_off
+        spr.extend_from_slice(&60u32.to_le_bytes()); // pal_off
+        spr.extend_from_slice(&96u32.to_le_bytes()); // sub_off
+        spr.extend_from_slice(&100u32.to_le_bytes()); // oam_off
+        spr.extend_from_slice(&4u16.to_le_bytes()); // delay
+        spr.extend_from_slice(&0x0080u16.to_le_bytes()); // flags (end)
+        // tiles chunk (rel 24)
+        spr.extend_from_slice(&32u32.to_le_bytes());
+        spr.extend_from_slice(&tile);
+        // pal chunk (rel 60)
+        spr.extend_from_slice(&32u32.to_le_bytes());
+        let mut pal32 = [0u8; 32];
+        pal32[2..4].copy_from_slice(&red);
+        spr.extend_from_slice(&pal32);
+        // sub_off (rel 96)
+        spr.extend_from_slice(&0u32.to_le_bytes());
+        // oam_off (rel 100): 1 sublist at +4
+        spr.extend_from_slice(&4u32.to_le_bytes());
+        // 5-byte OAM piece: tile_idx=0, x=0, y=0, flags_size=0 (8x8), obj_shape=0 (square)
+        spr.extend_from_slice(&[0, 0, 0, 0, 0]);
+        // 5-byte terminator + 2-byte align4 pad
+        spr.extend_from_slice(&[0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0]);
+        rom[spr_off..spr_off + spr.len()].copy_from_slice(&spr);
+
+        let spr_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                spr_off as u32,
+                spr.len() as u32,
+                "studio.capcom-mmbn-sprite",
+            )
+            .expect("mmbn-sprite inspect"),
+        )
+        .unwrap();
+        assert_eq!(spr_json["kind"], "sprite_bank");
+        assert_eq!(spr_json["metadata"]["num_anims"], 1);
+        assert_eq!(spr_json["metadata"]["num_frames"], 1);
+        assert_eq!(spr_json["has_visual_preview"], true);
+
+        let spr_rgba = preview_asset_rgba_impl(
+            &rom,
+            spr_off as u32,
+            spr.len() as u32,
+            "studio.capcom-mmbn-sprite",
+            &[],
+            0,
+            0,
+        )
+        .expect("mmbn-sprite rgba");
+        assert_eq!(spr_rgba.width, 8);
+        assert_eq!(spr_rgba.height, 8);
+        assert_eq!(spr_rgba.rgba[0], 255); // Red pixel
     }
 }

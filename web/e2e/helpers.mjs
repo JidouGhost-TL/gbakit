@@ -468,6 +468,103 @@ export function buildSyntheticGbaRom(opts = {}) {
     rom[eoff + 2] = (entry >> 16) & 0xff;
   }
 
+  // -------------------------------------------------------------------------
+  // Wave-10/11 synthetic fixtures (0xD000..0xDD00)
+  // -------------------------------------------------------------------------
+  // 7. studio.halfbrick-hbpak at 0xD000 (unhashed 0x80 stride, 2 named files)
+  {
+    const hbOff = 0xd000;
+    const dirOff = 0x80;
+    const stride = 0x80;
+    const f0Name = "actors\\hero.set";
+    const f1Name = "levels\\stage1.map";
+    const f0Data = Buffer.from("HERO_DATA_1234", "ascii"); // 14 B
+    const f1Data = Buffer.from("STAGE1_MAP_5678", "ascii"); // 15 B
+    const dirEnd = dirOff + 2 * stride; // 0x180
+    const arcSize = dirEnd + f0Data.length + f1Data.length; // 0x19D
+    rom.fill(0, hbOff, hbOff + arcSize);
+    rom.set(Buffer.from("HBPakFileV10\r\n\x1a\n", "binary"), hbOff);
+    dv.setUint32(hbOff + 0x10, arcSize, true);
+    dv.setUint16(hbOff + 0x14, dirOff, true);
+    dv.setUint16(hbOff + 0x16, 2, true);
+    rom.set(Buffer.from("c:\\build\\e2e.pak", "ascii"), hbOff + 0x18);
+    // Entry 0
+    const e0 = hbOff + dirOff;
+    rom.set(Buffer.from(f0Name, "ascii"), e0);
+    dv.setUint32(e0 + 0x78, f0Data.length, true);
+    dv.setUint32(e0 + 0x7c, dirEnd, true);
+    // Entry 1
+    const e1 = hbOff + dirOff + stride;
+    rom.set(Buffer.from(f1Name, "ascii"), e1);
+    dv.setUint32(e1 + 0x78, f1Data.length, true);
+    dv.setUint32(e1 + 0x7c, dirEnd + f0Data.length, true);
+    // Payloads
+    rom.set(f0Data, hbOff + dirEnd);
+    rom.set(f1Data, hbOff + dirEnd + f0Data.length);
+  }
+
+  // 8. studio.torus-dpak at 0xD400 (2 sections: MUSC + typed 0x42, total 84 B)
+  {
+    const dOff = 0xd400;
+    const s0Rel = 16 + 2 * 16; // 48
+    const s0Pay = Buffer.from("MUSC\x01\x00\x00\x00\x10\x00\x00\x00\xaa\xbb\xcc\xdd", "binary"); // 16 B
+    const s1Rel = s0Rel + s0Pay.length; // 64
+    const s1Pay = Buffer.from("TEST_SECTION_DATA_01", "ascii"); // 20 B
+    rom.set(Buffer.from("DPAK", "ascii"), dOff);
+    dv.setUint16(dOff + 4, 2, true);
+    rom.set(Buffer.from("Torus\0", "binary"), dOff + 6);
+    dv.setUint32(dOff + 12, 0, true);
+    // Entry 0
+    dv.setUint32(dOff + 16, 1, true);
+    dv.setUint32(dOff + 20, s0Rel, true);
+    dv.setUint32(dOff + 24, s0Pay.length, true);
+    dv.setUint32(dOff + 28, 0, true);
+    // Entry 1
+    dv.setUint32(dOff + 32, 0x42, true);
+    dv.setUint32(dOff + 36, s1Rel, true);
+    dv.setUint32(dOff + 40, s1Pay.length, true);
+    dv.setUint32(dOff + 44, 0, true);
+    rom.set(s0Pay, dOff + s0Rel);
+    rom.set(s1Pay, dOff + s1Rel);
+  }
+
+  // 9. gfx.jpeg-jfif (Digital Eclipse 0xFF1A SOS variant, 24x16px, 62 B) at 0xD800
+  {
+    const jOff = 0xd800;
+    const jpg = Uint8Array.from([
+      0xff, 0xd8, // SOI
+      0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, // APP0 JFIF
+      0xff, 0xdb, 0x00, 0x04, 0x00, 0x10, // DQT
+      0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x10, 0x00, 0x18, 0x01, 0x01, 0x11, 0x00, // SOF0 24x16
+      0xff, 0xc4, 0x00, 0x04, 0x00, 0x00, // DHT
+      0xff, 0x1a, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, // DE 0xFF1A SOS
+      0x12, 0x34, 0xff, 0x00, 0x56, 0xff, 0xd9, // scan + EOI
+    ]);
+    rom.set(jpg, jOff);
+  }
+
+  // 10. audio.fullfat-sample-bank at 0xDC00 (2 samples: OKI ADPCM XOR 0xEC 32B + S8 PCM 24B = 88 B)
+  {
+    const ffOff = 0xdc00;
+    // Sample 0: codec=0 (OKI ADPCM XOR 0xEC), size=32, loop=0, reserved=0
+    dv.setUint32(ffOff + 0, 0, true);
+    dv.setUint32(ffOff + 4, 32, true);
+    dv.setUint32(ffOff + 8, 0, true);
+    dv.setUint32(ffOff + 12, 0, true);
+    for (let i = 0; i < 32; i++) {
+      rom[ffOff + 16 + i] = ((0x37 + i * 7) & 0xff) ^ 0xec;
+    }
+    // Sample 1: codec=1 (S8 PCM), size=24, loop=4, reserved=0
+    const s1Off = ffOff + 48;
+    dv.setUint32(s1Off + 0, 1, true);
+    dv.setUint32(s1Off + 4, 24, true);
+    dv.setUint32(s1Off + 8, 4, true);
+    dv.setUint32(s1Off + 12, 0, true);
+    for (let i = 0; i < 24; i++) {
+      rom[s1Off + 16 + i] = (i * 4) & 0xff;
+    }
+  }
+
   return rom;
 }
 
@@ -630,6 +727,35 @@ export function buildWorkbenchV2AssetMapDoc() {
         size: mobiusTsLen,
         status: "identified",
         format_id: "studio.mobius-lz-tileset",
+      },
+      {
+        id: "hbpak_d000",
+        offset: 0xd000,
+        size: 0x19d,
+        status: "identified",
+        format_id: "studio.halfbrick-hbpak",
+      },
+      {
+        id: "torus_dpak_d400",
+        offset: 0xd400,
+        size: 84,
+        status: "identified",
+        format_id: "studio.torus-dpak",
+      },
+      {
+        id: "jpeg_jfif_d800",
+        offset: 0xd800,
+        size: 62,
+        status: "identified",
+        format_id: "gfx.jpeg-jfif",
+      },
+      {
+        id: "fullfat_bank_dc00",
+        offset: 0xdc00,
+        size: 88,
+        status: "identified",
+        format_id: "audio.fullfat-sample-bank",
+        mapping: { kind: "raw-audio" },
       },
     ],
   };
