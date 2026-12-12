@@ -38,9 +38,11 @@ pub mod camelot_archive;
 pub mod capcom_mmbn;
 pub mod chunsoft_siro;
 pub mod climax_agb;
+pub mod crave_bible_huff;
 pub mod deflate_streams;
 pub mod digitaleclipse;
 pub mod dimps_stage;
+pub mod eurocom_edl;
 pub mod ez00;
 pub mod flightplan_arc;
 pub mod fullfat_audio;
@@ -82,6 +84,7 @@ pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod ptr_text;
 pub mod pucrunch;
+pub mod rfx_rar20;
 pub mod riff_scr;
 pub mod rnc2;
 pub mod rocket_2n;
@@ -91,6 +94,7 @@ pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod torus_dpak;
 pub mod torus_southpaw;
+pub mod ubisoft_soundbank;
 pub mod vanguard_pack;
 pub mod visual_impact;
 pub mod vv_iso_level;
@@ -362,6 +366,18 @@ pub const FORMAT_ID_DIMPS_BG: &str = "studio.dimps-bg";
 /// Canonical format ID for Dimps GBA Engine Sonic Advance 1/2/3 stage metatile & collision bundles (`studio.dimps-stage-map`).
 pub const FORMAT_ID_DIMPS_STAGE_MAP: &str = "studio.dimps-stage-map";
 
+/// Canonical format ID for Ubisoft Milan `C_SOUNDBANK` v1/v2 audio banks (`audio.ubisoft-milan-soundbank`).
+pub const FORMAT_ID_UBISOFT_MILAN_SOUNDBANK: &str = "audio.ubisoft-milan-soundbank";
+
+/// Canonical format ID for RFX Interactive embedded RAR 2.0 (`Unpack20`) compressed blocks (`compress.rfx-rar20`).
+pub const FORMAT_ID_RFX_RAR20: &str = "compress.rfx-rar20";
+
+/// Canonical format ID for Eurocom `"EDL"` mode 0/1 compressed blocks (`compress.eurocom-edl`).
+pub const FORMAT_ID_EUROCOM_EDL: &str = "compress.eurocom-edl";
+
+/// Canonical format ID for Crave / 5000ft static Huffman verse banks (`text.crave-bible-huff`).
+pub const FORMAT_ID_CRAVE_BIBLE_HUFF: &str = "text.crave-bible-huff";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -486,6 +502,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(capcom_mmbn::scan_capcom_mmbn_sprites(rom));
     found.extend(dimps_stage::scan_dimps_bgs(rom));
     found.extend(dimps_stage::scan_dimps_stage_maps(rom));
+    // Wave 12 (Ubisoft Milan Soundbank, RFX RAR 2.0, Eurocom EDL, Crave Bible Huffman)
+    found.extend(ubisoft_soundbank::scan_ubisoft_milan_soundbank(rom));
+    found.extend(rfx_rar20::scan_rfx_rar20(rom));
+    found.extend(eurocom_edl::scan_eurocom_edl(rom));
+    found.extend(crave_bible_huff::scan_crave_bible_huff(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -923,6 +944,24 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let stage = dimps_stage::parse_stage_map(slice).map_err(|e| e.to_string())?;
             let repacked = stage.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..stage.consumed_end()], &repacked)
+        }
+        FORMAT_ID_UBISOFT_MILAN_SOUNDBANK => {
+            let bank = ubisoft_soundbank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_RFX_RAR20 => {
+            let block = rfx_rar20::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = block.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..block.consumed_end()], &repacked)
+        }
+        FORMAT_ID_EUROCOM_EDL => {
+            let block = eurocom_edl::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = block.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..block.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CRAVE_BIBLE_HUFF => {
+            crave_bible_huff::validate_slice(slice).map_err(|e| e.to_string())
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
