@@ -47,6 +47,7 @@ pub mod griptonite_gfx;
 pub mod griptonite_huff;
 pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
+pub mod independent_arts;
 pub mod is_asc03;
 pub mod jcg_engine;
 pub mod jpeg_jfif;
@@ -86,6 +87,7 @@ pub mod stream53_audio;
 pub mod torus_dpak;
 pub mod torus_southpaw;
 pub mod vanguard_pack;
+pub mod visual_impact;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
@@ -325,6 +327,15 @@ pub const FORMAT_ID_KCEJ_SPRITE_BUNDLE: &str = "studio.kcej-sprite-bundle";
 /// Canonical format ID for Konami KCEJ 4-layer contiguous BG bundles (`studio.kcej-bg-bundle`).
 pub const FORMAT_ID_KCEJ_BG_BUNDLE: &str = "studio.kcej-bg-bundle";
 
+/// Canonical format ID for Independent Arts IFF-style `DAUP` archives (`studio.independent-arts-daup`).
+pub const FORMAT_ID_INDEPENDENT_ARTS_DAUP: &str = "studio.independent-arts-daup";
+
+/// Canonical format ID for Visual Impact flat VFS archives (`studio.visual-impact-vfs`).
+pub const FORMAT_ID_VISUAL_IMPACT_VFS: &str = "studio.visual-impact-vfs";
+
+/// Canonical format ID for Visual Impact `0x87654321` Okumura LZSS streams (`compress.visual-impact-lz87`).
+pub const FORMAT_ID_VISUAL_IMPACT_LZ87: &str = "compress.visual-impact-lz87";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -428,6 +439,18 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(vanguard_pack::scan_vanguard_sprite_pack(rom));
     found.extend(kcej_bundle::scan_kcej_sprite_bundle(rom));
     found.extend(kcej_bundle::scan_kcej_bg_bundle(rom));
+    // Wave 10 (Independent Arts DAUP + Visual Impact VFS & LZ87)
+    found.extend(independent_arts::scan_independent_arts_daup(rom));
+    let vi_vfs_hits = visual_impact::scan_visual_impact_vfs(rom);
+    let vi_vfs_ranges: Vec<(usize, usize)> = vi_vfs_hits
+        .iter()
+        .map(|h| (h.offset, h.offset + h.size))
+        .collect();
+    found.extend(vi_vfs_hits);
+    found.extend(visual_impact::scan_visual_impact_lz87_excluding(
+        rom,
+        &vi_vfs_ranges,
+    ));
 
     found.sort_by(|a, b| {
         a.offset
@@ -815,6 +838,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_KCEJ_BG_BUNDLE => {
             kcej_bundle::validate_bg_slice(slice).map_err(|e| e.to_string())
+        }
+        FORMAT_ID_INDEPENDENT_ARTS_DAUP => {
+            let archive = independent_arts::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VISUAL_IMPACT_VFS => {
+            let archive = visual_impact::parse_vfs(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VISUAL_IMPACT_LZ87 => {
+            let asset = visual_impact::parse_lz87(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

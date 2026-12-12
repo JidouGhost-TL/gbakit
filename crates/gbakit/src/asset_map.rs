@@ -37,7 +37,7 @@ use gba_rom::{
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_GAX_FX_SAMPLE,
     FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
-    FORMAT_ID_GRIPTONITE_SPRITE_LZRLE,
+    FORMAT_ID_GRIPTONITE_SPRITE_LZRLE, FORMAT_ID_INDEPENDENT_ARTS_DAUP,
     FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE, FORMAT_ID_JPEG_JFIF, FORMAT_ID_JUPITER_AOB,
     FORMAT_ID_KCEJ_BG_BUNDLE, FORMAT_ID_KCEJ_SPRITE_BUNDLE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_KONAMI_KCE_LZ2BIT,
@@ -53,8 +53,9 @@ use gba_rom::{
     FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
     FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TORUS_DPAK,
-    FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_VANGUARD_SPRITE_PACK,
-    FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_ISO_LEVEL,
+    FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_VANGUARD_SPRITE_PACK, FORMAT_ID_VIDEO_FVGB,
+    FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VISUAL_IMPACT_LZ87, FORMAT_ID_VISUAL_IMPACT_VFS,
+    FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -516,7 +517,13 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>) -> u8 {
         return 94;
     }
     match format_id {
-        Some(FORMAT_ID_PIFF_RBHF | FORMAT_ID_ROCKET_2N | FORMAT_ID_MISTIC_BURP) => 90,
+        Some(
+            FORMAT_ID_PIFF_RBHF
+                | FORMAT_ID_ROCKET_2N
+                | FORMAT_ID_MISTIC_BURP
+                | FORMAT_ID_INDEPENDENT_ARTS_DAUP
+                | FORMAT_ID_VISUAL_IMPACT_VFS,
+        ) => 90,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
@@ -846,6 +853,8 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_MISTIC_BURP
                     || ext.format_id == FORMAT_ID_MAGICPOCKETS_VFS
                     || ext.format_id == FORMAT_ID_TORUS_DPAK
+                    || ext.format_id == FORMAT_ID_INDEPENDENT_ARTS_DAUP
+                    || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS
                 {
                     90
                 } else {
@@ -4527,7 +4536,10 @@ fn test_decode_entry(
             | FORMAT_ID_TORUS_DPAK
             | FORMAT_ID_JPEG_JFIF
             | FORMAT_ID_ALPHADREAM_LZ
-            | FORMAT_ID_VANGUARD_SPRITE_PACK => {
+            | FORMAT_ID_VANGUARD_SPRITE_PACK
+            | FORMAT_ID_INDEPENDENT_ARTS_DAUP
+            | FORMAT_ID_VISUAL_IMPACT_VFS
+            | FORMAT_ID_VISUAL_IMPACT_LZ87 => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_KCEJ_SPRITE_BUNDLE => {
