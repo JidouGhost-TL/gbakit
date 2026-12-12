@@ -402,6 +402,72 @@ export function buildSyntheticGbaRom(opts = {}) {
     dv.setUint32(0x9028, 0x08009500, true);
   }
 
+  // Workbench v2 Wave-8/9 synthetic fixtures at 0xA000..0xC200
+  // 1. audio.mobius-sfx-pcm at 0xA000 (12B header + 256 signed PCM samples @ 11025 Hz)
+  dv.setUint32(0xa000, 12, true);
+  dv.setUint32(0xa004, 256, true);
+  dv.setUint32(0xa008, 11025, true);
+  for (let i = 0; i < 256; i++) {
+    rom[0xa00c + i] = Math.round(Math.sin(i * 0.25) * 100) & 0xff;
+  }
+
+  // 2. studio.brownie-offset-bank at 0xA400 (4 slots, 3 non-empty, total 96 B)
+  dv.setUint32(0xa400, 4, true);
+  dv.setUint32(0xa404, 24, true);
+  dv.setUint32(0xa408, 0, true); // empty slot
+  dv.setUint32(0xa40c, 56, true);
+  dv.setUint32(0xa410, 72, true);
+  dv.setUint32(0xa414, 96, true); // sentinel end_offset
+  rom.fill(0x42, 0xa418, 0xa460);
+
+  // 3. rom.pointer-table at 0xA600 (4 valid ROM pointers = 16 B)
+  for (let i = 0; i < 4; i++) {
+    dv.setUint32(0xa600 + i * 4, 0x0800a400 + i * 16, true);
+  }
+
+  // 4. text.ascii-table at 0xA800 (52 B)
+  const asciiPool = Buffer.from("START GAME\0CONTINUE\0OPTIONS MENU\0SOUND TEST\0CREDITS\0", "ascii");
+  rom.set(asciiPool, 0xa800);
+
+  // 5. text.sjis-table at 0xAA00 (23 B: テスト, ゲーム, スタート)
+  rom.set(
+    [
+      0x83, 0x65, 0x83, 0x58, 0x83, 0x67, 0x00,
+      0x83, 0x51, 0x81, 0x5b, 0x83, 0x80, 0x00,
+      0x83, 0x58, 0x83, 0x5e, 0x81, 0x5b, 0x83, 0x67, 0x00,
+    ],
+    0xaa00,
+  );
+
+  // 6. studio.mobius-lz-tileset at 0xB000 (512B RGB555 palette + 64 tiles)
+  for (let c = 0; c < 256; c++) {
+    const bgr555 = (c & 0x1f) | (((c >> 3) & 0x1f) << 5);
+    dv.setUint16(0xb000 + c * 2, bgr555, true);
+  }
+  const numTiles = 65; // tile 0 implicit + 64 tiles
+  const tblOff = 0xb200;
+  dv.setUint16(tblOff, numTiles, true);
+  rom[tblOff + 2] = 0x00;
+  const tblBytes = numTiles * 3;
+  let poolPos = 0;
+  for (let t = 1; t < numTiles; t++) {
+    const rel = tblBytes + poolPos;
+    let entry;
+    if (t % 4 === 0) {
+      entry = rel | 0x800000;
+      rom.fill(t & 0xff, tblOff + rel, tblOff + rel + 64);
+      poolPos += 64;
+    } else {
+      entry = rel;
+      rom.set([0x00, t & 0xff, 0xff, 0xfc], tblOff + rel);
+      poolPos += 4;
+    }
+    const eoff = tblOff + t * 3;
+    rom[eoff] = entry & 0xff;
+    rom[eoff + 1] = (entry >> 8) & 0xff;
+    rom[eoff + 2] = (entry >> 16) & 0xff;
+  }
+
   return rom;
 }
 
@@ -485,6 +551,85 @@ export function buildCuratedAssetMapDoc() {
             },
           },
         },
+      },
+    ],
+  };
+}
+
+/**
+ * Curated Workbench v2 Asset Map JSON covering Wave-8/9 Audio Preview,
+ * Studio Archive Explorer, Pointer Table, ASCII & Shift-JIS Text Tables,
+ * Mobius LZ Tileset visual preview, plus corrupt/empty adversarial edge cases.
+ */
+export function buildWorkbenchV2AssetMapDoc() {
+  const mobiusTsLen = (0x200 + 65 * 3 + 16 * 64 + 48 * 4 + 3) & ~3;
+  return {
+    schema: "formatkit.asset-map.v1",
+    schema_version: 1,
+    kit: "gbakit",
+    media: {
+      kind: "gba-rom",
+      fingerprint: { game_code: "BTEE" },
+      total_bytes: 0x100000,
+    },
+    entries: [
+      {
+        id: "mobius_sfx_a000",
+        offset: 0xa000,
+        size: 268,
+        status: "identified",
+        format_id: "audio.mobius-sfx-pcm",
+        mapping: { kind: "raw-audio" },
+      },
+      {
+        id: "corrupt_audio_empty",
+        offset: 0xc000,
+        size: 0,
+        status: "identified",
+        format_id: "audio.gax-fx-sample",
+        mapping: { kind: "raw-audio" },
+      },
+      {
+        id: "brownie_bank_a400",
+        offset: 0xa400,
+        size: 96,
+        status: "identified",
+        format_id: "studio.brownie-offset-bank",
+      },
+      {
+        id: "corrupt_brownie_c010",
+        offset: 0xc010,
+        size: 16,
+        status: "identified",
+        format_id: "studio.brownie-offset-bank",
+      },
+      {
+        id: "ptr_table_a600",
+        offset: 0xa600,
+        size: 16,
+        status: "identified",
+        format_id: "rom.pointer-table",
+      },
+      {
+        id: "text_ascii_a800",
+        offset: 0xa800,
+        size: 52,
+        status: "identified",
+        format_id: "text.ascii-table",
+      },
+      {
+        id: "text_sjis_aa00",
+        offset: 0xaa00,
+        size: 23,
+        status: "identified",
+        format_id: "text.sjis-table",
+      },
+      {
+        id: "mobius_tileset_b000",
+        offset: 0xb000,
+        size: mobiusTsLen,
+        status: "identified",
+        format_id: "studio.mobius-lz-tileset",
       },
     ],
   };

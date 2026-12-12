@@ -9,6 +9,7 @@ import {
   assertSentinelsUntouched,
   buildCuratedAssetMapDoc,
   buildSyntheticGbaRom,
+  buildWorkbenchV2AssetMapDoc,
   createMonitoredPage,
   launchBrowser,
   parseWavPcm16,
@@ -32,6 +33,12 @@ export async function runWorkbenchSuite(page, tmpDir) {
   assert.equal(titleText, "GBAKIT E2E", "ROM title mismatch");
   assert.equal(codeText, "BTEE", "ROM game code mismatch");
   assert.match(checksumText, /VALID/, "Header checksum should be VALID");
+
+  // Confirm dynamic registered format count (>= 102) in status bar
+  const statusVerText = (await page.locator('[data-testid="status-version"]').textContent()).trim();
+  const fmtMatch = statusVerText.match(/(\d+)\s+formats/);
+  assert.ok(fmtMatch, `Expected dynamic format count in status-version, got "${statusVerText}"`);
+  assert.ok(Number(fmtMatch[1]) >= 102, `Expected >= 102 registered formats, got ${fmtMatch[1]}`);
 
   // Confirm LAZY Audio discovery: ZERO audio discovery before visiting Tab 6!
   const preAudioCount = (await page.locator('[data-testid="audio-track-count"]').textContent()).trim();
@@ -175,6 +182,85 @@ export async function runWorkbenchSuite(page, tmpDir) {
   assert.equal(schemaPatchedRom[0x7400 + 13], 0xcc, "Unclaimed padding byte 0xCC must be conserved");
   assertSentinelsUntouched(schemaPatchedRom, "gba.data.schema inline patch");
   console.log("  [OK] Tab 2: Asset Browser + Composite Tilemap + 1-Click IPS Diff + gba.data.schema Inline Edit");
+
+  // -------------------------------------------------------------------------
+  // TAB 2 (Workbench v2): Inline Audio Preview + Wave-8/9 Studio Archive & Text Inspector
+  // -------------------------------------------------------------------------
+  const v2MapPath = path.join(tmpDir, "workbench_v2.asset-map.json");
+  fs.writeFileSync(v2MapPath, JSON.stringify(buildWorkbenchV2AssetMapDoc(), null, 2));
+  await page.locator('[data-testid="import-asset-map-input"]').setInputFiles(v2MapPath);
+
+  // 1. Inline Audio Preview (happy path: audio.mobius-sfx-pcm)
+  await page.locator('[data-testid="asset-domain-audio"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="mobius_sfx_a000"]').click();
+  await page.locator('[data-testid="asset-audio-panel"]').waitFor({ state: "visible" });
+  const audioMeta = (await page.locator('[data-testid="asset-audio-meta"]').textContent()).trim();
+  assert.match(audioMeta, /11025 Hz/, `Expected 11025 Hz in audio meta, got "${audioMeta}"`);
+  const audioSrc = await page.locator('[data-testid="asset-audio-player"]').getAttribute("src");
+  assert.ok(audioSrc && audioSrc.startsWith("blob:"), `Expected blob: URL for audio player, got "${audioSrc}"`);
+  await page.locator('[data-testid="asset-audio-play-btn"]').click();
+  await page.locator('[data-testid="asset-audio-stop-btn"]').click();
+  const [wavDl] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator('[data-testid="asset-audio-download-btn"]').click(),
+  ]);
+  const assetWavBytes = await readDownloadBytes(wavDl);
+  const parsedWav = parseWavPcm16(assetWavBytes);
+  assert.equal(parsedWav.sampleRate, 11025, "Downloaded WAV sample rate mismatch");
+  assert.ok(parsedWav.nonZeroSamples > 0, "Downloaded WAV should contain non-zero PCM samples");
+
+  // 2. Inline Audio Preview (adversarial edge case: 0-byte audio -> graceful error, 0 console errors)
+  await page.locator('#asset-table-body tr[data-asset-id="corrupt_audio_empty"]').click();
+  const audioErrNotice = (await page.locator('[data-testid="asset-audio-notice"]').textContent()).trim();
+  assert.match(audioErrNotice, /failed|greater than 0/i, `Expected error notice for 0-byte audio, got "${audioErrNotice}"`);
+
+  // 3. Studio Archive Explorer (studio.brownie-offset-bank happy path + corrupt edge case)
+  await page.locator('[data-testid="asset-domain-other"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="brownie_bank_a400"]').click();
+  await page.locator('[data-testid="asset-archive-panel"]').waitFor({ state: "visible" });
+  const brownieSummary = (await page.locator('[data-testid="asset-archive-summary"]').textContent()).trim();
+  assert.match(brownieSummary, /3\/4 non-empty slots/, `Unexpected brownie summary: "${brownieSummary}"`);
+  const brownieRows = await page.locator("#asset-archive-tbody tr").count();
+  assert.equal(brownieRows, 3, `Expected 3 brownie sub-entries, got ${brownieRows}`);
+
+  // Corrupt brownie bank -> graceful error notice
+  await page.locator('#asset-table-body tr[data-asset-id="corrupt_brownie_c010"]').click();
+  const archiveErrNotice = (await page.locator('[data-testid="asset-archive-notice"]').textContent()).trim();
+  assert.match(archiveErrNotice, /failed/i, `Expected error notice for corrupt brownie bank, got "${archiveErrNotice}"`);
+
+  // 4. ROM Pointer Table Inspector
+  await page.locator('[data-testid="asset-domain-tables"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="ptr_table_a600"]').click();
+  await page.locator('[data-testid="asset-archive-panel"]').waitFor({ state: "visible" });
+  const ptrSummary = (await page.locator('[data-testid="asset-archive-summary"]').textContent()).trim();
+  assert.match(ptrSummary, /4 entries/, `Unexpected pointer table summary: "${ptrSummary}"`);
+
+  // 5. ASCII & Shift-JIS Text Table Inspector
+  await page.locator('[data-testid="asset-domain-text"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="text_ascii_a800"]').click();
+  const asciiTableText = await page.locator("#asset-archive-tbody").textContent();
+  assert.ok(asciiTableText.includes("START GAME") && asciiTableText.includes("CREDITS"), "ASCII table should decode strings");
+
+  await page.locator('#asset-table-body tr[data-asset-id="text_sjis_aa00"]').click();
+  const sjisTableText = await page.locator("#asset-archive-tbody").textContent();
+  assert.ok(sjisTableText.includes("テスト") && sjisTableText.includes("スタート"), `Shift-JIS table should decode Japanese strings, got "${sjisTableText}"`);
+
+  // 6. Mobius LZ Tileset Inspector + Visual RGBA Canvas Preview
+  await page.locator('[data-testid="asset-domain-images"]').click();
+  await page.locator('#asset-table-body tr[data-asset-id="mobius_tileset_b000"]').click();
+  await page.locator('[data-testid="asset-archive-panel"]').waitFor({ state: "visible" });
+  const mobiusCanvasStats = await page.evaluate(() => {
+    const c = document.getElementById("asset-preview-canvas");
+    const ctx = c.getContext("2d");
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    let nonZeroAlpha = 0;
+    for (let i = 3; i < data.length; i += 4) {
+      if (data[i] > 0) nonZeroAlpha++;
+    }
+    return { width: c.width, height: c.height, nonZeroAlpha };
+  });
+  assert.ok(mobiusCanvasStats.width >= 8 && mobiusCanvasStats.height >= 8 && mobiusCanvasStats.nonZeroAlpha > 0, `Mobius LZ tileset should render non-blank canvas: ${JSON.stringify(mobiusCanvasStats)}`);
+  console.log("  [OK] Tab 2 (v2): Inline Audio Preview + Wave-8/9 Studio Archive/Text/Tileset Inspector + Edge Cases");
 
   // -------------------------------------------------------------------------
   // TAB 3: Save Editor (1,451 Built-In Definitions + formatkit-schema)

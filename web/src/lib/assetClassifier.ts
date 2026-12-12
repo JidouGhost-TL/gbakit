@@ -176,3 +176,37 @@ export function getInferredSubPalette(entry: AssetEntry): number {
   }
   return 0;
 }
+
+const STUDIO_INSPECTABLE_FORMATS = new Set([
+  "studio.magicpockets-vfs",
+  "studio.brownie-offset-bank",
+  "studio.torus-southpaw-tex-bank",
+  "studio.vv-sprite-bank",
+  "studio.mobius-lz-tileset",
+  "rom.pointer-table",
+  "text.ascii-table",
+  "text.sjis-table",
+]);
+
+const STUDIO_VISUAL_PREVIEW_FORMATS = new Set([
+  "studio.mobius-lz-tileset",
+  "studio.torus-southpaw-tex-bank",
+  "studio.vv-sprite-bank",
+]);
+
+export function isAudioAssetEntry(entry: AssetEntry | null): boolean {
+  if (!entry) return false;
+  return classifyAssetDomain(entry) === "audio";
+}
+
+export function isInspectableStudioOrTableEntry(entry: AssetEntry | null): boolean {
+  if (!entry) return false;
+  const fmt = getEffectiveInnerFormat(entry).toLowerCase() || (entry.format_id ?? "").toLowerCase();
+  return STUDIO_INSPECTABLE_FORMATS.has(fmt);
+}
+
+export function hasStudioVisualPreview(entry: AssetEntry | null): boolean {
+  if (!entry) return false;
+  const fmt = getEffectiveInnerFormat(entry).toLowerCase() || (entry.format_id ?? "").toLowerCase();
+  return STUDIO_VISUAL_PREVIEW_FORMATS.has(fmt);
+}
