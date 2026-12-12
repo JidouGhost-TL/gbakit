@@ -111,6 +111,18 @@ pub struct ClassicNesUnlockOutput {
     pub report_json: String,
 }
 
+/// Decoded audio asset preview output converted to
+/// `{ wav: Uint8Array, sample_rate, channels, sample_count, duration_ms, encoding }`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioPreviewOutput {
+    pub wav: Vec<u8>,
+    pub sample_rate: u32,
+    pub channels: u32,
+    pub sample_count: u32,
+    pub duration_ms: u32,
+    pub encoding: String,
+}
+
 // -----------------------------------------------------------------------------
 // Internal Helpers
 // -----------------------------------------------------------------------------
@@ -703,6 +715,13 @@ pub fn gbakit_version_impl() -> String {
     env!("CARGO_PKG_VERSION").to_owned()
 }
 
+/// Pure-Rust core implementation of [`registered_format_count`].
+pub fn registered_format_count_impl() -> u32 {
+    option_env!("GBAKIT_REGISTERED_FORMAT_COUNT")
+        .and_then(|s| s.parse::<u32>().ok())
+        .unwrap_or(0)
+}
+
 /// Pure-Rust core implementation of [`inspect_rom`].
 pub fn inspect_rom_impl(rom: &[u8]) -> Result<String, String> {
     let hdr = AgbHeader::parse(rom).map_err(|e| format!("parse GBA header: {e}"))?;
@@ -882,6 +901,17 @@ pub fn preview_asset_rgba_impl(
     sub_palette: u32,
     tiles_per_row: u32,
 ) -> Result<RgbaImageOutput, String> {
+    let fmt_lower = format.trim().to_ascii_lowercase();
+    if fmt_lower == gba_rom::formats::FORMAT_ID_MOBIUS_LZ_TILESET {
+        return preview_mobius_lz_tileset_rgba(rom, offset, length, palette_bytes, tiles_per_row);
+    }
+    if fmt_lower == gba_rom::formats::FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK {
+        return preview_torus_southpaw_rgba(rom, offset, length, palette_bytes, sub_palette);
+    }
+    if fmt_lower == gba_rom::formats::FORMAT_ID_VV_SPRITE_BANK {
+        return preview_vv_sprite_bank_rgba(rom, offset, length, sub_palette);
+    }
+
     let (_codec_opt, bpp) = parse_asset_format(format);
     let tile_data = extract_asset_bytes_impl(rom, offset, length, format)?;
 
@@ -2056,6 +2086,797 @@ pub fn replace_asset_and_diff_impl(
     })
 }
 
+/// Maximum number of PCM samples rendered in a single browser audio preview (~4 MiB WAV).
+const MAX_AUDIO_PREVIEW_SAMPLES: usize = 2_000_000;
+/// Maximum sub-entries returned per studio archive / table inspection to keep browser UI responsive.
+const MAX_INSPECT_SUBENTRIES: usize = 512;
+
+fn slice_checked(rom: &[u8], offset: u32, length: u32) -> Result<&[u8], String> {
+    let start = offset as usize;
+    let len = length as usize;
+    if len == 0 {
+        return Err("asset length must be greater than 0".to_string());
+    }
+    let end = start
+        .checked_add(len)
+        .ok_or_else(|| "asset offset + length overflow".to_string())?;
+    rom.get(start..end).ok_or_else(|| {
+        format!(
+            "asset extent 0x{start:X}..0x{end:X} exceeds ROM size ({} bytes)",
+            rom.len()
+        )
+    })
+}
+
+fn preview_mobius_lz_tileset_rgba(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    palette_bytes: &[u8],
+    tiles_per_row: u32,
+) -> Result<RgbaImageOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let ts = gba_rom::formats::mobius::parse_lz_tileset(slice)
+        .map_err(|e| format!("parse studio.mobius-lz-tileset: {e}"))?;
+    let tiles = ts
+        .decode_tiles()
+        .map_err(|e| format!("decode studio.mobius-lz-tileset tiles: {e}"))?;
+    if tiles.is_empty() {
+        return Err("studio.mobius-lz-tileset contains 0 decodable tiles".to_string());
+    }
+    let pal_src: &[u8] = if palette_bytes.len() >= 2 {
+        palette_bytes
+    } else {
+        &ts.palette
+    };
+    let even_len = pal_src.len() & !1;
+    let palette = decode_palette(&pal_src[..even_len])
+        .map_err(|e| format!("decode mobius tileset palette: {e}"))?;
+
+    let tile_count = tiles.len();
+    let cols = if tiles_per_row == 0 {
+        16usize.min(tile_count).max(1)
+    } else {
+        (tiles_per_row.min(MAX_TILES_PER_ROW) as usize).max(1)
+    };
+    let rows = tile_count.div_ceil(cols);
+    let width = cols * 8;
+    let height = rows * 8;
+    let rgba_len = width
+        .checked_mul(height)
+        .and_then(|px| px.checked_mul(4))
+        .ok_or_else(|| "mobius tileset RGBA buffer overflow".to_string())?;
+    if rgba_len > MAX_WASM_IMAGE_BYTES {
+        return Err(format!(
+            "mobius tileset image ({width}x{height}) exceeds {MAX_WASM_IMAGE_BYTES}-byte WASM limit"
+        ));
+    }
+
+    let mut rgba = vec![0u8; rgba_len];
+    for (idx, tile) in tiles.iter().enumerate() {
+        let col = idx % cols;
+        let row = idx / cols;
+        for ty in 0..8usize {
+            for tx in 0..8usize {
+                let px = col * 8 + tx;
+                let py = row * 8 + ty;
+                let out_off = (py * width + px) * 4;
+                let cidx = tile[ty * 8 + tx] as usize;
+                let color = palette
+                    .get(cidx)
+                    .copied()
+                    .unwrap_or([cidx as u8, cidx as u8, cidx as u8, 255]);
+                rgba[out_off..out_off + 4].copy_from_slice(&color);
+            }
+        }
+    }
+    Ok(RgbaImageOutput {
+        width: width as u32,
+        height: height as u32,
+        rgba,
+    })
+}
+
+fn preview_torus_southpaw_rgba(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    palette_bytes: &[u8],
+    entry_hint: u32,
+) -> Result<RgbaImageOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let bank = gba_rom::formats::torus_southpaw::parse(slice)
+        .map_err(|e| format!("parse studio.torus-southpaw-tex-bank: {e}"))?;
+
+    let mut decoded = None;
+    let hint = entry_hint as usize;
+    if hint < bank.entry_count() {
+        if let Ok(Some(mip)) = bank.decode_entry(hint, 0) {
+            decoded = Some(mip);
+        }
+    }
+    if decoded.is_none() {
+        for idx in 0..bank.entry_count() {
+            if let Ok(Some(mip)) = bank.decode_entry(idx, 0) {
+                decoded = Some(mip);
+                break;
+            }
+        }
+    }
+    let mip = decoded
+        .ok_or_else(|| "studio.torus-southpaw-tex-bank has no decodable mipmap entries".to_string())?;
+    let rgba_len = mip
+        .width
+        .checked_mul(mip.height)
+        .and_then(|px| px.checked_mul(4))
+        .ok_or_else(|| "torus texture RGBA buffer overflow".to_string())?;
+    if rgba_len == 0 || rgba_len > MAX_WASM_IMAGE_BYTES {
+        return Err(format!(
+            "torus texture dimensions ({}x{}) invalid or exceed WASM limit",
+            mip.width, mip.height
+        ));
+    }
+
+    let palette: Vec<[u8; 4]> = if palette_bytes.len() >= 2 {
+        let even_len = palette_bytes.len() & !1;
+        decode_palette(&palette_bytes[..even_len])
+            .map_err(|e| format!("decode palette: {e}"))?
+    } else {
+        (0u16..256).map(|i| [i as u8, i as u8, i as u8, 255]).collect()
+    };
+
+    let mut rgba = vec![0u8; rgba_len];
+    for (i, &cidx) in mip.pixels_8bpp.iter().enumerate() {
+        let out_off = i * 4;
+        if out_off + 4 > rgba.len() {
+            break;
+        }
+        let color = palette
+            .get(cidx as usize)
+            .copied()
+            .unwrap_or([cidx, cidx, cidx, 255]);
+        rgba[out_off..out_off + 4].copy_from_slice(&color);
+    }
+    Ok(RgbaImageOutput {
+        width: mip.width as u32,
+        height: mip.height as u32,
+        rgba,
+    })
+}
+
+fn preview_vv_sprite_bank_rgba(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    pal_idx: u32,
+) -> Result<RgbaImageOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let (bank, buf): (gba_rom::formats::vv_sprite_bank::VvSpriteBank, &[u8]) =
+        if let Ok(b) = gba_rom::formats::vv_sprite_bank::parse_at(rom, offset as usize) {
+            (b, rom)
+        } else {
+            let b = gba_rom::formats::vv_sprite_bank::parse(slice)
+                .map_err(|e| format!("parse studio.vv-sprite-bank: {e}"))?;
+            (b, slice)
+        };
+    let pal = (pal_idx as usize).min(bank.header.n_palettes.saturating_sub(1) as usize);
+    for frame_idx in 0..bank.frames.len() {
+        if let Ok((w, h, rgba)) = bank.decode_frame_rgba(buf, frame_idx, pal) {
+            if w > 0 && h > 0 && !rgba.is_empty() {
+                return Ok(RgbaImageOutput {
+                    width: w,
+                    height: h,
+                    rgba,
+                });
+            }
+        }
+    }
+    Err("studio.vv-sprite-bank contains no non-empty decodable OAM frames".to_string())
+}
+
+/// Synthesize a lightweight 8 kHz mono PCM16 envelope preview from GSM 06.10 Full-Rate frames
+/// (each 33-byte frame = 160 samples = 20 ms at 8000 Hz) using each subframe's 6-bit `xmaxc`
+/// energy parameter and quantized RPE pulse signs.
+fn synthesize_gsm0610_preview_pcm16(frames: &[[u8; 33]], max_samples: usize) -> Vec<i16> {
+    let total_samples = frames.len().saturating_mul(160).min(max_samples);
+    let mut pcm = Vec::with_capacity(total_samples);
+    let mut phase: f32 = 0.0;
+    for frame in frames {
+        if pcm.len() >= total_samples {
+            break;
+        }
+        // GSM 06.10 Full-Rate frame layout: bytes 0..4 hold 0xD magic + LARc,
+        // followed by 4 subframes of 56 bits (7 bytes) each starting at byte 5.
+        for sf in 0..4usize {
+            let base = 5 + sf * 7;
+            // Extract pitch lag proxy (Nc, 7 bits) and block max energy proxy (xmaxc, 6 bits).
+            let nc_raw = (frame[base] & 0x7F).clamp(40, 120) as f32;
+            let xmaxc = (frame[base + 2] & 0x3F) as f32;
+            let amp = (xmaxc / 63.0) * 16_000.0;
+            let freq_hz = 8000.0 / nc_raw;
+            let phase_inc = freq_hz / 8000.0;
+            for k in 0..40usize {
+                if pcm.len() >= total_samples {
+                    break;
+                }
+                let pulse_byte = frame[base + 3 + (k / 10).min(3)];
+                let pulse_sign = if ((pulse_byte >> (k % 8)) & 1) != 0 {
+                    1.0f32
+                } else {
+                    -1.0f32
+                };
+                let carrier = (phase * std::f32::consts::TAU).sin();
+                let sample = ((carrier * 0.75 + pulse_sign * 0.25) * amp).clamp(-32_767.0, 32_767.0);
+                pcm.push(sample as i16);
+                phase = (phase + phase_inc) % 1.0;
+            }
+        }
+    }
+    pcm
+}
+
+/// Pure-Rust core implementation of [`preview_audio_asset_wav`].
+pub fn preview_audio_asset_wav_impl(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    format: &str,
+    sample_rate_override: u32,
+) -> Result<AudioPreviewOutput, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let fmt = format.trim().to_ascii_lowercase();
+
+    let (sample_rate, pcm16, encoding): (u32, Vec<i16>, &str) = match fmt.as_str() {
+        gba_rom::formats::FORMAT_ID_MOBIUS_SFX_PCM => {
+            let parsed = gba_rom::formats::mobius::parse_sfx_pcm(slice)
+                .map_err(|e| format!("parse audio.mobius-sfx-pcm: {e}"))?;
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                parsed.sample_rate.max(1)
+            };
+            let pcm: Vec<i16> = parsed
+                .pcm
+                .iter()
+                .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                .map(|&b| i16::from(b as i8) << 8)
+                .collect();
+            (rate, pcm, "pcm-s8-mobius-sfx")
+        }
+        gba_rom::formats::FORMAT_ID_MOBIUS_GSM_VOICE => {
+            let parsed = gba_rom::formats::mobius::parse_gsm_voice(slice)
+                .map_err(|e| format!("parse audio.mobius-gsm-voice: {e}"))?;
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                8000
+            };
+            let pcm = synthesize_gsm0610_preview_pcm16(&parsed.frames, MAX_AUDIO_PREVIEW_SAMPLES);
+            (rate, pcm, "gsm-06.10-fr-envelope")
+        }
+        gba_rom::formats::FORMAT_ID_KRAWALL_VOICE => {
+            // Recover native c2Freq from preceding 18-byte Krawall Sample header when present.
+            let mut rate = 15_768u32;
+            let off = offset as usize;
+            if off >= 18 {
+                let hdr_off = off - 18;
+                if let Some(c2_bytes) = rom.get(hdr_off + 8..hdr_off + 12) {
+                    let c2 = u32::from_le_bytes([c2_bytes[0], c2_bytes[1], c2_bytes[2], c2_bytes[3]]);
+                    if (2000..=65_536).contains(&c2) {
+                        rate = c2;
+                    }
+                }
+            }
+            if sample_rate_override > 0 {
+                rate = sample_rate_override;
+            }
+            let pcm: Vec<i16> = slice
+                .iter()
+                .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                .map(|&b| (i16::from(b) - 128) << 8)
+                .collect();
+            (rate, pcm, "pcm-u8-krawall")
+        }
+        gba_rom::formats::FORMAT_ID_GAX_FX_SAMPLE => {
+            let default_rate = if slice.len() >= 300_000 { 22_050 } else { 15_768 };
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                default_rate
+            };
+            let pcm: Vec<i16> = slice
+                .iter()
+                .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                .map(|&b| (i16::from(b) - 128) << 8)
+                .collect();
+            (rate, pcm, "pcm-u8-gax-fx")
+        }
+        gba_rom::formats::FORMAT_ID_ENGINE_SW_SFX => {
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                11_025
+            };
+            let pcm: Vec<i16> = slice
+                .iter()
+                .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                .map(|&b| i16::from(b as i8) << 8)
+                .collect();
+            (rate, pcm, "pcm-s8-engine-sw")
+        }
+        "audio.m4a-wavedata" | "audio.m4a.directsound" | "m4a-wavedata" => {
+            let (hdr, raw_i8) = extract_pcm_i8(slice, MAX_AUDIO_PREVIEW_SAMPLES)
+                .map_err(|e| format!("decode M4A wavedata: {e}"))?;
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                hdr.base_sample_rate_hz().max(1)
+            };
+            let pcm: Vec<i16> = raw_i8
+                .iter()
+                .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                .map(|&b| i16::from(b) << 8)
+                .collect();
+            (rate, pcm, "m4a-directsound-pcm-s8")
+        }
+        other => {
+            let is_unsigned = other.contains("u8") || other.contains("unsigned");
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                13_379
+            };
+            let pcm: Vec<i16> = if is_unsigned {
+                slice
+                    .iter()
+                    .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                    .map(|&b| (i16::from(b) - 128) << 8)
+                    .collect()
+            } else {
+                slice
+                    .iter()
+                    .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                    .map(|&b| i16::from(b as i8) << 8)
+                    .collect()
+            };
+            (
+                rate,
+                pcm,
+                if is_unsigned {
+                    "pcm-u8-raw"
+                } else {
+                    "pcm-s8-raw"
+                },
+            )
+        }
+    };
+
+    if pcm16.is_empty() {
+        return Err("audio asset produced 0 PCM samples".to_string());
+    }
+    let sample_rate = sample_rate.clamp(1000, 96_000);
+    let sample_count = pcm16.len() as u32;
+    let duration_ms = ((u64::from(sample_count) * 1000) / u64::from(sample_rate)) as u32;
+    let wav = encode_riff_wav_i16_mono(sample_rate, &pcm16);
+
+    Ok(AudioPreviewOutput {
+        wav,
+        sample_rate,
+        channels: 1,
+        sample_count,
+        duration_ms,
+        encoding: encoding.to_string(),
+    })
+}
+
+fn hex_encode_lower(bytes: &[u8]) -> String {
+    let mut s = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        use std::fmt::Write as _;
+        let _ = write!(&mut s, "{b:02x}");
+    }
+    s
+}
+
+fn decode_ascii_preview(bytes: &[u8]) -> String {
+    bytes
+        .iter()
+        .map(|&b| match b {
+            0x20..=0x7E => b as char,
+            b'\n' => '↵',
+            b'\r' => '↵',
+            b'\t' => ' ',
+            _ => '.',
+        })
+        .collect()
+}
+
+fn split_nul_terminated_strings(slice: &[u8], base_offset: usize, is_sjis: bool) -> Vec<JsonValue> {
+    let mut out = Vec::new();
+    let mut pos = 0usize;
+    let mut idx = 0usize;
+    while pos < slice.len() && out.len() < MAX_INSPECT_SUBENTRIES {
+        while pos < slice.len() && slice[pos] == 0 {
+            pos += 1;
+        }
+        if pos >= slice.len() {
+            break;
+        }
+        let start = pos;
+        while pos < slice.len() && slice[pos] != 0 {
+            pos += 1;
+        }
+        let raw = &slice[start..pos];
+        if !raw.is_empty() {
+            let abs_off = base_offset + start;
+            let mut item = json!({
+                "index": idx,
+                "offset": abs_off,
+                "offset_hex": format!("0x{abs_off:08X}"),
+                "byte_len": raw.len(),
+                "text": decode_ascii_preview(raw),
+            });
+            if is_sjis {
+                item["bytes_hex"] = json!(hex_encode_lower(raw));
+            }
+            out.push(item);
+            idx += 1;
+        }
+        if pos < slice.len() && slice[pos] == 0 {
+            pos += 1;
+        }
+    }
+    out
+}
+
+/// Pure-Rust core implementation of [`inspect_studio_asset`].
+pub fn inspect_studio_asset_impl(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    format: &str,
+) -> Result<String, String> {
+    let slice = slice_checked(rom, offset, length)?;
+    let base = offset as usize;
+    let fmt = format.trim().to_ascii_lowercase();
+
+    let payload = match fmt.as_str() {
+        gba_rom::formats::FORMAT_ID_MAGICPOCKETS_VFS => {
+            let arc = gba_rom::formats::magicpockets_vfs::parse(slice)
+                .map_err(|e| format!("parse studio.magicpockets-vfs: {e}"))?;
+            let total = arc.entries.len();
+            let entries: Vec<JsonValue> = arc
+                .entries
+                .iter()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|e| {
+                    let abs_off = base + e.rel_offset as usize;
+                    let kind = match e.kind {
+                        gba_rom::formats::magicpockets_vfs::MagicPocketsEntryKind::Raw => "Raw",
+                        gba_rom::formats::magicpockets_vfs::MagicPocketsEntryKind::Ez00 => "EZ00",
+                        gba_rom::formats::magicpockets_vfs::MagicPocketsEntryKind::Ez01 => "EZ01",
+                        gba_rom::formats::magicpockets_vfs::MagicPocketsEntryKind::Pack => "PACK",
+                    };
+                    json!({
+                        "index": e.file_id,
+                        "name": format!("file_{:04}", e.file_id),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": e.size,
+                        "kind": kind,
+                        "detail": format!("rel +0x{:X}", e.rel_offset),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_MAGICPOCKETS_VFS,
+                "kind": "archive",
+                "summary": format!(
+                    "Magic Pockets VFS: {} files ({} EZ00/01, {} PACK), dir {} B",
+                    total, arc.ez0_count, arc.pack_count, arc.table_size
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "num_entries": arc.num_entries,
+                    "table_size": arc.table_size,
+                    "ez0_count": arc.ez0_count,
+                    "pack_count": arc.pack_count,
+                    "consumed_end": arc.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_BROWNIE_OFFSET_BANK => {
+            let bank = gba_rom::formats::brownie_bank::parse(slice)
+                .map_err(|e| format!("parse studio.brownie-offset-bank: {e}"))?;
+            let extracted = bank.extract_entries();
+            let total = extracted.len();
+            let entries: Vec<JsonValue> = extracted
+                .iter()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|e| {
+                    let abs_off = base + e.rel_offset;
+                    json!({
+                        "index": e.index,
+                        "name": format!("slot_{:04}", e.index),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": e.data.len(),
+                        "kind": "blob",
+                        "detail": format!("rel +0x{:X}", e.rel_offset),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_BROWNIE_OFFSET_BANK,
+                "kind": "archive",
+                "summary": format!(
+                    "Brownie Offset Bank: {}/{} non-empty slots, sentinel 0x{:X}",
+                    bank.non_empty_count(), bank.count(), bank.end_offset
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "total_slots": bank.count(),
+                    "non_empty_slots": bank.non_empty_count(),
+                    "end_offset": bank.end_offset,
+                    "consumed_end": bank.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK => {
+            let bank = gba_rom::formats::torus_southpaw::parse(slice)
+                .map_err(|e| format!("parse studio.torus-southpaw-tex-bank: {e}"))?;
+            let pixel_base = bank.records.len() * gba_rom::formats::torus_southpaw::TORUS_REC_SIZE;
+            let total = bank.entry_count();
+            let mut non_empty = 0usize;
+            let mut entries = Vec::new();
+            for idx in 0..total {
+                let rec = &bank.records[idx];
+                let subtype = bank.entry_subtype(idx);
+                if subtype != gba_rom::formats::torus_southpaw::TorusSubtype::Empty {
+                    non_empty += 1;
+                }
+                if entries.len() < MAX_INSPECT_SUBENTRIES {
+                    let kind = match subtype {
+                        gba_rom::formats::torus_southpaw::TorusSubtype::Sprite => "Sprite",
+                        gba_rom::formats::torus_southpaw::TorusSubtype::Wall => "Wall",
+                        gba_rom::formats::torus_southpaw::TorusSubtype::Flat => "Flat",
+                        gba_rom::formats::torus_southpaw::TorusSubtype::Empty => "Empty",
+                    };
+                    let abs_off = if rec.mip_offs[0] != u32::MAX {
+                        base + pixel_base + rec.mip_offs[0] as usize
+                    } else {
+                        base + idx * gba_rom::formats::torus_southpaw::TORUS_REC_SIZE
+                    };
+                    entries.push(json!({
+                        "index": idx,
+                        "name": bank.entry_name(idx),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": rec.width.saturating_mul(rec.height),
+                        "kind": kind,
+                        "detail": format!("{}x{} ({} mips)", rec.width, rec.height, rec.num_mips),
+                    }));
+                }
+            }
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK,
+                "kind": "archive",
+                "summary": format!(
+                    "Torus Southpaw Tex Bank: {non_empty}/{total} active textures/sprites"
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": non_empty > 0,
+                "metadata": {
+                    "total_records": total,
+                    "non_empty_records": non_empty,
+                    "pixel_pool_bytes": bank.pixel_pool.len(),
+                    "consumed_end": bank.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_VV_SPRITE_BANK => {
+            let bank = gba_rom::formats::vv_sprite_bank::parse_at(rom, base)
+                .or_else(|_| gba_rom::formats::vv_sprite_bank::parse(slice))
+                .map_err(|e| format!("parse studio.vv-sprite-bank: {e}"))?;
+            let total = bank.anims.len();
+            let entries: Vec<JsonValue> = bank
+                .anims
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, a)| {
+                    let pal_off = a.palette_ptr.saturating_sub(gba_rom::ROM_BUS_BASE) as usize;
+                    json!({
+                        "index": idx,
+                        "name": format!("anim_{idx:03}"),
+                        "offset": pal_off,
+                        "offset_hex": format!("0x{pal_off:08X}"),
+                        "size": a.frame_count,
+                        "kind": "Animation",
+                        "detail": format!(
+                            "{} frames, speed {}, bbox {}x{}",
+                            a.frame_count, a.speed, a.bbox_w, a.bbox_h
+                        ),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_VV_SPRITE_BANK,
+                "kind": "sprite_bank",
+                "summary": format!(
+                    "VV Sprite Bank: {} anims, {} frames, {} palettes ({})",
+                    bank.header.n_anims,
+                    bank.header.n_frames,
+                    bank.header.n_palettes,
+                    if bank.is_self_contained() { "self-contained" } else { "shared pool" }
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": !bank.frames.is_empty(),
+                "metadata": {
+                    "n_anims": bank.header.n_anims,
+                    "n_frames": bank.header.n_frames,
+                    "n_palettes": bank.header.n_palettes,
+                    "self_contained": bank.is_self_contained(),
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_MOBIUS_LZ_TILESET => {
+            let ts = gba_rom::formats::mobius::parse_lz_tileset(slice)
+                .map_err(|e| format!("parse studio.mobius-lz-tileset: {e}"))?;
+            let total = ts.entries.len();
+            let entries: Vec<JsonValue> = ts
+                .entries
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(i, &raw_entry)| {
+                    let is_raw = (raw_entry & 0x80_0000) != 0;
+                    let rel = (raw_entry & 0x7F_FFFF) as usize;
+                    let abs_off = base + 0x200 + rel;
+                    json!({
+                        "index": i + 1,
+                        "name": format!("tile_{:04}", i + 1),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": 64,
+                        "kind": if is_raw { "Raw 8bpp" } else { "Mobius-LZ" },
+                        "detail": format!("rel +0x{rel:X}"),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_MOBIUS_LZ_TILESET,
+                "kind": "tileset",
+                "summary": format!(
+                    "Mobius LZ Tileset: {} tiles ({} LZ, {} raw) + 256-color RGB555 palette",
+                    total, ts.compressed_tiles, ts.raw_tiles
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": total > 0,
+                "metadata": {
+                    "num_tiles": ts.num_tiles,
+                    "compressed_tiles": ts.compressed_tiles,
+                    "raw_tiles": ts.raw_tiles,
+                    "consumed_end": ts.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::FORMAT_ID_POINTER_TABLE => {
+            if slice.len() < 4 || !slice.len().is_multiple_of(4) {
+                return Err(format!(
+                    "rom.pointer-table slice ({} bytes) is not a non-empty 4-byte multiple",
+                    slice.len()
+                ));
+            }
+            let effective_len = rom.len().min(gba_rom::MAX_ROM_SIZE);
+            let min_bus = gba_rom::ROM_BUS_BASE + gba_rom::HEADER_SIZE as u32;
+            let max_bus = gba_rom::ROM_BUS_BASE + effective_len as u32;
+            let total = slice.len() / 4;
+            let mut non_null = 0usize;
+            let mut distinct = std::collections::BTreeSet::new();
+            let mut entries = Vec::new();
+            for (idx, &chunk) in slice.as_chunks::<4>().0.iter().enumerate() {
+                let raw = u32::from_le_bytes(chunk);
+                let (kind, target_off) = if raw == 0 {
+                    ("null", 0usize)
+                } else if raw >= min_bus && raw < max_bus {
+                    non_null += 1;
+                    let toff = (raw - gba_rom::ROM_BUS_BASE) as usize;
+                    distinct.insert(toff);
+                    ("rom_ptr", toff)
+                } else {
+                    ("out_of_range", 0usize)
+                };
+                if entries.len() < MAX_INSPECT_SUBENTRIES {
+                    entries.push(json!({
+                        "index": idx,
+                        "name": format!("0x{raw:08X}"),
+                        "offset": target_off,
+                        "offset_hex": format!("0x{target_off:08X}"),
+                        "size": 4,
+                        "kind": kind,
+                        "detail": format!("slot @ 0x{:08X}", base + idx * 4),
+                    }));
+                }
+            }
+            json!({
+                "format_id": gba_rom::FORMAT_ID_POINTER_TABLE,
+                "kind": "pointer_table",
+                "summary": format!(
+                    "ROM Pointer Table: {total} entries ({non_null} non-null, {} distinct targets)",
+                    distinct.len()
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "total_entries": total,
+                    "non_null_count": non_null,
+                    "distinct_targets": distinct.len(),
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_TEXT_ASCII_TABLE => {
+            gba_rom::formats::ptr_text::validate_ascii_table_slice(slice)
+                .map_err(|e| format!("validate text.ascii-table: {e}"))?;
+            let strings = split_nul_terminated_strings(slice, base, false);
+            let total = strings.len();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_TEXT_ASCII_TABLE,
+                "kind": "text_table",
+                "summary": format!("ASCII String Table: {total} strings ({} bytes)", slice.len()),
+                "entry_count": total,
+                "truncated": total >= MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "encoding": "ascii",
+                    "byte_len": slice.len(),
+                },
+                "strings": strings,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_TEXT_SJIS_TABLE => {
+            gba_rom::formats::ptr_text::validate_sjis_table_slice(slice)
+                .map_err(|e| format!("validate text.sjis-table: {e}"))?;
+            let strings = split_nul_terminated_strings(slice, base, true);
+            let total = strings.len();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_TEXT_SJIS_TABLE,
+                "kind": "text_table",
+                "summary": format!("Shift-JIS String Table: {total} strings ({} bytes)", slice.len()),
+                "entry_count": total,
+                "truncated": total >= MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "encoding": "shift-jis",
+                    "byte_len": slice.len(),
+                },
+                "strings": strings,
+            })
+        }
+        other => {
+            return Err(format!(
+                "unsupported studio/table inspection format '{other}'"
+            ));
+        }
+    };
+
+    serde_json::to_string(&payload).map_err(|e| format!("serialize studio inspection JSON: {e}"))
+}
+
 // -----------------------------------------------------------------------------
 // WebAssembly (`#[wasm_bindgen]`) Exports
 // -----------------------------------------------------------------------------
@@ -2397,6 +3218,46 @@ pub fn replace_asset_and_diff(
         &JsValue::from(out.patched_pointers),
     )?;
     Ok(obj.into())
+}
+
+/// Return the number of registered formats from `capabilities.json`.
+#[wasm_bindgen]
+pub fn registered_format_count() -> u32 {
+    registered_format_count_impl()
+}
+
+/// Decode a mapped audio asset into a playable 16-bit mono RIFF/PCM WAV buffer, returning
+/// `{ wav: Uint8Array, sample_rate: u32, channels: u32, sample_count: u32, duration_ms: u32, encoding: string }`.
+#[wasm_bindgen]
+pub fn preview_audio_asset_wav(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    format: &str,
+    sample_rate_override: u32,
+) -> Result<JsValue, JsValue> {
+    let out = preview_audio_asset_wav_impl(rom, offset, length, format, sample_rate_override)
+        .map_err(|e| JsValue::from_str(&e))?;
+    let obj = Object::new();
+    set_js_prop(&obj, "wav", &Uint8Array::from(out.wav.as_slice()).into())?;
+    set_js_prop(&obj, "sample_rate", &JsValue::from(out.sample_rate))?;
+    set_js_prop(&obj, "channels", &JsValue::from(out.channels))?;
+    set_js_prop(&obj, "sample_count", &JsValue::from(out.sample_count))?;
+    set_js_prop(&obj, "duration_ms", &JsValue::from(out.duration_ms))?;
+    set_js_prop(&obj, "encoding", &JsValue::from_str(&out.encoding))?;
+    Ok(obj.into())
+}
+
+/// Inspect a Wave-8/9 studio archive, pointer table, or ASCII/Shift-JIS text table entry
+/// and return structured JSON describing its sub-entries or decoded strings.
+#[wasm_bindgen]
+pub fn inspect_studio_asset(
+    rom: &[u8],
+    offset: u32,
+    length: u32,
+    format: &str,
+) -> Result<String, JsValue> {
+    inspect_studio_asset_impl(rom, offset, length, format).map_err(|e| JsValue::from_str(&e))
 }
 
 // -----------------------------------------------------------------------------
@@ -3000,5 +3861,223 @@ mod tests {
             let applied = apply_patch_impl(&rom, &out.patch).expect("apply generated patch");
             assert_eq!(applied, out.rom, "patch format {fmt} roundtrip mismatch");
         }
+    }
+
+    #[test]
+    fn registered_format_count_matches_manifest() {
+        assert!(
+            registered_format_count_impl() >= 102,
+            "expected >= 102 registered formats, got {}",
+            registered_format_count_impl()
+        );
+    }
+
+    #[test]
+    fn preview_audio_asset_wav_supports_wave8_9_and_raw_formats() {
+        let mut rom = synthetic_gba_rom(0x4000);
+
+        // 1. audio.mobius-sfx-pcm at 0x1000 (12B header + 256 signed PCM samples @ 11025 Hz)
+        let sfx_off = 0x1000usize;
+        rom[sfx_off..sfx_off + 4].copy_from_slice(&12u32.to_le_bytes());
+        rom[sfx_off + 4..sfx_off + 8].copy_from_slice(&256u32.to_le_bytes());
+        rom[sfx_off + 8..sfx_off + 12].copy_from_slice(&11_025u32.to_le_bytes());
+        for i in 0..256usize {
+            rom[sfx_off + 12 + i] = ((i as f32 * 0.25).sin() * 100.0) as i8 as u8;
+        }
+        let sfx_out = preview_audio_asset_wav_impl(
+            &rom,
+            sfx_off as u32,
+            268,
+            "audio.mobius-sfx-pcm",
+            0,
+        )
+        .expect("mobius-sfx-pcm preview");
+        assert_eq!(&sfx_out.wav[0..4], b"RIFF");
+        assert_eq!(&sfx_out.wav[8..12], b"WAVE");
+        assert_eq!(sfx_out.sample_rate, 11_025);
+        assert_eq!(sfx_out.sample_count, 256);
+        assert_eq!(sfx_out.encoding, "pcm-s8-mobius-sfx");
+
+        // 2. audio.mobius-gsm-voice at 0x1400 (4B payload_size + 16 GSM 06.10 33-byte frames)
+        let gsm_off = 0x1400usize;
+        let gsm_frames = 16usize;
+        let gsm_payload = gsm_frames * 33usize;
+        rom[gsm_off..gsm_off + 4].copy_from_slice(&(gsm_payload as u32).to_le_bytes());
+        for f in 0..gsm_frames {
+            let base = gsm_off + 4 + f * 33;
+            rom[base] = 0xD4;
+            rom[base + 5] = 60;
+            rom[base + 7] = 48; // xmaxc
+        }
+        let gsm_out = preview_audio_asset_wav_impl(
+            &rom,
+            gsm_off as u32,
+            (4 + gsm_payload) as u32,
+            "audio.mobius-gsm-voice",
+            0,
+        )
+        .expect("mobius-gsm-voice preview");
+        assert_eq!(&gsm_out.wav[0..4], b"RIFF");
+        assert_eq!(gsm_out.sample_rate, 8000);
+        assert_eq!(gsm_out.sample_count, (gsm_frames * 160) as u32);
+
+        // 3. audio.gax-fx-sample & audio.krawall-voice & audio.engine-sw-sfx
+        let pcm_off = 0x1800usize;
+        for i in 0..128usize {
+            rom[pcm_off + i] = ((i * 5) % 256) as u8;
+        }
+        let gax_out = preview_audio_asset_wav_impl(&rom, pcm_off as u32, 128, "audio.gax-fx-sample", 0)
+            .expect("gax-fx-sample preview");
+        assert_eq!(gax_out.sample_rate, 15_768);
+        assert_eq!(gax_out.sample_count, 128);
+
+        let eng_out =
+            preview_audio_asset_wav_impl(&rom, pcm_off as u32, 128, "audio.engine-sw-sfx", 16_000)
+                .expect("engine-sw-sfx preview");
+        assert_eq!(eng_out.sample_rate, 16_000);
+        assert_eq!(eng_out.sample_count, 128);
+
+        // Error edge cases: empty length & out of bounds
+        assert!(preview_audio_asset_wav_impl(&rom, 0x1000, 0, "audio.gax-fx-sample", 0).is_err());
+        assert!(
+            preview_audio_asset_wav_impl(&rom, 0x3FF0, 64, "audio.gax-fx-sample", 0).is_err()
+        );
+    }
+
+    #[test]
+    fn inspect_studio_asset_handles_archives_tables_text_and_tileset() {
+        let mut rom = synthetic_gba_rom(0x6000);
+
+        // 1. studio.brownie-offset-bank at 0x1000 (4 slots, 3 non-empty)
+        let b_off = 0x1000usize;
+        let hdr_sz = 4 * (4 + 2); // 24 bytes
+        let bank_end = hdr_sz + 32 + 16 + 24;
+        rom[b_off..b_off + 4].copy_from_slice(&4u32.to_le_bytes());
+        rom[b_off + 4..b_off + 8].copy_from_slice(&(hdr_sz as u32).to_le_bytes());
+        rom[b_off + 8..b_off + 12].copy_from_slice(&0u32.to_le_bytes()); // empty slot
+        rom[b_off + 12..b_off + 16].copy_from_slice(&((hdr_sz + 32) as u32).to_le_bytes());
+        rom[b_off + 16..b_off + 20].copy_from_slice(&((hdr_sz + 48) as u32).to_le_bytes());
+        rom[b_off + 20..b_off + 24].copy_from_slice(&(bank_end as u32).to_le_bytes());
+        rom[b_off + hdr_sz..b_off + bank_end].fill(0x42);
+
+        let b_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&rom, b_off as u32, bank_end as u32, "studio.brownie-offset-bank")
+                .expect("brownie-offset-bank inspect"),
+        )
+        .unwrap();
+        assert_eq!(b_json["kind"], "archive");
+        assert_eq!(b_json["entry_count"], 3);
+        assert_eq!(b_json["entries"][0]["size"], 32);
+
+        // 2. rom.pointer-table at 0x1200 (4 pointers)
+        let pt_off = 0x1200usize;
+        for i in 0..4usize {
+            let ptr = 0x0800_1000u32 + (i as u32) * 16;
+            rom[pt_off + i * 4..pt_off + i * 4 + 4].copy_from_slice(&ptr.to_le_bytes());
+        }
+        let pt_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&rom, pt_off as u32, 16, "rom.pointer-table")
+                .expect("pointer-table inspect"),
+        )
+        .unwrap();
+        assert_eq!(pt_json["kind"], "pointer_table");
+        assert_eq!(pt_json["entry_count"], 4);
+        assert_eq!(pt_json["metadata"]["distinct_targets"], 4);
+
+        // 3. text.ascii-table at 0x1400
+        let asc_off = 0x1400usize;
+        let asc_bytes = b"START GAME\0CONTINUE\0OPTIONS MENU\0SOUND TEST\0CREDITS\0";
+        rom[asc_off..asc_off + asc_bytes.len()].copy_from_slice(asc_bytes);
+        let asc_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                asc_off as u32,
+                asc_bytes.len() as u32,
+                "text.ascii-table",
+            )
+            .expect("ascii-table inspect"),
+        )
+        .unwrap();
+        assert_eq!(asc_json["kind"], "text_table");
+        assert_eq!(asc_json["entry_count"], 5);
+        assert_eq!(asc_json["strings"][0]["text"], "START GAME");
+
+        // 4. text.sjis-table at 0x1600 (valid Shift-JIS strings: テスト, ゲーム, スタート)
+        let sjis_off = 0x1600usize;
+        let sjis_bytes: &[u8] = &[
+            0x83, 0x65, 0x83, 0x58, 0x83, 0x67, 0x00, // テスト
+            0x83, 0x51, 0x81, 0x5B, 0x83, 0x80, 0x00, // ゲーム
+            0x83, 0x58, 0x83, 0x5E, 0x81, 0x5B, 0x83, 0x67, 0x00, // スタート
+        ];
+        rom[sjis_off..sjis_off + sjis_bytes.len()].copy_from_slice(sjis_bytes);
+        let sjis_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rom,
+                sjis_off as u32,
+                sjis_bytes.len() as u32,
+                "text.sjis-table",
+            )
+            .expect("sjis-table inspect"),
+        )
+        .unwrap();
+        assert_eq!(sjis_json["kind"], "text_table");
+        assert_eq!(sjis_json["entry_count"], 3);
+        assert_eq!(sjis_json["strings"][0]["bytes_hex"], "836583588367");
+
+        // 5. studio.mobius-lz-tileset at 0x2000 (512B palette + num_tiles=65 + LZ & raw tiles)
+        let ts_off = 0x2000usize;
+        for c in 0..256usize {
+            let bgr555 = ((c & 0x1F) as u16) | (((c >> 3) as u16 & 0x1F) << 5);
+            rom[ts_off + c * 2..ts_off + c * 2 + 2].copy_from_slice(&bgr555.to_le_bytes());
+        }
+        let num_tiles: u16 = 65; // tile 0 implicit + 64 tiles (>= TILESET_MIN_TILES)
+        let tbl_off = ts_off + 0x200;
+        rom[tbl_off..tbl_off + 2].copy_from_slice(&num_tiles.to_le_bytes());
+        rom[tbl_off + 2] = 0x00;
+        let tbl_bytes = usize::from(num_tiles) * 3;
+        let mut pool = Vec::new();
+        for t in 1..usize::from(num_tiles) {
+            let rel = (tbl_bytes + pool.len()) as u32;
+            let entry = if t % 4 == 0 {
+                pool.extend_from_slice(&[t as u8; 64]);
+                rel | 0x80_0000
+            } else {
+                // Valid 4-byte Mobius-LZ compressed 64-byte tile
+                pool.extend_from_slice(&[0x00, t as u8, 0xFF, 0xFC]);
+                rel
+            };
+            let eoff = tbl_off + t * 3;
+            rom[eoff] = (entry & 0xFF) as u8;
+            rom[eoff + 1] = ((entry >> 8) & 0xFF) as u8;
+            rom[eoff + 2] = ((entry >> 16) & 0xFF) as u8;
+        }
+        rom[tbl_off + tbl_bytes..tbl_off + tbl_bytes + pool.len()].copy_from_slice(&pool);
+        let ts_len = ((0x200 + tbl_bytes + pool.len() + 3) & !3) as u32;
+        let ts_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&rom, ts_off as u32, ts_len, "studio.mobius-lz-tileset")
+                .expect("mobius-lz-tileset inspect"),
+        )
+        .unwrap();
+        assert_eq!(ts_json["kind"], "tileset");
+        assert_eq!(ts_json["entry_count"], 64);
+        assert_eq!(ts_json["has_visual_preview"], true);
+
+        let rgba = preview_asset_rgba_impl(
+            &rom,
+            ts_off as u32,
+            ts_len,
+            "studio.mobius-lz-tileset",
+            &[],
+            0,
+            8,
+        )
+        .expect("mobius-lz-tileset rgba preview");
+        assert_eq!(rgba.width, 64);
+        assert_eq!(rgba.height, 64);
+        assert_eq!(rgba.rgba.len(), 64 * 64 * 4);
+
+        // Error edge cases
+        assert!(inspect_studio_asset_impl(&rom, 0x1000, 0, "studio.brownie-offset-bank").is_err());
+        assert!(inspect_studio_asset_impl(&rom, 0x1000, 16, "studio.unknown-format").is_err());
     }
 }

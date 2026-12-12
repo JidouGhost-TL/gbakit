@@ -12,11 +12,14 @@ import {
   fixSaveChecksums,
   generateAssetMap,
   getGbakitVersion,
+  getRegisteredFormatCount,
   inspectRom,
   inspectSave,
+  inspectStudioAsset,
   listSaveDefinitions,
   patchSave,
   previewAssetRgba,
+  previewAudioAssetWav,
   previewPaletteRgba,
   previewSchemaAsset,
   renderSoundTrackWav,
@@ -35,6 +38,7 @@ import {
   type SaveFieldEntry,
   type SaveInspection,
   type SoundDiscoveryResult,
+  type StudioAssetInspection,
   type TableExportKind,
   type TableScanKind,
   type TableScanResult,
@@ -45,6 +49,9 @@ import {
   getInferredSubPalette,
   getInferredTilesPerRow,
   getOuterCompressionCodec,
+  hasStudioVisualPreview,
+  isAudioAssetEntry,
+  isInspectableStudioOrTableEntry,
   isPaletteEntry,
   resolvePairedPaletteId,
   resolveWasmFormatString,
@@ -79,6 +86,7 @@ type WorkbenchTab = "inspector" | "assets" | "saves" | "tables" | "patcher" | "a
 
 interface WorkbenchState {
   version: string;
+  formatCount: number;
   activeTab: WorkbenchTab;
   // ROM state
   romBytes: Uint8Array | null;
@@ -96,6 +104,8 @@ interface WorkbenchState {
   zoom: number;
   replaceFileBytes: Uint8Array | null;
   replaceFileName: string;
+  assetAudioWavBytes: Uint8Array | null;
+  assetAudioBlobUrl: string | null;
   // Tilemap composite state
   selectedTilesetId: string;
   tilemapWidthTiles: number;
@@ -138,6 +148,7 @@ interface WorkbenchState {
 
 const state: WorkbenchState = {
   version: "loading...",
+  formatCount: 0,
   activeTab: "inspector",
   romBytes: null,
   romName: "",
@@ -153,6 +164,8 @@ const state: WorkbenchState = {
   zoom: 2,
   replaceFileBytes: null,
   replaceFileName: "",
+  assetAudioWavBytes: null,
+  assetAudioBlobUrl: null,
   selectedTilesetId: "",
   tilemapWidthTiles: 32,
   tilemapIs8bpp: false,
@@ -477,6 +490,37 @@ function renderShell(): void {
               <canvas id="asset-preview-canvas" width="1" height="1" data-testid="asset-preview-canvas"></canvas>
             </div>
             <div id="asset-preview-info" class="muted mono" style="margin-top:6px;font-size:11px;"></div>
+
+            <!-- Inline Audio Preview Panel (visible when an audio entry is selected) -->
+            <div id="asset-audio-panel" style="display:none;margin-top:12px;padding:10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg);" data-testid="asset-audio-panel">
+              <div class="card-header" style="margin-bottom:8px;">
+                <h4 class="card-title" style="font-size:13px;">Inline Audio Preview</h4>
+                <span id="asset-audio-meta" class="muted mono" data-testid="asset-audio-meta"></span>
+              </div>
+              <div class="form-row" style="align-items:center;margin-bottom:8px;">
+                <audio id="asset-audio-player" controls style="flex:1;min-width:220px;height:34px;" data-testid="asset-audio-player"></audio>
+                <button id="asset-audio-play-btn" class="btn btn-sm btn-primary" data-testid="asset-audio-play-btn">Play</button>
+                <button id="asset-audio-stop-btn" class="btn btn-sm" data-testid="asset-audio-stop-btn">Stop</button>
+                <button id="asset-audio-download-btn" class="btn btn-sm btn-success" disabled data-testid="asset-audio-download-btn">Download .wav</button>
+              </div>
+              <div id="asset-audio-notice" data-testid="asset-audio-notice"></div>
+            </div>
+
+            <!-- Inline Studio Archive / Pointer Table / Text Table Inspector -->
+            <div id="asset-archive-panel" style="display:none;margin-top:12px;padding:10px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg);" data-testid="asset-archive-panel">
+              <div class="card-header" style="margin-bottom:8px;">
+                <h4 class="card-title" style="font-size:13px;">Archive / Table Inspector</h4>
+                <span id="asset-archive-summary" class="muted mono" data-testid="asset-archive-summary"></span>
+              </div>
+              <div id="asset-archive-badges" class="form-row" style="margin-bottom:8px;gap:6px;"></div>
+              <div class="table-wrap" style="max-height:240px;">
+                <table data-testid="asset-archive-table">
+                  <thead id="asset-archive-thead"></thead>
+                  <tbody id="asset-archive-tbody"></tbody>
+                </table>
+              </div>
+              <div id="asset-archive-notice" data-testid="asset-archive-notice"></div>
+            </div>
 
             <!-- Inline gba.data.schema JSON Editor (visible when a gba.data.schema entry is selected) -->
             <div id="schema-editor-panel" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--border-subtle);" data-testid="schema-editor-panel">
@@ -821,7 +865,8 @@ function renderShell(): void {
 // ---------------------------------------------------------------------------
 
 function updateStatusBar(): void {
-  byId<HTMLElement>("status-version").textContent = `gbakit v${state.version}`;
+  const fmtSuffix = state.formatCount > 0 ? ` • ${state.formatCount} formats` : "";
+  byId<HTMLElement>("status-version").textContent = `gbakit v${state.version}${fmtSuffix}`;
   byId<HTMLButtonElement>("clear-rom-btn").disabled = !state.romBytes;
   if (state.romBytes && state.romInspection) {
     const h = state.romInspection.header;
@@ -928,7 +973,159 @@ function resetAudioState(): void {
   player.removeAttribute("src");
   player.load();
   setNotice("audio-notice", "clear");
+  resetAssetAudioPreview();
   renderAudioPanel();
+}
+
+function resetAssetAudioPreview(): void {
+  state.assetAudioWavBytes = null;
+  if (state.assetAudioBlobUrl) {
+    URL.revokeObjectURL(state.assetAudioBlobUrl);
+    state.assetAudioBlobUrl = null;
+  }
+  const player = document.getElementById("asset-audio-player") as HTMLAudioElement | null;
+  if (player) {
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+  }
+  const dlBtn = document.getElementById("asset-audio-download-btn") as HTMLButtonElement | null;
+  if (dlBtn) dlBtn.disabled = true;
+  const metaEl = document.getElementById("asset-audio-meta");
+  if (metaEl) metaEl.textContent = "";
+  setNotice("asset-audio-notice", "clear");
+}
+
+let sjisDecoder: TextDecoder | null = null;
+function decodeSjisHex(hex: string | undefined, fallbackText: string): string {
+  if (!hex) return fallbackText;
+  try {
+    if (!sjisDecoder) {
+      sjisDecoder = new TextDecoder("shift-jis", { fatal: false });
+    }
+    const len = hex.length / 2;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    }
+    return sjisDecoder.decode(bytes);
+  } catch {
+    return fallbackText;
+  }
+}
+
+function renderAssetArchiveInspector(entry: AssetEntry): StudioAssetInspection | null {
+  const panel = byId<HTMLElement>("asset-archive-panel");
+  const summaryEl = byId<HTMLElement>("asset-archive-summary");
+  const badgesEl = byId<HTMLElement>("asset-archive-badges");
+  const thead = byId<HTMLElement>("asset-archive-thead");
+  const tbody = byId<HTMLElement>("asset-archive-tbody");
+
+  if (!state.romBytes || entry.offset === undefined) {
+    panel.style.display = "none";
+    return null;
+  }
+
+  const fmt = getEffectiveInnerFormat(entry) || (entry.format_id ?? "");
+  panel.style.display = "block";
+  setNotice("asset-archive-notice", "clear");
+
+  try {
+    const res = inspectStudioAsset(state.romBytes, entry.offset, entry.size, fmt);
+    summaryEl.textContent = res.summary;
+    badgesEl.innerHTML = [
+      `<span class="badge badge-info">${escapeHtml(res.format_id)}</span>`,
+      `<span class="badge">${res.entry_count.toLocaleString()} ${res.kind === "text_table" ? "strings" : "entries"}</span>`,
+      res.truncated ? `<span class="badge badge-warn">Showing first 512</span>` : "",
+    ]
+      .filter(Boolean)
+      .join("");
+
+    if (res.kind === "text_table" && Array.isArray(res.strings)) {
+      const isSjis = res.format_id === "text.sjis-table";
+      thead.innerHTML = `<tr><th>#</th><th>Offset</th><th>Len</th><th>Decoded Text</th></tr>`;
+      tbody.innerHTML = res.strings
+        .map((s) => {
+          const decoded = isSjis ? decodeSjisHex(s.bytes_hex, s.text) : s.text;
+          return `<tr data-jump-offset="${s.offset}" style="cursor:pointer;">
+            <td class="mono">${s.index}</td>
+            <td class="mono">${escapeHtml(s.offset_hex)}</td>
+            <td class="mono">${s.byte_len} B</td>
+            <td class="mono" style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(decoded)}</td>
+          </tr>`;
+        })
+        .join("");
+    } else if (Array.isArray(res.entries)) {
+      thead.innerHTML = `<tr><th>#</th><th>Name / Value</th><th>Offset</th><th>Size</th><th>Kind / Detail</th></tr>`;
+      tbody.innerHTML = res.entries
+        .map(
+          (e) => `<tr data-jump-offset="${e.offset}" style="cursor:pointer;">
+            <td class="mono">${e.index}</td>
+            <td class="mono">${escapeHtml(e.name)}</td>
+            <td class="mono">${escapeHtml(e.offset_hex)}</td>
+            <td class="mono">${e.size.toLocaleString()}</td>
+            <td><span class="badge">${escapeHtml(e.kind)}</span> <span class="muted mono">${escapeHtml(e.detail ?? "")}</span></td>
+          </tr>`,
+        )
+        .join("");
+    } else {
+      thead.innerHTML = "";
+      tbody.innerHTML = `<tr><td class="muted">No sub-entries decoded.</td></tr>`;
+    }
+
+    tbody.querySelectorAll<HTMLTableRowElement>("tr[data-jump-offset]").forEach((tr) => {
+      tr.addEventListener("click", () => {
+        const off = Number(tr.dataset.jumpOffset);
+        if (Number.isFinite(off) && off >= 0) {
+          jumpToOffset(off);
+        }
+      });
+    });
+
+    return res;
+  } catch (err) {
+    summaryEl.textContent = "Inspection failed";
+    badgesEl.innerHTML = `<span class="badge badge-err">${escapeHtml(fmt)}</span>`;
+    thead.innerHTML = "";
+    tbody.innerHTML = "";
+    setNotice("asset-archive-notice", "err", `Archive/table inspection failed: ${String(err)}`);
+    return null;
+  }
+}
+
+function renderAssetAudioPreview(entry: AssetEntry): void {
+  const panel = byId<HTMLElement>("asset-audio-panel");
+  const metaEl = byId<HTMLElement>("asset-audio-meta");
+  const player = byId<HTMLAudioElement>("asset-audio-player");
+  const dlBtn = byId<HTMLButtonElement>("asset-audio-download-btn");
+
+  resetAssetAudioPreview();
+  if (!state.romBytes || entry.offset === undefined) {
+    panel.style.display = "none";
+    return;
+  }
+
+  panel.style.display = "block";
+  const fmt = getEffectiveInnerFormat(entry) || (entry.format_id ?? "audio.pcm-s8");
+  const rateParam =
+    typeof entry.mapping?.params?.sample_rate === "number"
+      ? Math.max(0, Math.floor(entry.mapping.params.sample_rate))
+      : 0;
+
+  try {
+    const out = previewAudioAssetWav(state.romBytes, entry.offset, entry.size, fmt, rateParam);
+    state.assetAudioWavBytes = out.wav;
+    const blob = new Blob([out.wav.slice().buffer], { type: "audio/wav" });
+    state.assetAudioBlobUrl = URL.createObjectURL(blob);
+    player.src = state.assetAudioBlobUrl;
+    dlBtn.disabled = false;
+    const durSec = (out.duration_ms / 1000).toFixed(2);
+    metaEl.textContent = `${out.encoding} • ${out.sample_rate} Hz • ${out.channels}ch • ${out.sample_count.toLocaleString()} samples (${durSec}s)`;
+    setNotice("asset-audio-notice", "clear");
+  } catch (err) {
+    metaEl.textContent = "Audio decode failed";
+    setNotice("asset-audio-notice", "err", `Audio preview failed: ${String(err)}`);
+  }
 }
 
 function clearRomState(): void {
@@ -1436,6 +1633,8 @@ function renderAssetPreview(): void {
   const canvas = byId<HTMLCanvasElement>("asset-preview-canvas");
   const tilemapControls = byId<HTMLElement>("tilemap-composite-controls");
   const schemaPanel = byId<HTMLElement>("schema-editor-panel");
+  const audioPanel = byId<HTMLElement>("asset-audio-panel");
+  const archivePanel = byId<HTMLElement>("asset-archive-panel");
 
   const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
   if (!entry || !state.romBytes || entry.offset === undefined) {
@@ -1447,6 +1646,9 @@ function renderAssetPreview(): void {
     queueBtn.disabled = true;
     tilemapControls.style.display = "none";
     schemaPanel.style.display = "none";
+    audioPanel.style.display = "none";
+    archivePanel.style.display = "none";
+    resetAssetAudioPreview();
     canvas.width = 1;
     canvas.height = 1;
     return;
@@ -1462,6 +1664,11 @@ function renderAssetPreview(): void {
   const domain = classifyAssetDomain(entry);
   const wasmFmt = resolveWasmFormatString(entry);
   tilemapControls.style.display = domain === "tilemaps" ? "flex" : "none";
+
+  // Hide v2 panels by default unless matched below
+  audioPanel.style.display = "none";
+  archivePanel.style.display = "none";
+  resetAssetAudioPreview();
 
   // Inline gba.data.schema JSON Editor
   if (isSchemaAssetEntry(entry)) {
@@ -1481,6 +1688,49 @@ function renderAssetPreview(): void {
     return;
   } else {
     schemaPanel.style.display = "none";
+  }
+
+  // Inline Audio Preview Panel (Wave-8/9 PCM/GSM/Krawall/GAX/EngineSW/M4A)
+  if (isAudioAssetEntry(entry)) {
+    canvas.width = 1;
+    canvas.height = 1;
+    renderAssetAudioPreview(entry);
+    infoEl.textContent = `AUDIO (${entry.format_id ?? "raw-audio"}, ${entry.size.toLocaleString()} B)`;
+    setNotice("asset-action-notice", "clear");
+    return;
+  }
+
+  // Inline Wave-8/9 Studio Archive / Pointer Table / Text Table Inspector
+  if (isInspectableStudioOrTableEntry(entry)) {
+    const inspected = renderAssetArchiveInspector(entry);
+    if (inspected && hasStudioVisualPreview(entry) && inspected.has_visual_preview) {
+      try {
+        const palBytes = getSelectedPaletteBytes();
+        const out = previewAssetRgba(
+          state.romBytes,
+          entry.offset,
+          entry.size,
+          inspected.format_id,
+          palBytes,
+          state.subPaletteIndex,
+          state.tilesPerRow,
+        );
+        drawRgbaToCanvas(out.rgba, out.width, out.height, state.zoom);
+        infoEl.textContent = `${inspected.summary} | Preview ${out.width}x${out.height}px (${state.zoom}x)`;
+      } catch (err) {
+        canvas.width = 1;
+        canvas.height = 1;
+        infoEl.textContent = `${inspected.summary} (visual preview unavailable: ${String(err)})`;
+      }
+    } else {
+      canvas.width = 1;
+      canvas.height = 1;
+      infoEl.textContent = inspected
+        ? inspected.summary
+        : `Inspection unavailable for ${entry.format_id ?? entry.id}`;
+    }
+    setNotice("asset-action-notice", "clear");
+    return;
   }
 
   try {
@@ -2978,6 +3228,28 @@ function wireEvents(): void {
     state.audioSoloChannel = null;
     renderAudioChannelMixer();
   });
+
+  // Tab 2: Inline Asset Audio Preview controls
+  byId<HTMLButtonElement>("asset-audio-play-btn").addEventListener("click", () => {
+    const player = byId<HTMLAudioElement>("asset-audio-player");
+    if (player.src) {
+      player.currentTime = 0;
+      void player.play().catch(() => {
+        /* Headless/autoplay browsers may reject play(); keep zero console errors */
+      });
+    }
+  });
+
+  byId<HTMLButtonElement>("asset-audio-stop-btn").addEventListener("click", () => {
+    const player = byId<HTMLAudioElement>("asset-audio-player");
+    player.pause();
+    player.currentTime = 0;
+  });
+
+  byId<HTMLButtonElement>("asset-audio-download-btn").addEventListener("click", () => {
+    if (!state.assetAudioWavBytes || !state.selectedAssetId) return;
+    downloadBytes(state.assetAudioWavBytes, `${state.selectedAssetId}.wav`, "audio/wav");
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -2990,6 +3262,7 @@ async function bootstrap(): Promise<void> {
   await ensureWasmReady();
 
   state.version = getGbakitVersion();
+  state.formatCount = getRegisteredFormatCount();
   state.saveDefs = listSaveDefinitions();
   byId<HTMLElement>("save-def-count").textContent = state.saveDefs.length.toLocaleString();
   renderSaveDefinitionOptions();

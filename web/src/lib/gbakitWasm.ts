@@ -12,11 +12,14 @@ import initWasm, {
   generate_asset_map,
   inspect_rom,
   inspect_save,
+  inspect_studio_asset,
   list_save_definitions,
   patch_save,
   preview_asset_rgba,
+  preview_audio_asset_wav,
   preview_palette_rgba,
   preview_schema_asset,
+  registered_format_count,
   render_sound_track_wav,
   render_tilemap_composite,
   replace_asset_and_diff,
@@ -319,6 +322,46 @@ export interface TableScanResult {
   record_tables: RecordTableEntry[];
 }
 
+export interface AudioPreviewOutput {
+  wav: Uint8Array;
+  sample_rate: number;
+  channels: number;
+  sample_count: number;
+  duration_ms: number;
+  encoding: string;
+}
+
+export interface StudioSubEntry {
+  index: number;
+  name: string;
+  offset: number;
+  offset_hex: string;
+  size: number;
+  kind: string;
+  detail?: string;
+}
+
+export interface StudioTextString {
+  index: number;
+  offset: number;
+  offset_hex: string;
+  byte_len: number;
+  text: string;
+  bytes_hex?: string;
+}
+
+export interface StudioAssetInspection {
+  format_id: string;
+  kind: "archive" | "pointer_table" | "text_table" | "tileset" | "sprite_bank";
+  summary: string;
+  entry_count: number;
+  truncated: boolean;
+  has_visual_preview: boolean;
+  metadata?: Record<string, unknown>;
+  entries?: StudioSubEntry[];
+  strings?: StudioTextString[];
+}
+
 export type PatchFormat = "ips" | "bps" | "ups";
 export type TableScanKind = "pointer" | "record" | "all";
 export type TableExportKind = "pointer" | "record";
@@ -342,6 +385,44 @@ export function ensureWasmReady(): Promise<void> {
 
 export function getGbakitVersion(): string {
   return gbakit_version();
+}
+
+export function getRegisteredFormatCount(): number {
+  return registered_format_count();
+}
+
+export function previewAudioAssetWav(
+  rom: Uint8Array,
+  offset: number,
+  length: number,
+  format: string,
+  sampleRateOverride = 0,
+): AudioPreviewOutput {
+  const res = preview_audio_asset_wav(rom, offset, length, format, sampleRateOverride) as {
+    wav: Uint8Array;
+    sample_rate: number;
+    channels: number;
+    sample_count: number;
+    duration_ms: number;
+    encoding: string;
+  };
+  return {
+    wav: res.wav instanceof Uint8Array ? res.wav : new Uint8Array(res.wav),
+    sample_rate: res.sample_rate,
+    channels: res.channels,
+    sample_count: res.sample_count,
+    duration_ms: res.duration_ms,
+    encoding: res.encoding,
+  };
+}
+
+export function inspectStudioAsset(
+  rom: Uint8Array,
+  offset: number,
+  length: number,
+  format: string,
+): StudioAssetInspection {
+  return JSON.parse(inspect_studio_asset(rom, offset, length, format)) as StudioAssetInspection;
 }
 
 export function inspectRom(rom: Uint8Array): RomInspection {
