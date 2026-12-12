@@ -1,0 +1,239 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.agse.items",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 8388608
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        71,
+        83,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 505512,
+    "trailer_bytes": 0,
+    "stride": 44,
+    "count": {
+      "kind": "fixed",
+      "count": 269
+    },
+    "fields": [
+      {
+        "name": "cost",
+        "offset": 0,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Buy Cost (Coins)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "item_type",
+        "offset": 2,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Item Category",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "flags",
+        "offset": 3,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Item Flags",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "equip_compat",
+        "offset": 4,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Equip Compatibility Mask",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "icon_id",
+        "offset": 6,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 511
+        },
+        "ui": {
+          "label": "Icon ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "attack",
+        "offset": 8,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 511
+        },
+        "ui": {
+          "label": "Attack Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "defense",
+        "offset": 10,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Defense Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "unleash_rate",
+        "offset": 11,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Unleash Rate",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "use_type",
+        "offset": 12,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Use Effect Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "unleash_ability_id",
+        "offset": 14,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 518
+        },
+        "ui": {
+          "label": "Unleash Ability ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Golden Sun (AGSE v0) item table at 0x07B6A8 (269 rows x 44 bytes, direct ROM pointer ref 0x0807B6A8, ends cleanly at 0x07E4E4).",
+    "provenance": "retail-rom+gbakit-table-scan+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "agse",
+      "golden-sun",
+      "items"
+    ]
+  }
+}

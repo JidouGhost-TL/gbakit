@@ -1,0 +1,239 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.afxe.abilities",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 16777216
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        70,
+        88,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 5576828,
+    "trailer_bytes": 0,
+    "stride": 28,
+    "count": {
+      "kind": "fixed",
+      "count": 347
+    },
+    "fields": [
+      {
+        "name": "ap_cost_div10",
+        "offset": 3,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "AP Cost (x10)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "mp_cost",
+        "offset": 4,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "MP Cost",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "range",
+        "offset": 6,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Cast Range",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "area",
+        "offset": 7,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Area of Effect",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "vertical_range",
+        "offset": 8,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 31
+        },
+        "ui": {
+          "label": "Vertical Tolerance",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "element",
+        "offset": 9,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Element",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "power",
+        "offset": 11,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Ability Power",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "name_id",
+        "offset": 20,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1023
+        },
+        "ui": {
+          "label": "Name String ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "desc_id",
+        "offset": 22,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1023
+        },
+        "ui": {
+          "label": "Description String ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "hit_rate",
+        "offset": 26,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 100
+        },
+        "ui": {
+          "label": "Base Hit Rate (%)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Final Fantasy Tactics Advance (AFXE v0) master ability table at 0x55187C (347 rows x 28 bytes, 17 ROM pointer refs, exact boundary at 0x553E70).",
+    "provenance": "retail-rom+gbakit-table-scan+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "afxe",
+      "ffta",
+      "abilities"
+    ]
+  }
+}
