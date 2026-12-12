@@ -1038,6 +1038,83 @@
       "notes": "Embedded JFIF JPEG bitstreams with strict marker-segment validation (SOI/APP0/DQT/SOF/DHT/SOS/EOI), Digital Eclipse 0xFF1A SOS normalization, and byte-identical repacking"
     },
     {
+      "id": "compress.alphadream-lz",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "AlphaDream custom LZ77 + RLE + zero-interleave compressed streams (1..4-byte varint header, 5 opcodes, 0x7FFF EOF sentinel) with two-stage 0%-FP ROM scanner and byte-identical repacking"
+    },
+    {
+      "id": "studio.vanguard-sprite-pack",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Vanguard / Bandai self-contained sprite & animation packs (flags=0, format=6 header, monotonic anim table, 4bpp GBA tiles, and BGR555 palette) with byte-identical repacking"
+    },
+    {
+      "id": "studio.kcej-sprite-bundle",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Konami KCEJ named 6-pointer sprite bundles (28-byte descriptor tables referencing contiguous BGR555 palette, 4bpp tiles, OAM, frame indices, animations, and ASCII name) with byte-identical repacking"
+    },
+    {
+      "id": "studio.kcej-bg-bundle",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Konami KCEJ 4-layer contiguous BG bundles (96-byte descriptors with exact pal+tile+map pointer contiguity, 4bpp/8bpp BGR555 palettes, tiles, and GBA screenblock tilemaps) with byte-identical repacking"
+    },
+    {
+      "id": "studio.independent-arts-daup",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Independent Arts IFF-style DAUP archives with sorted hash-indexed 12-byte directories, zero sentinel, payload classification, and byte-identical 0x00-padded repacking"
+    },
+    {
+      "id": "studio.visual-impact-vfs",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Visual Impact flat VFS archives with 16-byte contiguous directories, VIMGV2.0/VIVQV1.0/VICBV1.1/TBUFV1.0/LZ87 sub-asset verification, and byte-identical 0xCD-padded repacking"
+    },
+    {
+      "id": "compress.visual-impact-lz87",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Visual Impact 0x87654321 Haruhiko Okumura LZSS streams (4096-byte 0x20-initialized ring buffer) with exact unpacked-size verification and byte-identical repacking"
+    },
+    {
       "id": "text.charmap-scripts",
       "category": "text",
       "capabilities": [
