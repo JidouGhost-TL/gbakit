@@ -43,6 +43,7 @@ pub mod griptonite_bg_m3;
 pub mod griptonite_gfx;
 pub mod griptonite_huff;
 pub mod griptonite_raw_bg;
+pub mod griptonite_sprite_lzrle;
 pub mod is_asc03;
 pub mod jcg_engine;
 pub mod jupiter_aob;
@@ -51,6 +52,7 @@ pub mod konami_kce_lz2bit;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod lv_dir;
+pub mod magicpockets_vfs;
 pub mod map0;
 pub mod marker_bundles;
 pub mod mbm_mcm;
@@ -265,6 +267,13 @@ pub const FORMAT_ID_TEXT_ASCII_TABLE: &str = "text.ascii-table";
 /// Canonical format ID for pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools (`text.sjis-table`).
 pub const FORMAT_ID_TEXT_SJIS_TABLE: &str = "text.sjis-table";
 
+/// Canonical format ID for Magic Pockets flat virtual-filesystem (VFS) archives (`studio.magicpockets-vfs`).
+pub const FORMAT_ID_MAGICPOCKETS_VFS: &str = "studio.magicpockets-vfs";
+
+/// Canonical format ID for Griptonite Games pointer-paired LZ-RLE / BIOS-RLE / raw sprite packs
+/// (`studio.griptonite-sprite-lzrle`).
+pub const FORMAT_ID_GRIPTONITE_SPRITE_LZRLE: &str = "studio.griptonite-sprite-lzrle";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -347,6 +356,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(bpe_archives::scan_marvelous_bpe_data(rom));
     found.extend(bpe_archives::scan_namco_kw_bpe(rom));
     found.extend(bpe_archives::scan_namco_pf_bpe(rom));
+    // Wave 9 (EA Cluster: Magic Pockets VFS & Griptonite LZ-RLE Sprite Packs)
+    found.extend(magicpockets_vfs::scan_magicpockets_vfs(rom));
+    found.extend(griptonite_sprite_lzrle::scan_griptonite_sprite_lzrle(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -668,6 +680,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let archive = bpe_archives::parse_namco_pf_bpe(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MAGICPOCKETS_VFS => {
+            let archive = magicpockets_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GRIPTONITE_SPRITE_LZRLE => {
+            let sprite = griptonite_sprite_lzrle::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = sprite.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..sprite.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
