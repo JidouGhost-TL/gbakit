@@ -2,6 +2,17 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.2.8] - 2026-12-12
+
+### Added
+- **Wave-12 (+12 New Clean-Room Formats & `konami-kceo-f0` Multicart Fix -> `132` Registered Formats):**
+  - Added `studio.visual-impact-vfs-v1` (+82.12 MiB across 29 ROMs), `audio.ubisoft-milan-soundbank` (+18.15 MiB across 7 ROMs), `studio.mto-lzpack` (+16.93 MiB across 8 ROMs), `compress.rfx-rar20` (+10.19 MiB across 7 ROMs), `studio.climax-gfx-bundle` (+8.30 MiB across 3 ROMs), `studio.broccoli-mcm-pipeline` (+5.18 MiB), `text.crave-bible-huff` (+2.35 MiB on `BIWE`), `compress.eurocom-edl` (+1.65 MiB across 4 ROMs), `studio.broccoli-mmm`, `studio.broccoli-dsc`, `studio.broccoli-dms`, and `studio.chunsoft-at3p-standalone`, plus the `studio.konami-kceo-f0` multicart fix (+4.41 MiB on `BFBP`).
+- **Corpus Cartography Milestone (`rom-cartography-v16`):**
+  - Reached **`58.348%`** honest accounted coverage (`+0.995 pp` / `+136.44 MiB` vs `v15`; `+25.11 pp` since `v6`), **`43.100%`** `asset_typed`, and broke `dark_matter` below 40% to **`39.454%`** (`5.283 GiB`), with **`0`** `asset_opaque`, **`1,706 / 1,706`** `gbakit map verify` PASS, **`0/0/0`** `map-sanity-v15`, and **`0 / 1,706`** SVG firewall violations.
+- **Browser Workbench v2.1 (`crates/gbakit-wasm` + `web/`):**
+  - Added Wave-10/11 WASM previews: `audio.fullfat-sample-bank` OKI ADPCM WAV playback, inline normalized `gfx.jpeg-jfif`, archive trees for `studio.halfbrick-hbpak`, `studio.torus-dpak`, `studio.visual-impact-vfs`, and `studio.independent-arts-daup`, plus canvas inspectors for `studio.capcom-mmbn-sprite`, `studio.digitaleclipse-sprite-bank`, `studio.dimps-bg`, and `studio.dimps-stage-map`.
+  - Bundled **25** retail-verified flagship `gba.data.schema` packs for 1-click quick-load in Tab 4 (`BPEE`, `BPRE`, `BPGE`, `AXVE`, `AXPE`, `AE7E`, `BE8E`, `AGSE`, `AGFE`, `AFXE`).
+
 ## [0.2.7] - 2026-12-12
 
 ### Added
