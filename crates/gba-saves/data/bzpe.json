@@ -7,6 +7,124 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "pl_primary_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Puzzle League primary record checksum (low16=sum, high16=sum^mask)",
+      "confidence": "confirmed",
+      "evidence": "Verified at record +0x00 in Ghidra routine FUN_0809b2c4"
+    },
+    {
+      "name": "pl_endless_level",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Puzzle League Endless mode speed/level setting",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 0 (offset 0x04, size 1, RAM 0x03002970) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_endless_time_record",
+      "offset": 5,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Puzzle League Endless mode best time/lines record",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 1 (offset 0x05, size 2, RAM 0x03002972) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_endless_combo_record",
+      "offset": 7,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Puzzle League Endless mode best chain/combo record",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 2 (offset 0x07, size 2, RAM 0x03002974) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_endless_high_scores",
+      "offset": 9,
+      "size": 24,
+      "type": "bytes",
+      "description": "Puzzle League Endless mode top 8 high scores (8 x 24-bit entries)",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entries 3..10 (offsets 0x09..0x21, 8x3 bytes) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_stage_clear_flags",
+      "offset": 33,
+      "size": 1,
+      "type": "u8",
+      "description": "Puzzle League Stage Clear progression flags",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 11 (offset 0x21, size 1, RAM 0x03002998) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_time_attack_record_a",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Puzzle League Time Attack mode record A",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 12 (offset 0x22, size 2, RAM 0x0300299a) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_time_attack_record_b",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Puzzle League Time Attack mode record B",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 13 (offset 0x24, size 2, RAM 0x0300299c) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_puzzle_clear_mask_a",
+      "offset": 68,
+      "size": 8,
+      "type": "bytes",
+      "description": "Puzzle League Puzzle mode stage completion bitmask A",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 24 (offset 0x44, size 8, RAM 0x030029c8) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_puzzle_clear_mask_b",
+      "offset": 76,
+      "size": 8,
+      "type": "bytes",
+      "description": "Puzzle League Puzzle mode stage completion bitmask B",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 25 (offset 0x4C, size 8, RAM 0x030029d0) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_vs_difficulty",
+      "offset": 84,
+      "size": 1,
+      "type": "u8",
+      "description": "Puzzle League VS CPU difficulty setting",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 26 (offset 0x54, size 1, RAM 0x030029d8) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_sound_and_options",
+      "offset": 85,
+      "size": 1,
+      "type": "u8",
+      "description": "Puzzle League audio and display options byte",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entry 27 (offset 0x55, size 1, RAM 0x030029d9) in FUN_0809b2c4"
+    },
+    {
+      "name": "pl_unlock_bitflags",
+      "offset": 115,
+      "size": 1,
+      "type": "u8",
+      "description": "Puzzle League packed unlock and preference bitfields",
+      "confidence": "confirmed",
+      "evidence": "ROM field descriptor table 0x080b912c entries 35..39 (offset 0x73, packed sub-byte bitfields) in FUN_0809b2c4"
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; 2 Games in One (Dr. Mario + Puzzle League). Routine 0x08001e50 clears 0x40 blocks (512B); Puzzle League (routine 0x0809b72c/0x0809b2c4) stores dual 0x80-byte sum16_le copies."
 }

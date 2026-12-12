@@ -142,6 +142,154 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "In-game frame counter"
+    },
+    {
+      "name": "header_format_major",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "SRAM header format major ASCII digit ('0' = 0x30)",
+      "confidence": "confirmed",
+      "evidence": "Written as 0x30 at header +0x08 in Ghidra routine FUN_0807eeba"
+    },
+    {
+      "name": "header_format_minor",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "SRAM header format minor ASCII digit ('1' = 0x31)",
+      "confidence": "confirmed",
+      "evidence": "Written as 0x31 at header +0x09 in Ghidra routine FUN_0807eeba"
+    },
+    {
+      "name": "header_language",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected language setting stored in SRAM header",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 6
+      },
+      "confidence": "confirmed",
+      "evidence": "Copied from IWRAM 0x03000010 to header +0x0A in Ghidra routine FUN_0807eeba"
+    },
+    {
+      "name": "header_version_flag",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "SRAM header version flag (constant 2)",
+      "confidence": "confirmed",
+      "evidence": "Written as 2 at header +0x0B in Ghidra routine FUN_0807eeba"
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 5120,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 0 primary 16-byte ASCII signature ('MetroidEpisode4A')",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 primary at 0x02039400 (SRAM 0x1400) compared against 'MetroidEpisode4A' (0x08582200) in FUN_0807fdb0"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 5136,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 primary 32-bit word-sum checksum",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x10 verified against 0x1200-byte word sum in Ghidra routine FUN_0807fdb0"
+    },
+    {
+      "name": "slot0_checksum_inv",
+      "offset": 5140,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 primary bitwise NOT complement of slot0_checksum",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x14 verified as ~piVar5[4] in Ghidra routine FUN_0807fdb0"
+    },
+    {
+      "name": "slot0_in_game_timer",
+      "offset": 5144,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 packed in-game timer (hours/minutes/seconds/frames)",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x18 unpacked to IWRAM 0x03000014 in Ghidra routine FUN_0807f7c0"
+    },
+    {
+      "name": "slot0_save_used",
+      "offset": 5148,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 active save flag (0=empty, 1=occupied)",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ],
+        "labels": {
+          "0": "Empty",
+          "1": "Active"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x1C unpacked to IWRAM 0x03000b90 in Ghidra routine FUN_0807f7c0"
+    },
+    {
+      "name": "slot0_current_area",
+      "offset": 5149,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current BSL station sector/area index (0-6)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 6
+      },
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x1D unpacked to IWRAM 0x0300002c in Ghidra routine FUN_0807f7c0"
+    },
+    {
+      "name": "slot0_current_room",
+      "offset": 5150,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current room index within sector",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x1E unpacked to IWRAM 0x0300002d in Ghidra routine FUN_0807f7c0"
+    },
+    {
+      "name": "slot0_max_energy",
+      "offset": 5164,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 Samus maximum energy (99..2099)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2099
+      },
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x2C unpacked to Samus equipment struct 0x03000124 in Ghidra routine FUN_0807f7c0"
+    },
+    {
+      "name": "slot0_current_energy",
+      "offset": 5166,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 Samus current energy",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 2099
+      },
+      "confidence": "confirmed",
+      "evidence": "Slot 0 +0x2E unpacked to Samus equipment struct 0x03000126 in Ghidra routine FUN_0807f7c0"
     }
   ]
 }
