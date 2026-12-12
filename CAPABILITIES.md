@@ -94,6 +94,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.namco-pf-bpe` | `studio` | parse, decode, reproduce | 3 | Namco Pf pack archives with contiguous size/offset tables, verified header-inclusive Philip Gage BPE entries, and byte-identical repacking |
 | `studio.magicpockets-vfs` | `studio` | parse, decode, reproduce | 3 | Magic Pockets flat VFS archives with 8-byte (rel_offset, byte_size) contiguous directories, EZ00/EZ01/PACK/raw entry classification, and byte-identical repacking |
 | `studio.griptonite-sprite-lzrle` | `studio` | parse, decode, reproduce | 3 | Griptonite Games pointer-paired multi-frame sprite packs with custom self-terminating byte-stream LZ77+RLE, GBA BIOS RLE, and raw 4bpp frame decoding |
+| `studio.torus-southpaw-tex-bank` | `studio` | parse, decode, reproduce | 3 | Torus Games Southpaw 3D texture/sprite mipmap archives (64-byte descriptor table + pixel pool with column-span RLE sprites, column-raw walls, and uncompressed mipmapped flats) with byte-identical repacking |
+| `studio.brownie-offset-bank` | `studio` | parse, decode, reproduce | 3 | Brownie Brown / GBA pointer-anchored sentinel-terminated relative offset-table archives (u32 count + u32 offsets[count] + u32 end_offset) with entry extraction and byte-identical repacking |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
