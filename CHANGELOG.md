@@ -2,6 +2,24 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.2.7] - 2026-12-12
+
+### Added
+- **41 New Clean-Room Formats (`79 -> 120` Registered Formats) across Waves 8–11 & Fronts 2–5:**
+  - **Wave-8 & Fronts 2–3:** Recursive multicart sub-ROM cartography fixes plus 12 studio, compression, and audio formats (`vv-sprite-bank`, `konami-kce-lz2bit`, `griptonite-raw-bg`, `konami-kceo-f0`, `pucrunch`, `marvelous-bpe-data`, `gax-fx-sample`, `krawall-voice`, `jupiter-aob`, `engine-sw-sfx`, `namco-kw-bpe`, and `namco-pf-bpe`).
+  - **Wave-9 & Fronts 4–5:** Generic structural & text formats (`rom.pointer-table`, `text.ascii-table`, `text.sjis-table`), `studio.magicpockets-vfs`, `studio.griptonite-sprite-lzrle`, Mobius Entertainment (`lz-tileset`, `ccsf`, `gsm-voice`, `sfx-pcm`), `studio.torus-southpaw-tex-bank`, and `studio.brownie-offset-bank`.
+  - **Wave-10:** `studio.torus-dpak`, `studio.digitaleclipse-sprite-bank`, `studio.digitaleclipse-level-table`, `gfx.jpeg-jfif`, `studio.kcej-sprite-bundle`, `studio.kcej-bg-bundle`, `studio.vanguard-sprite-pack`, `compress.alphadream-lz`, `studio.independent-arts-daup`, `studio.visual-impact-vfs`, and `compress.visual-impact-lz87`.
+  - **Wave-11:** `studio.halfbrick-hbpak`, `audio.fullfat-sample-bank`, `compress.gzip`, `compress.zlib`, `studio.capcom-mmbn-sprite`, `studio.dimps-stage-map`, and `studio.dimps-bg`.
+- **Corpus Cartography Milestone (`rom-cartography-v15`):**
+  - Reached **`57.353%`** honest accounted coverage (`+5.08 pp` / `+696.37 MiB` vs `v0.2.6`), **`42.088%`** pure `asset_typed`, **`40.395%`** `dark_matter`, **`0`** `asset_opaque`, **`1,706 / 1,706`** `gbakit map verify` PASS, **`0/0/0`** `map-sanity`, and **`0 / 1,706`** SVG firewall violations.
+- **Browser Workbench v2 (`crates/gbakit-wasm` + `web/`):**
+  - Dynamic format count (`120` registered formats), inline WebAudio WAV preview & download, and Wave-8/9 Studio Archive / Pointer Table / ASCII & Shift-JIS Text / Canvas Inspector.
+  - Verified with **4/4** adversarial Playwright E2E suites (`0/0/0/0` console/page/network/assertion errors).
+- **12 Retail-Verified Flagship `gba.data.schema` Packs (`schemas/data/`):**
+  - Added retail-verified data schema packs for *Pokémon Emerald*, *Pokémon FireRed*, *Fire Emblem*, *Golden Sun*, and *Final Fantasy Tactics Advance*, verified with bit-exact no-op patch + field mutation round-trips and a dedicated CI test suite.
+- **13 Enriched Flagship Save Definitions (`+133` Ghidra-Verified Internal Fields):**
+  - Enriched `bpee`, `bpge`, `axve`, `axpe`, `agse`, `amte`, `bmxe`, `a2ce`, `b3se`, `b4ze`, `amze`, `bm5e`, and `bzpe` while maintaining **`1,451 / 1,451`** `formatkit-schema 0.2.2` bit-for-bit corpus parity.
+
 ## [0.2.6] - 2026-12-09
 
 ### Added
