@@ -27,6 +27,7 @@
 use serde::{Deserialize, Serialize};
 
 pub mod a2m_archive;
+pub mod alphadream_lz;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod bandai_mmm;
@@ -50,6 +51,7 @@ pub mod is_asc03;
 pub mod jcg_engine;
 pub mod jpeg_jfif;
 pub mod jupiter_aob;
+pub mod kcej_bundle;
 pub mod konami_kce_cardart;
 pub mod konami_kce_lz2bit;
 pub mod konami_kce_vfs;
@@ -83,6 +85,7 @@ pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod torus_dpak;
 pub mod torus_southpaw;
+pub mod vanguard_pack;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
@@ -310,6 +313,18 @@ pub const FORMAT_ID_DE_LEVEL_TABLE: &str = "studio.digitaleclipse-level-table";
 /// Canonical format ID for embedded JFIF JPEG images (`gfx.jpeg-jfif`, incl. Digital Eclipse `0xFF1A` SOS variant).
 pub const FORMAT_ID_JPEG_JFIF: &str = "gfx.jpeg-jfif";
 
+/// Canonical format ID for AlphaDream custom LZ77 + RLE + zero-interleave streams (`compress.alphadream-lz`).
+pub const FORMAT_ID_ALPHADREAM_LZ: &str = "compress.alphadream-lz";
+
+/// Canonical format ID for Vanguard / Bandai self-contained sprite & animation packs (`studio.vanguard-sprite-pack`).
+pub const FORMAT_ID_VANGUARD_SPRITE_PACK: &str = "studio.vanguard-sprite-pack";
+
+/// Canonical format ID for Konami KCEJ named 6-pointer sprite bundles (`studio.kcej-sprite-bundle`).
+pub const FORMAT_ID_KCEJ_SPRITE_BUNDLE: &str = "studio.kcej-sprite-bundle";
+
+/// Canonical format ID for Konami KCEJ 4-layer contiguous BG bundles (`studio.kcej-bg-bundle`).
+pub const FORMAT_ID_KCEJ_BG_BUNDLE: &str = "studio.kcej-bg-bundle";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -408,6 +423,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(digitaleclipse::scan_de_sprite_banks(rom));
     found.extend(digitaleclipse::scan_de_level_tables(rom));
     found.extend(jpeg_jfif::scan_jpeg_jfif(rom));
+    // Wave 10 (JP & Sega Multi-Title Clusters)
+    found.extend(alphadream_lz::scan_alphadream_lz(rom));
+    found.extend(vanguard_pack::scan_vanguard_sprite_pack(rom));
+    found.extend(kcej_bundle::scan_kcej_sprite_bundle(rom));
+    found.extend(kcej_bundle::scan_kcej_bg_bundle(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -779,6 +799,22 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let img = jpeg_jfif::parse(slice).map_err(|e| e.to_string())?;
             let repacked = img.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..img.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ALPHADREAM_LZ => {
+            let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VANGUARD_SPRITE_PACK => {
+            let pack = vanguard_pack::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = pack.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..pack.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KCEJ_SPRITE_BUNDLE => {
+            kcej_bundle::validate_sprite_slice(slice).map_err(|e| e.to_string())
+        }
+        FORMAT_ID_KCEJ_BG_BUNDLE => {
+            kcej_bundle::validate_bg_slice(slice).map_err(|e| e.to_string())
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

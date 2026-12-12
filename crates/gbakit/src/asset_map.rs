@@ -29,7 +29,7 @@ use gba_rom::{
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
     scan_pointer_tables, scan_ppu_transfers, validate_studio_format_slice, AgbHeader,
     ArchiveFormat, PointerTableScanOptions, PpuTargetKind,
-    FORMAT_ID_A2M_ARCHIVE,
+    FORMAT_ID_A2M_ARCHIVE, FORMAT_ID_ALPHADREAM_LZ,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_BROWNIE_OFFSET_BANK,
     FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
@@ -39,6 +39,7 @@ use gba_rom::{
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
     FORMAT_ID_GRIPTONITE_SPRITE_LZRLE,
     FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE, FORMAT_ID_JPEG_JFIF, FORMAT_ID_JUPITER_AOB,
+    FORMAT_ID_KCEJ_BG_BUNDLE, FORMAT_ID_KCEJ_SPRITE_BUNDLE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_KONAMI_KCE_LZ2BIT,
     FORMAT_ID_KONAMI_KCEO_F0, FORMAT_ID_KRAWALL_VOICE, FORMAT_ID_LV_DIR,
     FORMAT_ID_MAGICPOCKETS_VFS, FORMAT_ID_MAP0,
@@ -52,7 +53,7 @@ use gba_rom::{
     FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
     FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TORUS_DPAK,
-    FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK,
+    FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_VANGUARD_SPRITE_PACK,
     FORMAT_ID_VIDEO_FVGB, FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, HEADER_SIZE, ROM_BUS_BASE,
@@ -4524,8 +4525,18 @@ fn test_decode_entry(
             | FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK
             | FORMAT_ID_BROWNIE_OFFSET_BANK
             | FORMAT_ID_TORUS_DPAK
-            | FORMAT_ID_JPEG_JFIF => {
+            | FORMAT_ID_JPEG_JFIF
+            | FORMAT_ID_ALPHADREAM_LZ
+            | FORMAT_ID_VANGUARD_SPRITE_PACK => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_KCEJ_SPRITE_BUNDLE => {
+                gba_rom::formats::kcej_bundle::validate_sprite_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_KCEJ_BG_BUNDLE => {
+                gba_rom::formats::kcej_bundle::validate_bg_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_KONAMI_KCE_LZ2BIT => {
                 gba_rom::formats::konami_kce_lz2bit::validate_in_rom(rom, off, slice.len())
