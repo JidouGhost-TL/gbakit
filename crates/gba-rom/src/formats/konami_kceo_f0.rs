@@ -115,10 +115,8 @@ impl KonamiKceoF0Asset {
     }
 }
 
-/// Check whether `rom` contains the Konami KCEO `0xF0` ARM IWRAM decompressor signature.
-#[must_use]
-pub fn has_kceo_f0_code_anchor(rom: &[u8]) -> bool {
-    let code = &rom[..rom.len().min(CODE_SCAN_LIMIT)];
+fn has_kceo_f0_code_anchor_in_slice(slice: &[u8]) -> bool {
+    let code = &slice[..slice.len().min(CODE_SCAN_LIMIT)];
     if code.len() < KONAMI_KCEO_F0_ARM_SIG.len() {
         return false;
     }
@@ -141,6 +139,21 @@ pub fn has_kceo_f0_code_anchor(rom: &[u8]) -> bool {
         search_from = pos + 1;
     }
     false
+}
+
+/// Check whether `rom` (or any bank-aligned multicart sub-ROM inside `rom`) contains
+/// the Konami KCEO `0xF0` ARM IWRAM decompressor signature.
+#[must_use]
+pub fn has_kceo_f0_code_anchor(rom: &[u8]) -> bool {
+    if has_kceo_f0_code_anchor_in_slice(rom) {
+        return true;
+    }
+    crate::scan_multicart_subroms(rom).into_iter().any(|sub| {
+        sub.offset
+            .checked_add(sub.length)
+            .filter(|&end| end <= rom.len())
+            .is_some_and(|end| has_kceo_f0_code_anchor_in_slice(&rom[sub.offset..end]))
+    })
 }
 
 /// Parse and validate a Konami KCEO `0xF0` stream or contiguous strip chain starting at `slice[0]`.
@@ -225,20 +238,15 @@ pub fn parse(slice: &[u8]) -> Result<KonamiKceoF0Asset> {
     })
 }
 
-/// Scan a GBA ROM image for code-anchored Konami KCEO `0xF0` streams and strip chains.
-pub fn scan_konami_kceo_f0(rom: &[u8]) -> Vec<DetectedFormatExtent> {
-    if !has_kceo_f0_code_anchor(rom) {
-        return Vec::new();
-    }
-
-    let n = rom.len();
+fn scan_konami_kceo_f0_region(slice: &[u8], base_offset: usize) -> Vec<DetectedFormatExtent> {
+    let n = slice.len();
     let mut found = Vec::new();
     let mut off = SCAN_START_OFFSET;
 
     while off + MIN_CHUNK_PROBE_LEN <= n {
-        if rom[off] == MAGIC_KONAMI_KCEO_F0 {
+        if slice[off] == MAGIC_KONAMI_KCEO_F0 {
             if let Ok(first) =
-                validate_konami_kceo_f0_chunk(&rom[off..], 0, KONAMI_KCEO_F0_MAX_OUTPUT)
+                validate_konami_kceo_f0_chunk(&slice[off..], 0, KONAMI_KCEO_F0_MAX_OUTPUT)
             {
                 if first.consumed >= MIN_FIRST_COMP_LEN
                     && first.lz_ops >= MIN_FIRST_LZ_OPS
@@ -260,10 +268,10 @@ pub fn scan_konami_kceo_f0(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                         let mut chained = false;
                         for &cand in candidates {
                             if cand + MIN_CHUNK_PROBE_LEN <= n
-                                && rom[cand] == MAGIC_KONAMI_KCEO_F0
+                                && slice[cand] == MAGIC_KONAMI_KCEO_F0
                             {
                                 if let Ok(st) = validate_konami_kceo_f0_chunk(
-                                    &rom[cand..],
+                                    &slice[cand..],
                                     hist_len,
                                     KONAMI_KCEO_F0_MAX_OUTPUT,
                                 ) {
@@ -295,7 +303,7 @@ pub fn scan_konami_kceo_f0(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                             } else {
                                 "kceo_f0_stream"
                             },
-                            offset: chain_start,
+                            offset: base_offset + chain_start,
                             size: chain_end - chain_start,
                         });
                         off = align_up_4(chain_end);
@@ -305,6 +313,43 @@ pub fn scan_konami_kceo_f0(rom: &[u8]) -> Vec<DetectedFormatExtent> {
             }
         }
         off += 4;
+    }
+
+    found
+}
+
+/// Scan a GBA ROM image (and any bank-aligned multicart sub-ROMs) for code-anchored
+/// Konami KCEO `0xF0` streams and strip chains.
+///
+/// For multicart compilations, each sub-ROM is checked independently for the KCEO `0xF0`
+/// code anchor and only sub-ROMs carrying the anchor are scanned, preventing false
+/// positives in sibling sub-ROMs that use unrelated engines.
+pub fn scan_konami_kceo_f0(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    let subroms = crate::scan_multicart_subroms(rom);
+    if subroms.is_empty() {
+        if !has_kceo_f0_code_anchor_in_slice(rom) {
+            return Vec::new();
+        }
+        return scan_konami_kceo_f0_region(rom, 0);
+    }
+
+    let mut found = Vec::new();
+    let root_end = subroms[0].offset.min(rom.len());
+    if has_kceo_f0_code_anchor_in_slice(&rom[..root_end]) {
+        found.extend(scan_konami_kceo_f0_region(&rom[..root_end], 0));
+    }
+
+    for sub in subroms {
+        let Some(sub_end) = sub.offset.checked_add(sub.length) else {
+            continue;
+        };
+        if sub_end > rom.len() {
+            continue;
+        }
+        let sub_slice = &rom[sub.offset..sub_end];
+        if has_kceo_f0_code_anchor_in_slice(sub_slice) {
+            found.extend(scan_konami_kceo_f0_region(sub_slice, sub.offset));
+        }
     }
 
     found
@@ -389,5 +434,43 @@ mod tests {
         rom[0x2000..0x2000 + enc0.len()].copy_from_slice(&enc0);
         // No code anchor -> 0 hits!
         assert!(scan_konami_kceo_f0(&rom).is_empty());
+    }
+
+    fn write_synthetic_agb_header(buf: &mut [u8], base: usize, code: &[u8; 4]) {
+        buf[base..base + 4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        buf[base + crate::AGB_LOGO_OFFSET..base + crate::AGB_LOGO_OFFSET + crate::AGB_LOGO_LEN]
+            .copy_from_slice(&crate::AGB_NINTENDO_LOGO);
+        buf[base + 0xAC..base + 0xB0].copy_from_slice(code);
+        buf[base + 0xB0..base + 0xB2].copy_from_slice(b"A4");
+        buf[base + 0xB2] = crate::FIXED_VALUE;
+        buf[base + 0xBD] = crate::compute_header_complement(&buf[base + 0xA0..base + 0xBD]);
+    }
+
+    #[test]
+    fn scans_multicart_subrom_only_where_code_anchor_present() {
+        let strip0 = make_complex_strip(0x11, 2048);
+        let enc0 = encode_konami_kceo_f0(&strip0).unwrap();
+
+        // 256 KiB multicart: sub-ROM 0 at 0x10000 (no anchor), sub-ROM 1 at 0x20000 (has anchor)
+        let mut rom = vec![0x00u8; 0x40000];
+        write_synthetic_agb_header(&mut rom, 0x0, b"BFBP");
+        write_synthetic_agb_header(&mut rom, 0x10000, b"A4DP");
+        write_synthetic_agb_header(&mut rom, 0x20000, b"A6DP");
+
+        // Plant a 0xF0 stream in sub-ROM 0 (no code anchor -> MUST NOT be matched)
+        rom[0x12000..0x12000 + enc0.len()].copy_from_slice(&enc0);
+
+        // Plant code anchor + 0xF0 stream in sub-ROM 1 (at 0x20000)
+        rom[0x20400..0x20400 + KONAMI_KCEO_F0_ARM_SIG.len()]
+            .copy_from_slice(&KONAMI_KCEO_F0_ARM_SIG);
+        rom[0x20418..0x20418 + KONAMI_KCEO_F0_CMP_SIG.len()]
+            .copy_from_slice(&KONAMI_KCEO_F0_CMP_SIG);
+        rom[0x22000..0x22000 + enc0.len()].copy_from_slice(&enc0);
+
+        assert!(has_kceo_f0_code_anchor(&rom));
+        let hits = scan_konami_kceo_f0(&rom);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].offset, 0x22000);
+        assert_eq!(hits[0].size, enc0.len());
     }
 }
