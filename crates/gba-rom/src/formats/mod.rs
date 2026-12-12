@@ -32,10 +32,12 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod bandai_mmm;
 pub mod bpe_archives;
+pub mod broccoli;
 pub mod brow;
 pub mod brownie_bank;
 pub mod camelot_archive;
 pub mod capcom_mmbn;
+pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod deflate_streams;
@@ -362,6 +364,21 @@ pub const FORMAT_ID_DIMPS_BG: &str = "studio.dimps-bg";
 /// Canonical format ID for Dimps GBA Engine Sonic Advance 1/2/3 stage metatile & collision bundles (`studio.dimps-stage-map`).
 pub const FORMAT_ID_DIMPS_STAGE_MAP: &str = "studio.dimps-stage-map";
 
+/// Canonical format ID for Broccoli multi-block 6-mode GBA BIOS pipeline `MCM\0` containers (`studio.broccoli-mcm-pipeline`).
+pub const FORMAT_ID_BROCCOLI_MCM_PIPELINE: &str = "studio.broccoli-mcm-pipeline";
+
+/// Canonical format ID for Broccoli 40-byte `MMM\0` map / sprite-set containers (`studio.broccoli-mmm`).
+pub const FORMAT_ID_BROCCOLI_MMM: &str = "studio.broccoli-mmm";
+
+/// Canonical format ID for Broccoli `DSC\0` script / dialogue archives wrapping `MCM\0` (`studio.broccoli-dsc`).
+pub const FORMAT_ID_BROCCOLI_DSC: &str = "studio.broccoli-dsc";
+
+/// Canonical format ID for Broccoli `DMS\0` 3-section stage / map descriptor containers (`studio.broccoli-dms`).
+pub const FORMAT_ID_BROCCOLI_DMS: &str = "studio.broccoli-dms";
+
+/// Canonical format ID for standalone Chunsoft `AT3PX` / `AT3PN` compressed streams (`studio.chunsoft-at3p-standalone`).
+pub const FORMAT_ID_CHUNSOFT_AT3P_STANDALONE: &str = "studio.chunsoft-at3p-standalone";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -486,6 +503,12 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(capcom_mmbn::scan_capcom_mmbn_sprites(rom));
     found.extend(dimps_stage::scan_dimps_bgs(rom));
     found.extend(dimps_stage::scan_dimps_stage_maps(rom));
+    // Wave 12 (Broccoli MCM/MMM/DSC/DMS + Chunsoft Standalone AT3P)
+    found.extend(broccoli::scan_broccoli_mcm_pipeline(rom));
+    found.extend(broccoli::scan_broccoli_mmm(rom));
+    found.extend(broccoli::scan_broccoli_dsc(rom));
+    found.extend(broccoli::scan_broccoli_dms(rom));
+    found.extend(chunsoft_at3p::scan_chunsoft_at3p_standalone(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -923,6 +946,31 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let stage = dimps_stage::parse_stage_map(slice).map_err(|e| e.to_string())?;
             let repacked = stage.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..stage.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BROCCOLI_MCM_PIPELINE => {
+            let asset = broccoli::parse_mcm(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BROCCOLI_MMM => {
+            let asset = broccoli::parse_mmm(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BROCCOLI_DSC => {
+            let asset = broccoli::parse_dsc(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BROCCOLI_DMS => {
+            let asset = broccoli::parse_dms(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CHUNSOFT_AT3P_STANDALONE => {
+            let asset = chunsoft_at3p::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
