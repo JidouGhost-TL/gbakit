@@ -55,6 +55,7 @@ pub mod map0;
 pub mod marker_bundles;
 pub mod mbm_mcm;
 pub mod mistic_burp;
+pub mod mobius;
 pub mod mto0;
 pub mod natsume_le;
 pub mod nfp_vfs;
@@ -258,6 +259,18 @@ pub const FORMAT_ID_GAX_FX_SAMPLE: &str = "audio.gax-fx-sample";
 /// Canonical format ID for Engine Software 12-byte self-describing SFX/voice banks (`audio.engine-sw-sfx`).
 pub const FORMAT_ID_ENGINE_SW_SFX: &str = "audio.engine-sw-sfx";
 
+/// Canonical format ID for Mobius Entertainment CCSF 16-bit LZ ring-buffer streaming audio archives (`audio.mobius-ccsf`).
+pub const FORMAT_ID_MOBIUS_CCSF: &str = "audio.mobius-ccsf";
+
+/// Canonical format ID for Mobius Entertainment 8bpp Mobius-LZ / raw 8x8 tilesets + 256-color RGB555 palette (`studio.mobius-lz-tileset`).
+pub const FORMAT_ID_MOBIUS_LZ_TILESET: &str = "studio.mobius-lz-tileset";
+
+/// Canonical format ID for Mobius Entertainment GSM 06.10 Full-Rate voice clips (`audio.mobius-gsm-voice`).
+pub const FORMAT_ID_MOBIUS_GSM_VOICE: &str = "audio.mobius-gsm-voice";
+
+/// Canonical format ID for Mobius Entertainment 12-byte-header signed 8-bit PCM SFX entries (`audio.mobius-sfx-pcm`).
+pub const FORMAT_ID_MOBIUS_SFX_PCM: &str = "audio.mobius-sfx-pcm";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -340,6 +353,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(bpe_archives::scan_marvelous_bpe_data(rom));
     found.extend(bpe_archives::scan_namco_kw_bpe(rom));
     found.extend(bpe_archives::scan_namco_pf_bpe(rom));
+    // Wave 9 (Mobius Entertainment Engine)
+    found.extend(mobius::scan_mobius_ccsf(rom));
+    found.extend(mobius::scan_mobius_lz_tilesets(rom));
+    found.extend(mobius::scan_mobius_gsm_voice(rom));
+    found.extend(mobius::scan_mobius_sfx_pcm(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -661,6 +679,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let archive = bpe_archives::parse_namco_pf_bpe(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MOBIUS_CCSF => {
+            let archive = mobius::parse_ccsf(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MOBIUS_LZ_TILESET => {
+            let tileset = mobius::parse_lz_tileset(slice).map_err(|e| e.to_string())?;
+            let repacked = tileset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..tileset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MOBIUS_GSM_VOICE => {
+            let voice = mobius::parse_gsm_voice(slice).map_err(|e| e.to_string())?;
+            let repacked = voice.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..voice.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MOBIUS_SFX_PCM => {
+            let sfx = mobius::parse_sfx_pcm(slice).map_err(|e| e.to_string())?;
+            let repacked = sfx.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..sfx.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
