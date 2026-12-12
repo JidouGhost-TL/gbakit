@@ -37,9 +37,11 @@ pub mod brownie_bank;
 pub mod camelot_archive;
 pub mod chunsoft_siro;
 pub mod climax_agb;
+pub mod deflate_streams;
 pub mod digitaleclipse;
 pub mod ez00;
 pub mod flightplan_arc;
+pub mod fullfat_audio;
 pub mod gba_video_containers;
 pub mod gif_embed;
 pub mod griptonite_bg_m3;
@@ -47,6 +49,7 @@ pub mod griptonite_gfx;
 pub mod griptonite_huff;
 pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
+pub mod halfbrick_hbpak;
 pub mod independent_arts;
 pub mod is_asc03;
 pub mod jcg_engine;
@@ -336,6 +339,18 @@ pub const FORMAT_ID_VISUAL_IMPACT_VFS: &str = "studio.visual-impact-vfs";
 /// Canonical format ID for Visual Impact `0x87654321` Okumura LZSS streams (`compress.visual-impact-lz87`).
 pub const FORMAT_ID_VISUAL_IMPACT_LZ87: &str = "compress.visual-impact-lz87";
 
+/// Canonical format ID for Halfbrick Studios `HBPakFileV10` archives (`studio.halfbrick-hbpak`).
+pub const FORMAT_ID_HALFBRICK_HBPAK: &str = "studio.halfbrick-hbpak";
+
+/// Canonical format ID for Full Fat Sound Engine contiguous sample banks (`audio.fullfat-sample-bank`).
+pub const FORMAT_ID_FULLFAT_SAMPLE_BANK: &str = "audio.fullfat-sample-bank";
+
+/// Canonical format ID for RFC 1952 GZIP compressed streams (`compress.gzip`).
+pub const FORMAT_ID_GZIP: &str = "compress.gzip";
+
+/// Canonical format ID for RFC 1950 ZLIB compressed streams (`compress.zlib`).
+pub const FORMAT_ID_ZLIB: &str = "compress.zlib";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -451,6 +466,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         rom,
         &vi_vfs_ranges,
     ));
+    // Wave 11A (Hot CDL: Halfbrick HBPak, Full Fat Sample Bank, GZIP, ZLIB)
+    found.extend(halfbrick_hbpak::scan_halfbrick_hbpak(rom));
+    found.extend(fullfat_audio::scan_fullfat_sample_banks(rom));
+    found.extend(deflate_streams::scan_gzip_streams(rom));
+    found.extend(deflate_streams::scan_zlib_streams(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -853,6 +873,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let asset = visual_impact::parse_lz87(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_HALFBRICK_HBPAK => {
+            let archive = halfbrick_hbpak::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_FULLFAT_SAMPLE_BANK => {
+            let bank = fullfat_audio::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GZIP => {
+            let stream = deflate_streams::parse_gzip(slice).map_err(|e| e.to_string())?;
+            let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ZLIB => {
+            let stream = deflate_streams::parse_zlib(slice).map_err(|e| e.to_string())?;
+            let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
