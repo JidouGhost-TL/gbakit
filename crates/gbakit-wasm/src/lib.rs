@@ -3578,7 +3578,7 @@ pub fn inspect_studio_asset_impl(
 }
 
 // -----------------------------------------------------------------------------
-// Bundled Flagship `gba.data.schema` Catalog (12 Retail-Verified Packs)
+// Bundled Flagship `gba.data.schema` Catalog (25 Retail-Verified Packs)
 // -----------------------------------------------------------------------------
 
 struct BundledDataSchemaEntry {
@@ -3751,6 +3751,175 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         fields: 10,
         filename: "afxe_abilities.schema.json",
         json: include_str!("../../../schemas/data/afxe_abilities.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpge.battle_moves",
+        game_code: "BPGE",
+        revision: 1,
+        game_title: "Pokemon LeafGreen",
+        table_name: "Battle Moves",
+        rom_offset: 0x250C50,
+        stride: 12,
+        rows: 355,
+        fields: 9,
+        filename: "bpge_battle_moves.schema.json",
+        json: include_str!("../../../schemas/data/bpge_battle_moves.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpge.species_info",
+        game_code: "BPGE",
+        revision: 1,
+        game_title: "Pokemon LeafGreen",
+        table_name: "Species Info",
+        rom_offset: 0x2547D0,
+        stride: 28,
+        rows: 412,
+        fields: 23,
+        filename: "bpge_species_info.schema.json",
+        json: include_str!("../../../schemas/data/bpge_species_info.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.bpge.items",
+        game_code: "BPGE",
+        revision: 1,
+        game_title: "Pokemon LeafGreen",
+        table_name: "Items",
+        rom_offset: 0x3DAED4,
+        stride: 44,
+        rows: 375,
+        fields: 13,
+        filename: "bpge_items.schema.json",
+        json: include_str!("../../../schemas/data/bpge_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.axve.battle_moves",
+        game_code: "AXVE",
+        revision: 2,
+        game_title: "Pokemon Ruby",
+        table_name: "Battle Moves",
+        rom_offset: 0x1FB144,
+        stride: 12,
+        rows: 355,
+        fields: 9,
+        filename: "axve_battle_moves.schema.json",
+        json: include_str!("../../../schemas/data/axve_battle_moves.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.axve.species_info",
+        game_code: "AXVE",
+        revision: 2,
+        game_title: "Pokemon Ruby",
+        table_name: "Species Info",
+        rom_offset: 0x1FEC30,
+        stride: 28,
+        rows: 412,
+        fields: 23,
+        filename: "axve_species_info.schema.json",
+        json: include_str!("../../../schemas/data/axve_species_info.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.axve.items",
+        game_code: "AXVE",
+        revision: 2,
+        game_title: "Pokemon Ruby",
+        table_name: "Items",
+        rom_offset: 0x3C5580,
+        stride: 44,
+        rows: 349,
+        fields: 13,
+        filename: "axve_items.schema.json",
+        json: include_str!("../../../schemas/data/axve_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.axpe.battle_moves",
+        game_code: "AXPE",
+        revision: 2,
+        game_title: "Pokemon Sapphire",
+        table_name: "Battle Moves",
+        rom_offset: 0x1FB0D4,
+        stride: 12,
+        rows: 355,
+        fields: 9,
+        filename: "axpe_battle_moves.schema.json",
+        json: include_str!("../../../schemas/data/axpe_battle_moves.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.axpe.species_info",
+        game_code: "AXPE",
+        revision: 2,
+        game_title: "Pokemon Sapphire",
+        table_name: "Species Info",
+        rom_offset: 0x1FEBC0,
+        stride: 28,
+        rows: 412,
+        fields: 23,
+        filename: "axpe_species_info.schema.json",
+        json: include_str!("../../../schemas/data/axpe_species_info.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.axpe.items",
+        game_code: "AXPE",
+        revision: 2,
+        game_title: "Pokemon Sapphire",
+        table_name: "Items",
+        rom_offset: 0x3C55DC,
+        stride: 44,
+        rows: 349,
+        fields: 13,
+        filename: "axpe_items.schema.json",
+        json: include_str!("../../../schemas/data/axpe_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.be8e.items",
+        game_code: "BE8E",
+        revision: 0,
+        game_title: "Fire Emblem: The Sacred Stones",
+        table_name: "Items",
+        rom_offset: 0x809B10,
+        stride: 36,
+        rows: 206,
+        fields: 20,
+        filename: "be8e_items.schema.json",
+        json: include_str!("../../../schemas/data/be8e_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.be8e.classes",
+        game_code: "BE8E",
+        revision: 0,
+        game_title: "Fire Emblem: The Sacred Stones",
+        table_name: "Classes",
+        rom_offset: 0x807110,
+        stride: 84,
+        rows: 128,
+        fields: 40,
+        filename: "be8e_classes.schema.json",
+        json: include_str!("../../../schemas/data/be8e_classes.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.agfe.items",
+        game_code: "AGFE",
+        revision: 0,
+        game_title: "Golden Sun: The Lost Age",
+        table_name: "Items",
+        rom_offset: 0x0B2364,
+        stride: 44,
+        rows: 461,
+        fields: 10,
+        filename: "agfe_items.schema.json",
+        json: include_str!("../../../schemas/data/agfe_items.schema.json"),
+    },
+    BundledDataSchemaEntry {
+        id: "gba.agfe.abilities",
+        game_code: "AGFE",
+        revision: 0,
+        game_title: "Golden Sun: The Lost Age",
+        table_name: "Abilities",
+        rom_offset: 0x0B7C14,
+        stride: 12,
+        rows: 734,
+        fields: 9,
+        filename: "agfe_abilities.schema.json",
+        json: include_str!("../../../schemas/data/agfe_abilities.schema.json"),
     },
 ];
 
@@ -4178,7 +4347,7 @@ pub fn normalize_jpeg_jfif(rom: &[u8], offset: u32, length: u32) -> Result<Vec<u
     normalize_jpeg_jfif_impl(rom, offset, length).map_err(|e| JsValue::from_str(&e))
 }
 
-/// Return a compact JSON array listing all 12 bundled retail-verified flagship `gba.data.schema` packs.
+/// Return a compact JSON array listing all 25 bundled retail-verified flagship `gba.data.schema` packs.
 #[wasm_bindgen]
 pub fn list_bundled_data_schemas() -> String {
     list_bundled_data_schemas_impl()
@@ -5015,7 +5184,7 @@ mod tests {
     fn bundled_data_schemas_catalog_and_retrieval() {
         let list_json = list_bundled_data_schemas_impl();
         let items: Vec<JsonValue> = serde_json::from_str(&list_json).expect("valid schema list JSON");
-        assert_eq!(items.len(), 12);
+        assert_eq!(items.len(), 25);
 
         for item in &items {
             let id = item["id"].as_str().expect("id string");

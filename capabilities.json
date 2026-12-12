@@ -1225,6 +1225,105 @@
       "notes": "Climax Hot Wheels contiguous GFX bundles (BGR555 palette, 4bpp/8bpp tiles, 16-bit screenblock tilemaps, trailing 48-byte descriptor, and companion frame-pointer table) with RGBA frame rendering and byte-identical repacking"
     },
     {
+      "id": "studio.broccoli-mcm-pipeline",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Broccoli multi-block (1..=64 x 4 KiB) 6-mode GBA BIOS compression pipeline MCM\\0 containers (raw, RLE, LZ77, Huffman, Huffman->RLE, Huffman->LZ77) with full decompression and byte-identical repacking"
+    },
+    {
+      "id": "studio.broccoli-mmm",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Broccoli 40-byte MMM\\0 map and sprite-set containers with 5 monotonic ROM pointers (p0..=p4), trailing pointer table validation, embedded MCM\\0 decoding, and byte-identical repacking"
+    },
+    {
+      "id": "studio.broccoli-dsc",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Broccoli DSC\\0 script and dialogue archives wrapping an MCM\\0 pipeline stream with (count+1) decompressed record offsets, record extraction, and byte-identical repacking"
+    },
+    {
+      "id": "studio.broccoli-dms",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Broccoli DMS\\0 3-section stage and map descriptor containers (p0 stage header, p1 tile/collision MCM\\0 streams, p2 end boundary) with primary MCM\\0 decoding and byte-identical repacking"
+    },
+    {
+      "id": "studio.chunsoft-at3p-standalone",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Standalone Chunsoft AT3PX / AT3PN LZ77 + 4bpp nibble-pattern compressed streams outside SIR0 containers with full decompression and byte-identical repacking"
+    },
+    {
+      "id": "audio.ubisoft-milan-soundbank",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Ubisoft Milan C_SOUNDBANK v1/v2 audio banks (instrument table, sample offset table, DirectSound signed 8-bit PCM samples, and PSG/envelope descriptors) with PCM decoding and byte-identical repacking"
+    },
+    {
+      "id": "compress.rfx-rar20",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "RFX Interactive embedded RAR 2.0 (Unpack20) canonical Huffman + LZ77 compressed blocks with exact bit-consumption verification and byte-identical repacking"
+    },
+    {
+      "id": "compress.eurocom-edl",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Eurocom EDL mode 0 (stored) and mode 1 (LSB-first canonical Huffman + DEFLATE-table LZ77) compressed blocks with full decompression verification and byte-identical repacking"
+    },
+    {
+      "id": "text.crave-bible-huff",
+      "category": "text",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Crave / 5000ft static 85-node binary Huffman tree and contiguous ASCII verse banks with full Huffman decoding and byte-identical repacking"
+    },
+    {
       "id": "text.charmap-scripts",
       "category": "text",
       "capabilities": [

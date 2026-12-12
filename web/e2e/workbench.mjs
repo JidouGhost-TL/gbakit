@@ -377,9 +377,9 @@ export async function runWorkbenchSuite(page, tmpDir) {
     page.locator('[data-testid="table-patch-csv-btn"]').click(),
   ]);
   assert.equal((await readDownloadBytes(csvPatchDl)).length, 0x200000);
-  // Bundled Flagship gba.data.schema Quick-Load (>= 12 packs)
+  // Bundled Flagship gba.data.schema Quick-Load (25 packs)
   const bundledSchemaCount = await page.locator('[data-testid="bundled-schema-select"] option').count();
-  assert.ok(bundledSchemaCount >= 12, `Expected >= 12 bundled flagship schemas, got ${bundledSchemaCount}`);
+  assert.equal(bundledSchemaCount, 25, `Expected 25 bundled flagship schemas, got ${bundledSchemaCount}`);
   await page.locator('[data-testid="bundled-schema-select"]').selectOption("gba.bpee.battle_moves");
   await page.locator('[data-testid="bundled-schema-load-btn"]').click();
   const bundledLoadedText = await page.locator('[data-testid="table-schema-textarea"]').inputValue();
