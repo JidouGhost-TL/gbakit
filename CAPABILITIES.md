@@ -88,6 +88,8 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.marvelous-bpe-data` | `studio` | parse, decode, reproduce | 3 | Marvelous DATA master archives with sequential 8-byte group directories, relative-offset sub-tables, verified Philip Gage BPE entries, and byte-identical repacking |
 | `studio.namco-kw-bpe` | `studio` | parse, decode, reproduce | 3 | Namco KW\0\0 archives with 16-byte TOC records, verified header-inclusive Philip Gage BPE entries, and byte-identical repacking |
 | `studio.namco-pf-bpe` | `studio` | parse, decode, reproduce | 3 | Namco Pf pack archives with contiguous size/offset tables, verified header-inclusive Philip Gage BPE entries, and byte-identical repacking |
+| `studio.magicpockets-vfs` | `studio` | parse, decode, reproduce | 3 | Magic Pockets flat VFS archives with 8-byte (rel_offset, byte_size) contiguous directories, EZ00/EZ01/PACK/raw entry classification, and byte-identical repacking |
+| `studio.griptonite-sprite-lzrle` | `studio` | parse, decode, reproduce | 3 | Griptonite Games pointer-paired multi-frame sprite packs with custom self-terminating byte-stream LZ77+RLE, GBA BIOS RLE, and raw 4bpp frame decoding |
 | `text.charmap-scripts` | `text` | parse, decode, reproduce, edit | 2 | Charmap table scanning, string extraction, and pointer-aware in-ROM replacement |
 | `text.huffman-scripts` | `text` | parse, decode, reproduce, edit | 2 | IS-style and Camelot-style Huffman compressed text extraction and replacement |
 | `text.vwf-fonts` | `text` | parse, decode, reproduce, edit | 2 | 1bpp/2bpp variable-width bitmap font dumping, replacement, and glyph width tables |
