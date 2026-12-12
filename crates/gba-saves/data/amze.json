@@ -63,6 +63,78 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Blocks 2..3 (mirrored at blocks 0x13..0x14 = 0x98..0xa8) store Mario Bros. high scores and settings."
+    },
+    {
+      "name": "header_status_flag",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "EEPROM header initialization/status byte",
+      "confidence": "confirmed",
+      "evidence": "Header +0x0C cleared to 0 in Ghidra routine FUN_08026c0c"
+    },
+    {
+      "name": "slot1_flags",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 primary header/status byte (blocks 4..8)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 primary at EEPROM blocks 4..8 (bytes 0x20..0x48) verified in Ghidra routine FUN_08026c0c"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 33,
+      "size": 39,
+      "type": "bytes",
+      "description": "Save slot 1 primary game progress payload (39 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Remainder of 5-block (40-byte) slot 1 primary at EEPROM blocks 4..8 in FUN_08026c0c"
+    },
+    {
+      "name": "slot2_flags",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 primary header/status byte (blocks 9..13)",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 primary at EEPROM blocks 9..13 (bytes 0x48..0x70) verified in Ghidra routine FUN_08026c0c"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 73,
+      "size": 39,
+      "type": "bytes",
+      "description": "Save slot 2 primary game progress payload (39 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Remainder of 5-block (40-byte) slot 2 primary at EEPROM blocks 9..13 in FUN_08026c0c"
+    },
+    {
+      "name": "slot3_flags",
+      "offset": 112,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 3 primary header/status byte (blocks 14..18)",
+      "confidence": "confirmed",
+      "evidence": "Slot 3 primary at EEPROM blocks 14..18 (bytes 0x70..0x98) verified in Ghidra routine FUN_08026c0c"
+    },
+    {
+      "name": "slot3_payload",
+      "offset": 113,
+      "size": 39,
+      "type": "bytes",
+      "description": "Save slot 3 primary game progress payload (39 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Remainder of 5-block (40-byte) slot 3 primary at EEPROM blocks 14..18 in FUN_08026c0c"
+    },
+    {
+      "name": "global_settings_backup",
+      "offset": 152,
+      "size": 16,
+      "type": "bytes",
+      "description": "Backup mirror of Mario Bros. high scores and global settings (blocks 19..20)",
+      "confidence": "confirmed",
+      "evidence": "Blocks 0x13..0x14 (bytes 0x98..0xA8) written as mirror of blocks 2..3 in FUN_08026c0c"
     }
   ]
 }

@@ -48,6 +48,97 @@
       },
       "confidence": "confirmed",
       "evidence": "Deadbeard pirate treasure vault clearance flag"
+    },
+    {
+      "name": "sector0_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "description": "Flash sector 0 ASCII header signature ('CAMELOT')",
+      "confidence": "confirmed",
+      "evidence": "Compared against 7-byte 'CAMELOT' literal at 0x080079b0 in Ghidra routine FUN_080056ca"
+    },
+    {
+      "name": "sector0_slot_id",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Flash sector 0 logical slot index (0-15 valid, 16=erased)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 16
+      },
+      "confidence": "confirmed",
+      "evidence": "Header byte +0x07 checked < 0x10 in FUN_080056ca and reset to 0x10 in FUN_08005b64"
+    },
+    {
+      "name": "sector0_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum over sector 0 payload (+0x10..+0x1000)",
+      "confidence": "confirmed",
+      "evidence": "Header u16 +0x08 verified against FUN_08005ae0 byte sum in Ghidra routine FUN_080058ac"
+    },
+    {
+      "name": "sector0_save_counter",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Monotonic save sequence counter selecting newest sector per slot",
+      "confidence": "confirmed",
+      "evidence": "Header u16 +0x0A compared in FUN_080056ca and FUN_08005b24"
+    },
+    {
+      "name": "sector0_header_reserved",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Reserved header word (zero-initialized on sector clear)",
+      "confidence": "confirmed",
+      "evidence": "Header +0x0C..+0x10 zeroed via DMA in Ghidra routine FUN_08005b64"
+    },
+    {
+      "name": "sector1_magic",
+      "offset": 4096,
+      "size": 7,
+      "type": "ascii",
+      "description": "Flash sector 1 ASCII header signature ('CAMELOT')",
+      "confidence": "confirmed",
+      "evidence": "16-sector Flash array (stride 0x1000) scanned in Ghidra routine FUN_080056ca"
+    },
+    {
+      "name": "sector1_slot_id",
+      "offset": 4103,
+      "size": 1,
+      "type": "u8",
+      "description": "Flash sector 1 logical slot index (0-15 valid, 16=erased)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 16
+      },
+      "confidence": "confirmed",
+      "evidence": "Sector 1 header +0x07 scanned in Ghidra routine FUN_080056ca"
+    },
+    {
+      "name": "sector1_checksum",
+      "offset": 4104,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum over sector 1 payload",
+      "confidence": "confirmed",
+      "evidence": "Sector 1 header +0x08 verified in Ghidra routine FUN_080058ac"
+    },
+    {
+      "name": "sector1_save_counter",
+      "offset": 4106,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Monotonic save sequence counter for sector 1",
+      "confidence": "confirmed",
+      "evidence": "Sector 1 header +0x0A compared in Ghidra routine FUN_080056ca"
     }
   ]
 }

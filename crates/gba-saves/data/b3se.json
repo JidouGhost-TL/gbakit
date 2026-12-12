@@ -48,6 +48,150 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "32-bit little-endian word sum over bytes 0x000..0x368."
+    },
+    {
+      "name": "player_profile_id",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit unique player profile identifier",
+      "confidence": "confirmed",
+      "evidence": "Copied from RAM struct +0x00 to save +0x08 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "player_name_encoded",
+      "offset": 12,
+      "size": 12,
+      "type": "bytes",
+      "description": "6-character player profile name (6x u16_le character codes)",
+      "confidence": "confirmed",
+      "evidence": "6 u16 entries copied to save +0x0C..+0x18 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "language_id",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected display language index (0-5)",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 5
+      },
+      "confidence": "confirmed",
+      "evidence": "Save +0x19 copied from RAM +0x10 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "options_difficulty",
+      "offset": 26,
+      "size": 1,
+      "type": "u8",
+      "description": "Game difficulty setting (0=Normal, 1=Easy)",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ],
+        "labels": {
+          "0": "Normal",
+          "1": "Easy"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "Save +0x1A copied from RAM +0x11 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "options_time_limit",
+      "offset": 27,
+      "size": 1,
+      "type": "u8",
+      "description": "Stage time limit toggle (0=Off, 1=On)",
+      "constraint": {
+        "kind": "enum",
+        "values": [
+          0,
+          1
+        ],
+        "labels": {
+          "0": "Off",
+          "1": "On"
+        }
+      },
+      "confidence": "confirmed",
+      "evidence": "Save +0x1B copied from RAM +0x12 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "zone_chao_flags",
+      "offset": 30,
+      "size": 14,
+      "type": "bytes",
+      "description": "Per-zone Chao collection bitmasks (7 zones x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "7 u16 entries copied to save +0x1E..+0x2C in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "zone_emerald_and_key_flags",
+      "offset": 44,
+      "size": 7,
+      "type": "bytes",
+      "description": "Per-zone Special Key and Chaos Emerald flags (7 zones)",
+      "confidence": "confirmed",
+      "evidence": "7 bytes copied to save +0x2C..+0x33 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "zone_clear_status",
+      "offset": 51,
+      "size": 9,
+      "type": "bytes",
+      "description": "Zone and boss clear progression bytes (9 entries)",
+      "confidence": "confirmed",
+      "evidence": "9 bytes copied to save +0x33..+0x3C in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "unlocked_characters_mask",
+      "offset": 60,
+      "size": 1,
+      "type": "u8",
+      "description": "Bitmask of unlocked playable characters",
+      "confidence": "confirmed",
+      "evidence": "Save +0x3C copied from RAM +0x32 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "current_character_pair",
+      "offset": 61,
+      "size": 1,
+      "type": "u8",
+      "description": "Active leader/partner character pairing index",
+      "confidence": "confirmed",
+      "evidence": "Save +0x3D copied from RAM +0x33 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "total_rings_or_chao_count",
+      "offset": 98,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Accumulated game record counter",
+      "confidence": "confirmed",
+      "evidence": "Save +0x62 copied from RAM +0x34 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "current_zone_id",
+      "offset": 100,
+      "size": 1,
+      "type": "u8",
+      "description": "Current overworld zone index",
+      "confidence": "confirmed",
+      "evidence": "Save +0x64 copied from RAM +0x60 in Ghidra routine FUN_0800132c"
+    },
+    {
+      "name": "completion_flags",
+      "offset": 868,
+      "size": 1,
+      "type": "u8",
+      "description": "Ending and extra-mode completion flags",
+      "confidence": "confirmed",
+      "evidence": "Save +0x364 copied in Ghidra routine FUN_08001614 immediately before checksum at +0x368"
     }
   ]
 }

@@ -437,3 +437,128 @@ fn copy_group_mirror_sync_via_schema_patch() {
             .ok
     );
 }
+
+#[test]
+fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
+    // Each tuple: (id, min_fields, editable_scalar_field, new_u64_value)
+    let cases: &[(&str, usize, &str, u64)] = &[
+        ("bpee", 13, "play_time_hours", 123),
+        ("bpge", 14, "play_time_hours", 234),
+        ("axve", 14, "play_time_minutes", 45),
+        ("axpe", 14, "play_time_seconds", 30),
+        ("agse", 11, "sector0_save_counter", 77),
+        ("amte", 19, "header_language", 2),
+        ("bmxe", 16, "slot0_difficulty", 2),
+        ("a2ce", 12, "slot0_play_time_frames", 18000),
+        ("b3se", 16, "language_id", 3),
+        ("b4ze", 13, "slot0_header_version", 2),
+        ("amze", 10, "slot1_flags", 5),
+        ("bm5e", 8, "sector0_save_counter", 9),
+        ("bzpe", 13, "pl_endless_level", 12),
+    ];
+
+    for &(id, min_fields, field_name, new_val) in cases {
+        let def = gba_saves::find(id)
+            .unwrap_or_else(|e| panic!("[{id}] find failed: {e}"))
+            .unwrap_or_else(|| panic!("[{id}] definition missing"));
+        assert!(
+            def.fields.len() >= min_fields,
+            "[{id}] expected at least {min_fields} fields, got {}",
+            def.fields.len()
+        );
+
+        // 1. Export to formatkit-schema JSON and round-trip.
+        let schema = def
+            .to_schema_doc()
+            .unwrap_or_else(|e| panic!("[{id}] to_schema_doc failed: {e}"));
+        let json = schema
+            .to_json()
+            .unwrap_or_else(|e| panic!("[{id}] to_json failed: {e}"));
+        let reparsed = SchemaDoc::from_json(&json)
+            .unwrap_or_else(|e| panic!("[{id}] from_json failed: {e}"));
+        assert_eq!(schema, reparsed, "[{id}] SchemaDoc JSON round-trip mismatch");
+
+        // Verify the target field is exported in the schema document.
+        let exported_names: HashSet<&str> = match &schema.body {
+            formatkit_schema::BodySpec::SparseFields { fields } => {
+                fields.iter().map(|f| f.name.as_str()).collect()
+            }
+            other => panic!("[{id}] expected SparseFields body, got {other:?}"),
+        };
+        assert!(
+            exported_names.contains(field_name),
+            "[{id}] exported schema missing field `{field_name}`"
+        );
+
+        // 2. Build a synthetic valid save and perform a typed field edit via both
+        //    gba_save::set_field and formatkit_schema::patch_save_via_schema.
+        let raw = build_synthetic_valid_save(&def);
+        let field_spec = def
+            .fields
+            .iter()
+            .find(|f| f.name == field_name)
+            .unwrap_or_else(|| panic!("[{id}] field `{field_name}` not found"));
+
+        let fval = match field_spec.field_type {
+            FieldType::U8 => gba_save::FieldValue::U8(new_val as u8),
+            FieldType::U16Le => gba_save::FieldValue::U16(new_val as u16),
+            FieldType::U32Le => gba_save::FieldValue::U32(new_val as u32),
+            other => panic!("[{id}] unexpected test field type {other:?}"),
+        };
+
+        let mut direct_buf = raw.clone();
+        gba_save::set_field(&def, &mut direct_buf, field_name, fval, !def.checksums.is_empty())
+            .unwrap_or_else(|e| panic!("[{id}] set_field({field_name}) failed: {e}"));
+
+        let schema_buf = gba_save::patch_save_via_schema(
+            &def,
+            &raw,
+            &[FieldEdit::new(field_name, Value::UInt(new_val))],
+        )
+        .unwrap_or_else(|e| panic!("[{id}] patch_save_via_schema({field_name}) failed: {e}"));
+
+        assert_eq!(
+            direct_buf, schema_buf,
+            "[{id}] set_field vs patch_save_via_schema byte mismatch"
+        );
+
+        // Decode back via schema and confirm the edited value.
+        let decoded = gba_save::decode_save_via_schema(&def, &schema_buf)
+            .unwrap_or_else(|e| panic!("[{id}] decode_save_via_schema failed: {e}"));
+        let obj = decoded.value.as_object().expect("decoded object root");
+        assert_eq!(
+            obj.get(field_name),
+            Some(&Value::UInt(new_val)),
+            "[{id}] decoded value mismatch for `{field_name}`"
+        );
+
+        // 3. For definitions with checksums, corrupt a checksum byte and verify
+        //    fix_checksums_safe repairs it cleanly.
+        if !def.checksums.is_empty() {
+            let mut corrupted = schema_buf.clone();
+            let cs_off = def.checksums[0].stored_offset;
+            let raw_off = if def.eeprom_rev8 {
+                (cs_off & !7) | (7 - (cs_off & 7))
+            } else {
+                cs_off
+            };
+            corrupted[raw_off] ^= 0xFF;
+            assert!(
+                !verify_save(&def, &corrupted).unwrap().valid,
+                "[{id}] corrupted checksum unexpectedly verified valid"
+            );
+            gba_save::fix_checksums_safe(&def, &mut corrupted)
+                .unwrap_or_else(|e| panic!("[{id}] fix_checksums_safe failed: {e}"));
+            assert!(
+                verify_save(&def, &corrupted).unwrap().valid,
+                "[{id}] post-repair verify_save failed"
+            );
+            assert!(
+                gba_save::verify_save_via_schema(&def, &corrupted)
+                    .unwrap()
+                    .ok,
+                "[{id}] post-repair verify_save_via_schema failed"
+            );
+        }
+    }
+}
