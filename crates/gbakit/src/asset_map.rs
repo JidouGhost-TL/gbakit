@@ -32,8 +32,10 @@ use gba_rom::{
     FORMAT_ID_A2M_ARCHIVE, FORMAT_ID_ALPHADREAM_LZ,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROW,
     FORMAT_ID_BROWNIE_OFFSET_BANK,
-    FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
-    FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK,
+    FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_LZ, FORMAT_ID_CAPCOM_MMBN_SPRITE,
+    FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
+    FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK, FORMAT_ID_DIMPS_BG,
+    FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
     FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
@@ -4545,8 +4547,17 @@ fn test_decode_entry(
             | FORMAT_ID_HALFBRICK_HBPAK
             | FORMAT_ID_FULLFAT_SAMPLE_BANK
             | FORMAT_ID_GZIP
-            | FORMAT_ID_ZLIB => {
+            | FORMAT_ID_ZLIB
+            | FORMAT_ID_CAPCOM_MMBN_SPRITE => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_DIMPS_BG => {
+                gba_rom::formats::dimps_stage::validate_bg_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_DIMPS_STAGE_MAP => {
+                gba_rom::formats::dimps_stage::validate_stage_map_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_KCEJ_SPRITE_BUNDLE => {
                 gba_rom::formats::kcej_bundle::validate_sprite_in_rom(rom, off, slice.len())

@@ -35,10 +35,12 @@ pub mod bpe_archives;
 pub mod brow;
 pub mod brownie_bank;
 pub mod camelot_archive;
+pub mod capcom_mmbn;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod deflate_streams;
 pub mod digitaleclipse;
+pub mod dimps_stage;
 pub mod ez00;
 pub mod flightplan_arc;
 pub mod fullfat_audio;
@@ -351,6 +353,15 @@ pub const FORMAT_ID_GZIP: &str = "compress.gzip";
 /// Canonical format ID for RFC 1950 ZLIB compressed streams (`compress.zlib`).
 pub const FORMAT_ID_ZLIB: &str = "compress.zlib";
 
+/// Canonical format ID for Capcom MMBN 1-6 / 4.5 self-contained sprite archives (`studio.capcom-mmbn-sprite`).
+pub const FORMAT_ID_CAPCOM_MMBN_SPRITE: &str = "studio.capcom-mmbn-sprite";
+
+/// Canonical format ID for Dimps GBA Engine contiguous background bundles (`studio.dimps-bg`).
+pub const FORMAT_ID_DIMPS_BG: &str = "studio.dimps-bg";
+
+/// Canonical format ID for Dimps GBA Engine Sonic Advance 1/2/3 stage metatile & collision bundles (`studio.dimps-stage-map`).
+pub const FORMAT_ID_DIMPS_STAGE_MAP: &str = "studio.dimps-stage-map";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -471,6 +482,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(fullfat_audio::scan_fullfat_sample_banks(rom));
     found.extend(deflate_streams::scan_gzip_streams(rom));
     found.extend(deflate_streams::scan_zlib_streams(rom));
+    // Wave 11 (Capcom MMBN Sprites + Dimps Stage Maps & BGs)
+    found.extend(capcom_mmbn::scan_capcom_mmbn_sprites(rom));
+    found.extend(dimps_stage::scan_dimps_bgs(rom));
+    found.extend(dimps_stage::scan_dimps_stage_maps(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -893,6 +908,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let stream = deflate_streams::parse_zlib(slice).map_err(|e| e.to_string())?;
             let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CAPCOM_MMBN_SPRITE => {
+            let spr = capcom_mmbn::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = spr.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..spr.consumed_end()], &repacked)
+        }
+        FORMAT_ID_DIMPS_BG => {
+            let bg = dimps_stage::parse_bg(slice).map_err(|e| e.to_string())?;
+            let repacked = bg.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bg.consumed_end()], &repacked)
+        }
+        FORMAT_ID_DIMPS_STAGE_MAP => {
+            let stage = dimps_stage::parse_stage_map(slice).map_err(|e| e.to_string())?;
+            let repacked = stage.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stage.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
