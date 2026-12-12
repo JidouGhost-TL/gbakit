@@ -706,6 +706,27 @@ impl CapabilitiesManifest {
                     notes: "Brownie Brown / GBA pointer-anchored sentinel-terminated relative offset-table archives (u32 count + u32 offsets[count] + u32 end_offset) with entry extraction and byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.independent-arts-daup",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Independent Arts IFF-style DAUP archives with sorted hash-indexed 12-byte directories, zero sentinel, payload classification, and byte-identical 0x00-padded repacking",
+                },
+                FormatCapability {
+                    id: "studio.visual-impact-vfs",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Visual Impact flat VFS archives with 16-byte contiguous directories, VIMGV2.0/VIVQV1.0/VICBV1.1/TBUFV1.0/LZ87 sub-asset verification, and byte-identical 0xCD-padded repacking",
+                },
+                FormatCapability {
+                    id: "compress.visual-impact-lz87",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Visual Impact 0x87654321 Haruhiko Okumura LZSS streams (4096-byte 0x20-initialized ring buffer) with exact unpacked-size verification and byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
