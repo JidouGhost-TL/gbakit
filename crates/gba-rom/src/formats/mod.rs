@@ -38,6 +38,7 @@ pub mod camelot_archive;
 pub mod capcom_mmbn;
 pub mod chunsoft_siro;
 pub mod climax_agb;
+pub mod climax_gfx;
 pub mod deflate_streams;
 pub mod digitaleclipse;
 pub mod dimps_stage;
@@ -70,6 +71,7 @@ pub mod mbm_mcm;
 pub mod mistic_burp;
 pub mod mobius;
 pub mod mto0;
+pub mod mto_lzpack;
 pub mod natsume_le;
 pub mod nfp_vfs;
 pub mod nitro_gba;
@@ -93,6 +95,7 @@ pub mod torus_dpak;
 pub mod torus_southpaw;
 pub mod vanguard_pack;
 pub mod visual_impact;
+pub mod visual_impact_v1;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
@@ -362,6 +365,15 @@ pub const FORMAT_ID_DIMPS_BG: &str = "studio.dimps-bg";
 /// Canonical format ID for Dimps GBA Engine Sonic Advance 1/2/3 stage metatile & collision bundles (`studio.dimps-stage-map`).
 pub const FORMAT_ID_DIMPS_STAGE_MAP: &str = "studio.dimps-stage-map";
 
+/// Canonical format ID for Visual Impact v1 flat VFS archives with `0x01234567` Okumura LZSS (`studio.visual-impact-vfs-v1`).
+pub const FORMAT_ID_VISUAL_IMPACT_VFS_V1: &str = "studio.visual-impact-vfs-v1";
+
+/// Canonical format ID for MTO Racing / GT Advance wrapped BIOS-LZ77 packs (`studio.mto-lzpack`).
+pub const FORMAT_ID_MTO_LZPACK: &str = "studio.mto-lzpack";
+
+/// Canonical format ID for Climax Hot Wheels contiguous GFX bundles (`studio.climax-gfx-bundle`).
+pub const FORMAT_ID_CLIMAX_GFX_BUNDLE: &str = "studio.climax-gfx-bundle";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -486,6 +498,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(capcom_mmbn::scan_capcom_mmbn_sprites(rom));
     found.extend(dimps_stage::scan_dimps_bgs(rom));
     found.extend(dimps_stage::scan_dimps_stage_maps(rom));
+    // Wave 12 (Visual Impact VFS v1 + MTO LZPack + Climax GFX Bundle)
+    found.extend(visual_impact_v1::scan_visual_impact_vfs_v1(rom));
+    found.extend(mto_lzpack::scan_mto_lzpack(rom));
+    found.extend(climax_gfx::scan_climax_gfx_bundles(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -923,6 +939,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let stage = dimps_stage::parse_stage_map(slice).map_err(|e| e.to_string())?;
             let repacked = stage.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..stage.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VISUAL_IMPACT_VFS_V1 => {
+            let archive = visual_impact_v1::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MTO_LZPACK => {
+            let block = mto_lzpack::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = block.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..block.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CLIMAX_GFX_BUNDLE => {
+            let bundle = climax_gfx::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bundle.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bundle.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
