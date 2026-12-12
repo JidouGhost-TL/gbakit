@@ -36,6 +36,7 @@ pub mod brownie_bank;
 pub mod camelot_archive;
 pub mod chunsoft_siro;
 pub mod climax_agb;
+pub mod digitaleclipse;
 pub mod ez00;
 pub mod flightplan_arc;
 pub mod gba_video_containers;
@@ -47,6 +48,7 @@ pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
 pub mod is_asc03;
 pub mod jcg_engine;
+pub mod jpeg_jfif;
 pub mod jupiter_aob;
 pub mod konami_kce_cardart;
 pub mod konami_kce_lz2bit;
@@ -79,6 +81,7 @@ pub mod sabarasa_vfs;
 pub mod scrp;
 pub mod sting_lz16;
 pub mod stream53_audio;
+pub mod torus_dpak;
 pub mod torus_southpaw;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
@@ -295,6 +298,18 @@ pub const FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK: &str = "studio.torus-southpaw-tex-b
 /// Canonical format ID for Brownie Brown / GBA sentinel-terminated relative offset-table archives (`studio.brownie-offset-bank`).
 pub const FORMAT_ID_BROWNIE_OFFSET_BANK: &str = "studio.brownie-offset-bank";
 
+/// Canonical format ID for Torus Games `DPAK` master archives (`studio.torus-dpak`).
+pub const FORMAT_ID_TORUS_DPAK: &str = "studio.torus-dpak";
+
+/// Canonical format ID for Digital Eclipse 4-level contiguous OAM/4bpp sprite banks (`studio.digitaleclipse-sprite-bank`).
+pub const FORMAT_ID_DE_SPRITE_BANK: &str = "studio.digitaleclipse-sprite-bank";
+
+/// Canonical format ID for Digital Eclipse `0x68`-byte multi-layer BG level tables (`studio.digitaleclipse-level-table`).
+pub const FORMAT_ID_DE_LEVEL_TABLE: &str = "studio.digitaleclipse-level-table";
+
+/// Canonical format ID for embedded JFIF JPEG images (`gfx.jpeg-jfif`, incl. Digital Eclipse `0xFF1A` SOS variant).
+pub const FORMAT_ID_JPEG_JFIF: &str = "gfx.jpeg-jfif";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -388,6 +403,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     // Wave 9 (Iconic Flagships)
     found.extend(torus_southpaw::scan_torus_southpaw(rom));
     found.extend(brownie_bank::scan_brownie_offset_banks(rom));
+    // Wave 10 (Activision / Torus DPAK / Digital Eclipse / JFIF JPEG)
+    found.extend(torus_dpak::scan_torus_dpak(rom));
+    found.extend(digitaleclipse::scan_de_sprite_banks(rom));
+    found.extend(digitaleclipse::scan_de_level_tables(rom));
+    found.extend(jpeg_jfif::scan_jpeg_jfif(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -749,6 +769,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let bank = brownie_bank::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_TORUS_DPAK => {
+            let archive = torus_dpak::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_JPEG_JFIF => {
+            let img = jpeg_jfif::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = img.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..img.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
