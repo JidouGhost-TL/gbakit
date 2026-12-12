@@ -32,6 +32,7 @@ pub mod anp_engine;
 pub mod bandai_mmm;
 pub mod bpe_archives;
 pub mod brow;
+pub mod brownie_bank;
 pub mod camelot_archive;
 pub mod chunsoft_siro;
 pub mod climax_agb;
@@ -74,6 +75,7 @@ pub mod sabarasa_vfs;
 pub mod scrp;
 pub mod sting_lz16;
 pub mod stream53_audio;
+pub mod torus_southpaw;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
@@ -258,6 +260,12 @@ pub const FORMAT_ID_GAX_FX_SAMPLE: &str = "audio.gax-fx-sample";
 /// Canonical format ID for Engine Software 12-byte self-describing SFX/voice banks (`audio.engine-sw-sfx`).
 pub const FORMAT_ID_ENGINE_SW_SFX: &str = "audio.engine-sw-sfx";
 
+/// Canonical format ID for Torus Games Southpaw 3D texture/sprite mipmap archives (`studio.torus-southpaw-tex-bank`).
+pub const FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK: &str = "studio.torus-southpaw-tex-bank";
+
+/// Canonical format ID for Brownie Brown / GBA sentinel-terminated relative offset-table archives (`studio.brownie-offset-bank`).
+pub const FORMAT_ID_BROWNIE_OFFSET_BANK: &str = "studio.brownie-offset-bank";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -340,6 +348,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(bpe_archives::scan_marvelous_bpe_data(rom));
     found.extend(bpe_archives::scan_namco_kw_bpe(rom));
     found.extend(bpe_archives::scan_namco_pf_bpe(rom));
+    // Wave 9 (Iconic Flagships)
+    found.extend(torus_southpaw::scan_torus_southpaw(rom));
+    found.extend(brownie_bank::scan_brownie_offset_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -661,6 +672,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let archive = bpe_archives::parse_namco_pf_bpe(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK => {
+            let bank = torus_southpaw::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BROWNIE_OFFSET_BANK => {
+            let bank = brownie_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
