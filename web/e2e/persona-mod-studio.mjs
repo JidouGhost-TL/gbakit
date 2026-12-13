@@ -45,7 +45,7 @@ export async function runModStudioPersonaSuite(page, tmpDir) {
   // -------------------------------------------------------------------------
   // Queue Mod #2: schema-json edit for schema_items_7400
   // -------------------------------------------------------------------------
-  await page.locator('[data-testid="asset-domain-tables"]').click();
+  await page.locator('[data-testid="asset-domain-schema"]').click();
   await page.locator('#asset-table-body tr[data-asset-id="schema_items_7400"]').click();
   await page.locator('[data-testid="schema-editor-panel"]').waitFor({ state: "visible" });
   const schemaDoc = JSON.parse(await page.locator('[data-testid="schema-editor-textarea"]').inputValue());

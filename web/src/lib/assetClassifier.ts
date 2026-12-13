@@ -12,6 +12,7 @@ export type SemanticDomain =
   | "audio"
   | "text"
   | "tables"
+  | "schema"
   | "other";
 
 export interface DomainTabDef {
@@ -27,10 +28,15 @@ export const SEMANTIC_DOMAIN_TABS: readonly DomainTabDef[] = [
   { id: "audio", label: "Audio" },
   { id: "text", label: "Text" },
   { id: "tables", label: "Tables" },
+  { id: "schema", label: "Schema" },
   { id: "other", label: "Other" },
 ] as const;
 
 export function getOuterCompressionCodec(entry: AssetEntry): string | null {
+  const paramCodec = entry.mapping?.params?.codec;
+  if (typeof paramCodec === "string" && paramCodec.trim().length > 0) {
+    return paramCodec.trim();
+  }
   const fmt = (entry.format_id ?? "").trim();
   if (fmt.startsWith("compress.")) {
     return fmt;
@@ -42,8 +48,12 @@ export function getOuterCompressionCodec(entry: AssetEntry): string | null {
 }
 
 export function getEffectiveInnerFormat(entry: AssetEntry): string {
-  const inner = (entry.mapping?.inner_format ?? "").trim();
-  if (inner) return inner;
+  const directInner = (entry.mapping?.inner_format ?? "").trim();
+  if (directInner) return directInner;
+  const paramInner = entry.mapping?.params?.inner_format;
+  if (typeof paramInner === "string" && paramInner.trim().length > 0) {
+    return paramInner.trim();
+  }
   const fmt = (entry.format_id ?? "").trim();
   if (fmt && !fmt.startsWith("compress.")) return fmt;
   return "";
@@ -55,6 +65,18 @@ export function classifyAssetDomain(entry: AssetEntry): Exclude<SemanticDomain, 
   const combined = `${inner} ${fmt}`;
   const kind = entry.mapping?.kind;
   const opaqueClass = entry.mapping?.opaque_class;
+
+  if (
+    kind === "schema" ||
+    inner === "gba.data.schema" ||
+    inner === "data-schema" ||
+    fmt === "gba.data.schema" ||
+    Boolean(entry.mapping?.schema_ref) ||
+    Boolean(entry.mapping?.params?.schema) ||
+    Boolean(entry.mapping?.params?.schema_ref)
+  ) {
+    return "schema";
+  }
 
   if (
     inner.includes("palette") ||

@@ -76,6 +76,7 @@ export async function runWorkbenchSuite(page, tmpDir) {
     "Audio",
     "Text",
     "Tables",
+    "Schema",
     "Other",
   ]);
 
@@ -99,7 +100,7 @@ export async function runWorkbenchSuite(page, tmpDir) {
   assert.ok(canvasStats.width >= 8 && canvasStats.height >= 8, `Canvas too small: ${JSON.stringify(canvasStats)}`);
   assert.ok(canvasStats.nonZeroAlpha > 0, "Canvas should render non-blank pixels");
 
-  // Exercise Sub-Palette slicer & Tiles/Row=4 -> 32px
+  // Exercise Sub-Palette slicer & live Tiles/Row preset (4 -> 32px) + custom input (6 -> 48px)
   const subPalOptions = await page.locator('[data-testid="subpalette-select"] option').count();
   if (subPalOptions > 1) {
     await page.locator('[data-testid="subpalette-select"]').selectOption("1");
@@ -107,6 +108,12 @@ export async function runWorkbenchSuite(page, tmpDir) {
   await page.locator('[data-testid="tiles-per-row-select"]').selectOption("4");
   const updatedWidth = await page.evaluate(() => document.getElementById("asset-preview-canvas").width);
   assert.equal(updatedWidth, 32, "Tiles/Row=4 should yield 32px canvas width");
+
+  await page.locator('[data-testid="tiles-per-row-custom"]').fill("6");
+  const customWidth = await page.evaluate(() => document.getElementById("asset-preview-canvas").width);
+  assert.equal(customWidth, 48, "Custom Tiles/Row=6 should yield 48px canvas width");
+  const selectAfterCustom = await page.locator('[data-testid="tiles-per-row-select"]').inputValue();
+  assert.equal(selectAfterCustom, "custom", "Non-preset custom Tiles/Row should sync select to custom");
 
   // Exercise Extract download
   const [extractDl] = await Promise.all([
@@ -116,10 +123,42 @@ export async function runWorkbenchSuite(page, tmpDir) {
   const extractedBytes = await readDownloadBytes(extractDl);
   assert.ok(extractedBytes.length > 0, "Extracted asset bytes should be non-empty");
 
-  // Import curated Asset Map JSON (tileset, tilemap, palette, gba.data.schema)
+  // Import curated Asset Map JSON (compressed tileset, raw tileset, tilemap, palette, gba.data.schema)
   const curatedMapPath = path.join(tmpDir, "curated.asset-map.json");
   fs.writeFileSync(curatedMapPath, JSON.stringify(buildCuratedAssetMapDoc(), null, 2));
   await page.locator('[data-testid="import-asset-map-input"]').setInputFiles(curatedMapPath);
+
+  // Verify semantic inner-domain classification (params.inner_format) + outer compression badge
+  // AND verify Sub-Palette #0..#15 slicer changes rendered RGBA pixels live!
+  await page.locator('[data-testid="asset-domain-images"]').click();
+  const lzTileRow = page.locator('#asset-table-body tr[data-asset-id="tiles_lz_4000"]');
+  await lzTileRow.waitFor({ state: "visible" });
+  const codecBadgeText = (await lzTileRow.locator(".badge-codec").textContent()).trim();
+  assert.equal(codecBadgeText, "compress.bios-lz77", "Compressed image row must show outer codec badge");
+  await lzTileRow.click();
+  const curatedSubPalCount = await page.locator('[data-testid="subpalette-select"] option').count();
+  assert.equal(curatedSubPalCount, 16, "512-byte BGR555 palette should expose 16 sub-palettes (#0..#15)");
+  const getCanvasPixelChecksum = () =>
+    page.evaluate(() => {
+      const c = document.getElementById("asset-preview-canvas");
+      const data = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+      let sum = 0;
+      for (let i = 0; i < data.length; i++) sum = (sum + data[i] * ((i % 7) + 1)) >>> 0;
+      return { width: c.width, height: c.height, sum };
+    });
+  await page.locator('[data-testid="subpalette-select"]').selectOption("0");
+  const pal0Snap = await getCanvasPixelChecksum();
+  await page.locator('[data-testid="subpalette-select"]').selectOption("1");
+  const pal1Snap = await getCanvasPixelChecksum();
+  assert.notEqual(
+    pal0Snap.sum,
+    pal1Snap.sum,
+    "Switching sub-palette #0 -> #1 must update rendered canvas RGBA pixels",
+  );
+  await page.locator('[data-testid="tiles-per-row-custom"]').fill("5");
+  const customCuratedW = await page.evaluate(() => document.getElementById("asset-preview-canvas").width);
+  assert.equal(customCuratedW, 40, "Custom Tiles/Row=5 should yield 40px canvas width");
+
   await page.locator('[data-testid="asset-domain-tilemaps"]').click();
 
   // Composite Tilemap <canvas> non-blank render
@@ -163,7 +202,7 @@ export async function runWorkbenchSuite(page, tmpDir) {
   assertSentinelsUntouched(appliedFromIps, "1-click replace_asset_and_diff IPS");
 
   // gba.data.schema inline edit + unclaimed padding & sentinel conservation
-  await page.locator('[data-testid="asset-domain-tables"]').click();
+  await page.locator('[data-testid="asset-domain-schema"]').click();
   await page.locator('#asset-table-body tr[data-asset-id="schema_items_7400"]').click();
   await page.locator('[data-testid="schema-editor-panel"]').waitFor({ state: "visible" });
   const decodedSchemaVal = JSON.parse(await page.locator('[data-testid="schema-editor-textarea"]').inputValue());

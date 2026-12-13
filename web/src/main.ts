@@ -462,17 +462,31 @@ function renderShell(): void {
               </div>
               <div class="form-field">
                 <label for="tiles-per-row-select">Tiles / Row</label>
-                <select id="tiles-per-row-select" data-testid="tiles-per-row-select">
-                  <option value="0">Auto</option>
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="4">4</option>
-                  <option value="8">8</option>
-                  <option value="12">12</option>
-                  <option value="16">16</option>
-                  <option value="24">24</option>
-                  <option value="32">32</option>
-                </select>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  <select id="tiles-per-row-select" data-testid="tiles-per-row-select">
+                    <option value="0">Auto</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="4">4</option>
+                    <option value="8">8</option>
+                    <option value="12">12</option>
+                    <option value="16">16</option>
+                    <option value="24">24</option>
+                    <option value="32">32</option>
+                    <option value="custom">Custom</option>
+                  </select>
+                  <input
+                    id="tiles-per-row-custom"
+                    type="number"
+                    min="1"
+                    max="256"
+                    step="1"
+                    placeholder="1..256"
+                    title="Custom tiles per row (1..256)"
+                    style="width:78px;"
+                    data-testid="tiles-per-row-custom"
+                  />
+                </div>
               </div>
               <div class="form-field">
                 <label for="zoom-select">Zoom</label>
@@ -1570,7 +1584,7 @@ function renderTilesetDropdown(): void {
 }
 
 function updateSubPaletteOptions(paletteBytes: Uint8Array): void {
-  const count = Math.max(1, Math.ceil(paletteBytes.length / 32));
+  const count = Math.max(1, Math.floor(paletteBytes.length / 32));
   state.subPaletteCount = count;
   if (state.subPaletteIndex >= count) {
     state.subPaletteIndex = 0;
@@ -1583,6 +1597,23 @@ function updateSubPaletteOptions(paletteBytes: Uint8Array): void {
     );
   }
   select.innerHTML = opts.join("");
+}
+
+const TILES_PER_ROW_PRESETS = new Set(["0", "1", "2", "4", "8", "12", "16", "24", "32"]);
+
+function syncTilesPerRowControls(value: number): void {
+  const select = byId<HTMLSelectElement>("tiles-per-row-select");
+  const customInput = byId<HTMLInputElement>("tiles-per-row-custom");
+  const clamped = value <= 0 ? 0 : Math.min(256, Math.max(1, Math.floor(value)));
+  state.tilesPerRow = clamped;
+  const asStr = String(clamped);
+  if (TILES_PER_ROW_PRESETS.has(asStr)) {
+    select.value = asStr;
+    customInput.value = clamped === 0 ? "" : asStr;
+  } else {
+    select.value = "custom";
+    customInput.value = asStr;
+  }
 }
 
 function getSelectedPaletteBytes(): Uint8Array {
@@ -1667,20 +1698,7 @@ function selectAssetEntry(assetId: string | null): void {
     }
     state.subPaletteIndex = getInferredSubPalette(entry);
     const inferredW = getInferredTilesPerRow(entry);
-    state.tilesPerRow = inferredW ?? 0;
-    byId<HTMLSelectElement>("tiles-per-row-select").value = [
-      "0",
-      "1",
-      "2",
-      "4",
-      "8",
-      "12",
-      "16",
-      "24",
-      "32",
-    ].includes(String(state.tilesPerRow))
-      ? String(state.tilesPerRow)
-      : "0";
+    syncTilesPerRowControls(inferredW ?? 0);
     renderPaletteDropdown();
     renderTilesetDropdown();
 
@@ -1833,6 +1851,7 @@ function renderAssetPreview(): void {
       } else {
         try {
           const palBytes = getSelectedPaletteBytes();
+          updateSubPaletteOptions(palBytes);
           const out = previewAssetRgba(
             state.romBytes,
             entry.offset,
@@ -2774,7 +2793,36 @@ function wireEvents(): void {
   });
 
   byId<HTMLSelectElement>("tiles-per-row-select").addEventListener("change", (e) => {
-    state.tilesPerRow = Number((e.target as HTMLSelectElement).value);
+    const raw = (e.target as HTMLSelectElement).value;
+    const customInput = byId<HTMLInputElement>("tiles-per-row-custom");
+    if (raw === "custom") {
+      customInput.focus();
+      const parsed = Number.parseInt(customInput.value, 10);
+      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 256) {
+        state.tilesPerRow = parsed;
+        renderAssetPreview();
+      }
+      return;
+    }
+    syncTilesPerRowControls(Number(raw));
+    renderAssetPreview();
+  });
+
+  byId<HTMLInputElement>("tiles-per-row-custom").addEventListener("input", (e) => {
+    const raw = (e.target as HTMLInputElement).value.trim();
+    if (raw === "") {
+      syncTilesPerRowControls(0);
+      renderAssetPreview();
+      return;
+    }
+    const parsed = Number.parseInt(raw, 10);
+    if (!Number.isFinite(parsed)) return;
+    const clamped = Math.min(256, Math.max(1, parsed));
+    state.tilesPerRow = clamped;
+    const asStr = String(clamped);
+    byId<HTMLSelectElement>("tiles-per-row-select").value = TILES_PER_ROW_PRESETS.has(asStr)
+      ? asStr
+      : "custom";
     renderAssetPreview();
   });
 
