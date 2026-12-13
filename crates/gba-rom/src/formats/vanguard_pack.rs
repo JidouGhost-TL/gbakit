@@ -14,7 +14,8 @@
 //! - `tile_off .. pal_off`: 4bpp GBA tiles (`(pal_off - tile_off) % 32 == 0`)
 //! - `pal_off .. pal_off + 32`: 16-color BGR555 palette (all 16 entries have bit 15 clear)
 
-use formatkit_core::{u16_at, u32_at, Error, Result};
+use formatkit_core::{u16_at, u32_at, Endian, Error, Result};
+use formatkit_layout::{CountedOffsetArraySpec, IntWidth, OffsetBase, OffsetOrderPolicy};
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_VANGUARD_SPRITE_PACK};
 
@@ -210,32 +211,37 @@ pub fn parse(slice: &[u8]) -> Result<VanguardSpritePack> {
         });
     }
 
-    let mut anim_offs = Vec::with_capacity(anim_count as usize);
-    let mut prev = 0u32;
-    for k in 0..(anim_count as usize) {
-        let o = u32_at(slice, HEADER_BYTES + k * 4)?;
-        if k == 0 {
-            if o as usize != anim_table_bytes {
-                return Err(Error::InvalidField {
-                    what: "vanguard sprite pack anim_offs[0]",
-                    value: u64::from(o),
-                });
-            }
-        } else if o <= prev {
+    let anim_spec = CountedOffsetArraySpec::new(
+        HEADER_BYTES,
+        anim_count as usize,
+        IntWidth::U32,
+        Endian::Little,
+        MAX_ANIM_COUNT as usize,
+    )
+    .with_offset_base(OffsetBase::TableStart)
+    .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
+    let anim_spans = anim_spec
+        .parse(&slice[..tile_off])
+        .map_err(|_| Error::InvalidField {
+            what: "vanguard sprite pack non-monotonic anim_offs",
+            value: u64::from(anim_count),
+        })?;
+
+    if anim_spans.first().map(|s| s.offset as usize) != Some(anim_data_start) {
+        return Err(Error::InvalidField {
+            what: "vanguard sprite pack anim_offs[0]",
+            value: anim_spans.first().map_or(0, |s| s.offset),
+        });
+    }
+    let mut anim_offs = Vec::with_capacity(anim_spans.len());
+    for span in &anim_spans {
+        if span.size == 0 {
             return Err(Error::InvalidField {
                 what: "vanguard sprite pack non-monotonic anim_offs",
-                value: u64::from(o),
+                value: span.offset,
             });
         }
-        prev = o;
-        anim_offs.push(o);
-    }
-
-    if HEADER_BYTES + (prev as usize) >= tile_off {
-        return Err(Error::InvalidField {
-            what: "vanguard sprite pack last anim_off exceeds tile_off",
-            value: u64::from(prev),
-        });
+        anim_offs.push((span.offset as usize - HEADER_BYTES) as u32);
     }
 
     if !is_valid_bgr555_palette(slice, pal_off) {

@@ -15,7 +15,9 @@ const fn invalid(what: &'static str) -> Error {
     Error::InvalidField { what, value: 0 }
 }
 
-use formatkit_core::{Error, Result};
+use formatkit_codec::huffman::CanonicalHuffmanTable;
+use formatkit_codec::sliding_window::append_match;
+use formatkit_core::{Error, LsbBitCursor, Result};
 
 use super::{DetectedFormatExtent, FORMAT_ID_EUROCOM_EDL};
 
@@ -49,168 +51,53 @@ const EDL_DEXTRA: [u32; 30] = [
     13,
 ];
 
-#[inline]
-fn bitrev(mut val: u32, bits: usize) -> usize {
-    let mut r = 0usize;
-    for _ in 0..bits {
-        r = (r << 1) | ((val & 1) as usize);
-        val >>= 1;
-    }
-    r
-}
-
-struct EdlHuffTable {
-    /// Flat LSB-first lookup table of size `1 << max_b`.
-    /// Each non-zero entry packs `(sym << 8) | bit_len`.
-    table: Vec<u32>,
-    mask: usize,
-}
-
-impl EdlHuffTable {
-    fn build(lengths: &[u8]) -> Option<Self> {
-        let mut counts = [0u32; 16];
-        let mut kraft = 0u32;
-        let mut max_b = 0usize;
-        for &l in lengths {
-            let l = l as usize;
-            if l > 15 {
-                return None;
-            }
-            if l != 0 {
-                counts[l] += 1;
-                kraft += 1u32 << (15 - l);
-                if l > max_b {
-                    max_b = l;
-                }
-            }
-        }
-        if kraft == 0 || kraft > 32768 || max_b == 0 {
-            return None;
-        }
-
-        let mut first_code = [0u32; 16];
-        let mut code = 0u32;
-        for b in 1..16 {
-            first_code[b] = code;
-            code = (code + counts[b]) << 1;
-        }
-
-        let size = 1usize << max_b;
-        let mut table = vec![0u32; size];
-        let mut next_code = first_code;
-        for (sym, &l_u8) in lengths.iter().enumerate() {
-            let l = l_u8 as usize;
-            if l != 0 {
-                let c = next_code[l];
-                next_code[l] += 1;
-                let rev = bitrev(c, l);
-                let packed = ((sym as u32) << 8) | (l as u32);
-                let step = 1usize << l;
-                let mut idx = rev;
-                while idx < size {
-                    table[idx] = packed;
-                    idx += step;
-                }
-            }
-        }
-
-        Some(Self {
-            table,
-            mask: size - 1,
-        })
-    }
-}
-
-struct LsbBitReader<'a> {
-    buf: &'a [u8],
-    bit_pos: usize,
-    n_bits: usize,
-}
-
-impl<'a> LsbBitReader<'a> {
-    fn new(buf: &'a [u8]) -> Self {
-        Self {
-            buf,
-            bit_pos: 0,
-            n_bits: buf.len() * 8,
-        }
-    }
-
-    #[inline]
-    fn read_bits(&mut self, k: u32) -> usize {
-        if k == 0 {
-            return 0;
-        }
-        let byte_i = self.bit_pos >> 3;
-        let bit_off = self.bit_pos & 7;
-        let mut chunk = 0u32;
-        for j in 0..4 {
-            if byte_i + j < self.buf.len() {
-                chunk |= (self.buf[byte_i + j] as u32) << (8 * j);
-            }
-        }
-        self.bit_pos += k as usize;
-        ((chunk >> bit_off) & ((1u32 << k) - 1)) as usize
-    }
-
-    #[inline]
-    fn decode_sym(&mut self, huff: &EdlHuffTable) -> Option<usize> {
-        let byte_i = self.bit_pos >> 3;
-        let bit_off = self.bit_pos & 7;
-        let mut chunk = 0u32;
-        for j in 0..3 {
-            if byte_i + j < self.buf.len() {
-                chunk |= (self.buf[byte_i + j] as u32) << (8 * j);
-            }
-        }
-        let v = ((chunk >> bit_off) as usize) & huff.mask;
-        let entry = huff.table[v];
-        if entry == 0 {
-            return None;
-        }
-        let bit_len = (entry & 0xFF) as usize;
-        self.bit_pos += bit_len;
-        Some((entry >> 8) as usize)
-    }
-}
-
 /// Full-decode a Eurocom EDL mode 1 compressed payload (`buf = block[12..comp_size]`).
 pub fn decode_edl1_payload(payload: &[u8], uncomp_size: usize) -> Result<Vec<u8>> {
-    let mut br = LsbBitReader::new(payload);
+    let mut br = LsbBitCursor::new(payload);
     let mut out = Vec::with_capacity(uncomp_size.min(65536));
     let mut cur_len = 0u8;
-    let mut lit_huff: Option<EdlHuffTable> = None;
-    let mut dist_huff: Option<EdlHuffTable> = None;
+    let mut lit_huff: Option<CanonicalHuffmanTable> = None;
+    let mut dist_huff: Option<CanonicalHuffmanTable> = None;
 
     loop {
-        if br.bit_pos >= br.n_bits {
-            return Err(invalid("edl1 bitstream truncated"));
-        }
-        let is_comp = br.read_bits(1);
+        let is_comp = br
+            .read(1)
+            .ok_or_else(|| invalid("edl1 bitstream truncated"))?;
         if is_comp == 0 {
-            let cnt = br.read_bits(15);
+            let cnt = br
+                .read(15)
+                .ok_or_else(|| invalid("edl1 bitstream truncated"))? as usize;
             if out.len() + cnt > uncomp_size {
                 return Err(invalid("edl1 raw block overflow"));
             }
             for _ in 0..cnt {
-                out.push(br.read_bits(8) as u8);
+                let b = br
+                    .read(8)
+                    .ok_or_else(|| invalid("edl1 bitstream truncated"))? as u8;
+                out.push(b);
             }
         } else {
             for ti in 0..2 {
-                let nsym = br.read_bits(9);
+                let nsym = br
+                    .read(9)
+                    .ok_or_else(|| invalid("edl1 truncated reading Huffman table"))?
+                    as usize;
                 if nsym > 0 {
                     let mut lengths = Vec::with_capacity(nsym);
                     for _ in 0..nsym {
-                        if br.bit_pos >= br.n_bits {
-                            return Err(invalid("edl1 truncated reading Huffman table"));
-                        }
-                        if br.read_bits(1) == 1 {
-                            cur_len = br.read_bits(4) as u8;
+                        let flag = br
+                            .read(1)
+                            .ok_or_else(|| invalid("edl1 truncated reading Huffman table"))?;
+                        if flag == 1 {
+                            cur_len = br
+                                .read(4)
+                                .ok_or_else(|| invalid("edl1 truncated reading Huffman table"))?
+                                as u8;
                         }
                         lengths.push(cur_len);
                     }
-                    let h = EdlHuffTable::build(&lengths)
-                        .ok_or_else(|| invalid("edl1 invalid Huffman table"))?;
+                    let h = CanonicalHuffmanTable::from_code_lengths(&lengths)
+                        .map_err(|_| invalid("edl1 invalid Huffman table"))?;
                     if ti == 0 {
                         lit_huff = Some(h);
                     } else {
@@ -224,12 +111,12 @@ pub fn decode_edl1_payload(payload: &[u8], uncomp_size: usize) -> Result<Vec<u8>
                 .ok_or_else(|| invalid("edl1 missing litlen table"))?;
 
             loop {
-                if br.bit_pos >= br.n_bits {
+                if br.remaining_bits() == 0 {
                     return Err(invalid("edl1 truncated in compressed block"));
                 }
-                let sym = br
-                    .decode_sym(lit)
-                    .ok_or_else(|| invalid("edl1 invalid litlen symbol"))?;
+                let sym = lit
+                    .decode_symbol_lsb(&mut br)
+                    .map_err(|_| invalid("edl1 invalid litlen symbol"))?;
                 if sym < 0x100 {
                     if out.len() >= uncomp_size {
                         return Err(invalid("edl1 literal overflow"));
@@ -245,26 +132,32 @@ pub fn decode_edl1_payload(payload: &[u8], uncomp_size: usize) -> Result<Vec<u8>
                     if idx >= EDL_LBASE.len() {
                         return Err(invalid("edl1 length index out of range"));
                     }
-                    let length = EDL_LBASE[idx] + 3 + br.read_bits(EDL_LEXTRA[idx]);
-                    let dsym = br
-                        .decode_sym(dist_tbl)
-                        .ok_or_else(|| invalid("edl1 invalid distance symbol"))?;
+                    let extra_len = br
+                        .read(EDL_LEXTRA[idx])
+                        .ok_or_else(|| invalid("edl1 truncated in compressed block"))?
+                        as usize;
+                    let length = EDL_LBASE[idx] + 3 + extra_len;
+                    let dsym = dist_tbl
+                        .decode_symbol_lsb(&mut br)
+                        .map_err(|_| invalid("edl1 invalid distance symbol"))?;
                     if dsym >= EDL_DBASE.len() {
                         return Err(invalid("edl1 distance index out of range"));
                     }
-                    let dist = EDL_DBASE[dsym] + 1 + br.read_bits(EDL_DEXTRA[dsym]);
-                    if dist > out.len() || out.len() + length > uncomp_size {
-                        return Err(invalid("edl1 LZ match out of bounds"));
-                    }
-                    for _ in 0..length {
-                        let b = out[out.len() - dist];
-                        out.push(b);
-                    }
+                    let extra_dist = br
+                        .read(EDL_DEXTRA[dsym])
+                        .ok_or_else(|| invalid("edl1 truncated in compressed block"))?
+                        as usize;
+                    let dist = EDL_DBASE[dsym] + 1 + extra_dist;
+                    append_match(&mut out, &[], dist, length, uncomp_size)
+                        .map_err(|_| invalid("edl1 LZ match out of bounds"))?;
                 }
             }
         }
 
-        if br.read_bits(1) == 1 {
+        let is_last = br
+            .read(1)
+            .ok_or_else(|| invalid("edl1 bitstream truncated"))?;
+        if is_last == 1 {
             break;
         }
     }

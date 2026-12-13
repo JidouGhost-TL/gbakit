@@ -20,8 +20,24 @@
 //! - At least 1 entry has a structurally valid `EZ00` or `EZ01` header (`ez0_cnt >= 1`).
 
 use formatkit_core::{u32_at, Error, Result};
+use formatkit_layout::{
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, IntFieldSpec, PackPolicy,
+    SizeMode, TableTermination,
+};
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_MAGICPOCKETS_VFS};
+
+#[inline]
+const fn magicpockets_table_spec(file_count: usize) -> FixedRecordTableSpec {
+    FixedRecordTableSpec::new(
+        8,
+        8,
+        MAX_TABLE_SIZE / 8,
+        Some(IntFieldSpec::u32_le(0)),
+        SizeMode::Stored(IntFieldSpec::u32_le(4)),
+        TableTermination::Counted(file_count),
+    )
+}
 
 /// Minimum directory table byte length (`8` entries × `8` bytes).
 pub const MIN_TABLE_SIZE: usize = 64;
@@ -115,53 +131,69 @@ impl MagicPocketsVfsArchive {
             });
         }
 
-        let mut total_size = table_size;
+        let mut cursor = table_size;
         let mut computed_offsets = Vec::with_capacity(self.entries.len());
+        let mut pad_final = true;
         for (idx, ent) in self.entries.iter().enumerate() {
-            let rel_off = total_size;
+            let rel_off = cursor;
             computed_offsets.push(rel_off);
             let payload_len = ent.payload.len();
             let aligned_len = align_up_4(payload_len);
             let default_pad = aligned_len - payload_len;
             let is_last = idx + 1 == self.entries.len();
-            let pad_len = if !ent.pad.is_empty() {
-                if ent.pad.len() > default_pad {
-                    return Err(Error::InvalidField {
-                        what: "magicpockets_vfs_pad_len",
-                        value: ent.pad.len() as u64,
-                    });
-                }
-                ent.pad.len()
-            } else if is_last && self.consumed_end == rel_off + payload_len {
-                0
-            } else {
-                default_pad
-            };
-            total_size = rel_off
-                .checked_add(payload_len)
-                .and_then(|v| v.checked_add(pad_len))
+            if ent.pad.len() > default_pad {
+                return Err(Error::InvalidField {
+                    what: "magicpockets_vfs_pad_len",
+                    value: ent.pad.len() as u64,
+                });
+            }
+            if is_last
+                && ((!ent.pad.is_empty() && ent.pad.len() < default_pad)
+                    || (ent.pad.is_empty() && self.consumed_end == rel_off + payload_len))
+            {
+                pad_final = false;
+            }
+            cursor = rel_off
+                .checked_add(aligned_len)
                 .ok_or(Error::InvalidField {
                     what: "magicpockets_vfs_total_size_overflow",
                     value: rel_off as u64,
                 })?;
         }
 
-        let mut out = Vec::with_capacity(total_size);
-        // Entry 0: (0, table_size)
-        out.extend_from_slice(&0u32.to_le_bytes());
-        out.extend_from_slice(&(table_size as u32).to_le_bytes());
-        for (ent, &rel_off) in self.entries.iter().zip(computed_offsets.iter()) {
-            out.extend_from_slice(&(rel_off as u32).to_le_bytes());
-            out.extend_from_slice(&(ent.payload.len() as u32).to_le_bytes());
-        }
-        for (idx, ent) in self.entries.iter().enumerate() {
-            out.extend_from_slice(&ent.payload);
-            let default_pad = align_up_4(ent.payload.len()) - ent.payload.len();
+        let mut header = [0u8; 8];
+        header[4..8].copy_from_slice(&(table_size as u32).to_le_bytes());
+        let inputs: Vec<FixedRecordInput<'_>> = self
+            .entries
+            .iter()
+            .map(|ent| FixedRecordInput {
+                name: None,
+                key: None,
+                payload: ent.payload.as_slice(),
+                record_template: None,
+            })
+            .collect();
+        let spec = magicpockets_table_spec(self.entries.len());
+        let policy = PackPolicy::TIGHT
+            .with_data_alignment(4)
+            .with_pad_final_entry(pad_final);
+        let mut out = pack_fixed_record_table(&spec, &policy, &header, &inputs).map_err(|_| {
+            Error::InvalidField {
+                what: "magicpockets_vfs_pack_fixed_record_table",
+                value: self.entries.len() as u64,
+            }
+        })?;
+
+        for (idx, (ent, &rel_off)) in self.entries.iter().zip(computed_offsets.iter()).enumerate() {
+            if ent.pad.is_empty() {
+                continue;
+            }
             let is_last = idx + 1 == self.entries.len();
-            if !ent.pad.is_empty() {
+            if is_last && !pad_final {
                 out.extend_from_slice(&ent.pad);
-            } else if !(is_last && self.consumed_end == out.len()) && default_pad > 0 {
-                out.resize(out.len() + default_pad, 0);
+            } else {
+                let pad_start = rel_off + ent.payload.len();
+                out[pad_start..pad_start + ent.pad.len()].copy_from_slice(&ent.pad);
             }
         }
         Ok(out)
@@ -221,29 +253,26 @@ fn probe_vfs_at(buf: &[u8], base: usize) -> Option<(usize, usize, usize, usize, 
     }
 
     let cnt = sz0 / 8;
+    let slice = &buf[base..];
+    let iter = magicpockets_table_spec(cnt - 1).iter(slice).ok()?;
     let mut prev_end = sz0;
     let mut ez0_cnt = 0usize;
     let mut pack_cnt = 0usize;
     let mut nonzero_cnt = 0usize;
 
-    for i in 1..cnt {
-        let ent_off = base + i * 8;
-        let oi = u32_at(buf, ent_off).ok()? as usize;
-        let szi = u32_at(buf, ent_off + 4).ok()? as usize;
+    for item in iter {
+        let view = item.ok()?;
+        let oi = view.offset as usize;
+        let szi = view.size as usize;
         if oi != prev_end {
-            return None;
-        }
-        let abs_start = base.checked_add(oi)?;
-        let abs_end = abs_start.checked_add(szi)?;
-        if abs_end > n {
             return None;
         }
         if szi > 0 {
             nonzero_cnt += 1;
         }
-        if is_valid_ez0_header(buf, abs_start, szi) {
+        if is_valid_ez0_header(slice, oi, szi) {
             ez0_cnt += 1;
-        } else if szi >= 16 && &buf[abs_start..abs_start + 4] == b"PACK" {
+        } else if szi >= 16 && &slice[oi..oi + 4] == b"PACK" {
             pack_cnt += 1;
         }
         prev_end = oi.checked_add(align_up_4(szi))?;
@@ -256,7 +285,7 @@ fn probe_vfs_at(buf: &[u8], base: usize) -> Option<(usize, usize, usize, usize, 
         return None;
     }
 
-    let total_size = (n - base).min(prev_end);
+    let total_size = slice.len().min(prev_end);
     Some((cnt, sz0, total_size, ez0_cnt, pack_cnt))
 }
 
@@ -269,10 +298,16 @@ pub fn parse(slice: &[u8]) -> Result<MagicPocketsVfsArchive> {
         });
     };
 
-    let mut entries = Vec::with_capacity(cnt - 1);
-    for i in 1..cnt {
-        let oi = u32_at(slice, i * 8)? as usize;
-        let szi = u32_at(slice, i * 8 + 4)? as usize;
+    let views = magicpockets_table_spec(cnt - 1)
+        .parse(&slice[..total_size])
+        .map_err(|_| Error::InvalidField {
+            what: "magicpockets_vfs_table",
+            value: cnt as u64,
+        })?;
+    let mut entries = Vec::with_capacity(views.len());
+    for view in views {
+        let oi = view.offset as usize;
+        let szi = view.size as usize;
         let payload_end = oi + szi;
         let aligned_end = oi + align_up_4(szi);
         let pad_end = aligned_end.min(total_size);
@@ -288,7 +323,7 @@ pub fn parse(slice: &[u8]) -> Result<MagicPocketsVfsArchive> {
             MagicPocketsEntryKind::Raw
         };
         entries.push(MagicPocketsVfsEntry {
-            file_id: i,
+            file_id: view.index + 1,
             rel_offset: oi as u32,
             size: szi as u32,
             kind,

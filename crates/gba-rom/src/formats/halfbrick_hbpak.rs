@@ -21,8 +21,41 @@
 //! - Payload region (`dir_end..archive_size`): concatenated file payloads.
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
+use formatkit_layout::{
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, IntFieldSpec, NameEncoding,
+    NameFieldSpec, OffsetBase, PackPolicy, SizeMode, TableTermination,
+};
 
 use super::{DetectedFormatExtent, FORMAT_ID_HALFBRICK_HBPAK};
+
+#[inline]
+const fn hbpak_table_spec(
+    dir_off: usize,
+    count: usize,
+    stride: HbpakStride,
+) -> FixedRecordTableSpec {
+    match stride {
+        HbpakStride::Hashed => FixedRecordTableSpec::new(
+            STRIDE_HASHED,
+            dir_off,
+            MAX_ENTRIES,
+            Some(IntFieldSpec::u32_le(0x80)),
+            SizeMode::Stored(IntFieldSpec::u32_le(0x7C)),
+            TableTermination::Counted(count),
+        )
+        .with_key_field(IntFieldSpec::u32_le(0x78))
+        .with_name_field(NameFieldSpec::new(0, NAME_FIELD_LEN, NameEncoding::NulTerminated)),
+        HbpakStride::Unhashed => FixedRecordTableSpec::new(
+            STRIDE_UNHASHED,
+            dir_off,
+            MAX_ENTRIES,
+            Some(IntFieldSpec::u32_le(0x7C)),
+            SizeMode::Stored(IntFieldSpec::u32_le(0x78)),
+            TableTermination::Counted(count),
+        )
+        .with_name_field(NameFieldSpec::new(0, NAME_FIELD_LEN, NameEncoding::NulTerminated)),
+    }
+}
 
 /// Exact 16-byte `HBPakFileV10` archive signature.
 pub const MAGIC: &[u8; 16] = b"HBPakFileV10\r\n\x1a\n";
@@ -259,21 +292,48 @@ impl HalfbrickHbpak {
             });
         }
 
-        let mut out = Vec::with_capacity(expected_total);
-        out.extend_from_slice(MAGIC);
-        out.extend_from_slice(&self.archive_size.to_le_bytes());
-        out.extend_from_slice(&self.dir_offset.to_le_bytes());
-        out.extend_from_slice(&(count as u16).to_le_bytes());
-        out.extend_from_slice(&self.raw_build_path);
+        let mut header = Vec::with_capacity(dir_off);
+        header.extend_from_slice(MAGIC);
+        header.extend_from_slice(&self.archive_size.to_le_bytes());
+        header.extend_from_slice(&self.dir_offset.to_le_bytes());
+        header.extend_from_slice(&(count as u16).to_le_bytes());
+        header.extend_from_slice(&self.raw_build_path);
 
+        let stride_bytes = self.stride.bytes();
+        let dir_spec = FixedRecordTableSpec::new(
+            stride_bytes,
+            dir_off,
+            MAX_ENTRIES,
+            None,
+            SizeMode::FixedSlot(0),
+            TableTermination::Counted(count),
+        )
+        .with_offset_base(OffsetBase::TableEnd);
+        let mut templates: Vec<Vec<u8>> = Vec::with_capacity(count);
         for entry in &self.entries {
-            out.extend_from_slice(&entry.raw_name);
+            let mut row = Vec::with_capacity(stride_bytes);
+            row.extend_from_slice(&entry.raw_name);
             if self.stride == HbpakStride::Hashed {
-                out.extend_from_slice(&entry.hash.unwrap_or(0).to_le_bytes());
+                row.extend_from_slice(&entry.hash.unwrap_or(0).to_le_bytes());
             }
-            out.extend_from_slice(&entry.size.to_le_bytes());
-            out.extend_from_slice(&entry.rel_offset.to_le_bytes());
+            row.extend_from_slice(&entry.size.to_le_bytes());
+            row.extend_from_slice(&entry.rel_offset.to_le_bytes());
+            templates.push(row);
         }
+        let inputs: Vec<FixedRecordInput<'_>> = templates
+            .iter()
+            .map(|row| FixedRecordInput {
+                name: None,
+                key: None,
+                payload: &[],
+                record_template: Some(row.as_slice()),
+            })
+            .collect();
+        let mut out = pack_fixed_record_table(&dir_spec, &PackPolicy::TIGHT, &header, &inputs)
+            .map_err(|_| Error::InvalidField {
+                what: "hbpak pack_fixed_record_table",
+                value: count as u64,
+            })?;
         out.extend_from_slice(&self.payload);
         Ok(out)
     }
@@ -372,27 +432,33 @@ pub fn parse(slice: &[u8]) -> Result<HalfbrickHbpak> {
 
     let stride_bytes = stride.bytes();
     let dir_end = dir_off + count * stride_bytes;
+    let views = hbpak_table_spec(dir_off, count, stride)
+        .parse(&slice[..arc_sz])
+        .map_err(|_| Error::InvalidField {
+            what: "hbpak directory table",
+            value: count as u64,
+        })?;
     let mut entries = Vec::with_capacity(count);
     let mut prev_name: Option<&[u8]> = None;
     let mut min_off = arc_sz;
     let mut max_end = 0usize;
 
-    for i in 0..count {
-        let e_off = dir_off + i * stride_bytes;
-        let name_slice = &slice[e_off..e_off + NAME_FIELD_LEN];
-        let Some(nul) = name_slice.iter().position(|&b| b == 0) else {
+    for view in &views {
+        let i = view.index;
+        let name_slice = &slice[view.record_offset..view.record_offset + NAME_FIELD_LEN];
+        let name_bytes = view.name.as_deref().unwrap_or(&[]);
+        if name_bytes.len() == NAME_FIELD_LEN {
             return Err(Error::InvalidField {
                 what: "hbpak entry path missing NUL",
                 value: i as u64,
             });
-        };
-        if nul == 0 {
+        }
+        if name_bytes.is_empty() {
             return Err(Error::InvalidField {
                 what: "hbpak entry path empty",
                 value: i as u64,
             });
         }
-        let name_bytes = &name_slice[..nul];
         if !name_bytes.iter().all(|&b| (0x20..=0x7E).contains(&b)) {
             return Err(Error::InvalidField {
                 what: "hbpak entry path non-ASCII",
@@ -409,27 +475,11 @@ pub fn parse(slice: &[u8]) -> Result<HalfbrickHbpak> {
         }
         prev_name = Some(name_bytes);
 
-        let (hash, fsize, foff) = match stride {
-            HbpakStride::Hashed => (
-                Some(u32_at(slice, e_off + 0x78)?),
-                u32_at(slice, e_off + 0x7C)?,
-                u32_at(slice, e_off + 0x80)?,
-            ),
-            HbpakStride::Unhashed => (
-                None,
-                u32_at(slice, e_off + 0x78)?,
-                u32_at(slice, e_off + 0x7C)?,
-            ),
-        };
-
-        let foff_u = foff as usize;
-        let fsize_u = fsize as usize;
-        let Some(fend) = foff_u.checked_add(fsize_u) else {
-            return Err(Error::InvalidField {
-                what: "hbpak entry offset overflow",
-                value: i as u64,
-            });
-        };
+        let hash = view.key.map(|k| k as u32);
+        let fsize = view.size as u32;
+        let foff = view.offset as u32;
+        let foff_u = view.offset as usize;
+        let fend = foff_u + view.size as usize;
         if foff_u < dir_end || fend > arc_sz {
             return Err(Error::InvalidField {
                 what: "hbpak entry out of bounds",

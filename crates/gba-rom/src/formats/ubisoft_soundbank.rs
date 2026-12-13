@@ -30,7 +30,8 @@ const fn invalid(what: &'static str) -> Error {
     Error::InvalidField { what, value: 0 }
 }
 
-use formatkit_core::{u16_at, u32_at, Error, Result};
+use formatkit_core::{u16_at, u32_at, Endian, Error, Result};
+use formatkit_layout::{CountedOffsetArraySpec, IntWidth, OffsetOrderPolicy};
 
 use super::{DetectedFormatExtent, FORMAT_ID_UBISOFT_MILAN_SOUNDBANK};
 
@@ -290,14 +291,23 @@ pub fn parse(data: &[u8]) -> Result<UbisoftSoundbank> {
         });
     }
 
+    let offset_spec = CountedOffsetArraySpec::new(
+        samp_off,
+        n_samp,
+        IntWidth::U32,
+        Endian::Little,
+        MAX_SAMPLES as usize,
+    )
+    .with_order_policy(OffsetOrderPolicy::RequireMonotonic);
+    let spans = offset_spec
+        .parse(data)
+        .map_err(|_| invalid("ubisoft soundbank invalid sample offset"))?;
     let mut sample_offsets = Vec::with_capacity(n_samp);
-    let mut prev = 0usize;
-    for i in 0..n_samp {
-        let o = u32_at(data, samp_off + i * 4)? as usize;
-        if o < min_rel || o < prev || o.checked_add(12).is_none_or(|e| e > data.len()) {
+    for span in &spans {
+        let o = span.offset as usize;
+        if o < min_rel || o.checked_add(12).is_none_or(|e| e > data.len()) {
             return Err(invalid("ubisoft soundbank invalid sample offset"));
         }
-        prev = o;
         sample_offsets.push(o as u32);
     }
 

@@ -4,7 +4,7 @@
 //! MSB-first bitstream) and Full Fat's 4-byte little-endian `uncomp_size` wrapper (`PUC`).
 
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, MsbBitCursor, Result};
 
 /// Two-byte ASCII magic `"pu"` at offset `+2` of a raw PuCrunch stream (`+6` when wrapped).
 pub const MAGIC_PUCRUNCH: &[u8; 2] = b"pu";
@@ -177,57 +177,25 @@ pub fn detect_pucrunch_raw(input: &[u8]) -> bool {
         && PUCRUNCH_RAW_HEADER_LEN + rle_count <= input.len()
 }
 
-struct PuCrunchBitReader<'a> {
-    input: &'a [u8],
-    pos: usize,
-    bitbuf: u16,
+#[inline]
+fn read_bits_with_init(br: &mut MsbBitCursor<'_>, count: u8, init: u32) -> Result<u32> {
+    if count == 0 {
+        return Ok(init);
+    }
+    let low = br.read_checked(u32::from(count))?;
+    Ok((init << u32::from(count)) | low)
 }
 
-impl<'a> PuCrunchBitReader<'a> {
-    fn new(input: &'a [u8], start: usize) -> Self {
-        Self {
-            input,
-            pos: start,
-            bitbuf: 0x80,
+#[inline]
+fn read_capped_gamma(br: &mut MsbBitCursor<'_>, max_gamma: u8) -> Result<u32> {
+    let mut bits = 1u8;
+    while bits < max_gamma {
+        if br.read_checked(1)? == 0 {
+            break;
         }
+        bits += 1;
     }
-
-    #[inline]
-    fn get_bit(&mut self) -> Result<u32> {
-        self.bitbuf <<= 1;
-        if (self.bitbuf & 0xFF) == 0 {
-            if self.pos >= self.input.len() {
-                return Err(trunc(self.pos, 1, self.input.len()));
-            }
-            self.bitbuf = ((self.input[self.pos] as u16) << 1) | 1;
-            self.pos += 1;
-        }
-        let bit = ((self.bitbuf >> 8) & 1) as u32;
-        self.bitbuf &= 0xFF;
-        Ok(bit)
-    }
-
-    #[inline]
-    fn get_bits(&mut self, count: u8, init: u32) -> Result<u32> {
-        let mut v = init;
-        for _ in 0..count {
-            let b = self.get_bit()?;
-            v = (v << 1) | b;
-        }
-        Ok(v)
-    }
-
-    #[inline]
-    fn get_gamma(&mut self, max_gamma: u8) -> Result<u32> {
-        let mut bits = 1u8;
-        while bits < max_gamma {
-            if self.get_bit()? == 0 {
-                break;
-            }
-            bits += 1;
-        }
-        self.get_bits(bits - 1, 1)
-    }
+    read_bits_with_init(br, bits - 1, 1)
 }
 
 /// Decode a raw PuCrunch stream starting at `input[0]`, returning both the decoded bytes
@@ -247,7 +215,8 @@ pub fn decode_pucrunch_raw_with_stats(
     let eof_code = max1_gamma * 2 - 1;
     let extra_bits = header.extra_bits;
 
-    let mut br = PuCrunchBitReader::new(input, header.header_len());
+    let header_len = header.header_len();
+    let mut br = MsbBitCursor::new(&input[header_len..]);
     let initial_cap = input.len().saturating_mul(2).min(max_output).min(64 * 1024);
     let mut out = Vec::with_capacity(initial_cap);
 
@@ -260,9 +229,9 @@ pub fn decode_pucrunch_raw_with_stats(
             });
         }
 
-        let sel = br.get_bits(esc_bits, 0)?;
+        let sel = read_bits_with_init(&mut br, esc_bits, 0)?;
         if sel != esc {
-            let rest = br.get_bits(esc_bits_comp, sel)?;
+            let rest = read_bits_with_init(&mut br, esc_bits_comp, sel)?;
             if out.len() >= max_output {
                 return Err(Error::ResourceLimit {
                     resource: "pucrunch_decoded_bytes",
@@ -274,12 +243,12 @@ pub fn decode_pucrunch_raw_with_stats(
             continue;
         }
 
-        let val = br.get_gamma(max_gamma)?;
+        let val = read_capped_gamma(&mut br, max_gamma)?;
         if val == 1 {
-            let b1 = br.get_bit()?;
+            let b1 = br.read_checked(1)?;
             if b1 == 0 {
                 // Short LZ match: length = 2, dist_hi = 0.
-                let d_lo = br.get_bits(8, 0)? as usize;
+                let d_lo = br.read_checked(8)? as usize;
                 let dist = if d_lo != 0 { 256 - d_lo } else { 256 };
                 if dist > out.len() {
                     return Err(Error::Malformed(format!(
@@ -304,12 +273,12 @@ pub fn decode_pucrunch_raw_with_stats(
                     out.push(b);
                 }
             } else {
-                let b2 = br.get_bit()?;
+                let b2 = br.read_checked(1)?;
                 if b2 == 0 {
                     // Escaped literal + new escape prefix.
                     let old_esc = esc;
-                    esc = br.get_bits(esc_bits, 0)?;
-                    let rest = br.get_bits(esc_bits_comp, old_esc)?;
+                    esc = read_bits_with_init(&mut br, esc_bits, 0)?;
+                    let rest = read_bits_with_init(&mut br, esc_bits_comp, old_esc)?;
                     if out.len() >= max_output {
                         return Err(Error::ResourceLimit {
                             resource: "pucrunch_decoded_bytes",
@@ -320,16 +289,16 @@ pub fn decode_pucrunch_raw_with_stats(
                     out.push((rest & 0xFF) as u8);
                 } else {
                     // RLE run.
-                    let mut rle_len = br.get_gamma(max_gamma)?;
+                    let mut rle_len = read_capped_gamma(&mut br, max_gamma)?;
                     let mut rle_hi = 0u32;
                     if rle_len >= max1_gamma {
-                        rle_len = br.get_bits(9 - max_gamma, rle_len)? & 0xFF;
-                        let hi = br.get_gamma(max_gamma)?;
+                        rle_len = read_bits_with_init(&mut br, 9 - max_gamma, rle_len)? & 0xFF;
+                        let hi = read_capped_gamma(&mut br, max_gamma)?;
                         rle_hi = hi.checked_sub(1).ok_or_else(|| {
                             Error::Malformed("pucrunch RLE high length underflow".into())
                         })?;
                     }
-                    let code = br.get_gamma(max_gamma)?;
+                    let code = read_capped_gamma(&mut br, max_gamma)?;
                     let byte = if code < 0x20 {
                         let idx = (code as usize).checked_sub(1).ok_or_else(|| {
                             Error::Malformed("pucrunch RLE code 0 out of bounds".into())
@@ -341,7 +310,7 @@ pub fn decode_pucrunch_raw_with_stats(
                             ))
                         })?
                     } else {
-                        (br.get_bits(3, code)? & 0xFF) as u8
+                        (read_bits_with_init(&mut br, 3, code)? & 0xFF) as u8
                     };
                     let count = ((rle_hi as usize) << 8)
                         .checked_add(rle_len as usize)
@@ -367,9 +336,9 @@ pub fn decode_pucrunch_raw_with_stats(
                 }
             }
         } else {
-            let d_hi = br.get_gamma(max_gamma)?;
+            let d_hi = read_capped_gamma(&mut br, max_gamma)?;
             if d_hi == eof_code {
-                let consumed = br.pos;
+                let consumed = header_len + br.byte_extent();
                 let decompressed_len = out.len();
                 let stats = PuCrunchStats {
                     header,
@@ -388,8 +357,8 @@ pub fn decode_pucrunch_raw_with_stats(
             let d_hi_m1 = d_hi.checked_sub(1).ok_or_else(|| {
                 Error::Malformed("pucrunch LZ distance high underflow".into())
             })?;
-            let dist_hi = br.get_bits(extra_bits, d_hi_m1)? as usize;
-            let d_lo = br.get_bits(8, 0)? as usize;
+            let dist_hi = read_bits_with_init(&mut br, extra_bits, d_hi_m1)? as usize;
+            let d_lo = br.read_checked(8)? as usize;
             let dist = (dist_hi << 8)
                 .checked_add(256 - d_lo)
                 .ok_or_else(|| Error::Malformed("pucrunch LZ distance overflow".into()))?;

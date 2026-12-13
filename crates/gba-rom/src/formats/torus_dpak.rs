@@ -18,8 +18,25 @@
 //! - `entries[i].rel_offset == prev_end || entries[i].rel_offset == align_up_4(prev_end)`
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
+use formatkit_layout::{
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, IntFieldSpec, OffsetBase,
+    PackPolicy, SizeMode, TableTermination,
+};
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_TORUS_DPAK};
+
+#[inline]
+const fn torus_dpak_table_spec(count: usize) -> FixedRecordTableSpec {
+    FixedRecordTableSpec::new(
+        TORUS_DPAK_ENTRY_SIZE,
+        TORUS_DPAK_HEADER_SIZE,
+        TORUS_DPAK_MAX_ENTRIES,
+        Some(IntFieldSpec::u32_le(4)),
+        SizeMode::Stored(IntFieldSpec::u32_le(8)),
+        TableTermination::Counted(count),
+    )
+    .with_key_field(IntFieldSpec::u32_le(0))
+}
 
 /// Four-byte `DPAK` archive magic.
 pub const TORUS_DPAK_MAGIC: &[u8; 4] = b"DPAK";
@@ -123,19 +140,44 @@ impl TorusDpakArchive {
                 value: self.entries.len() as u64,
             });
         }
-        let mut out = Vec::with_capacity(self.consumed_end);
-        // Header (16 bytes)
-        out.extend_from_slice(TORUS_DPAK_MAGIC);
-        out.extend_from_slice(&(self.entries.len() as u16).to_le_bytes());
-        out.extend_from_slice(&self.tag);
-        out.extend_from_slice(&0u32.to_le_bytes());
-        // Directory (16 bytes per entry)
+        let mut header = [0u8; TORUS_DPAK_HEADER_SIZE];
+        header[0..4].copy_from_slice(TORUS_DPAK_MAGIC);
+        header[4..6].copy_from_slice(&(self.entries.len() as u16).to_le_bytes());
+        header[6..12].copy_from_slice(&self.tag);
+
+        let dir_spec = FixedRecordTableSpec::new(
+            TORUS_DPAK_ENTRY_SIZE,
+            TORUS_DPAK_HEADER_SIZE,
+            u16::MAX as usize,
+            None,
+            SizeMode::FixedSlot(0),
+            TableTermination::Counted(self.entries.len()),
+        )
+        .with_offset_base(OffsetBase::TableEnd);
+        let mut templates: Vec<[u8; TORUS_DPAK_ENTRY_SIZE]> =
+            Vec::with_capacity(self.entries.len());
         for entry in &self.entries {
-            out.extend_from_slice(&entry.section_type.to_le_bytes());
-            out.extend_from_slice(&entry.rel_offset.to_le_bytes());
-            out.extend_from_slice(&(entry.payload.len() as u32).to_le_bytes());
-            out.extend_from_slice(&entry.flags.to_le_bytes());
+            let mut row = [0u8; TORUS_DPAK_ENTRY_SIZE];
+            row[0..4].copy_from_slice(&entry.section_type.to_le_bytes());
+            row[4..8].copy_from_slice(&entry.rel_offset.to_le_bytes());
+            row[8..12].copy_from_slice(&(entry.payload.len() as u32).to_le_bytes());
+            row[12..16].copy_from_slice(&entry.flags.to_le_bytes());
+            templates.push(row);
         }
+        let inputs: Vec<FixedRecordInput<'_>> = templates
+            .iter()
+            .map(|row| FixedRecordInput {
+                name: None,
+                key: None,
+                payload: &[],
+                record_template: Some(row.as_slice()),
+            })
+            .collect();
+        let mut out = pack_fixed_record_table(&dir_spec, &PackPolicy::TIGHT, &header, &inputs)
+            .map_err(|_| Error::InvalidField {
+                what: "DPAK pack_fixed_record_table",
+                value: self.entries.len() as u64,
+            })?;
         // Contiguous section payloads (preserving any inter-section alignment pad bytes)
         for entry in &self.entries {
             out.extend_from_slice(&entry.pad_before);
@@ -247,14 +289,24 @@ pub fn parse(slice: &[u8]) -> Result<TorusDpakArchive> {
         });
     }
 
+    let iter = torus_dpak_table_spec(num_entries)
+        .iter(slice)
+        .map_err(|_| Error::InvalidField {
+            what: "DPAK directory table",
+            value: num_entries as u64,
+        })?;
+
     let mut exp_rel = dir_end;
     let mut entries = Vec::with_capacity(num_entries);
-    for i in 0..num_entries {
-        let off = TORUS_DPAK_HEADER_SIZE + i * TORUS_DPAK_ENTRY_SIZE;
-        let section_type = u32_at(slice, off)?;
-        let rel_offset = u32_at(slice, off + 4)?;
-        let size = u32_at(slice, off + 8)?;
-        let flags = u32_at(slice, off + 12)?;
+    for item in iter {
+        let view = item.map_err(|_| Error::InvalidField {
+            what: "DPAK entry bounds",
+            value: exp_rel as u64,
+        })?;
+        let section_type = view.key.unwrap_or(0) as u32;
+        let rel_usize = view.offset as usize;
+        let size_usize = view.size as usize;
+        let flags = u32_at(slice, view.record_offset + 12)?;
 
         if flags != 0 {
             return Err(Error::InvalidField {
@@ -262,39 +314,26 @@ pub fn parse(slice: &[u8]) -> Result<TorusDpakArchive> {
                 value: u64::from(flags),
             });
         }
-        if size == 0 {
+        if size_usize == 0 {
             return Err(Error::InvalidField {
                 what: "DPAK entry size",
                 value: 0,
             });
         }
-        let rel_usize = rel_offset as usize;
-        let size_usize = size as usize;
         if rel_usize != exp_rel && rel_usize != align_up_4(exp_rel) {
             return Err(Error::InvalidField {
                 what: "DPAK entry contiguity offset",
-                value: u64::from(rel_offset),
+                value: rel_usize as u64,
             });
         }
-        let end = rel_usize.checked_add(size_usize).ok_or(Error::InvalidField {
-            what: "DPAK entry end overflow",
-            value: u64::from(rel_offset),
-        })?;
-        if end > slice.len() {
-            return Err(Error::Truncated {
-                offset: rel_usize,
-                needed: end,
-                available: slice.len(),
-            });
-        }
-
+        let end = rel_usize + size_usize;
         let pad_before = slice[exp_rel..rel_usize].to_vec();
         let payload = slice[rel_usize..end].to_vec();
         let kind = classify_section(&payload, section_type);
         entries.push(TorusDpakEntry {
-            index: i,
+            index: view.index,
             section_type,
-            rel_offset,
+            rel_offset: rel_usize as u32,
             flags,
             pad_before,
             kind,
@@ -315,17 +354,13 @@ fn probe_torus_dpak(rom: &[u8], base: usize) -> Option<usize> {
     if base.checked_add(32)? > rom.len() {
         return None;
     }
-    if &rom[base..base + 4] != TORUS_DPAK_MAGIC {
+    let slice = &rom[base..];
+    if &slice[..4] != TORUS_DPAK_MAGIC {
         return None;
     }
-    let num_entries = u16::from_le_bytes([rom[base + 4], rom[base + 5]]) as usize;
-    let tag = &rom[base + 6..base + 12];
-    let pad = u32::from_le_bytes([
-        rom[base + 12],
-        rom[base + 13],
-        rom[base + 14],
-        rom[base + 15],
-    ]);
+    let num_entries = u16::from_le_bytes([slice[4], slice[5]]) as usize;
+    let tag = &slice[6..12];
+    let pad = u32::from_le_bytes([slice[12], slice[13], slice[14], slice[15]]);
     if (tag != TORUS_DPAK_TAG_TORUS && tag != TORUS_DPAK_TAG_EARLY)
         || pad != 0
         || !(TORUS_DPAK_MIN_ENTRIES..=TORUS_DPAK_MAX_ENTRIES).contains(&num_entries)
@@ -334,30 +369,24 @@ fn probe_torus_dpak(rom: &[u8], base: usize) -> Option<usize> {
     }
 
     let dir_end = TORUS_DPAK_HEADER_SIZE + num_entries * TORUS_DPAK_ENTRY_SIZE;
-    if base.checked_add(dir_end)? > rom.len() {
+    if dir_end > slice.len() {
         return None;
     }
 
+    let iter = torus_dpak_table_spec(num_entries).iter(slice).ok()?;
     let mut exp_rel = dir_end;
-    for i in 0..num_entries {
-        let off = base + TORUS_DPAK_HEADER_SIZE + i * TORUS_DPAK_ENTRY_SIZE;
-        let rel = u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]])
-            as usize;
-        let sz = u32::from_le_bytes([rom[off + 8], rom[off + 9], rom[off + 10], rom[off + 11]])
-            as usize;
-        let flg =
-            u32::from_le_bytes([rom[off + 12], rom[off + 13], rom[off + 14], rom[off + 15]]);
+    for item in iter {
+        let view = item.ok()?;
+        let rel = view.offset as usize;
+        let sz = view.size as usize;
+        let flg = u32_at(slice, view.record_offset + 12).ok()?;
         if flg != 0 || sz == 0 {
             return None;
         }
         if rel != exp_rel && rel != align_up_4(exp_rel) {
             return None;
         }
-        let end = rel.checked_add(sz)?;
-        if base.checked_add(end)? > rom.len() {
-            return None;
-        }
-        exp_rel = end;
+        exp_rel = rel.checked_add(sz)?;
     }
 
     if exp_rel >= TORUS_DPAK_MIN_SCAN_SIZE {
