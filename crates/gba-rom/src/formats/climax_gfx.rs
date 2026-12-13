@@ -12,6 +12,7 @@
 use std::collections::HashSet;
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
+use formatkit_pixel::{Alpha555Policy, Pixel16Format};
 
 use super::{DetectedFormatExtent, FORMAT_ID_CLIMAX_GFX_BUNDLE};
 
@@ -37,10 +38,7 @@ fn rgb555_to_rgba(c: u16, transparent: bool) -> [u8; 4] {
     if transparent {
         return [0, 0, 0, 0];
     }
-    let r = (((c & 0x1F) as u32) * 255 / 31) as u8;
-    let g = ((((c >> 5) & 0x1F) as u32) * 255 / 31) as u8;
-    let b = ((((c >> 10) & 0x1F) as u32) * 255 / 31) as u8;
-    [r, g, b, 255]
+    Pixel16Format::Bgr555(Alpha555Policy::Opaque).decode(c)
 }
 
 /// Parsed 48-byte trailing Climax GFX bundle descriptor.

@@ -292,8 +292,7 @@ fn decode_burp_payload(blob: &[u8], flags: u8, uncomp_size: usize) -> Result<Vec
                     limit: BURP_MAX_UNCOMP_SIZE as u64,
                 });
             }
-            let out = miniz_oxide::inflate::decompress_to_vec_with_limit(blob, uncomp_size)
-                .map_err(|err| Error::Malformed(format!("Burp raw DEFLATE error: {err:?}")))?;
+            let out = formatkit_codec::inflate::inflate_with_limit(blob, uncomp_size)?;
             if out.len() != uncomp_size {
                 return Err(Error::Malformed(format!(
                     "Burp raw DEFLATE size mismatch: expected {uncomp_size}, got {}",
@@ -560,7 +559,7 @@ pub(crate) mod tests {
     pub(crate) fn make_valid_mistic_burp() -> Vec<u8> {
         let raw_leaf = b"MISTIC_RAW_LEAF_PAYLOAD_01234567".to_vec();
         let deflate_plain = b"DEFLATE_REPEATED_BLOCK_DEFLATE_REPEATED_BLOCK_1234567890";
-        let deflate_comp = miniz_oxide::deflate::compress_to_vec(deflate_plain, 6);
+        let deflate_comp = formatkit_codec::deflate::deflate_compress(deflate_plain);
         let rnc_plain = b"RNC2_REPEATED_PATTERN_RNC2_REPEATED_PATTERN_ABCDEFGH";
         let rnc_comp = encode_rnc2(rnc_plain).unwrap();
 

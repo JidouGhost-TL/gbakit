@@ -20,6 +20,10 @@
 //! - `compressed_size` bytes of Haruhiko Okumura LZSS bitstream (4096-byte ring buffer
 //!   initialized to `0x20`, initial cursor `0xFEE`).
 
+use formatkit_codec::okumura::{
+    okumura_lzss_compress, okumura_lzss_to_end_with_limit, okumura_lzss_with_config, BitOrder,
+    OkumuraConfig,
+};
 use formatkit_core::{u16_at, u32_at, Error, Result};
 
 use super::{
@@ -72,145 +76,52 @@ pub const MAX_LZ87_SIZE: usize = 0x0040_0000;
 /// `pos = b0 | ((b1 & 0xF0) << 4)` and `len = (b1 & 0x0F) + 3`), stopping cleanly at end
 /// of input.
 pub fn decode_okumura_lzss(src: &[u8], max_out: Option<usize>) -> Result<Vec<u8>> {
-    let mut ring = [0x20u8; 4096];
-    let mut r = 0xFEEusize;
     let limit = max_out.map_or(0x0080_0000, |m| m.saturating_add(32));
-    let mut out = Vec::with_capacity(max_out.unwrap_or(src.len().saturating_mul(2)).min(limit));
-
-    let mut i = 0usize;
-    let n = src.len();
-    let mut flags = 0u16;
-
-    while i < n {
-        flags >>= 1;
-        if (flags & 0x100) == 0 {
-            flags = (src[i] as u16) | 0xFF00;
-            i += 1;
-            if i >= n {
-                break;
+    match okumura_lzss_to_end_with_limit(src, BitOrder::LsbFirst, 0x20, limit) {
+        Ok(outcome) => Ok(outcome.bytes),
+        Err(err) => {
+            if let Some(expected) = max_out {
+                // Some Visual Impact containers pad the compressed slice with trailing bytes
+                // after the final token; fall back to exact-length Okumura decode when `max_out`
+                // is known.
+                if let Ok(bytes) = okumura_lzss_with_config(
+                    src,
+                    expected,
+                    OkumuraConfig::new(BitOrder::LsbFirst, 0x20),
+                    expected,
+                ) {
+                    return Ok(bytes);
+                }
+            } else if matches!(
+                err,
+                formatkit_codec::okumura::OkumuraDecodeError::Truncated { offset }
+                    if offset == src.len()
+            ) {
+                // Visual Impact v1 streams may end with 1-2 bytes of trailing alignment/flag
+                // padding that `okumura_lzss_to_end_with_limit` rejects as a truncated final
+                // flag or match token.
+                for trim in 1..=2usize {
+                    if let Some(trimmed) = src.len().checked_sub(trim) {
+                        if let Ok(outcome) = okumura_lzss_to_end_with_limit(
+                            &src[..trimmed],
+                            BitOrder::LsbFirst,
+                            0x20,
+                            limit,
+                        ) {
+                            return Ok(outcome.bytes);
+                        }
+                    }
+                }
             }
-        }
-        if (flags & 1) != 0 {
-            let b = src[i];
-            i += 1;
-            if out.len() + 1 > limit {
-                return Err(Error::InvalidField {
-                    what: "okumura_lzss_output_overflow",
-                    value: (out.len() + 1) as u64,
-                });
-            }
-            out.push(b);
-            ring[r] = b;
-            r = (r + 1) & 0xFFF;
-        } else {
-            if i + 1 >= n {
-                break;
-            }
-            let b0 = src[i];
-            let b1 = src[i + 1];
-            i += 2;
-            let mut pos = (b0 as usize) | (((b1 & 0xF0) as usize) << 4);
-            let len = ((b1 & 0x0F) as usize) + 3;
-            if out.len() + len > limit {
-                return Err(Error::InvalidField {
-                    what: "okumura_lzss_output_overflow",
-                    value: (out.len() + len) as u64,
-                });
-            }
-            for _ in 0..len {
-                let b = ring[pos];
-                pos = (pos + 1) & 0xFFF;
-                out.push(b);
-                ring[r] = b;
-                r = (r + 1) & 0xFFF;
-            }
+            Err(err.into())
         }
     }
-
-    Ok(out)
 }
 
 /// Encode raw bytes into a valid Visual Impact Haruhiko Okumura LZSS bitstream.
 #[must_use]
 pub fn encode_okumura_lzss(raw: &[u8]) -> Vec<u8> {
-    let mut ring = [0x20u8; 4096];
-    let mut r = 0xFEEusize;
-    let mut out = Vec::with_capacity(raw.len() + raw.len() / 8 + 8);
-
-    let mut idx = 0usize;
-    let n = raw.len();
-    while idx < n {
-        let flag_pos = out.len();
-        out.push(0u8);
-        let mut flags = 0u8;
-
-        for bit in 0..8 {
-            if idx >= n {
-                break;
-            }
-            // Greedy search in the 4096-byte ring buffer for matches of length 3..=18.
-            let max_len = (n - idx).min(18);
-            let mut best_len = 0usize;
-            let mut best_pos = 0usize;
-
-            if max_len >= 3 {
-                let first = raw[idx];
-                // Check up to 256 recent positions behind `r` for fast compression.
-                for dist in 1..=256usize {
-                    let cand_pos = r.wrapping_sub(dist) & 0xFFF;
-                    if ring[cand_pos] != first {
-                        continue;
-                    }
-                    let mut mlen = 1usize;
-                    while mlen < max_len {
-                        let ring_idx = (cand_pos + mlen) & 0xFFF;
-                        // Avoid reading unwritten future slots when overlapping r
-                        if ring_idx == (r + mlen) & 0xFFF {
-                            break;
-                        }
-                        let expected = if mlen >= dist {
-                            raw[idx + mlen - dist]
-                        } else {
-                            ring[ring_idx]
-                        };
-                        if expected != raw[idx + mlen] {
-                            break;
-                        }
-                        mlen += 1;
-                    }
-                    if mlen >= 3 && mlen > best_len {
-                        best_len = mlen;
-                        best_pos = cand_pos;
-                        if best_len == max_len {
-                            break;
-                        }
-                    }
-                }
-            }
-
-            if best_len >= 3 {
-                let b0 = (best_pos & 0xFF) as u8;
-                let b1 = (((best_pos >> 4) & 0xF0) as u8) | ((best_len - 3) as u8 & 0x0F);
-                out.push(b0);
-                out.push(b1);
-                for &b in &raw[idx..idx + best_len] {
-                    ring[r] = b;
-                    r = (r + 1) & 0xFFF;
-                }
-                idx += best_len;
-            } else {
-                flags |= 1 << bit;
-                let b = raw[idx];
-                out.push(b);
-                ring[r] = b;
-                r = (r + 1) & 0xFFF;
-                idx += 1;
-            }
-        }
-        out[flag_pos] = flags;
-    }
-
-    out
+    okumura_lzss_compress(raw, BitOrder::LsbFirst, 0x20)
 }
 
 // ---------------------------------------------------------------------------

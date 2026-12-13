@@ -18,6 +18,7 @@
 
 use std::collections::HashSet;
 
+use formatkit_codec::tagged_lz77::decode_tagged_lz77;
 use formatkit_core::{u16_at, u32_at, Error, Result};
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_MTO_LZPACK};
@@ -62,11 +63,11 @@ pub fn bios_lz77_decode_tolerant(
     off: usize,
     decode_bytes: bool,
 ) -> Option<(usize, usize, Option<Vec<u8>>)> {
-    let n = data.len();
-    if off.checked_add(5).is_none_or(|e| e > n) {
+    let slice = data.get(off..)?;
+    if slice.len() < 5 {
         return None;
     }
-    let hdr = u32_at(data, off).ok()?;
+    let hdr = u32_at(slice, 0).ok()?;
     if (hdr & 0xFF) != 0x10 {
         return None;
     }
@@ -74,64 +75,16 @@ pub fn bios_lz77_decode_tolerant(
     if !(MIN_UNCOMP_SIZE..=MAX_UNCOMP_SIZE).contains(&uncomp) {
         return None;
     }
-
-    let mut pos = off + 4;
-    let mut out = if decode_bytes {
-        Vec::with_capacity(uncomp)
-    } else {
-        Vec::new()
-    };
-    let mut out_len = 0usize;
-
-    while out_len < uncomp {
-        if pos >= n {
-            return None;
-        }
-        let flags = data[pos];
-        pos += 1;
-
-        for bit in (0..8).rev() {
-            if out_len >= uncomp {
-                break;
-            }
-            if (flags & (1 << bit)) != 0 {
-                if pos + 1 >= n {
-                    return None;
-                }
-                let b1 = data[pos];
-                let b2 = data[pos + 1];
-                pos += 2;
-                let length = ((b1 >> 4) as usize) + 3;
-                let disp = ((((b1 & 0x0F) as usize) << 8) | (b2 as usize)) + 1;
-                if disp > out_len {
-                    return None;
-                }
-                if decode_bytes {
-                    for _ in 0..length {
-                        if out_len >= uncomp {
-                            break;
-                        }
-                        let b = out[out_len - disp];
-                        out.push(b);
-                        out_len += 1;
-                    }
-                } else {
-                    out_len = out_len.saturating_add(length).min(uncomp);
-                }
-            } else {
-                if pos >= n {
-                    return None;
-                }
-                if decode_bytes {
-                    out.push(data[pos]);
-                }
-                pos += 1;
-                out_len += 1;
-            }
-        }
-    }
-
-    Some((pos - off, uncomp, if decode_bytes { Some(out) } else { None }))
+    let outcome = decode_tagged_lz77(slice, MAX_UNCOMP_SIZE).ok()?;
+    Some((
+        outcome.consumed,
+        outcome.bytes.len(),
+        if decode_bytes {
+            Some(outcome.bytes)
+        } else {
+            None
+        },
+    ))
 }
 
 /// One parsed `studio.mto-lzpack` wrapped BIOS-LZ77 block.

@@ -28,7 +28,7 @@
 //! bit_unpack}`); this crate keeps the SWI-oriented API and GBA-specific choices such
 //! as the VRAM-safe (`disp >= 2`) LZ77 encoder.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub mod a2m_lzss;
 pub mod at4p;

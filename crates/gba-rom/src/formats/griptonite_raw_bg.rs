@@ -17,6 +17,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use formatkit_core::{u16_at, u32_at, Error, Result};
+use formatkit_pixel::{Alpha555Policy, Pixel16Format};
 
 use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_GRIPTONITE_RAW_BG};
 
@@ -136,10 +137,8 @@ pub fn bgr555_to_rgb888(pal_bytes: &[u8]) -> Result<Vec<(u8, u8, u8)>> {
     let count = pal_bytes.len() / 2;
     let mut out = Vec::with_capacity(count);
     for i in 0..count {
-        let c = u16_at(pal_bytes, i * 2)?;
-        let r = (((c & 0x1F) as u32) * 255 / 31) as u8;
-        let g = ((((c >> 5) & 0x1F) as u32) * 255 / 31) as u8;
-        let b = ((((c >> 10) & 0x1F) as u32) * 255 / 31) as u8;
+        let [r, g, b, _] =
+            Pixel16Format::Bgr555(Alpha555Policy::Opaque).decode(u16_at(pal_bytes, i * 2)?);
         out.push((r, g, b));
     }
     Ok(out)

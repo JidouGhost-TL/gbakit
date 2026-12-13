@@ -1,12 +1,16 @@
 //! Self-verifying RFC 1952 GZIP (`compress.gzip`) and RFC 1950 ZLIB (`compress.zlib`)
 //! stream parsers, decompressors, symmetric writers, and 0%-FP ROM scanners.
 //!
-//! Uses pure-Rust `miniz_oxide` streaming DEFLATE inflation so `wasm32-unknown-unknown`
+//! Delegates DEFLATE/GZIP/ZLIB inflation, compression, and CRC-32/Adler-32
+//! verification to `formatkit-codec` and `formatkit-core` so `wasm32-unknown-unknown`
 //! targets compile cleanly with zero C dependencies.
 
-use formatkit_core::{Error, Result};
-use miniz_oxide::inflate::stream::{inflate, InflateState};
-use miniz_oxide::{DataFormat, MZFlush, MZStatus};
+use formatkit_codec::deflate::zlib_compress_level;
+use formatkit_codec::gzip::{gzip_compress, gzip_decompress_one_with_limit};
+use formatkit_codec::inflate::zlib_inflate_one_with_limit;
+use formatkit_core::checksum::{adler32 as core_adler32, crc32_iso_hdlc};
+use formatkit_core::text::nul_terminated;
+use formatkit_core::{u16_at, u32_at, u32_at_endian, Endian, Error, Result};
 
 use super::{DetectedFormatExtent, FORMAT_ID_GZIP, FORMAT_ID_ZLIB};
 
@@ -28,57 +32,20 @@ pub const MIN_ZLIB_CONSUMED: usize = 16;
 /// Minimum uncompressed byte length for a verified ZLIB stream.
 pub const MIN_ZLIB_UNCOMPRESSED: usize = 32;
 
-const GZIP_FHCRC: u8 = 0x02;
 const GZIP_FEXTRA: u8 = 0x04;
 const GZIP_FNAME: u8 = 0x08;
-const GZIP_FCOMMENT: u8 = 0x10;
 const GZIP_RESERVED_FLAGS: u8 = 0xE0;
 
 /// Compute standard IEEE 802.3 CRC-32 (RFC 1952 GZIP trailer checksum).
 #[must_use]
 pub fn crc32_ieee(data: &[u8]) -> u32 {
-    const TABLE: [u32; 256] = {
-        let mut t = [0u32; 256];
-        let mut i = 0usize;
-        while i < 256 {
-            let mut c = i as u32;
-            let mut k = 0;
-            while k < 8 {
-                if (c & 1) != 0 {
-                    c = 0xEDB8_8320 ^ (c >> 1);
-                } else {
-                    c >>= 1;
-                }
-                k += 1;
-            }
-            t[i] = c;
-            i += 1;
-        }
-        t
-    };
-
-    let mut crc = 0xFFFF_FFFFu32;
-    for &b in data {
-        crc = TABLE[((crc ^ b as u32) & 0xFF) as usize] ^ (crc >> 8);
-    }
-    !crc
+    crc32_iso_hdlc(data)
 }
 
 /// Compute RFC 1950 Adler-32 checksum (ZLIB trailer checksum).
 #[must_use]
 pub fn adler32(data: &[u8]) -> u32 {
-    const MOD_ADLER: u32 = 65521;
-    let mut a: u32 = 1;
-    let mut b: u32 = 0;
-    for chunk in data.chunks(5552) {
-        for &byte in chunk {
-            a += byte as u32;
-            b += a;
-        }
-        a %= MOD_ADLER;
-        b %= MOD_ADLER;
-    }
-    (b << 16) | a
+    core_adler32(data)
 }
 
 /// Parsed and CRC32/ISIZE-verified RFC 1952 GZIP stream (`compress.gzip`).
@@ -113,26 +80,14 @@ impl GzipStream {
 
     /// Compress `plain` into a valid RFC 1952 GZIP stream.
     pub fn compress(plain: &[u8]) -> Result<Self> {
-        let deflate = miniz_oxide::deflate::compress_to_vec(plain, 6);
-        let crc = crc32_ieee(plain);
-        let isize_val = plain.len() as u32;
-        let mut raw = Vec::with_capacity(10 + deflate.len() + 8);
-        raw.extend_from_slice(&[0x1F, 0x8B, 0x08, 0x00]);
-        raw.extend_from_slice(&0u32.to_le_bytes()); // MTIME
-        raw.push(0); // XFL
-        raw.push(255); // OS (unknown)
-        raw.extend_from_slice(&deflate);
-        raw.extend_from_slice(&crc.to_le_bytes());
-        raw.extend_from_slice(&isize_val.to_le_bytes());
+        let raw = gzip_compress(plain);
         parse_gzip(&raw)
     }
 
     /// Decompress the GZIP payload and verify its CRC-32 and ISIZE trailer.
     pub fn decompress(&self) -> Result<Vec<u8>> {
-        let mut state = InflateState::new_boxed(DataFormat::Raw);
-        let mut out_chunk = vec![0u8; 8192];
-        let (_, plain) = parse_gzip_with_state(&self.raw_stream, &mut state, &mut out_chunk)?;
-        Ok(plain)
+        let outcome = gzip_decompress_one_with_limit(&self.raw_stream, MAX_GZIP_UNCOMPRESSED)?;
+        Ok(outcome.bytes)
     }
 
     /// Return the exact original GZIP stream bytes.
@@ -167,16 +122,14 @@ impl ZlibStream {
 
     /// Compress `plain` into a valid RFC 1950 ZLIB stream.
     pub fn compress(plain: &[u8]) -> Result<Self> {
-        let raw = miniz_oxide::deflate::compress_to_vec_zlib(plain, 6);
+        let raw = zlib_compress_level(plain, 6);
         parse_zlib(&raw)
     }
 
     /// Decompress the ZLIB payload and verify its Adler-32 trailer.
     pub fn decompress(&self) -> Result<Vec<u8>> {
-        let mut state = InflateState::new_boxed(DataFormat::Zlib);
-        let mut out_chunk = vec![0u8; 8192];
-        let (_, plain) = parse_zlib_with_state(&self.raw_stream, &mut state, &mut out_chunk)?;
-        Ok(plain)
+        let outcome = zlib_inflate_one_with_limit(&self.raw_stream, MAX_ZLIB_UNCOMPRESSED)?;
+        Ok(outcome.bytes)
     }
 
     /// Return the exact original ZLIB stream bytes.
@@ -185,214 +138,70 @@ impl ZlibStream {
     }
 }
 
-fn parse_gzip_header(slice: &[u8]) -> Result<(usize, u8, u32, u8, u8, Option<String>)> {
-    if slice.len() < 18 {
-        return Err(Error::Truncated {
-            offset: 0,
-            needed: 18,
-            available: slice.len(),
-        });
+#[inline]
+const fn is_valid_zlib_header(cmf: u8, flg: u8) -> bool {
+    cmf == 0x78 && matches!(flg, 0x01 | 0x5E | 0x9C | 0xDA)
+}
+
+fn extract_gzip_filename(stream: &[u8], flags: u8) -> Result<Option<String>> {
+    if (flags & GZIP_FNAME) == 0 {
+        return Ok(None);
     }
-    if slice[0] != 0x1F || slice[1] != 0x8B || slice[2] != 0x08 {
-        return Err(Error::BadMagic {
-            offset: 0,
-            expected: 0x1F8B_0800,
-            found: u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]),
-        });
-    }
-    let flags = slice[3];
-    if (flags & GZIP_RESERVED_FLAGS) != 0 {
-        return Err(Error::InvalidField {
-            what: "gzip reserved flags",
-            value: flags as u64,
-        });
-    }
-    let mtime = u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
-    let xfl = slice[8];
-    let os = slice[9];
     let mut pos = 10usize;
-
     if (flags & GZIP_FEXTRA) != 0 {
-        if pos + 2 > slice.len() {
-            return Err(Error::Truncated {
-                offset: pos,
-                needed: 2,
-                available: slice.len() - pos,
-            });
-        }
-        let xlen = u16::from_le_bytes([slice[pos], slice[pos + 1]]) as usize;
-        pos += 2;
-        if pos + xlen > slice.len() {
-            return Err(Error::Truncated {
-                offset: pos,
-                needed: xlen,
-                available: slice.len() - pos,
-            });
-        }
-        pos += xlen;
+        let xlen = usize::from(u16_at(stream, pos)?);
+        pos = pos
+            .checked_add(2)
+            .and_then(|v| v.checked_add(xlen))
+            .ok_or(Error::InvalidField {
+                what: "gzip FEXTRA length overflow",
+                value: xlen as u64,
+            })?;
     }
-
-    let mut filename = None;
-    if (flags & GZIP_FNAME) != 0 {
-        let Some(nul) = slice[pos..].iter().position(|&b| b == 0) else {
-            return Err(Error::InvalidField {
-                what: "gzip FNAME missing NUL",
-                value: pos as u64,
-            });
-        };
-        filename = Some(String::from_utf8_lossy(&slice[pos..pos + nul]).into_owned());
-        pos += nul + 1;
-    }
-
-    if (flags & GZIP_FCOMMENT) != 0 {
-        let Some(nul) = slice[pos..].iter().position(|&b| b == 0) else {
-            return Err(Error::InvalidField {
-                what: "gzip FCOMMENT missing NUL",
-                value: pos as u64,
-            });
-        };
-        pos += nul + 1;
-    }
-
-    if (flags & GZIP_FHCRC) != 0 {
-        if pos + 2 > slice.len() {
-            return Err(Error::Truncated {
-                offset: pos,
-                needed: 2,
-                available: slice.len() - pos,
-            });
-        }
-        let expected_crc16 = u16::from_le_bytes([slice[pos], slice[pos + 1]]);
-        let actual_crc16 = (crc32_ieee(&slice[..pos]) & 0xFFFF) as u16;
-        if actual_crc16 != expected_crc16 {
-            return Err(Error::InvalidField {
-                what: "gzip FHCRC mismatch",
-                value: expected_crc16 as u64,
-            });
-        }
-        pos += 2;
-    }
-
-    if pos + 8 > slice.len() {
-        return Err(Error::Truncated {
-            offset: pos,
-            needed: 8,
-            available: slice.len().saturating_sub(pos),
-        });
-    }
-
-    Ok((pos, flags, mtime, xfl, os, filename))
+    let tail = stream.get(pos..).ok_or(Error::Truncated {
+        offset: pos,
+        needed: 1,
+        available: 0,
+    })?;
+    let name_bytes = nul_terminated(tail, tail.len())?;
+    Ok(Some(String::from_utf8_lossy(name_bytes).into_owned()))
 }
 
-fn inflate_stream_bounded(
-    input: &[u8],
-    format: DataFormat,
-    max_uncompressed: usize,
-    state: &mut InflateState,
-    out_chunk: &mut [u8],
-) -> Result<(usize, Vec<u8>)> {
-    state.reset(format);
-    let mut in_pos = 0usize;
-    let mut decompressed = Vec::new();
-
-    loop {
-        let res = inflate(state, &input[in_pos..], out_chunk, MZFlush::None);
-        in_pos += res.bytes_consumed;
-        if res.bytes_written > 0 {
-            if decompressed.len() + res.bytes_written > max_uncompressed {
-                return Err(Error::InvalidField {
-                    what: "deflate uncompressed size limit",
-                    value: (decompressed.len() + res.bytes_written) as u64,
-                });
-            }
-            decompressed.extend_from_slice(&out_chunk[..res.bytes_written]);
-        }
-
-        match res.status {
-            Ok(MZStatus::StreamEnd) => return Ok((in_pos, decompressed)),
-            Ok(MZStatus::Ok) => {
-                if res.bytes_consumed == 0 && res.bytes_written == 0 {
-                    return Err(Error::InvalidField {
-                        what: "deflate stalled before EOF",
-                        value: in_pos as u64,
-                    });
-                }
-            }
-            Ok(MZStatus::NeedDict) | Err(_) => {
-                return Err(Error::InvalidField {
-                    what: "deflate inflate error",
-                    value: in_pos as u64,
-                });
-            }
-        }
-    }
-}
-
-fn parse_gzip_with_state(
-    slice: &[u8],
-    state: &mut InflateState,
-    out_chunk: &mut [u8],
-) -> Result<(GzipStream, Vec<u8>)> {
+/// Parse and verify a single RFC 1952 GZIP stream starting at `slice[0]`.
+pub fn parse_gzip(slice: &[u8]) -> Result<GzipStream> {
     let bounded = &slice[..slice.len().min(MAX_GZIP_COMPRESSED)];
-    let (deflate_start, flags, mtime, xfl, os, filename) = parse_gzip_header(bounded)?;
-    let (deflate_consumed, plain) = inflate_stream_bounded(
-        &bounded[deflate_start..],
-        DataFormat::Raw,
-        MAX_GZIP_UNCOMPRESSED,
-        state,
-        out_chunk,
-    )?;
-
-    let consumed = deflate_start + deflate_consumed + 8;
-    if consumed > bounded.len() {
-        return Err(Error::Truncated {
-            offset: deflate_start + deflate_consumed,
-            needed: 8,
-            available: bounded.len().saturating_sub(deflate_start + deflate_consumed),
-        });
-    }
-    if consumed < MIN_GZIP_CONSUMED || plain.len() < MIN_GZIP_UNCOMPRESSED {
+    let outcome = gzip_decompress_one_with_limit(bounded, MAX_GZIP_UNCOMPRESSED)?;
+    let consumed = outcome.consumed;
+    if consumed < MIN_GZIP_CONSUMED || outcome.bytes.len() < MIN_GZIP_UNCOMPRESSED {
         return Err(Error::InvalidField {
             what: "gzip stream too small",
             value: consumed as u64,
         });
     }
 
-    let trailer = &bounded[consumed - 8..consumed];
-    let trailer_crc = u32::from_le_bytes([trailer[0], trailer[1], trailer[2], trailer[3]]);
-    let trailer_isize = u32::from_le_bytes([trailer[4], trailer[5], trailer[6], trailer[7]]);
+    let raw = &bounded[..consumed];
+    let flags = raw[3];
+    let mtime = u32_at(raw, 4)?;
+    let xfl = raw[8];
+    let os = raw[9];
+    let filename = extract_gzip_filename(raw, flags)?;
+    let trailer_crc = u32_at(raw, consumed - 8)?;
 
-    if crc32_ieee(&plain) != trailer_crc || (plain.len() as u32) != trailer_isize {
-        return Err(Error::InvalidField {
-            what: "gzip trailer CRC32/ISIZE mismatch",
-            value: trailer_crc as u64,
-        });
-    }
-
-    let stream = GzipStream {
+    Ok(GzipStream {
         flags,
         mtime,
         xfl,
         os,
         filename,
         crc32: trailer_crc,
-        uncompressed_size: plain.len(),
-        raw_stream: bounded[..consumed].to_vec(),
+        uncompressed_size: outcome.bytes.len(),
+        raw_stream: raw.to_vec(),
         consumed_end: consumed,
-    };
-    Ok((stream, plain))
+    })
 }
 
-#[inline]
-const fn is_valid_zlib_header(cmf: u8, flg: u8) -> bool {
-    cmf == 0x78 && matches!(flg, 0x01 | 0x5E | 0x9C | 0xDA)
-}
-
-fn parse_zlib_with_state(
-    slice: &[u8],
-    state: &mut InflateState,
-    out_chunk: &mut [u8],
-) -> Result<(ZlibStream, Vec<u8>)> {
+/// Parse and verify a single RFC 1950 ZLIB stream starting at `slice[0]`.
+pub fn parse_zlib(slice: &[u8]) -> Result<ZlibStream> {
     if slice.len() < MIN_ZLIB_CONSUMED {
         return Err(Error::Truncated {
             offset: 0,
@@ -411,15 +220,12 @@ fn parse_zlib_with_state(
     }
 
     let bounded = &slice[..slice.len().min(MAX_ZLIB_COMPRESSED)];
-    let (consumed, plain) = inflate_stream_bounded(
-        bounded,
-        DataFormat::Zlib,
-        MAX_ZLIB_UNCOMPRESSED,
-        state,
-        out_chunk,
-    )?;
+    let outcome = zlib_inflate_one_with_limit(bounded, MAX_ZLIB_UNCOMPRESSED)?;
+    let consumed = outcome.consumed;
 
-    if consumed < MIN_ZLIB_CONSUMED || consumed > bounded.len() || plain.len() < MIN_ZLIB_UNCOMPRESSED
+    if consumed < MIN_ZLIB_CONSUMED
+        || consumed > bounded.len()
+        || outcome.bytes.len() < MIN_ZLIB_UNCOMPRESSED
     {
         return Err(Error::InvalidField {
             what: "zlib stream too small",
@@ -427,40 +233,16 @@ fn parse_zlib_with_state(
         });
     }
 
-    let trailer = &bounded[consumed - 4..consumed];
-    let trailer_adler = u32::from_be_bytes([trailer[0], trailer[1], trailer[2], trailer[3]]);
-    if adler32(&plain) != trailer_adler {
-        return Err(Error::InvalidField {
-            what: "zlib trailer Adler-32 mismatch",
-            value: trailer_adler as u64,
-        });
-    }
+    let trailer_adler = u32_at_endian(bounded, consumed - 4, Endian::Big)?;
 
-    let stream = ZlibStream {
+    Ok(ZlibStream {
         cmf,
         flg,
         adler32: trailer_adler,
-        uncompressed_size: plain.len(),
+        uncompressed_size: outcome.bytes.len(),
         raw_stream: bounded[..consumed].to_vec(),
         consumed_end: consumed,
-    };
-    Ok((stream, plain))
-}
-
-/// Parse and verify a single RFC 1952 GZIP stream starting at `slice[0]`.
-pub fn parse_gzip(slice: &[u8]) -> Result<GzipStream> {
-    let mut state = InflateState::new_boxed(DataFormat::Raw);
-    let mut out_chunk = vec![0u8; 8192];
-    let (stream, _) = parse_gzip_with_state(slice, &mut state, &mut out_chunk)?;
-    Ok(stream)
-}
-
-/// Parse and verify a single RFC 1950 ZLIB stream starting at `slice[0]`.
-pub fn parse_zlib(slice: &[u8]) -> Result<ZlibStream> {
-    let mut state = InflateState::new_boxed(DataFormat::Zlib);
-    let mut out_chunk = vec![0u8; 8192];
-    let (stream, _) = parse_zlib_with_state(slice, &mut state, &mut out_chunk)?;
-    Ok(stream)
+    })
 }
 
 /// Scan a GBA ROM image for self-verifying RFC 1952 GZIP streams (`compress.gzip`).
@@ -471,17 +253,14 @@ pub fn scan_gzip_streams(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         return found;
     }
 
-    let mut state = InflateState::new_boxed(DataFormat::Raw);
-    let mut out_chunk = vec![0u8; 8192];
     let mut pos = 0usize;
-
     while pos + MIN_GZIP_CONSUMED <= n {
         if rom[pos] == 0x1F
             && rom[pos + 1] == 0x8B
             && rom[pos + 2] == 0x08
             && (rom[pos + 3] & GZIP_RESERVED_FLAGS) == 0
         {
-            if let Ok((stream, _)) = parse_gzip_with_state(&rom[pos..], &mut state, &mut out_chunk) {
+            if let Ok(stream) = parse_gzip(&rom[pos..]) {
                 let sz = stream.consumed_end();
                 found.push(DetectedFormatExtent {
                     format_id: FORMAT_ID_GZIP,
@@ -506,13 +285,10 @@ pub fn scan_zlib_streams(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         return found;
     }
 
-    let mut state = InflateState::new_boxed(DataFormat::Zlib);
-    let mut out_chunk = vec![0u8; 8192];
     let mut pos = 0usize;
-
     while pos + MIN_ZLIB_CONSUMED <= n {
         if is_valid_zlib_header(rom[pos], rom[pos + 1]) {
-            if let Ok((stream, _)) = parse_zlib_with_state(&rom[pos..], &mut state, &mut out_chunk) {
+            if let Ok(stream) = parse_zlib(&rom[pos..]) {
                 let sz = stream.consumed_end();
                 found.push(DetectedFormatExtent {
                     format_id: FORMAT_ID_ZLIB,
