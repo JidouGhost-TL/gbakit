@@ -15,7 +15,9 @@ const fn invalid(what: &'static str) -> Error {
     Error::InvalidField { what, value: 0 }
 }
 
-use formatkit_core::{u32_at, Error, Result};
+use formatkit_codec::huffman::CanonicalHuffmanTable;
+use formatkit_codec::sliding_window::append_match;
+use formatkit_core::{u32_at, Error, MsbBitCursor, Result};
 
 use super::{DetectedFormatExtent, FORMAT_ID_RFX_RAR20};
 
@@ -69,176 +71,46 @@ const AGB_LOGO_PREFIX: [u8; 8] = [0x24, 0xFF, 0xAE, 0x51, 0x69, 0x9A, 0xA2, 0x21
 /// GBA Wait State 0 ROM bus base address.
 const ROM_BUS_BASE: u32 = 0x0800_0000;
 
-struct RarBitReader<'a> {
-    data: &'a [u8],
-    pos: usize,
-    bit: u8,
-    end: usize,
-}
-
-impl<'a> RarBitReader<'a> {
-    fn new(data: &'a [u8], pos: usize, end: usize) -> Self {
-        Self {
-            data,
-            pos,
-            bit: 0,
-            end: end.min(data.len()),
-        }
-    }
-
-    #[inline]
-    fn getbits(&self) -> u16 {
-        let p = self.pos;
-        let b0 = if p < self.end {
-            self.data[p] as u32
-        } else {
-            0
-        };
-        let b1 = if p + 1 < self.end {
-            self.data[p + 1] as u32
-        } else {
-            0
-        };
-        let b2 = if p + 2 < self.end {
-            self.data[p + 2] as u32
-        } else {
-            0
-        };
-        (((b0 << 16) | (b1 << 8) | b2) >> (8 - self.bit)) as u16
-    }
-
-    #[inline]
-    fn addbits(&mut self, k: u32) {
-        let t = self.bit as usize + k as usize;
-        self.pos += t >> 3;
-        self.bit = (t & 7) as u8;
-    }
-
-    #[inline]
-    fn read_bits(&mut self, k: u32) -> usize {
-        if k == 0 {
-            return 0;
-        }
-        let v = (self.getbits() as usize) >> (16 - k);
-        self.addbits(k);
-        v
-    }
-}
-
-struct RarHuffTable {
-    nc: usize,
-    decode_len: [u32; 16],
-    decode_pos: [usize; 16],
-    decode_num: Vec<u16>,
-    empty: bool,
-}
-
-impl RarHuffTable {
-    fn empty(nc: usize) -> Self {
-        Self {
-            nc,
-            decode_len: [0; 16],
-            decode_pos: [0; 16],
-            decode_num: vec![0; nc],
-            empty: true,
-        }
-    }
-
-    fn build(lengths: &[u8]) -> Option<Self> {
-        let nc = lengths.len();
-        let mut len_count = [0usize; 16];
-        let mut kraft = 0u32;
-        for &l in lengths {
-            let ll = (l & 0xF) as usize;
-            if ll != 0 {
-                len_count[ll] += 1;
-                kraft += 1u32 << (15 - ll);
+fn build_optional_huff(lengths: &[u8]) -> Option<Option<CanonicalHuffmanTable>> {
+    match CanonicalHuffmanTable::from_code_lengths(lengths) {
+        Ok(t) => Some(Some(t)),
+        Err(_) => {
+            if lengths.iter().any(|&b| b != 0) {
+                None
+            } else {
+                Some(None)
             }
         }
-        if kraft == 0 || kraft > 32768 {
-            return None;
-        }
-
-        let mut decode_len = [0u32; 16];
-        let mut decode_pos = [0usize; 16];
-        let mut tmp_pos = [0usize; 16];
-        let mut tmp = 0u32;
-        for i in 1..16 {
-            tmp = 2 * (tmp + len_count[i] as u32);
-            decode_len[i] = (tmp << (15 - i)).min(0xFFFF);
-            decode_pos[i] = decode_pos[i - 1] + len_count[i - 1];
-            tmp_pos[i] = decode_pos[i];
-        }
-
-        let mut decode_num = vec![0u16; nc];
-        for (i, &l) in lengths.iter().enumerate() {
-            if l != 0 {
-                let ll = (l & 0xF) as usize;
-                let idx = tmp_pos[ll];
-                decode_num[idx] = i as u16;
-                tmp_pos[ll] = idx + 1;
-            }
-        }
-
-        Some(Self {
-            nc,
-            decode_len,
-            decode_pos,
-            decode_num,
-            empty: false,
-        })
-    }
-
-    #[inline]
-    fn decode(&self, br: &mut RarBitReader<'_>) -> Option<usize> {
-        if self.empty {
-            return None;
-        }
-        let bf = (br.getbits() & 0xFFFE) as u32;
-        let mut bits = 15usize;
-        for i in 1..16 {
-            if bf < self.decode_len[i] {
-                bits = i;
-                break;
-            }
-        }
-        br.addbits(bits as u32);
-        let diff = bf.checked_sub(self.decode_len[bits - 1])?;
-        let dist = self.decode_pos[bits] + ((diff >> (16 - bits)) as usize);
-        if dist >= self.nc {
-            return None;
-        }
-        Some(self.decode_num[dist] as usize)
     }
 }
 
 fn read_rar20_tables(
-    br: &mut RarBitReader<'_>,
+    br: &mut MsbBitCursor<'_>,
     old_table: &mut [u8; 374],
-    limit_pos: usize,
-) -> Option<(RarHuffTable, RarHuffTable, RarHuffTable)> {
-    let bf = br.getbits();
-    if (bf & 0x8000) != 0 {
+) -> Option<(
+    CanonicalHuffmanTable,
+    Option<CanonicalHuffmanTable>,
+    Option<CanonicalHuffmanTable>,
+)> {
+    let audio_flag = br.read(1)?;
+    if audio_flag != 0 {
         return None;
     }
-    if (bf & 0x4000) == 0 {
+    let keep_table = br.read(1)?;
+    if keep_table == 0 {
         old_table.fill(0);
     }
-    br.addbits(2);
 
     let mut bit_len = [0u8; 19];
     for slot in &mut bit_len {
-        *slot = br.read_bits(4) as u8;
+        *slot = br.read(4)? as u8;
     }
-    let bd = RarHuffTable::build(&bit_len)?;
+    let bd = CanonicalHuffmanTable::from_code_lengths(&bit_len).ok()?;
 
     let mut table = [0u8; 374];
     let mut i = 0usize;
     while i < 374 {
-        if br.pos >= limit_pos {
-            return None;
-        }
-        let num = bd.decode(br)?;
+        let num = bd.decode_symbol_msb(br).ok()?;
         if num < 16 {
             table[i] = ((num as u8).wrapping_add(old_table[i])) & 0xF;
             i += 1;
@@ -246,7 +118,7 @@ fn read_rar20_tables(
             if i == 0 {
                 return None;
             }
-            let n = br.read_bits(2) + 3;
+            let n = br.read(2)? as usize + 3;
             let prev = table[i - 1];
             for _ in 0..n {
                 if i >= 374 {
@@ -257,9 +129,9 @@ fn read_rar20_tables(
             }
         } else {
             let n = if num == 17 {
-                br.read_bits(3) + 3
+                br.read(3)? as usize + 3
             } else {
-                br.read_bits(7) + 11
+                br.read(7)? as usize + 11
             };
             for _ in 0..n {
                 if i >= 374 {
@@ -272,25 +144,9 @@ fn read_rar20_tables(
     }
 
     *old_table = table;
-    let ld = RarHuffTable::build(&table[..298])?;
-    let dd = match RarHuffTable::build(&table[298..346]) {
-        Some(t) => t,
-        None => {
-            if table[298..346].iter().any(|&b| b != 0) {
-                return None;
-            }
-            RarHuffTable::empty(48)
-        }
-    };
-    let rd = match RarHuffTable::build(&table[346..374]) {
-        Some(t) => t,
-        None => {
-            if table[346..374].iter().any(|&b| b != 0) {
-                return None;
-            }
-            RarHuffTable::empty(28)
-        }
-    };
+    let ld = CanonicalHuffmanTable::from_code_lengths(&table[..298]).ok()?;
+    let dd = build_optional_huff(&table[298..346])?;
+    let rd = build_optional_huff(&table[346..374])?;
     Some((ld, dd, rd))
 }
 
@@ -314,7 +170,7 @@ pub fn decode_rar20_payload(
         return Err(invalid("rfx-rar20 unexpected audio or keep-table flag"));
     }
 
-    let mut br = RarBitReader::new(payload, 0, comp_size);
+    let mut br = MsbBitCursor::new(&payload[..comp_size]);
     let mut old_table = [0u8; 374];
     let mut out = Vec::with_capacity(uncomp_size.min(65536));
     let mut old_dist = [0usize; 4];
@@ -322,26 +178,32 @@ pub fn decode_rar20_payload(
     let mut last_dist = 0usize;
     let mut last_len = 0usize;
 
-    let (mut ld, mut dd, mut rd) = read_rar20_tables(&mut br, &mut old_table, comp_size + 2)
+    let (mut ld, mut dd, mut rd) = read_rar20_tables(&mut br, &mut old_table)
         .ok_or_else(|| invalid("rfx-rar20 failed reading initial tables"))?;
 
     while out.len() < uncomp_size {
-        if br.pos > comp_size {
-            return Err(invalid("rfx-rar20 bitstream overrun"));
-        }
         let num = ld
-            .decode(&mut br)
-            .ok_or_else(|| invalid("rfx-rar20 invalid LD symbol"))?;
+            .decode_symbol_msb(&mut br)
+            .map_err(|_| invalid("rfx-rar20 invalid LD symbol"))?;
         if num < 256 {
             out.push(num as u8);
         } else if num > 269 {
             let idx = num - 270;
-            let mut length =
-                RAR20_LDECODE[idx] as usize + 3 + br.read_bits(RAR20_LBITS[idx] as u32);
+            let extra_len = br
+                .read(RAR20_LBITS[idx] as u32)
+                .ok_or_else(|| invalid("rfx-rar20 bitstream overrun"))?
+                as usize;
+            let mut length = RAR20_LDECODE[idx] as usize + 3 + extra_len;
             let dnum = dd
-                .decode(&mut br)
-                .ok_or_else(|| invalid("rfx-rar20 invalid DD symbol"))?;
-            let dist = RAR20_DDECODE[dnum] + 1 + br.read_bits(RAR20_DBITS[dnum]);
+                .as_ref()
+                .ok_or_else(|| invalid("rfx-rar20 invalid DD symbol"))?
+                .decode_symbol_msb(&mut br)
+                .map_err(|_| invalid("rfx-rar20 invalid DD symbol"))?;
+            let extra_dist = br
+                .read(RAR20_DBITS[dnum])
+                .ok_or_else(|| invalid("rfx-rar20 bitstream overrun"))?
+                as usize;
+            let dist = RAR20_DDECODE[dnum] + 1 + extra_dist;
             if dist >= 0x2000 {
                 length += 1;
                 if dist >= 0x4_0000 {
@@ -352,9 +214,10 @@ pub fn decode_rar20_payload(
             old_dist_ptr = old_dist_ptr.wrapping_add(1);
             last_dist = dist;
             last_len = length;
-            copy_lz(&mut out, dist, length, uncomp_size)?;
+            append_match(&mut out, &[], dist, length, uncomp_size)
+                .map_err(|_| invalid("rfx-rar20 invalid LZ copy"))?;
         } else if num == 269 {
-            let tables = read_rar20_tables(&mut br, &mut old_table, comp_size + 2)
+            let tables = read_rar20_tables(&mut br, &mut old_table)
                 .ok_or_else(|| invalid("rfx-rar20 failed reloading tables"))?;
             ld = tables.0;
             dd = tables.1;
@@ -364,14 +227,20 @@ pub fn decode_rar20_payload(
             let length = last_len;
             old_dist[old_dist_ptr & 3] = dist;
             old_dist_ptr = old_dist_ptr.wrapping_add(1);
-            copy_lz(&mut out, dist, length, uncomp_size)?;
+            append_match(&mut out, &[], dist, length, uncomp_size)
+                .map_err(|_| invalid("rfx-rar20 invalid LZ copy"))?;
         } else if num < 261 {
             let dist = old_dist[old_dist_ptr.wrapping_sub(num - 256) & 3];
             let rnum = rd
-                .decode(&mut br)
-                .ok_or_else(|| invalid("rfx-rar20 invalid RD symbol"))?;
-            let mut length =
-                RAR20_LDECODE[rnum] as usize + 2 + br.read_bits(RAR20_LBITS[rnum] as u32);
+                .as_ref()
+                .ok_or_else(|| invalid("rfx-rar20 invalid RD symbol"))?
+                .decode_symbol_msb(&mut br)
+                .map_err(|_| invalid("rfx-rar20 invalid RD symbol"))?;
+            let extra_len = br
+                .read(RAR20_LBITS[rnum] as u32)
+                .ok_or_else(|| invalid("rfx-rar20 bitstream overrun"))?
+                as usize;
+            let mut length = RAR20_LDECODE[rnum] as usize + 2 + extra_len;
             if dist >= 0x101 {
                 length += 1;
                 if dist >= 0x2000 {
@@ -385,38 +254,32 @@ pub fn decode_rar20_payload(
             old_dist_ptr = old_dist_ptr.wrapping_add(1);
             last_dist = dist;
             last_len = length;
-            copy_lz(&mut out, dist, length, uncomp_size)?;
+            append_match(&mut out, &[], dist, length, uncomp_size)
+                .map_err(|_| invalid("rfx-rar20 invalid LZ copy"))?;
         } else {
             let idx = num - 261;
-            let dist = RAR20_SDDECODE[idx] + 1 + br.read_bits(RAR20_SDBITS[idx]);
+            let extra_dist = br
+                .read(RAR20_SDBITS[idx])
+                .ok_or_else(|| invalid("rfx-rar20 bitstream overrun"))?
+                as usize;
+            let dist = RAR20_SDDECODE[idx] + 1 + extra_dist;
             old_dist[old_dist_ptr & 3] = dist;
             old_dist_ptr = old_dist_ptr.wrapping_add(1);
             last_dist = dist;
             last_len = 2;
-            copy_lz(&mut out, dist, 2, uncomp_size)?;
+            append_match(&mut out, &[], dist, 2, uncomp_size)
+                .map_err(|_| invalid("rfx-rar20 invalid LZ copy"))?;
         }
     }
 
     if out.len() != uncomp_size {
         return Err(invalid("rfx-rar20 uncompressed size mismatch"));
     }
-    let consumed = br.pos + usize::from(br.bit > 0);
+    let consumed = br.byte_extent();
     if consumed != comp_size {
         return Err(invalid("rfx-rar20 compressed byte consumption mismatch"));
     }
     Ok((out, consumed))
-}
-
-#[inline]
-fn copy_lz(out: &mut Vec<u8>, dist: usize, length: usize, uncomp_size: usize) -> Result<()> {
-    if dist == 0 || dist > out.len() || out.len() + length > uncomp_size {
-        return Err(invalid("rfx-rar20 invalid LZ copy"));
-    }
-    for _ in 0..length {
-        let b = out[out.len() - dist];
-        out.push(b);
-    }
-    Ok(())
 }
 
 /// Parsed and verified RFX RAR 2.0 compressed block.

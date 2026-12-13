@@ -12,7 +12,10 @@
 //! Detection is pointer-anchored: a candidate `bank_off` must be referenced by at
 //! least one 4-byte aligned GBA ROM bus pointer (`0x0800_0000 + bank_off`).
 
-use formatkit_core::{u32_at, Error, Result};
+use formatkit_core::{u32_at, Endian, Error, Result};
+use formatkit_layout::{
+    pack_counted_offset_array, CountedOffsetArraySpec, IntWidth, OffsetOrderPolicy, PackPolicy,
+};
 
 use super::{DetectedFormatExtent, FORMAT_ID_BROWNIE_OFFSET_BANK};
 
@@ -128,17 +131,42 @@ impl BrownieOffsetBank {
                 value: self.end_offset as u64,
             });
         }
-        let mut out = Vec::with_capacity(expected_end);
-        out.extend_from_slice(&(cnt as u32).to_le_bytes());
-        for &o in &self.offsets {
-            out.extend_from_slice(&o.to_le_bytes());
+        let mut payloads: Vec<&[u8]> = vec![&[]; cnt];
+        for entry in self.extract_entries() {
+            payloads[entry.index] = entry.data;
         }
-        out.extend_from_slice(&self.end_offset.to_le_bytes());
-        out.extend_from_slice(&self.payload);
+        let spec = brownie_offset_spec(cnt);
+        let header = (cnt as u32).to_le_bytes();
+        let mut out = pack_counted_offset_array(&spec, &PackPolicy::TIGHT, &header, &payloads)
+            .map_err(|_| Error::InvalidField {
+                what: "brownie offset-bank pack_counted_offset_array",
+                value: cnt as u64,
+            })?;
+        // Preserve empty (`0`) slots verbatim in the offset array.
+        for (i, &off) in self.offsets.iter().enumerate() {
+            if off == 0 {
+                let p = 4 + i * 4;
+                out[p..p + 4].copy_from_slice(&0u32.to_le_bytes());
+            }
+        }
         Ok(out)
     }
 }
 
+#[inline]
+const fn brownie_offset_spec(count: usize) -> CountedOffsetArraySpec {
+    CountedOffsetArraySpec::new(
+        4,
+        count,
+        IntWidth::U32,
+        Endian::Little,
+        MAX_COUNT as usize + 1,
+    )
+    .with_count_adjust(1)
+    .with_has_eof_sentinel(true)
+    .with_skip_zero_entries(true)
+    .with_order_policy(OffsetOrderPolicy::RequireMonotonic)
+}
 /// Validate a candidate offset bank at `data[off..]` and return `Some((cnt, hdr, end_off))`.
 fn validate_header_at(data: &[u8], off: usize) -> Option<(usize, usize, usize)> {
     if off.checked_add(24)? > data.len() {
@@ -158,30 +186,15 @@ fn validate_header_at(data: &[u8], off: usize) -> Option<(usize, usize, usize)> 
         return None;
     }
 
-    let mut nz_count = 0usize;
-    let mut first_nz = 0usize;
-    let mut prev_nz = 0usize;
-    for i in 0..cnt {
-        let o = u32_at(data, off + 4 + i * 4).ok()? as usize;
-        if o == 0 {
-            continue;
-        }
-        if (o & 3) != 0 {
-            return None;
-        }
-        if nz_count == 0 {
-            if o != hdr {
-                return None;
-            }
-            first_nz = o;
-        } else if o < prev_nz {
-            return None;
-        }
-        prev_nz = o;
-        nz_count += 1;
+    let spans = brownie_offset_spec(cnt)
+        .parse(&data[off..off + end_off])
+        .ok()?;
+    if spans.len() < MIN_NON_EMPTY {
+        return None;
     }
-
-    if nz_count < MIN_NON_EMPTY || prev_nz > end_off || prev_nz == first_nz {
+    let first_nz = spans[0].offset as usize;
+    let last_nz = spans.last()?.offset as usize;
+    if first_nz != hdr || last_nz == first_nz || spans.iter().any(|s| (s.offset & 3) != 0) {
         return None;
     }
     Some((cnt, hdr, end_off))

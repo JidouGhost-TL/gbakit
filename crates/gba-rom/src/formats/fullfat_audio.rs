@@ -13,8 +13,22 @@
 use std::collections::BTreeMap;
 
 use formatkit_core::{u32_at, Error, Result};
+use formatkit_layout::{
+    pack_chunk_stream, parse_chunk_stream_with_extent, ChunkInput, ChunkSizeMode, ChunkStreamSpec,
+    IntFieldSpec, PackPolicy,
+};
 
 use super::{DetectedFormatExtent, FORMAT_ID_FULLFAT_SAMPLE_BANK};
+
+const FULLFAT_CHUNK_SPEC: ChunkStreamSpec = ChunkStreamSpec::new(
+    0,
+    SAMPLE_HEADER_SIZE,
+    IntFieldSpec::u32_le(4),
+    ChunkSizeMode::PayloadOnly,
+    65_536,
+)
+.with_alignment(4)
+.with_require_eof_closure(true);
 
 /// GBA Wait State 0 ROM bus base address.
 const ROM_BASE: u32 = 0x0800_0000;
@@ -183,7 +197,7 @@ impl FullFatSampleBank {
                 value: 0,
             });
         }
-        let mut out = Vec::with_capacity(self.consumed_end);
+        let mut templates: Vec<[u8; SAMPLE_HEADER_SIZE]> = Vec::with_capacity(self.samples.len());
         for (idx, s) in self.samples.iter().enumerate() {
             if s.payload.len() != s.payload_size as usize {
                 return Err(Error::InvalidField {
@@ -191,12 +205,44 @@ impl FullFatSampleBank {
                     value: idx as u64,
                 });
             }
-            out.extend_from_slice(&(s.codec as u32).to_le_bytes());
-            out.extend_from_slice(&s.payload_size.to_le_bytes());
-            out.extend_from_slice(&s.loop_offset.to_le_bytes());
-            out.extend_from_slice(&0u32.to_le_bytes());
-            out.extend_from_slice(&s.payload);
-            out.extend_from_slice(&s.padding);
+            let mut hdr = [0u8; SAMPLE_HEADER_SIZE];
+            hdr[0..4].copy_from_slice(&(s.codec as u32).to_le_bytes());
+            hdr[4..8].copy_from_slice(&s.payload_size.to_le_bytes());
+            hdr[8..12].copy_from_slice(&s.loop_offset.to_le_bytes());
+            templates.push(hdr);
+        }
+        let inputs: Vec<ChunkInput<'_>> = self
+            .samples
+            .iter()
+            .zip(templates.iter())
+            .map(|(s, hdr)| ChunkInput {
+                tag: &[],
+                payload: s.payload.as_slice(),
+                header_template: Some(hdr.as_slice()),
+                trailer: None,
+            })
+            .collect();
+        let pad_final = !self.samples[self.samples.len() - 1].padding.is_empty();
+        let policy = PackPolicy::TIGHT.with_pad_final_entry(pad_final);
+        let mut out = pack_chunk_stream(&FULLFAT_CHUNK_SPEC, &policy, &[], &inputs).map_err(
+            |_| Error::InvalidField {
+                what: "fullfat pack_chunk_stream",
+                value: self.samples.len() as u64,
+            },
+        )?;
+        // Preserve any non-zero inter-sample alignment pad bytes verbatim.
+        let mut pos = 0usize;
+        for (idx, s) in self.samples.iter().enumerate() {
+            let pad_start = pos + SAMPLE_HEADER_SIZE + s.payload.len();
+            let is_last = idx + 1 == self.samples.len();
+            if !s.padding.is_empty() && pad_start + s.padding.len() <= out.len() {
+                out[pad_start..pad_start + s.padding.len()].copy_from_slice(&s.padding);
+            }
+            pos = if is_last && !pad_final {
+                pad_start
+            } else {
+                (pad_start + 3) & !3
+            };
         }
         Ok(out)
     }
@@ -212,19 +258,24 @@ pub fn parse(slice: &[u8]) -> Result<FullFatSampleBank> {
         });
     }
 
-    let mut samples = Vec::new();
-    let mut pos = 0usize;
-
-    while pos < slice.len() {
-        if pos + SAMPLE_HEADER_SIZE > slice.len() {
-            return Err(Error::Truncated {
-                offset: pos,
-                needed: SAMPLE_HEADER_SIZE,
-                available: slice.len() - pos,
-            });
+    let stream = parse_chunk_stream_with_extent(slice, &FULLFAT_CHUNK_SPEC).map_err(|_| {
+        Error::InvalidField {
+            what: "fullfat sample chunk stream",
+            value: slice.len() as u64,
         }
+    })?;
+    if stream.chunks.is_empty() || stream.consumed_end != slice.len() {
+        return Err(Error::InvalidField {
+            what: "fullfat sample bank length",
+            value: stream.consumed_end as u64,
+        });
+    }
+
+    let mut samples = Vec::with_capacity(stream.chunks.len());
+    for ch in &stream.chunks {
+        let pos = ch.header_offset;
         let raw_codec = u32_at(slice, pos)?;
-        let payload_size = u32_at(slice, pos + 4)?;
+        let payload_size = ch.payload_size as u32;
         let loop_offset = u32_at(slice, pos + 8)?;
         let reserved = u32_at(slice, pos + 12)?;
 
@@ -253,44 +304,9 @@ pub fn parse(slice: &[u8]) -> Result<FullFatSampleBank> {
             });
         }
 
-        let payload_start = pos + SAMPLE_HEADER_SIZE;
-        let Some(payload_end) = payload_start.checked_add(payload_size as usize) else {
-            return Err(Error::InvalidField {
-                what: "fullfat sample payload overflow",
-                value: payload_size as u64,
-            });
-        };
-        if payload_end > slice.len() {
-            return Err(Error::Truncated {
-                offset: payload_start,
-                needed: payload_size as usize,
-                available: slice.len().saturating_sub(payload_start),
-            });
-        }
-
-        let payload = slice[payload_start..payload_end].to_vec();
-        if payload_end == slice.len() {
-            samples.push(FullFatSample {
-                rel_offset: pos,
-                codec,
-                payload_size,
-                loop_offset,
-                payload,
-                padding: Vec::new(),
-            });
-            pos = payload_end;
-            break;
-        }
-
-        let aligned_next = (payload_end + 3) & !3;
-        if aligned_next > slice.len() {
-            return Err(Error::Truncated {
-                offset: payload_end,
-                needed: aligned_next - payload_end,
-                available: slice.len() - payload_end,
-            });
-        }
-        let padding = slice[payload_end..aligned_next].to_vec();
+        let payload_end = ch.payload_offset + ch.payload_size;
+        let payload = slice[ch.payload_offset..payload_end].to_vec();
+        let padding = slice[payload_end..payload_end + ch.pad_size].to_vec();
         samples.push(FullFatSample {
             rel_offset: pos,
             codec,
@@ -299,19 +315,11 @@ pub fn parse(slice: &[u8]) -> Result<FullFatSampleBank> {
             payload,
             padding,
         });
-        pos = aligned_next;
-    }
-
-    if samples.is_empty() || pos != slice.len() {
-        return Err(Error::InvalidField {
-            what: "fullfat sample bank length",
-            value: pos as u64,
-        });
     }
 
     Ok(FullFatSampleBank {
         samples,
-        consumed_end: pos,
+        consumed_end: stream.consumed_end,
     })
 }
 

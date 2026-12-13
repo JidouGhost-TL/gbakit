@@ -16,8 +16,22 @@
 //!   `max_i(entries[i].rel_offset + entries[i].byte_size) == 8 + body_size`.
 
 use formatkit_core::{u32_at, Error, Result};
+use formatkit_layout::{
+    pack_fixed_record_table, FixedRecordInput, FixedRecordTableSpec, IntFieldSpec, OffsetBase,
+    PackPolicy, SizeMode, TableTermination,
+};
 
 use super::{DetectedFormatExtent, FORMAT_ID_INDEPENDENT_ARTS_DAUP};
+
+const DAUP_TABLE_SPEC: FixedRecordTableSpec = FixedRecordTableSpec::new(
+    12,
+    16,
+    MAX_ENTRY_COUNT,
+    Some(IntFieldSpec::u32_le(8)),
+    SizeMode::Stored(IntFieldSpec::u32_le(4)),
+    TableTermination::ZeroRow,
+)
+.with_key_field(IntFieldSpec::u32_le(0));
 
 /// 4-byte ASCII chunk magic for Independent Arts `DAUP` archives.
 pub const MAGIC_DAUP: &[u8; 4] = b"DAUP";
@@ -171,22 +185,51 @@ impl DaupArchive {
             value: total_size as u64,
         })?;
 
-        let mut out = vec![0u8; total_size];
-        out[0..4].copy_from_slice(MAGIC_DAUP);
-        out[4..8].copy_from_slice(&body_size.to_le_bytes());
-        out[8..12].copy_from_slice(&self.version.to_le_bytes());
-        out[12..16].copy_from_slice(&(entry_count as u32).to_le_bytes());
+        let mut header = [0u8; 16];
+        header[0..4].copy_from_slice(MAGIC_DAUP);
+        header[4..8].copy_from_slice(&body_size.to_le_bytes());
+        header[8..12].copy_from_slice(&self.version.to_le_bytes());
+        header[12..16].copy_from_slice(&(entry_count as u32).to_le_bytes());
 
-        for (j, ent) in self.entries.iter().enumerate() {
-            let rec_off = 16 + j * 12;
-            out[rec_off..rec_off + 4].copy_from_slice(&ent.id_hash.to_le_bytes());
-            out[rec_off + 4..rec_off + 8].copy_from_slice(&ent.byte_size.to_le_bytes());
-            out[rec_off + 8..rec_off + 12].copy_from_slice(&ent.rel_offset.to_le_bytes());
+        let dir_spec = FixedRecordTableSpec::new(
+            12,
+            16,
+            MAX_ENTRY_COUNT,
+            None,
+            SizeMode::FixedSlot(0),
+            TableTermination::ZeroRow,
+        )
+        .with_offset_base(OffsetBase::TableEnd);
+        let mut templates: Vec<[u8; 12]> = Vec::with_capacity(entry_count);
+        for ent in &self.entries {
+            let mut row = [0u8; 12];
+            row[0..4].copy_from_slice(&ent.id_hash.to_le_bytes());
+            row[4..8].copy_from_slice(&ent.byte_size.to_le_bytes());
+            row[8..12].copy_from_slice(&ent.rel_offset.to_le_bytes());
+            templates.push(row);
+        }
+        let inputs: Vec<FixedRecordInput<'_>> = templates
+            .iter()
+            .map(|row| FixedRecordInput {
+                name: None,
+                key: None,
+                payload: &[],
+                record_template: Some(row.as_slice()),
+            })
+            .collect();
+        let mut out = pack_fixed_record_table(&dir_spec, &PackPolicy::TIGHT, &header, &inputs)
+            .map_err(|_| Error::InvalidField {
+                what: "daup_pack_fixed_record_table",
+                value: entry_count as u64,
+            })?;
+        // Sentinel at `16 + entry_count * 12 .. dir_end` is emitted by `TableTermination::ZeroRow`;
+        // inter-entry gaps remain 0x00.
+        out.resize(total_size, 0);
+        for ent in &self.entries {
             let start = ent.rel_offset as usize;
             let end = start + ent.payload.len();
             out[start..end].copy_from_slice(&ent.payload);
         }
-        // Sentinel at `16 + entry_count * 12 .. dir_end` and any inter-entry gaps remain 0x00.
 
         Ok(out)
     }
@@ -255,24 +298,24 @@ pub fn parse(slice: &[u8]) -> Result<DaupArchive> {
         });
     }
 
-    // Verify 12-byte zero sentinel at `16 + entry_count * 12`.
-    let sent_off = 16 + entry_count * 12;
-    if u32_at(slice, sent_off)? != 0
-        || u32_at(slice, sent_off + 4)? != 0
-        || u32_at(slice, sent_off + 8)? != 0
-    {
+    let views = DAUP_TABLE_SPEC
+        .parse(&slice[..total_size])
+        .map_err(|_| Error::InvalidField {
+            what: "daup_directory_table",
+            value: entry_count as u64,
+        })?;
+    if views.len() != entry_count {
         return Err(Error::InvalidField {
             what: "daup_missing_zero_sentinel",
-            value: sent_off as u64,
+            value: views.len() as u64,
         });
     }
 
     // First entry must begin immediately after the zero sentinel.
-    let first_off = u32_at(slice, 16 + 8)? as usize;
-    if first_off != dir_end {
+    if views[0].offset as usize != dir_end {
         return Err(Error::InvalidField {
             what: "daup_first_entry_offset",
-            value: first_off as u64,
+            value: views[0].offset,
         });
     }
 
@@ -280,11 +323,10 @@ pub fn parse(slice: &[u8]) -> Result<DaupArchive> {
     let mut prev_hash: Option<u32> = None;
     let mut max_end = dir_end;
 
-    for j in 0..entry_count {
-        let rec_off = 16 + j * 12;
-        let id_hash = u32_at(slice, rec_off)?;
-        let byte_size = u32_at(slice, rec_off + 4)?;
-        let rel_offset = u32_at(slice, rec_off + 8)?;
+    for view in views {
+        let id_hash = view.key.unwrap_or(0) as u32;
+        let byte_size = view.size as u32;
+        let rel_offset = view.offset as u32;
 
         if let Some(prev) = prev_hash {
             if id_hash < prev {
@@ -296,13 +338,8 @@ pub fn parse(slice: &[u8]) -> Result<DaupArchive> {
         }
         prev_hash = Some(id_hash);
 
-        let start = rel_offset as usize;
-        let end = start
-            .checked_add(byte_size as usize)
-            .ok_or(Error::InvalidField {
-                what: "daup_entry_end_overflow",
-                value: start as u64,
-            })?;
+        let start = view.offset as usize;
+        let end = start + view.size as usize;
         if start < dir_end || end > total_size {
             return Err(Error::InvalidField {
                 what: "daup_entry_bounds",
