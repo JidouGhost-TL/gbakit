@@ -596,6 +596,18 @@ export function buildCuratedAssetMapDoc() {
         },
       },
       {
+        id: "tiles_lz_4000",
+        offset: 0x4000,
+        size: 1088,
+        status: "mapped",
+        format_id: "compress.bios-lz77",
+        mapping: {
+          kind: "compressed",
+          params: { inner_format: "gfx.gba-tiles-4bpp", bpp: 4 },
+          relations: { palette: "pal_lz_4800" },
+        },
+      },
+      {
         id: "tiles_raw_7000",
         offset: 0x7000,
         size: 128,

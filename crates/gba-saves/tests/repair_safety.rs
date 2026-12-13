@@ -316,3 +316,108 @@ fn copy_group_mirror_sync_preserved_on_repair_and_patch() {
     assert!(verify_save(&def, &patched).unwrap().valid);
     assert!(verify_save_via_schema(&def, &patched).unwrap().ok);
 }
+
+fn build_synthetic_logical_save(def: &SaveDefinition) -> Vec<u8> {
+    let mut raw: Vec<u8> = (0..def.size_bytes)
+        .map(|i| ((i.wrapping_mul(37).wrapping_add(13)) & 0xFF) as u8)
+        .collect();
+    for field in &def.fields {
+        let end = field.offset + field.size;
+        match &field.constraint {
+            Some(FieldConstraint::UnsignedRange { minimum, .. }) => match field.field_type {
+                FieldType::U8 => raw[field.offset] = *minimum as u8,
+                FieldType::U16Le => {
+                    raw[field.offset..end].copy_from_slice(&(*minimum as u16).to_le_bytes());
+                }
+                FieldType::U32Le => {
+                    raw[field.offset..end].copy_from_slice(&(*minimum as u32).to_le_bytes());
+                }
+                _ => {}
+            },
+            Some(FieldConstraint::SignedRange { minimum, .. }) => {
+                if field.field_type == FieldType::I16Le {
+                    raw[field.offset..end].copy_from_slice(&(*minimum as i16).to_le_bytes());
+                }
+            }
+            Some(FieldConstraint::Enum { values, .. }) => {
+                if let Some(&v) = values.first() {
+                    match field.field_type {
+                        FieldType::U8 => raw[field.offset] = v as u8,
+                        FieldType::U16Le => {
+                            raw[field.offset..end].copy_from_slice(&(v as u16).to_le_bytes());
+                        }
+                        FieldType::U32Le => {
+                            raw[field.offset..end].copy_from_slice(&(v as u32).to_le_bytes());
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Some(FieldConstraint::PackedBcd { .. }) => raw[field.offset..end].fill(0x00),
+            _ => {}
+        }
+    }
+    for sig in &def.magic_signatures {
+        raw[sig.offset..sig.offset + sig.bytes.len()].copy_from_slice(&sig.bytes);
+    }
+    def.encode_from_logical(&mut raw);
+    raw
+}
+
+#[test]
+fn corpus_wide_fix_checksums_safe_is_idempotent() {
+    let defs = gba_saves::all().expect("load all embedded save definitions");
+    assert_eq!(defs.len(), 1451);
+
+    let mut repaired_count = 0usize;
+    let mut checksum_free_count = 0usize;
+
+    for def in &defs {
+        let mut buf1 = build_synthetic_logical_save(def);
+
+        if def.checksums.is_empty() {
+            let before = buf1.clone();
+            let err = fix_checksums_safe(def, &mut buf1)
+                .expect_err("checksum-free def must refuse fix_checksums_safe");
+            assert!(
+                err.to_string().contains("no repair operation"),
+                "unexpected error for checksum-free {}: {err}",
+                def.id
+            );
+            assert_eq!(
+                buf1, before,
+                "checksum-free {} must not mutate buffer on fix_checksums_safe",
+                def.id
+            );
+            checksum_free_count += 1;
+            continue;
+        }
+
+        fix_checksums_safe(def, &mut buf1)
+            .unwrap_or_else(|e| panic!("first fix_checksums_safe failed for {}: {e}", def.id));
+        let report1 = verify_save(def, &buf1)
+            .unwrap_or_else(|e| panic!("verify_save after first fix failed for {}: {e}", def.id));
+        assert!(
+            report1.valid,
+            "save invalid after first fix_checksums_safe for {}: {:?}",
+            def.id, report1
+        );
+
+        let mut buf2 = buf1.clone();
+        fix_checksums_safe(def, &mut buf2)
+            .unwrap_or_else(|e| panic!("second fix_checksums_safe failed for {}: {e}", def.id));
+        assert_eq!(
+            buf2, buf1,
+            "fix_checksums_safe is not idempotent for {} (fix(fix(buf)) != fix(buf))",
+            def.id
+        );
+
+        repaired_count += 1;
+    }
+
+    assert_eq!(repaired_count + checksum_free_count, 1451);
+    assert!(
+        repaired_count > 0,
+        "expected repaired definitions across the 1,451 corpus"
+    );
+}

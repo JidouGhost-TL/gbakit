@@ -313,20 +313,17 @@ pub fn replace_asset_bytes_impl(
 
 /// Pure-Rust core implementation of [`list_save_definitions`].
 pub fn list_save_definitions_impl() -> String {
-    let Ok(defs) = gba_saves::all() else {
-        return "[]".to_owned();
-    };
-    let items: Vec<JsonValue> = defs
+    let items: Vec<JsonValue> = gba_saves::summaries()
         .iter()
-        .map(|d| {
+        .map(|s| {
             json!({
-                "id": d.id,
-                "game_code": d.game_code,
-                "title": d.title,
-                "media": d.media.as_str(),
-                "size_bytes": d.size_bytes,
-                "has_checksums": !d.checksums.is_empty(),
-                "field_count": d.fields.len(),
+                "id": s.id,
+                "game_code": s.game_code,
+                "title": s.title,
+                "media": s.media,
+                "size_bytes": s.size_bytes,
+                "has_checksums": s.has_checksums,
+                "field_count": s.field_count,
             })
         })
         .collect();
