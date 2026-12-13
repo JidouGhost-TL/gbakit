@@ -6,14 +6,7 @@
 
 #![deny(unsafe_code)]
 
-use gba_compress::{
-    decode_a2m_lzss, decode_at4p, decode_camelot_format0, decode_camelot_format1,
-    decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz, decode_diff_filter,
-    decode_ez00, decode_griptonite_huff, decode_griptonite_m3, decode_hudson_lz, decode_huffman,
-    decode_konami_dict, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_rle,
-    decode_rle_excl, decode_sgga, decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz,
-    CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
-};
+use crate::asset_map::decode_compressed_slice;
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba,
     screen_block_entry_index,
@@ -255,38 +248,6 @@ pub fn parse_asset_format(format: &str) -> (Option<&'static str>, u8) {
     (codec, bpp)
 }
 
-fn decode_compressed_bytes(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String> {
-    let outcome = match codec {
-        "lz77" => decode_lz77(slice, DEFAULT_MAX_OUTPUT),
-        "lz11" => decode_lz11(slice, DEFAULT_MAX_OUTPUT),
-        "rle" => decode_rle(slice, DEFAULT_MAX_OUTPUT),
-        "huffman" => decode_huffman(slice, DEFAULT_MAX_OUTPUT),
-        "diff" => decode_diff_filter(slice, DEFAULT_MAX_OUTPUT),
-        "hudson-lz" => decode_hudson_lz(slice, DEFAULT_MAX_OUTPUT),
-        "konami-dict" => decode_konami_dict(slice, DEFAULT_MAX_OUTPUT),
-        "shinen-mode7" => decode_shinen_mode7(slice, DEFAULT_MAX_OUTPUT),
-        "rle-excl" => decode_rle_excl(slice, RLE_EXCL_MAX_OUTPUT),
-        "sgga" => decode_sgga(slice, SGGA_MAX_OUTPUT),
-        "at4p" => decode_at4p(slice, DEFAULT_MAX_OUTPUT),
-        "griptonite-m3" => decode_griptonite_m3(slice, DEFAULT_MAX_OUTPUT),
-        "griptonite-huff" => decode_griptonite_huff(slice, DEFAULT_MAX_OUTPUT),
-        "sting-lz16" => decode_sting_lz16(slice, DEFAULT_MAX_OUTPUT),
-        "a2m-lzss" => decode_a2m_lzss(slice, DEFAULT_MAX_OUTPUT),
-        "natsume-le" => decode_natsume_le(slice, DEFAULT_MAX_OUTPUT),
-        "ez00" => decode_ez00(slice, DEFAULT_MAX_OUTPUT),
-        "nsp8" => decode_nsp8(slice, DEFAULT_MAX_OUTPUT),
-        "webfoot-lz" => decode_webfoot_lz(slice, DEFAULT_MAX_OUTPUT),
-        "camelot-lz" => decode_camelot_lz(slice, CAMELOT_LZ_MAX_OUTPUT),
-        "camelot-lz0" => decode_camelot_format0(slice, CAMELOT_LZ_MAX_OUTPUT),
-        "camelot-lz1" => decode_camelot_format1(slice, CAMELOT_LZ_MAX_OUTPUT),
-        "camelot-lz1-raw" => decode_camelot_format1_raw(slice, CAMELOT_LZ_MAX_OUTPUT),
-        "camelot-lz2" => decode_camelot_format2(slice, CAMELOT_LZ_MAX_OUTPUT),
-        other => return Err(format!("unsupported compression codec {other:?}")),
-    }
-    .map_err(|e| format!("decompress {codec}: {e}"))?;
-    Ok(outcome.bytes)
-}
-
 fn slice_checked(rom: &[u8], offset: u32, length: u32) -> Result<&[u8], String> {
     let start = offset as usize;
     let len = length as usize;
@@ -318,7 +279,17 @@ pub fn extract_asset_bytes(
             rom.len()
         ));
     }
-    let (codec_opt, _bpp) = parse_asset_format(format);
+    let trimmed = format.trim();
+    let (parsed_codec, _bpp) = parse_asset_format(trimmed);
+    let codec_opt = parsed_codec.or_else(|| {
+        trimmed
+            .len()
+            .ge(&9)
+            .then(|| trimmed.get(..9))
+            .flatten()
+            .filter(|prefix| prefix.eq_ignore_ascii_case("compress."))
+            .map(|_| trimmed)
+    });
     let slice = if length == 0 {
         if codec_opt.is_some() {
             &rom[off..]
@@ -340,7 +311,7 @@ pub fn extract_asset_bytes(
     };
 
     if let Some(codec) = codec_opt {
-        decode_compressed_bytes(codec, slice)
+        decode_compressed_slice(codec, slice).map_err(|e| format!("decompress {codec}: {e}"))
     } else {
         Ok(slice.to_vec())
     }

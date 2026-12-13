@@ -1,6 +1,6 @@
 # gbakit FormatKit Cheatsheet
 
-Quick reference for `gbakit` **0.2.8** built on **FormatKit 0.2.2** — synchronized with [capabilities.json](capabilities.json) and [CAPABILITIES.md](CAPABILITIES.md).
+Quick reference for `gbakit` **0.2.8** built on **FormatKit 0.2.3** — synchronized with [capabilities.json](capabilities.json) and [CAPABILITIES.md](CAPABILITIES.md).
 
 ## Identity & Capabilities
 
