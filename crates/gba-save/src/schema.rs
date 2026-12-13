@@ -637,7 +637,7 @@ fn parse_label_key_u8(raw: &str) -> Option<u8> {
     }
 }
 
-fn convert_field(field: &FieldSpec) -> Result<SchemaFieldSpec> {
+fn convert_field(field: &FieldSpec, editable: bool) -> Result<SchemaFieldSpec> {
     let mut bounds: Option<Bounds> = None;
     let mut allowed_values: Option<Vec<i64>> = None;
     let mut enum_labels: Option<BTreeMap<i64, String>> = None;
@@ -791,11 +791,14 @@ fn convert_field(field: &FieldSpec) -> Result<SchemaFieldSpec> {
         .to_owned()
     });
 
-    let ui = if field.description.is_some() || confidence_str.is_some() || field.evidence.is_some()
+    let ui = if !editable
+        || field.description.is_some()
+        || confidence_str.is_some()
+        || field.evidence.is_some()
     {
         Some(FieldUiMeta {
             label: field.description.clone(),
-            editable: true,
+            editable,
             confidence: confidence_str,
             evidence: field.evidence.clone(),
             display: None,
@@ -1157,9 +1160,26 @@ impl SaveDefinition {
             }
         }
 
+        let mut protected_ranges: Vec<(usize, usize)> =
+            Vec::with_capacity(self.magic_signatures.len() + self.checksums.len());
+        for sig in &self.magic_signatures {
+            protected_ranges.push((sig.offset, sig.offset.saturating_add(sig.bytes.len())));
+        }
+        for cs in &self.checksums {
+            protected_ranges.push((
+                cs.stored_offset,
+                cs.stored_offset.saturating_add(cs.algorithm.width()),
+            ));
+        }
+
         let mut schema_fields = Vec::with_capacity(self.fields.len());
         for field in &self.fields {
-            schema_fields.push(convert_field(field)?);
+            let f_start = field.offset;
+            let f_end = field.offset.saturating_add(field.size);
+            let overlaps_protected = protected_ranges
+                .iter()
+                .any(|&(ps, pe)| f_start < pe && f_end > ps);
+            schema_fields.push(convert_field(field, !overlaps_protected)?);
         }
 
         let checksums = self.checksums.iter().map(convert_checksum).collect();

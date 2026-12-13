@@ -16,10 +16,10 @@ use gba_compress::{
     decode_camelot_format1, decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz,
     decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
-    decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle, decode_rle_excl, decode_sgga,
-    decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz, BPE_MAX_OUTPUT,
+    decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle, decode_rle_excl, decode_rnc2,
+    decode_sgga, decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz, BPE_MAX_OUTPUT,
     CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT,
-    RLE_EXCL_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+    RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -310,6 +310,8 @@ pub enum MappingKind {
     ExeIndexed,
     Companion,
     Opaque,
+    #[serde(rename = "schema")]
+    Schema,
 }
 
 /// Sub-classification for `opaque` entries.
@@ -326,8 +328,11 @@ pub enum OpaqueClass {
 
 /// Declarative mapping definition attached to `mapped` or `opaque` entries.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AssetMapping {
     pub kind: MappingKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema_ref: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub params: Option<serde_json::Map<String, serde_json::Value>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -736,6 +741,7 @@ fn generate_asset_map_inner(
                 references: Vec::new(),
                 mapping: Some(AssetMapping {
                     kind: MappingKind::Opaque,
+                    schema_ref: None,
                     params: None,
                     paired_with: None,
                     relations: BTreeMap::new(),
@@ -777,6 +783,7 @@ fn generate_asset_map_inner(
                     references: Vec::new(),
                     mapping: Some(AssetMapping {
                         kind: MappingKind::Opaque,
+                        schema_ref: None,
                         params: None,
                         paired_with: None,
                         relations: BTreeMap::new(),
@@ -1276,6 +1283,7 @@ fn collect_prng_padding_candidates(
                 references: Vec::new(),
                 mapping: Some(AssetMapping {
                     kind: MappingKind::Opaque,
+                    schema_ref: None,
                     params: None,
                     paired_with: None,
                     relations: BTreeMap::new(),
@@ -1436,6 +1444,7 @@ fn collect_alternating_noisy_padding_in_gaps(
                     references: Vec::new(),
                     mapping: Some(AssetMapping {
                         kind: MappingKind::Opaque,
+                        schema_ref: None,
                         params: None,
                         paired_with: None,
                         relations: BTreeMap::new(),
@@ -1527,6 +1536,7 @@ fn collect_interior_uniform_padding_in_gaps(
                     references: Vec::new(),
                     mapping: Some(AssetMapping {
                         kind: MappingKind::Opaque,
+                        schema_ref: None,
                         params: None,
                         paired_with: None,
                         relations: BTreeMap::new(),
@@ -3689,6 +3699,7 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
             params.insert("codec".to_string(), serde_json::json!(codec));
             AssetMapping {
                 kind: MappingKind::Compressed,
+                schema_ref: None,
                 params: Some(params),
                 paired_with: None,
                 relations: BTreeMap::new(),
@@ -3721,6 +3732,7 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                 } else {
                     MappingKind::RawImage
                 },
+                schema_ref: None,
                 params: Some(params),
                 paired_with: None,
                 relations: BTreeMap::new(),
@@ -4285,7 +4297,7 @@ pub fn verify_asset_map(rom: &[u8], map: &AssetMap) -> VerifyReport {
         }
 
         if matches!(entry.status, AssetStatus::Identified | AssetStatus::Mapped) {
-            match test_decode_entry(rom, entry, slice, &entry_by_id) {
+            match test_decode_entry(rom, entry, slice, &entry_by_id, map.shared.as_ref()) {
                 Ok(()) => entries_decoded += 1,
                 Err(err) => errors.push(format!("entry {:?} decode failed: {err}", entry.id)),
             }
@@ -4342,31 +4354,73 @@ pub fn verify_asset_map(rom: &[u8], map: &AssetMap) -> VerifyReport {
     }
 }
 
-fn schema_entry_params(entry: &AssetEntry) -> Result<(&serde_json::Value, usize, usize), String> {
+/// Return `true` when `entry` is a declarative `formatkit.schema/1` data entry
+/// (either `format_id == "gba.data.schema"` or `mapping.kind == MappingKind::Schema`).
+pub fn is_schema_entry(entry: &AssetEntry) -> bool {
+    entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA)
+        || entry
+            .mapping
+            .as_ref()
+            .is_some_and(|m| m.kind == MappingKind::Schema)
+}
+
+/// Resolve a declarative schema entry's `(schema_json, header_bytes, trailer_bytes)`.
+///
+/// Prefers `mapping.schema_ref` resolved against `shared["schemas"]` (per
+/// `formatkit.asset-map.v1`), falling back to inline `mapping.params["schema"]`
+/// for backward compatibility.
+pub fn schema_entry_params<'a>(
+    entry: &'a AssetEntry,
+    shared: Option<&'a serde_json::Map<String, serde_json::Value>>,
+) -> Result<(&'a serde_json::Value, usize, usize), String> {
     let mapping = entry.mapping.as_ref().ok_or_else(|| {
         format!(
-            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema",
+            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.schema_ref or mapping.params.schema",
             entry.id
         )
     })?;
-    let params = mapping.params.as_ref().ok_or_else(|| {
-        format!(
-            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema",
-            entry.id
-        )
-    })?;
-    let schema_val = params.get("schema").ok_or_else(|| {
-        format!(
-            "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema",
-            entry.id
-        )
-    })?;
-    let header_bytes = params
-        .get("header_bytes")
+    let schema_val = if let Some(ref_key) = mapping.schema_ref.as_deref() {
+        let schemas = shared
+            .and_then(|s| s.get("schemas"))
+            .and_then(serde_json::Value::as_object)
+            .ok_or_else(|| {
+                format!(
+                    "entry {:?} schema_ref {ref_key:?} requires asset map shared.schemas",
+                    entry.id
+                )
+            })?;
+        let resolved_key = ref_key
+            .strip_prefix("#/shared/schemas/")
+            .or_else(|| ref_key.strip_prefix("schemas/"))
+            .unwrap_or(ref_key);
+        schemas.get(resolved_key).ok_or_else(|| {
+            format!(
+                "entry {:?} schema_ref {ref_key:?} not found in asset map shared.schemas",
+                entry.id
+            )
+        })?
+    } else {
+        mapping
+            .params
+            .as_ref()
+            .and_then(|p| p.get("schema"))
+            .ok_or_else(|| {
+                format!(
+                    "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.schema_ref or mapping.params.schema",
+                    entry.id
+                )
+            })?
+    };
+    let header_bytes = mapping
+        .params
+        .as_ref()
+        .and_then(|p| p.get("header_bytes"))
         .and_then(serde_json::Value::as_u64)
         .unwrap_or(0) as usize;
-    let trailer_bytes = params
-        .get("trailer_bytes")
+    let trailer_bytes = mapping
+        .params
+        .as_ref()
+        .and_then(|p| p.get("trailer_bytes"))
         .and_then(serde_json::Value::as_u64)
         .unwrap_or(0) as usize;
     Ok((schema_val, header_bytes, trailer_bytes))
@@ -4393,11 +4447,12 @@ fn test_decode_entry(
     entry: &AssetEntry,
     slice: &[u8],
     entry_by_id: &HashMap<&str, &AssetEntry>,
+    shared: Option<&serde_json::Map<String, serde_json::Value>>,
 ) -> Result<(), String> {
     let off = entry.offset.unwrap_or(0) as usize;
 
-    if entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA) {
-        let (schema_val, header_bytes, trailer_bytes) = schema_entry_params(entry)?;
+    if is_schema_entry(entry) {
+        let (schema_val, header_bytes, trailer_bytes) = schema_entry_params(entry, shared)?;
         if let Some(mapping) = entry
             .mapping
             .as_ref()
@@ -4460,7 +4515,10 @@ fn test_decode_entry(
                 let rate = param_u64(mapping, "sample_rate").unwrap_or(13_379) as u32;
                 decode_raw_audio_slice(encoding, rate, slice).map(|_| ())
             }
-            MappingKind::ExeIndexed | MappingKind::Companion | MappingKind::Opaque => Ok(()),
+            MappingKind::ExeIndexed
+            | MappingKind::Companion
+            | MappingKind::Opaque
+            | MappingKind::Schema => Ok(()),
         };
     }
 
@@ -4777,65 +4835,147 @@ fn param_str<'a>(mapping: &'a AssetMapping, key: &str) -> Option<&'a str> {
     mapping.params.as_ref()?.get(key)?.as_str()
 }
 
-fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String> {
-    let outcome = match codec.to_ascii_lowercase().as_str() {
-        "lz77" | "bios-lz77" | "compress.bios-lz77" => decode_lz77(slice, DEFAULT_MAX_OUTPUT),
-        "lz11" | "bios-lz11" | "compress.bios-lz11" => decode_lz11(slice, DEFAULT_MAX_OUTPUT),
-        "rle" | "bios-rle" | "compress.bios-rle" => decode_rle(slice, DEFAULT_MAX_OUTPUT),
+/// Decompress a ROM slice using any supported `compress.*` format ID or short codec alias.
+pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String> {
+    match codec.to_ascii_lowercase().as_str() {
+        "lz77" | "bios-lz77" | "compress.bios-lz77" => decode_lz77(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "lz11" | "bios-lz11" | "compress.bios-lz11" => decode_lz11(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "rle" | "bios-rle" | "compress.bios-rle" => decode_rle(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "huffman" | "bios-huffman" | "compress.bios-huffman" => {
             decode_huffman(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
         "diff" | "bios-diff" | "compress.bios-diff" => {
             decode_diff_filter(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
-        "hudson" | "hudson-lz" | "hudson_lz" => decode_hudson_lz(slice, DEFAULT_MAX_OUTPUT),
-        "konami" | "konami-dict" | "konami_dict" => decode_konami_dict(slice, DEFAULT_MAX_OUTPUT),
+        "hudson" | "hudson-lz" | "hudson_lz" => decode_hudson_lz(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "konami" | "konami-dict" | "konami_dict" => decode_konami_dict(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "shinen" | "shinen-mode7" | "shinen_mode7" => {
             decode_shinen_mode7(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
         "rle-excl" | "rle_excl" | "compress.rle-excl" => {
             decode_rle_excl(slice, RLE_EXCL_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
-        "sgga" | "compress.sgga" => decode_sgga(slice, SGGA_MAX_OUTPUT),
-        "at4p" | "compress.at4p" => decode_at4p(slice, DEFAULT_MAX_OUTPUT),
+        "sgga" | "compress.sgga" => decode_sgga(slice, SGGA_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "at4p" | "compress.at4p" => decode_at4p(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "griptonite-m3" | "griptonite_m3" | "compress.griptonite-m3" => {
             decode_griptonite_m3(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
         "griptonite-huff" | "griptonite_huff" | "compress.griptonite-huff" => {
             decode_griptonite_huff(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
         "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
             decode_sting_lz16(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
-        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => decode_a2m_lzss(slice, DEFAULT_MAX_OUTPUT),
+        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => decode_a2m_lzss(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "natsume-le" | "natsume_le" | "compress.natsume-le" => {
             decode_natsume_le(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
-        "ez00" | "compress.ez00" => decode_ez00(slice, DEFAULT_MAX_OUTPUT),
-        "nsp8" | "compress.nsp8" => decode_nsp8(slice, DEFAULT_MAX_OUTPUT),
+        "ez00" | "compress.ez00" => decode_ez00(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "nsp8" | "compress.nsp8" => decode_nsp8(slice, DEFAULT_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
             decode_webfoot_lz(slice, DEFAULT_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
         "camelot-lz" | "camelot_lz" | "compress.camelot-lz" => {
             decode_camelot_lz(slice, CAMELOT_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
-        "camelot-lz0" | "camelot_lz0" => decode_camelot_format0(slice, CAMELOT_LZ_MAX_OUTPUT),
-        "camelot-lz1" | "camelot_lz1" => decode_camelot_format1(slice, CAMELOT_LZ_MAX_OUTPUT),
+        "camelot-lz0" | "camelot_lz0" => decode_camelot_format0(slice, CAMELOT_LZ_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "camelot-lz1" | "camelot_lz1" => decode_camelot_format1(slice, CAMELOT_LZ_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "camelot-lz1-raw" | "camelot_lz1_raw" | "camelot-decomp3" => {
             decode_camelot_format1_raw(slice, CAMELOT_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
         "camelot-lz2" | "camelot_lz2" | "camelot-lz2-mtf" => {
             decode_camelot_format2(slice, CAMELOT_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
         }
-        "pucrunch" | "compress.pucrunch" => decode_pucrunch(slice, PUCRUNCH_MAX_OUTPUT),
+        "pucrunch" | "compress.pucrunch" => decode_pucrunch(slice, PUCRUNCH_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "bpe" | "compress.bpe" => decode_bpe_marvelous(slice, BPE_MAX_OUTPUT)
-            .or_else(|_| decode_bpe_namco(slice, BPE_MAX_OUTPUT)),
-        "bpe-marvelous" | "bpe_marvelous" => decode_bpe_marvelous(slice, BPE_MAX_OUTPUT),
-        "bpe-namco" | "bpe_namco" => decode_bpe_namco(slice, BPE_MAX_OUTPUT),
-        other => return Err(format!("unsupported compression codec {other:?}")),
+            .or_else(|_| decode_bpe_namco(slice, BPE_MAX_OUTPUT))
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "bpe-marvelous" | "bpe_marvelous" => decode_bpe_marvelous(slice, BPE_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "bpe-namco" | "bpe_namco" => decode_bpe_namco(slice, BPE_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "rnc2" | "compress.rnc2" => decode_rnc2(slice, RNC2_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
+            gba_rom::formats::alphadream_lz::decode(slice).map_err(|e| e.to_string())
+        }
+        "visual-impact-lz87" | "visual_impact_lz87" | "lz87" | "compress.visual-impact-lz87" => {
+            gba_rom::formats::visual_impact::parse_lz87(slice)
+                .and_then(|asset| asset.decode())
+                .map_err(|e| e.to_string())
+        }
+        "gzip" | "compress.gzip" => gba_rom::formats::deflate_streams::parse_gzip(slice)
+            .and_then(|stream| stream.decompress())
+            .map_err(|e| e.to_string()),
+        "zlib" | "compress.zlib" => gba_rom::formats::deflate_streams::parse_zlib(slice)
+            .and_then(|stream| stream.decompress())
+            .map_err(|e| e.to_string()),
+        "rfx-rar20" | "rfx_rar20" | "rar20" | "compress.rfx-rar20" => {
+            gba_rom::formats::rfx_rar20::parse(slice)
+                .and_then(|block| block.decode())
+                .map_err(|e| e.to_string())
+        }
+        "eurocom-edl" | "eurocom_edl" | "edl" | "compress.eurocom-edl" => {
+            gba_rom::formats::eurocom_edl::parse(slice)
+                .and_then(|block| block.decode())
+                .map_err(|e| e.to_string())
+        }
+        other => Err(format!("unsupported compression codec {other:?}")),
     }
-    .map_err(|e| e.to_string())?;
-    Ok(outcome.bytes)
 }
 
 fn decode_raw_audio_slice(encoding: &str, sample_rate: u32, slice: &[u8]) -> Result<Vec<u8>, String> {
@@ -5055,8 +5195,9 @@ pub fn export_assets_with_map(
         let mut output_files = Vec::new();
 
         // 0. Declarative formatkit.schema/1 data entries -> structured .json
-        if entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA) {
-            let (schema_val, header_bytes, trailer_bytes) = schema_entry_params(entry)?;
+        if is_schema_entry(entry) {
+            let (schema_val, header_bytes, trailer_bytes) =
+                schema_entry_params(entry, map.shared.as_ref())?;
             let decoded_buf;
             let raw_bytes: &[u8] = if let Some(mapping) = entry
                 .mapping
@@ -5441,6 +5582,7 @@ mod tests {
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
+                schema_ref: None,
                 params: Some(params),
                 paired_with: Some(StringOrVec::One(pal.id.clone())),
                 relations: BTreeMap::new(),
@@ -5641,6 +5783,7 @@ mod tests {
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
+                schema_ref: None,
                 params: Some(params.clone()),
                 // Intentionally bogus paired_with to prove relations["palette"] takes priority
                 paired_with: Some(StringOrVec::Many(vec![
@@ -5671,6 +5814,7 @@ mod tests {
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
+                schema_ref: None,
                 params: Some(params),
                 paired_with: Some(StringOrVec::Many(vec![
                     pal_id,
@@ -6272,6 +6416,7 @@ mod tests {
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::Opaque,
+                schema_ref: None,
                 params: None,
                 paired_with: None,
                 relations: BTreeMap::new(),
@@ -6296,6 +6441,7 @@ mod tests {
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
+                schema_ref: None,
                 params: Some(curated_params),
                 paired_with: None,
                 relations: curated_rels,
@@ -6320,6 +6466,7 @@ mod tests {
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
+                schema_ref: None,
                 params: None,
                 paired_with: None,
                 relations: BTreeMap::new(),
@@ -6895,5 +7042,254 @@ mod tests {
         }
         let bad_vr = verify_asset_map(&bad_rom, &bad_map);
         assert!(!bad_vr.valid, "OOB pointer table must fail verify");
+    }
+
+    #[test]
+    fn schema_mapping_kind_and_schema_ref_roundtrip() {
+        let mut rom = make_synthetic_rom();
+        // Write 2 x 4-byte records (u16 id, u16 power) at 0x740..0x748
+        rom[0x740..0x742].copy_from_slice(&1u16.to_le_bytes());
+        rom[0x742..0x744].copy_from_slice(&50u16.to_le_bytes());
+        rom[0x744..0x746].copy_from_slice(&2u16.to_le_bytes());
+        rom[0x746..0x748].copy_from_slice(&99u16.to_le_bytes());
+
+        let schema_doc = serde_json::json!({
+            "schema_version": "formatkit.schema/1",
+            "id": "unit.item_table",
+            "endian": "little",
+            "coverage": "sparse",
+            "body": {
+                "kind": "record_table",
+                "stride": 4,
+                "count": { "kind": "fixed", "count": 2 },
+                "fields": [
+                    { "name": "item_id", "offset": 0, "field_type": { "kind": "u16" } },
+                    { "name": "power", "offset": 2, "field_type": { "kind": "u16" } }
+                ]
+            }
+        });
+
+        let map_json = serde_json::json!({
+            "schema": ASSET_MAP_SCHEMA,
+            "schema_version": ASSET_MAP_SCHEMA_VERSION,
+            "kit": ASSET_MAP_KIT,
+            "media": {
+                "kind": "flat-rom",
+                "fingerprint": { "rom_sha256": sha256_hex(&rom) },
+                "total_bytes": rom.len() as u64
+            },
+            "shared": {
+                "schemas": {
+                    "item_table": schema_doc
+                }
+            },
+            "entries": [
+                {
+                    "id": "items",
+                    "offset": 0x740,
+                    "size": 8,
+                    "sha256": sha256_hex(&rom[0x740..0x748]),
+                    "status": "mapped",
+                    "format_id": FORMAT_ID_DATA_SCHEMA,
+                    "mapping": {
+                        "kind": "schema",
+                        "schema_ref": "item_table"
+                    }
+                }
+            ]
+        });
+
+        // 1. Deserialize + serialize roundtrip preserves kind="schema" & schema_ref
+        let map: AssetMap =
+            serde_json::from_value(map_json).expect("deserialize schema_ref asset map");
+        let entry = &map.entries[0];
+        assert_eq!(entry.mapping.as_ref().map(|m| m.kind), Some(MappingKind::Schema));
+        assert_eq!(
+            entry.mapping.as_ref().and_then(|m| m.schema_ref.as_deref()),
+            Some("item_table")
+        );
+        let reserialized = serde_json::to_string(&map).expect("serialize");
+        let reparsed: AssetMap = serde_json::from_str(&reserialized).expect("reparse");
+        assert_eq!(map, reparsed);
+
+        // 2. deny_unknown_fields on AssetMapping rejects bogus keys
+        let bad_mapping_json = serde_json::json!({
+            "kind": "schema",
+            "schema_ref": "item_table",
+            "bogus_unknown_key": 123
+        });
+        assert!(
+            serde_json::from_value::<AssetMapping>(bad_mapping_json).is_err(),
+            "AssetMapping must reject unknown fields"
+        );
+
+        // 3. verify_asset_map passes with shared.schemas resolution
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify_asset_map failed: {:?}", vr.errors);
+        assert_eq!(vr.entries_decoded, 1);
+
+        // 4. export_assets_with_map exports structured JSON
+        let out_dir = std::env::temp_dir().join(format!(
+            "gbakit_schema_ref_unit_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&out_dir);
+        let exp = export_assets_with_map(&rom, &map, &out_dir, false).expect("export");
+        assert_eq!(exp.files_written, 1);
+        let exported_text = fs::read_to_string(out_dir.join("items.json")).expect("read json");
+        let exported_val: serde_json::Value =
+            serde_json::from_str(&exported_text).expect("parse exported json");
+        assert_eq!(exported_val["schema_id"], "unit.item_table");
+        assert_eq!(exported_val["value"]["rows"][0]["power"], 50);
+        assert_eq!(exported_val["value"]["rows"][1]["power"], 99);
+        let _ = fs::remove_dir_all(&out_dir);
+
+        // 5. Patch via schema_entry_params + patch_schema_json + replace_extent_in_rom
+        let (schema_val, hdr, trl) =
+            schema_entry_params(entry, map.shared.as_ref()).expect("resolve schema_ref");
+        assert_eq!((hdr, trl), (0, 0));
+        let edits = serde_json::json!([
+            { "path": "rows[1].power", "value": 250 }
+        ]);
+        let patched_slice =
+            crate::schema_data::patch_schema_json(schema_val, &rom[0x740..0x748], &edits)
+                .expect("patch_schema_json");
+        let mut patched_rom = rom.clone();
+        gba_rom::replace_extent_in_rom(
+            &mut patched_rom,
+            0x740,
+            8,
+            &patched_slice,
+            gba_rom::ExtentReplaceOptions::default(),
+        )
+        .expect("replace_extent_in_rom");
+        assert_eq!(
+            u16::from_le_bytes([patched_rom[0x746], patched_rom[0x747]]),
+            250
+        );
+        let mut patched_map = map.clone();
+        patched_map.media.fingerprint.rom_sha256 = Some(sha256_hex(&patched_rom));
+        patched_map.entries[0].sha256 = Some(sha256_hex(&patched_rom[0x740..0x748]));
+        let patched_vr = verify_asset_map(&patched_rom, &patched_map);
+        assert!(
+            patched_vr.valid,
+            "patched verify_asset_map failed: {:?}",
+            patched_vr.errors
+        );
+
+        // 6. Missing schema_ref target fails verification cleanly
+        let mut broken_map = map.clone();
+        broken_map.entries[0]
+            .mapping
+            .as_mut()
+            .unwrap()
+            .schema_ref = Some("nonexistent_schema".to_string());
+        let broken_vr = verify_asset_map(&rom, &broken_map);
+        assert!(!broken_vr.valid);
+        assert!(
+            broken_vr
+                .errors
+                .iter()
+                .any(|e| e.contains("nonexistent_schema")),
+            "expected missing schema_ref error, got {:?}",
+            broken_vr.errors
+        );
+    }
+
+    #[test]
+    fn decode_compressed_slice_covers_all_registered_compress_format_ids() {
+        let all_compress_ids = [
+            "compress.bios-lz77",
+            "compress.bios-lz11",
+            "compress.bios-rle",
+            "compress.bios-huffman",
+            "compress.bios-diff",
+            "compress.rle-excl",
+            "compress.sgga",
+            "compress.at4p",
+            "compress.griptonite-m3",
+            "compress.griptonite-huff",
+            "compress.sting-lz16",
+            "compress.a2m-lzss",
+            "compress.bpe",
+            FORMAT_ID_NATSUME_LE,
+            FORMAT_ID_EZ00,
+            FORMAT_ID_NSP8,
+            FORMAT_ID_RNC2,
+            FORMAT_ID_WEBFOOT_LZ,
+            FORMAT_ID_CAMELOT_LZ,
+            FORMAT_ID_PUCRUNCH,
+            FORMAT_ID_ALPHADREAM_LZ,
+            FORMAT_ID_VISUAL_IMPACT_LZ87,
+            FORMAT_ID_GZIP,
+            FORMAT_ID_ZLIB,
+            FORMAT_ID_RFX_RAR20,
+            FORMAT_ID_EUROCOM_EDL,
+        ];
+
+        for fmt_id in all_compress_ids {
+            let res = decode_compressed_slice(fmt_id, &[]);
+            if let Err(err) = res {
+                assert!(
+                    !err.contains("unsupported compression codec"),
+                    "format_id {fmt_id:?} is not wired in decode_compressed_slice: {err}"
+                );
+            }
+        }
+
+        // Verify live round-trip decode for newly wired codecs
+        let sample = b"FormatKit GBA compression round-trip payload 0123456789ABCDEF! ".repeat(4);
+
+        let rnc2_bytes = gba_compress::encode_rnc2(&sample).expect("encode_rnc2");
+        assert_eq!(
+            decode_compressed_slice(FORMAT_ID_RNC2, &rnc2_bytes).expect("decode rnc2"),
+            sample
+        );
+
+        let ad_bytes = gba_rom::formats::alphadream_lz::encode(&sample).expect("encode alphadream");
+        assert_eq!(
+            decode_compressed_slice(FORMAT_ID_ALPHADREAM_LZ, &ad_bytes)
+                .expect("decode alphadream-lz"),
+            sample
+        );
+
+        let lz87_bytes = gba_rom::formats::visual_impact::ViLz87Asset::from_uncompressed(&sample)
+            .expect("encode lz87")
+            .to_bytes()
+            .expect("lz87 to_bytes");
+        assert_eq!(
+            decode_compressed_slice(FORMAT_ID_VISUAL_IMPACT_LZ87, &lz87_bytes)
+                .expect("decode visual-impact-lz87"),
+            sample
+        );
+
+        let gz_bytes = gba_rom::formats::deflate_streams::GzipStream::compress(&sample)
+            .expect("encode gzip")
+            .to_bytes()
+            .expect("gzip to_bytes");
+        assert_eq!(
+            decode_compressed_slice(FORMAT_ID_GZIP, &gz_bytes).expect("decode gzip"),
+            sample
+        );
+
+        let zl_bytes = gba_rom::formats::deflate_streams::ZlibStream::compress(&sample)
+            .expect("encode zlib")
+            .to_bytes()
+            .expect("zlib to_bytes");
+        assert_eq!(
+            decode_compressed_slice(FORMAT_ID_ZLIB, &zl_bytes).expect("decode zlib"),
+            sample
+        );
+
+        // Eurocom EDL mode 0 (stored) block: "EDL\x00" + u32_le(total_len) + u32_le(uncomp_len) + payload
+        let mut edl_bytes = Vec::new();
+        edl_bytes.extend_from_slice(b"EDL\x00");
+        edl_bytes.extend_from_slice(&((12 + sample.len()) as u32).to_le_bytes());
+        edl_bytes.extend_from_slice(&(sample.len() as u32).to_le_bytes());
+        edl_bytes.extend_from_slice(&sample);
+        assert_eq!(
+            decode_compressed_slice(FORMAT_ID_EUROCOM_EDL, &edl_bytes).expect("decode eurocom-edl"),
+            sample
+        );
     }
 }

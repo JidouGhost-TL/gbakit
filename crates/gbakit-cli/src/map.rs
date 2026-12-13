@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
 use gbakit::asset_map::{
-    export_assets_with_map, generate_asset_map, render_asset_map_markdown, verify_asset_map,
-    AssetMap, GenerateOptions,
+    export_assets_with_map, generate_asset_map, is_schema_entry, render_asset_map_markdown,
+    schema_entry_params, verify_asset_map, AssetMap, GenerateOptions,
 };
 use gbakit::rom::{replace_extent_in_rom, ExtentReplaceOptions};
 use gbakit::schema_data::{
@@ -361,29 +361,9 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                     .ok_or_else(|| format!("entry {target_id:?} out of ROM bounds"))?;
                 let slice = &rom_bytes[off..end];
 
-                if entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA) {
-                    let params = entry
-                        .mapping
-                        .as_ref()
-                        .and_then(|m| m.params.as_ref())
-                        .ok_or_else(|| {
-                            format!(
-                                "entry {target_id:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema"
-                            )
-                        })?;
-                    let schema_val = params.get("schema").ok_or_else(|| {
-                        format!(
-                            "entry {target_id:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema"
-                        )
-                    })?;
-                    let header_bytes = params
-                        .get("header_bytes")
-                        .and_then(serde_json::Value::as_u64)
-                        .unwrap_or(0) as usize;
-                    let trailer_bytes = params
-                        .get("trailer_bytes")
-                        .and_then(serde_json::Value::as_u64)
-                        .unwrap_or(0) as usize;
+                if is_schema_entry(entry) {
+                    let (schema_val, header_bytes, trailer_bytes) =
+                        schema_entry_params(entry, map.shared.as_ref())?;
                     if header_bytes.saturating_add(trailer_bytes) > slice.len() {
                         return Err(format!(
                             "entry {target_id:?} framing exceeds slice length {}",
@@ -504,29 +484,9 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 .ok_or_else(|| format!("entry {id:?} out of ROM bounds"))?;
             let old_slice = &rom_bytes[off..end];
 
-            let new_bytes: Vec<u8> = if entry.format_id.as_deref() == Some(FORMAT_ID_DATA_SCHEMA) {
-                let params = entry
-                    .mapping
-                    .as_ref()
-                    .and_then(|m| m.params.as_ref())
-                    .ok_or_else(|| {
-                        format!(
-                            "entry {id:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema"
-                        )
-                    })?;
-                let schema_val = params.get("schema").ok_or_else(|| {
-                    format!(
-                        "entry {id:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.params.schema"
-                    )
-                })?;
-                let header_bytes = params
-                    .get("header_bytes")
-                    .and_then(serde_json::Value::as_u64)
-                    .unwrap_or(0) as usize;
-                let trailer_bytes = params
-                    .get("trailer_bytes")
-                    .and_then(serde_json::Value::as_u64)
-                    .unwrap_or(0) as usize;
+            let new_bytes: Vec<u8> = if is_schema_entry(entry) {
+                let (schema_val, header_bytes, trailer_bytes) =
+                    schema_entry_params(entry, map.shared.as_ref())?;
                 if header_bytes.saturating_add(trailer_bytes) > old_slice.len() {
                     return Err(format!(
                         "entry {id:?} framing exceeds slice length {}",

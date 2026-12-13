@@ -46,11 +46,19 @@ impl BuildIdentity {
 }
 
 /// A single format entry in `formatkit.capabilities.v1`.
+///
+/// Maturity `tier` semantics (`1..=3`, higher is more mature):
+/// - `3`: Production-verified — full parse/decode/reproduce (and/or edit/author)
+///   with retail-corpus verification and/or byte-identical repacking.
+/// - `2`: Partial / heuristic / multi-format umbrella — functional support with
+///   heuristic or incomplete coverage across studio variants.
+/// - `1`: Experimental / prototype — early or minimal parse-only support.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FormatCapability {
     pub id: &'static str,
     pub category: &'static str,
     pub capabilities: Vec<&'static str>,
+    /// Maturity tier (`3` = production-verified, `2` = partial/heuristic/umbrella, `1` = experimental).
     pub tier: u8,
     pub notes: &'static str,
 }
@@ -982,21 +990,21 @@ impl CapabilitiesManifest {
                     id: "map.asset-map-v1",
                     category: "map",
                     capabilities: vec!["parse", "decode", "reproduce", "author"],
-                    tier: 2,
+                    tier: 3,
                     notes: "Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export",
                 },
                 FormatCapability {
                     id: "schema.formatkit-v1",
                     category: "schema",
                     capabilities: vec!["parse", "decode", "reproduce", "edit", "author"],
-                    tier: 1,
+                    tier: 3,
                     notes: "Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`)",
                 },
                 FormatCapability {
                     id: "gba.data.schema",
                     category: "schema",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
-                    tier: 1,
+                    tier: 3,
                     notes: "First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract|replace`)",
                 },
             ],
@@ -1049,6 +1057,10 @@ impl CapabilitiesManifest {
             "Generated directly from `gbakit capabilities --json` (`{}`) for **{} {}** (FormatKit `{}`).\n\n",
             self.schema, self.tool, self.version, self.formatkit_version
         ));
+        out.push_str("## Tier Semantics\n\n");
+        out.push_str("- **Tier 3**: Production-verified — full parse/decode/reproduce (and/or edit/author) with retail-corpus verification and/or byte-identical repacking.\n");
+        out.push_str("- **Tier 2**: Partial / heuristic / umbrella — functional support with heuristic detection or multi-variant umbrella coverage.\n");
+        out.push_str("- **Tier 1**: Experimental / prototype — early or minimal parse-only support.\n\n");
         out.push_str("## Supported Formats\n\n");
         out.push_str("| ID | Category | Capabilities | Tier | Notes |\n");
         out.push_str("|---|---|---|---:|---|\n");
