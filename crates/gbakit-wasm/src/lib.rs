@@ -82,6 +82,29 @@ pub struct ClassicNesUnlockOutput {
     pub report_json: String,
 }
 
+/// Hardware PPU X-Ray layer split output with PNG-encoded RGBA layers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PpuSplitOutput {
+    pub width: u32,
+    pub height: u32,
+    pub mode: u8,
+    pub mode_name: String,
+    pub forced_blank: bool,
+    pub obj_1d_mapping: bool,
+    pub bg0_enabled: bool,
+    pub bg1_enabled: bool,
+    pub bg2_enabled: bool,
+    pub bg3_enabled: bool,
+    pub obj_enabled: bool,
+    pub sprite_count: u32,
+    pub composite_png: Vec<u8>,
+    pub bg0_png: Vec<u8>,
+    pub bg1_png: Vec<u8>,
+    pub bg2_png: Vec<u8>,
+    pub bg3_png: Vec<u8>,
+    pub obj_png: Vec<u8>,
+}
+
 // -----------------------------------------------------------------------------
 // Internal Helpers
 // -----------------------------------------------------------------------------
@@ -1659,6 +1682,104 @@ pub fn get_bundled_data_schema(id: &str) -> Result<String, JsValue> {
     get_bundled_data_schema_impl(id).map_err(|e| JsValue::from_str(&e))
 }
 
+/// Pure-Rust core implementation of [`split_ppu_layers`].
+///
+/// Splits GBA 96 KiB VRAM, 1 KiB PRAM, 1 KiB OAM, and optional LCD I/O register dump
+/// (pass an empty slice to use Mode 0 defaults) into PNG-encoded RGBA layer buffers.
+pub fn split_ppu_layers_impl(
+    vram: &[u8],
+    pram: &[u8],
+    oam: &[u8],
+    io: &[u8],
+) -> Result<PpuSplitOutput, String> {
+    let io_opt = if io.is_empty() { None } else { Some(io) };
+    let layers = gba_gfx::ppu_split::split_ppu_layers(vram, pram, oam, io_opt)
+        .map_err(|e| format!("ppu split: {e}"))?;
+
+    let encode = |label: &str, rgba: &[u8]| -> Result<Vec<u8>, String> {
+        gba_gfx::RawPngEncoder::encode_rgba8(layers.width, layers.height, rgba)
+            .map_err(|e| format!("encode {label} PNG: {e}"))
+    };
+
+    Ok(PpuSplitOutput {
+        width: layers.width,
+        height: layers.height,
+        mode: layers.mode.as_u8(),
+        mode_name: layers.mode.as_str().to_owned(),
+        forced_blank: layers.forced_blank,
+        obj_1d_mapping: layers.obj_1d_mapping,
+        bg0_enabled: layers.bg0_enabled,
+        bg1_enabled: layers.bg1_enabled,
+        bg2_enabled: layers.bg2_enabled,
+        bg3_enabled: layers.bg3_enabled,
+        obj_enabled: layers.obj_enabled,
+        sprite_count: layers.sprite_count as u32,
+        composite_png: encode("composite", &layers.composite)?,
+        bg0_png: encode("bg0", &layers.bg0)?,
+        bg1_png: encode("bg1", &layers.bg1)?,
+        bg2_png: encode("bg2", &layers.bg2)?,
+        bg3_png: encode("bg3", &layers.bg3)?,
+        obj_png: encode("obj", &layers.obj)?,
+    })
+}
+
+/// Split GBA hardware VRAM (96 KiB), PRAM (1 KiB), OAM (1 KiB), and optional I/O register dump
+/// (pass an empty `Uint8Array` for Mode 0 defaults) into PNG-encoded RGBA layers, returning
+/// `{ width, height, mode, mode_name, forced_blank, obj_1d_mapping, bg0_enabled, bg1_enabled, bg2_enabled, bg3_enabled, obj_enabled, sprite_count, composite_png, bg0_png, bg1_png, bg2_png, bg3_png, obj_png }`.
+#[wasm_bindgen]
+pub fn split_ppu_layers(
+    vram: &[u8],
+    pram: &[u8],
+    oam: &[u8],
+    io: &[u8],
+) -> Result<JsValue, JsValue> {
+    let out = split_ppu_layers_impl(vram, pram, oam, io).map_err(|e| JsValue::from_str(&e))?;
+    let obj = Object::new();
+    set_js_prop(&obj, "width", &JsValue::from(out.width))?;
+    set_js_prop(&obj, "height", &JsValue::from(out.height))?;
+    set_js_prop(&obj, "mode", &JsValue::from(out.mode))?;
+    set_js_prop(&obj, "mode_name", &JsValue::from_str(&out.mode_name))?;
+    set_js_prop(&obj, "forced_blank", &JsValue::from(out.forced_blank))?;
+    set_js_prop(&obj, "obj_1d_mapping", &JsValue::from(out.obj_1d_mapping))?;
+    set_js_prop(&obj, "bg0_enabled", &JsValue::from(out.bg0_enabled))?;
+    set_js_prop(&obj, "bg1_enabled", &JsValue::from(out.bg1_enabled))?;
+    set_js_prop(&obj, "bg2_enabled", &JsValue::from(out.bg2_enabled))?;
+    set_js_prop(&obj, "bg3_enabled", &JsValue::from(out.bg3_enabled))?;
+    set_js_prop(&obj, "obj_enabled", &JsValue::from(out.obj_enabled))?;
+    set_js_prop(&obj, "sprite_count", &JsValue::from(out.sprite_count))?;
+    set_js_prop(
+        &obj,
+        "composite_png",
+        &Uint8Array::from(out.composite_png.as_slice()).into(),
+    )?;
+    set_js_prop(
+        &obj,
+        "bg0_png",
+        &Uint8Array::from(out.bg0_png.as_slice()).into(),
+    )?;
+    set_js_prop(
+        &obj,
+        "bg1_png",
+        &Uint8Array::from(out.bg1_png.as_slice()).into(),
+    )?;
+    set_js_prop(
+        &obj,
+        "bg2_png",
+        &Uint8Array::from(out.bg2_png.as_slice()).into(),
+    )?;
+    set_js_prop(
+        &obj,
+        "bg3_png",
+        &Uint8Array::from(out.bg3_png.as_slice()).into(),
+    )?;
+    set_js_prop(
+        &obj,
+        "obj_png",
+        &Uint8Array::from(out.obj_png.as_slice()).into(),
+    )?;
+    Ok(obj.into())
+}
+
 // -----------------------------------------------------------------------------
 // Native Unit Tests
 // -----------------------------------------------------------------------------
@@ -2849,5 +2970,80 @@ mod tests {
         assert_eq!(spr_rgba.width, 8);
         assert_eq!(spr_rgba.height, 8);
         assert_eq!(spr_rgba.rgba[0], 255); // Red pixel
+    }
+
+    #[test]
+    fn split_ppu_layers_encodes_all_layers_as_valid_pngs() {
+        let mut vram = vec![0u8; gba_gfx::GBA_VRAM_SIZE];
+        let mut pram = vec![0u8; gba_gfx::GBA_PRAM_SIZE];
+        let mut oam = vec![0u8; gba_gfx::GBA_OAM_SIZE];
+        let mut io = vec![0u8; gba_gfx::GBA_IO_SIZE];
+
+        // Hide all 128 OAM entries by default (attr0 bit 9 = OBJ disable)
+        for i in 0..128 {
+            oam[i * 8..i * 8 + 2].copy_from_slice(&0x0200u16.to_le_bytes());
+        }
+
+        // BG palette: color 0 = dark blue backdrop, color 1 = bright red
+        pram[0..2].copy_from_slice(&rgb8_to_bgr555(0, 0, 128).to_le_bytes());
+        pram[2..4].copy_from_slice(&rgb8_to_bgr555(255, 0, 0).to_le_bytes());
+        // OBJ palette: color 1 = bright green
+        pram[514..516].copy_from_slice(&rgb8_to_bgr555(0, 255, 0).to_le_bytes());
+
+        // Tile 1 in charblock 0 (4bpp, all pixels color 1)
+        let tile = encode_tile_4bpp(&[1u8; 64]).unwrap();
+        vram[32..64].copy_from_slice(&tile);
+        // Tile 1 in OBJ VRAM (0x10000 + 32)
+        vram[0x10020..0x10040].copy_from_slice(&tile);
+
+        // Screenblock 28 (0xE000) tile (0,0) = tile 1
+        vram[28 * 0x800..28 * 0x800 + 2].copy_from_slice(&1u16.to_le_bytes());
+
+        // OAM entry 0: 8x8 sprite at (8, 8), tile 1
+        oam[0..2].copy_from_slice(&8u16.to_le_bytes()); // attr0: y=8, 4bpp, square
+        oam[2..4].copy_from_slice(&8u16.to_le_bytes()); // attr1: x=8, size=8x8
+        oam[4..6].copy_from_slice(&1u16.to_le_bytes()); // attr2: tile=1
+
+        // DISPCNT: Mode 0, 1D OBJ (0x40), BG0 (0x100) + OBJ (0x1000) enabled
+        io[0..2].copy_from_slice(&0x1140u16.to_le_bytes());
+        // BG0CNT: charblock 0, screenblock 28 (28 << 8 = 0x1C00)
+        io[8..10].copy_from_slice(&0x1C00u16.to_le_bytes());
+
+        let out = split_ppu_layers_impl(&vram, &pram, &oam, &io).expect("split_ppu_layers");
+        assert_eq!(out.width, 240);
+        assert_eq!(out.height, 160);
+        assert_eq!(out.mode, 0);
+        assert_eq!(out.mode_name, "mode0-text");
+        assert!(!out.forced_blank);
+        assert!(out.obj_1d_mapping);
+        assert!(out.bg0_enabled);
+        assert!(!out.bg1_enabled);
+        assert!(out.obj_enabled);
+        assert_eq!(out.sprite_count, 1);
+
+        let png_sig = b"\x89PNG\r\n\x1a\n";
+        for (name, png) in [
+            ("composite", &out.composite_png),
+            ("bg0", &out.bg0_png),
+            ("bg1", &out.bg1_png),
+            ("bg2", &out.bg2_png),
+            ("bg3", &out.bg3_png),
+            ("obj", &out.obj_png),
+        ] {
+            assert!(
+                png.starts_with(png_sig),
+                "{name}_png missing PNG signature"
+            );
+            assert!(png.len() > 64, "{name}_png unexpectedly small");
+        }
+
+        // Empty io slice should fall back to Mode 0 defaults without error
+        let default_out =
+            split_ppu_layers_impl(&vram, &pram, &oam, &[]).expect("default io split_ppu_layers");
+        assert_eq!(default_out.mode, 0);
+        assert!(default_out.composite_png.starts_with(png_sig));
+
+        // Truncated VRAM should error cleanly
+        assert!(split_ppu_layers_impl(&vram[..1024], &pram, &oam, &io).is_err());
     }
 }
