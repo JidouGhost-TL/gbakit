@@ -5,9 +5,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
+use formatkit_patch::ips;
 use gbakit::asset_map::{
     export_assets_with_map, generate_asset_map, is_schema_entry, render_asset_map_markdown,
     schema_entry_params, verify_asset_map, AssetMap, GenerateOptions,
+};
+use gbakit::gfx::decode_image_rgba;
+use gbakit::replace_batch::{
+    is_tilemap_entry, replace_batch_with_code_mods, tile_usage, BatchOrder, BatchReplaceInput,
+    BatchReplaceOptions, BatchReplacement, BatchSpec, CodeMod, CodeModSpec,
 };
 use gbakit::rom::{replace_extent_in_rom, ExtentReplaceOptions};
 use gbakit::schema_data::{
@@ -89,7 +95,7 @@ pub enum AssetsCommands {
         #[arg(long = "force")]
         force: bool,
     },
-    /// Replace a mapped asset in a ROM (supports byte-preserving gba.data.schema JSON patching)
+    /// Replace a mapped asset in a ROM (supports schema JSON, tilemap PNG with --allocate, or raw binary)
     Replace {
         /// Path to the GBA ROM image
         rom: PathBuf,
@@ -99,18 +105,62 @@ pub enum AssetsCommands {
         /// Entry ID in the asset map to replace
         #[arg(long = "id")]
         id: String,
-        /// Replacement input file (JSON edit list or decoded JSON tree for gba.data.schema, or raw binary)
+        /// Replacement input file (schema JSON, tilemap PNG/PPM, or raw binary)
         #[arg(long = "input")]
         input: PathBuf,
         /// Output path for the patched GBA ROM
         #[arg(short = 'o', long = "output")]
         output: PathBuf,
+        /// Allocate free tile slots when edited tilemap PNG cells diverge on a shared tile
+        #[arg(long = "allocate")]
+        allocate: bool,
         /// Allow relocating the replaced extent into ROM free space if resized
         #[arg(long = "allow-relocate")]
         allow_relocate: bool,
         /// Overwrite an existing output file
         #[arg(long = "force")]
         force: bool,
+    },
+    /// Apply code mods and asset replacements atomically with collision checks and a single 0xBD checksum recompute
+    ReplaceBatch {
+        /// Path to the GBA ROM image
+        rom: PathBuf,
+        /// Path to the formatkit.asset-map.v1 JSON file
+        map: PathBuf,
+        /// Path to the batch specification JSON (array or wrapped { code_mods, replacements, order, allow_overlap })
+        #[arg(long = "spec")]
+        spec: PathBuf,
+        /// Output path for the patched GBA ROM
+        #[arg(short = 'o', long = "output")]
+        output: PathBuf,
+        /// Optional output path to write an IPS patch from original ROM to patched ROM
+        #[arg(long = "ips")]
+        ips: Option<PathBuf>,
+        /// Optional output path to write the updated formatkit.asset-map.v1 JSON
+        #[arg(long = "map-out")]
+        map_out: Option<PathBuf>,
+        /// Allocate free tile slots when edited tilemap PNG cells diverge on a shared tile
+        #[arg(long = "allocate")]
+        allocate: bool,
+        /// Permit byte-range overlaps between code_mods, replacements, and the GBA header (0x00..0xC0)
+        #[arg(long = "allow-overlap")]
+        allow_overlap: bool,
+        /// Allow relocating replaced extents into ROM free space when resized
+        #[arg(long = "allow-relocate")]
+        allow_relocate: bool,
+        /// Overwrite existing output files
+        #[arg(long = "force")]
+        force: bool,
+    },
+    /// Audit shared vs. unique 10-bit tile references in a GBA text BG tilemap entry
+    TileUsage {
+        /// Path to the GBA ROM image
+        rom: PathBuf,
+        /// Path to the formatkit.asset-map.v1 JSON file
+        map: PathBuf,
+        /// Tilemap entry ID in the asset map
+        #[arg(long = "id", alias = "tilemap")]
+        id: String,
     },
 }
 
@@ -461,6 +511,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
             id,
             input,
             output,
+            allocate,
             allow_relocate,
             force,
         } => {
@@ -473,6 +524,69 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 .iter()
                 .find(|e| e.id == id)
                 .ok_or_else(|| format!("entry {id:?} not found in asset map"))?;
+
+            let raw_input =
+                fs::read(&input).map_err(|e| format!("read {}: {e}", input.display()))?;
+            let looks_like_image = raw_input.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10])
+                || (raw_input.len() >= 2 && &raw_input[..2] == b"P6");
+
+            if looks_like_image && is_tilemap_entry(entry) {
+                let img = decode_image_rgba(&raw_input)
+                    .map_err(|e| format!("decode image {}: {e}", input.display()))?;
+                let outcome = replace_batch_with_code_mods(
+                    &rom_bytes,
+                    &map,
+                    &[BatchReplacement {
+                        id: id.clone(),
+                        input: BatchReplaceInput::Image(img),
+                    }],
+                    &[],
+                    BatchOrder::CodeModsFirst,
+                    &BatchReplaceOptions {
+                        allocate,
+                        allow_overlap: false,
+                        allow_relocate,
+                    },
+                )?;
+                if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)
+                        .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+                }
+                fs::write(&output, &outcome.rom)
+                    .map_err(|e| format!("write {}: {e}", output.display()))?;
+                let rep = &outcome.entries[0];
+                if as_json {
+                    let summary = serde_json::json!({
+                        "id": id,
+                        "format_id": entry.format_id,
+                        "written_offset": rep.written_offset,
+                        "written_bytes": rep.new_bytes,
+                        "relocated": rep.relocated,
+                        "allocate": allocate,
+                        "approximated_pixels": rep.approximated_pixels,
+                        "checksum": outcome.checksum,
+                        "checksum_hex": format!("0x{:02X}", outcome.checksum),
+                        "actions": rep.actions,
+                        "output": output.display().to_string(),
+                    });
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "Replaced {} ({} bytes at 0x{:08X}, allocate={}, checksum=0x{:02X}) -> {}",
+                        id,
+                        rep.new_bytes,
+                        rep.written_offset,
+                        allocate,
+                        outcome.checksum,
+                        output.display()
+                    );
+                }
+                return Ok(());
+            }
+
             let off = entry
                 .offset
                 .ok_or_else(|| format!("entry {id:?} is missing offset"))?
@@ -494,9 +608,9 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                     ));
                 }
                 let body = &old_slice[header_bytes..old_slice.len() - trailer_bytes];
-                let input_text = fs::read_to_string(&input)
+                let input_text = std::str::from_utf8(&raw_input)
                     .map_err(|e| format!("read {}: {e}", input.display()))?;
-                let input_json: serde_json::Value = serde_json::from_str(&input_text)
+                let input_json: serde_json::Value = serde_json::from_str(input_text)
                     .map_err(|e| format!("parse {}: {e}", input.display()))?;
                 let patched_body = patch_schema_json(schema_val, body, &input_json)
                     .map_err(|e| format!("{id}: {e}"))?;
@@ -510,7 +624,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 framed.extend_from_slice(&old_slice[old_slice.len() - trailer_bytes..]);
                 framed
             } else {
-                fs::read(&input).map_err(|e| format!("read {}: {e}", input.display()))?
+                raw_input
             };
 
             let capacity = entry
@@ -567,6 +681,215 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                     rep.patched_pointers,
                     output.display()
                 );
+            }
+            Ok(())
+        }
+        AssetsCommands::ReplaceBatch {
+            rom,
+            map,
+            spec,
+            output,
+            ips: ips_out,
+            map_out,
+            allocate,
+            allow_overlap,
+            allow_relocate,
+            force,
+        } => {
+            check_file_overwrite(&output, force)?;
+            if let Some(ref p) = ips_out {
+                check_file_overwrite(p, force)?;
+            }
+            if let Some(ref p) = map_out {
+                check_file_overwrite(p, force)?;
+            }
+
+            let rom_bytes =
+                fs::read(&rom).map_err(|e| format!("read {}: {e}", rom.display()))?;
+            let asset_map = read_asset_map(&map)?;
+            let spec_text =
+                fs::read_to_string(&spec).map_err(|e| format!("read {}: {e}", spec.display()))?;
+            let parsed_spec: BatchSpec = serde_json::from_str(&spec_text)
+                .map_err(|e| format!("parse batch spec {}: {e}", spec.display()))?;
+            let spec_dir = spec.parent().unwrap_or_else(|| Path::new(""));
+
+            let resolve_rel = |raw: &str| -> PathBuf {
+                let p = PathBuf::from(raw);
+                if p.is_relative() && !spec_dir.as_os_str().is_empty() {
+                    spec_dir.join(p)
+                } else {
+                    p
+                }
+            };
+
+            let (spec_reps, spec_mods, order, spec_allow_overlap) = match parsed_spec {
+                BatchSpec::List(list) => (list, Vec::new(), BatchOrder::CodeModsFirst, false),
+                BatchSpec::Wrapped {
+                    replacements,
+                    code_mods,
+                    order,
+                    allow_overlap,
+                } => (replacements, code_mods, order, allow_overlap),
+            };
+            let effective_allow_overlap = allow_overlap || spec_allow_overlap;
+
+            let mut resolved_mods = Vec::with_capacity(spec_mods.len());
+            for (idx, cm) in spec_mods.into_iter().enumerate() {
+                match cm {
+                    CodeModSpec::Raw {
+                        label,
+                        offset,
+                        bytes,
+                        expected,
+                    } => {
+                        let off = usize::try_from(offset.0)
+                            .map_err(|_| format!("code_mod[{idx}]: offset overflow"))?;
+                        resolved_mods.push(CodeMod::Raw {
+                            label: label.unwrap_or_else(|| format!("code_mod[{idx}]")),
+                            offset: off,
+                            bytes,
+                            expected,
+                        });
+                    }
+                    CodeModSpec::Patch { label, patch } => {
+                        let patch_path = resolve_rel(&patch);
+                        let patch_bytes = fs::read(&patch_path)
+                            .map_err(|e| format!("read patch {}: {e}", patch_path.display()))?;
+                        resolved_mods.push(CodeMod::Patch {
+                            label: label.unwrap_or_else(|| patch.clone()),
+                            patch_bytes,
+                        });
+                    }
+                }
+            }
+
+            let mut resolved_reps = Vec::with_capacity(spec_reps.len());
+            for item in spec_reps {
+                let entry = asset_map
+                    .entries
+                    .iter()
+                    .find(|e| e.id == item.id)
+                    .ok_or_else(|| format!("entry {:?} not found in asset map", item.id))?;
+                let in_path = resolve_rel(&item.input);
+                let raw = fs::read(&in_path)
+                    .map_err(|e| format!("read {}: {e}", in_path.display()))?;
+                let looks_like_image = raw.starts_with(&[137, 80, 78, 71, 13, 10, 26, 10])
+                    || (raw.len() >= 2 && &raw[..2] == b"P6");
+                let input = if looks_like_image && is_tilemap_entry(entry) {
+                    let img = decode_image_rgba(&raw)
+                        .map_err(|e| format!("decode image {}: {e}", in_path.display()))?;
+                    BatchReplaceInput::Image(img)
+                } else if is_schema_entry(entry) {
+                    let text = std::str::from_utf8(&raw)
+                        .map_err(|e| format!("read {}: {e}", in_path.display()))?;
+                    let val: serde_json::Value = serde_json::from_str(text)
+                        .map_err(|e| format!("parse {}: {e}", in_path.display()))?;
+                    BatchReplaceInput::Json(val)
+                } else {
+                    BatchReplaceInput::Bytes(raw)
+                };
+                resolved_reps.push(BatchReplacement { id: item.id, input });
+            }
+
+            let outcome = replace_batch_with_code_mods(
+                &rom_bytes,
+                &asset_map,
+                &resolved_reps,
+                &resolved_mods,
+                order,
+                &BatchReplaceOptions {
+                    allocate,
+                    allow_overlap: effective_allow_overlap,
+                    allow_relocate,
+                },
+            )?;
+
+            if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+            }
+            fs::write(&output, &outcome.rom)
+                .map_err(|e| format!("write {}: {e}", output.display()))?;
+
+            if let Some(ref ips_path) = ips_out {
+                let ips_bytes = ips::create(&rom_bytes, &outcome.rom)
+                    .map_err(|e| format!("create IPS patch: {e}"))?;
+                if let Some(parent) = ips_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)
+                        .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+                }
+                fs::write(ips_path, &ips_bytes)
+                    .map_err(|e| format!("write {}: {e}", ips_path.display()))?;
+            }
+
+            if let Some(ref map_out_path) = map_out {
+                let map_json = serde_json::to_string_pretty(&outcome.map)
+                    .map_err(|e| format!("serialize updated map: {e}"))?;
+                if let Some(parent) = map_out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)
+                        .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+                }
+                fs::write(map_out_path, &map_json)
+                    .map_err(|e| format!("write {}: {e}", map_out_path.display()))?;
+            }
+
+            if as_json {
+                let receipt = serde_json::json!({
+                    "rom": rom.display().to_string(),
+                    "output": output.display().to_string(),
+                    "bytes": outcome.rom.len(),
+                    "checksum": outcome.checksum,
+                    "checksum_hex": format!("0x{:02X}", outcome.checksum),
+                    "order": order,
+                    "allow_overlap": effective_allow_overlap,
+                    "allocate": allocate,
+                    "approximated_pixels": outcome.approximated_pixels,
+                    "entries": outcome.entries,
+                    "code_mods_applied": outcome.code_mods_applied,
+                    "actions": outcome.actions,
+                    "ips_output": ips_out.as_ref().map(|p| p.display().to_string()),
+                    "map_output": map_out.as_ref().map(|p| p.display().to_string()),
+                });
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&receipt).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Batch replaced {} asset(s) and {} code mod(s) (checksum 0x{:02X}) -> {}",
+                    outcome.entries.len(),
+                    outcome.code_mods_applied.len(),
+                    outcome.checksum,
+                    output.display()
+                );
+                for action in &outcome.actions {
+                    println!("  - {action}");
+                }
+            }
+            Ok(())
+        }
+        AssetsCommands::TileUsage { rom, map, id } => {
+            let rom_bytes =
+                fs::read(&rom).map_err(|e| format!("read {}: {e}", rom.display()))?;
+            let asset_map = read_asset_map(&map)?;
+            let report = tile_usage(&rom_bytes, &asset_map, &id)?;
+            if as_json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Tile usage for {} ({}x{}, {} cells):",
+                    report.id, report.width, report.height, report.total_cells
+                );
+                println!(
+                    "  Distinct tiles: {} ({} shared, {} unique)",
+                    report.distinct_tiles, report.shared_count, report.unique_count
+                );
+                for s in &report.shared_tiles {
+                    println!("  Shared tile {}: {} cells", s.tile, s.count);
+                }
             }
             Ok(())
         }
