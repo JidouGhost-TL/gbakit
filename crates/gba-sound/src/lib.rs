@@ -376,6 +376,29 @@ pub fn extract_pcm(bytes: &[u8], max_samples: usize) -> Result<(WaveDataHeader, 
     Ok((hdr, Pcm::new(rate, samples16)))
 }
 
+/// Encode 16-bit signed PCM samples as standard 16-bit uncompressed mono RIFF WAV.
+pub fn encode_wav_pcm16_mono(sample_rate: u32, pcm_i16: &[i16]) -> Result<Vec<u8>> {
+    let rate = if sample_rate == 0 {
+        13_379
+    } else {
+        sample_rate
+    };
+    let data_bytes = (pcm_i16.len() as u64)
+        .checked_mul(2)
+        .ok_or(Error::ResourceLimit {
+            resource: "wav_data_bytes",
+            requested: pcm_i16.len() as u64,
+            limit: u64::MAX,
+        })?;
+    let header = formatkit_audio::wav_header_pcm(rate, 1, 16, data_bytes)?;
+    let mut out = Vec::with_capacity(44 + pcm_i16.len() * 2);
+    out.extend_from_slice(&header);
+    for &s in pcm_i16 {
+        out.extend_from_slice(&s.to_le_bytes());
+    }
+    Ok(out)
+}
+
 /// Encode 8-bit signed PCM samples as standard 16-bit uncompressed mono RIFF WAV.
 pub fn encode_wav_i16_mono(sample_rate: u32, pcm_i8: &[i8]) -> Result<Vec<u8>> {
     let rate = if sample_rate == 0 {
