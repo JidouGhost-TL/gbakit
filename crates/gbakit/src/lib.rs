@@ -21,6 +21,7 @@ pub mod link;
 pub mod link_bridge;
 pub mod multiboot;
 pub mod preview;
+pub mod replace_batch;
 pub mod rfu;
 pub mod schema_csv;
 pub mod schema_data;

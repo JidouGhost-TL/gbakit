@@ -185,6 +185,20 @@ pub fn compute_header_complement(slice_a0_to_bc: &[u8]) -> u8 {
     chk.wrapping_sub(0x19)
 }
 
+/// Recompute and write the GBA 8-bit header complement checksum at offset `0xBD`.
+pub fn fix_header_checksum(rom: &mut [u8]) -> Result<u8> {
+    if rom.len() < HEADER_SIZE {
+        return Err(Error::Truncated {
+            offset: 0,
+            needed: HEADER_SIZE,
+            available: rom.len(),
+        });
+    }
+    let chk = compute_header_complement(&rom[0xA0..0xBD]);
+    rom[0xBD] = chk;
+    Ok(chk)
+}
+
 /// Map a GBA Wait State 0 ROM bus address (`0x08000000..`) to a ROM file offset.
 pub fn bus_to_rom_offset(bus_addr: u32, rom_len: usize) -> Option<usize> {
     if bus_addr < ROM_BUS_BASE {

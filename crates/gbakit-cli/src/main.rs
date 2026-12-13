@@ -63,6 +63,7 @@ mod ereader;
 mod link;
 mod map;
 mod modding;
+mod ppu;
 mod schema;
 mod table;
 mod text;
@@ -241,6 +242,103 @@ fn cmd_info(path: &PathBuf, as_json: bool) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
     let out = format_info_output(&bytes, as_json)?;
     println!("{out}");
+    Ok(())
+}
+
+fn cmd_checksum(
+    rom: &Path,
+    fix: bool,
+    output: Option<&Path>,
+    force: bool,
+    as_json: bool,
+) -> Result<(), String> {
+    if output.is_some() && !fix {
+        return Err("--output requires --fix".into());
+    }
+    let mut bytes = fs::read(rom).map_err(|e| format!("read {}: {e}", rom.display()))?;
+    let hdr = AgbHeader::parse(&bytes).map_err(|e| format!("parse header: {e}"))?;
+    let was_valid = hdr.header_checksum == hdr.computed_checksum;
+
+    if !fix {
+        if as_json {
+            let payload = serde_json::json!({
+                "rom": rom.display().to_string(),
+                "bytes": bytes.len(),
+                "checksum_header": hdr.header_checksum,
+                "checksum_header_hex": format!("0x{:02X}", hdr.header_checksum),
+                "checksum_computed": hdr.computed_checksum,
+                "checksum_computed_hex": format!("0x{:02X}", hdr.computed_checksum),
+                "valid": was_valid,
+                "fixed": false,
+            });
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+            );
+        } else {
+            println!(
+                "Checksum: 0x{:02X}, computed: 0x{:02X}, valid: {}",
+                hdr.header_checksum, hdr.computed_checksum, was_valid
+            );
+        }
+        return Ok(());
+    }
+
+    let target = match output {
+        Some(out_path) => {
+            if out_path.exists() && !force {
+                return Err(format!(
+                    "refusing to overwrite existing file {} without --force",
+                    out_path.display()
+                ));
+            }
+            out_path
+        }
+        None => {
+            if !force {
+                return Err(
+                    "in-place --fix requires --force (or pass --output <file> to write a new ROM)"
+                        .into(),
+                );
+            }
+            rom
+        }
+    };
+
+    let fixed_chk = gbakit::rom::fix_header_checksum(&mut bytes)
+        .map_err(|e| format!("fix header checksum: {e}"))?;
+    if let Some(parent) = target.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+    }
+    fs::write(target, &bytes).map_err(|e| format!("write {}: {e}", target.display()))?;
+
+    if as_json {
+        let payload = serde_json::json!({
+            "rom": rom.display().to_string(),
+            "output": target.display().to_string(),
+            "bytes": bytes.len(),
+            "checksum_before": hdr.header_checksum,
+            "checksum_before_hex": format!("0x{:02X}", hdr.header_checksum),
+            "checksum_after": fixed_chk,
+            "checksum_after_hex": format!("0x{:02X}", fixed_chk),
+            "was_valid": was_valid,
+            "valid": true,
+            "fixed": true,
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "Checksum: 0x{:02X} -> 0x{:02X} (wrote {} bytes to {})",
+            hdr.header_checksum,
+            fixed_chk,
+            bytes.len(),
+            target.display()
+        );
+    }
     Ok(())
 }
 
@@ -4015,6 +4113,20 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
+    /// Compute, verify, or repair the GBA 8-bit header complement checksum (0xBD)
+    Checksum {
+        /// Path to the GBA ROM image
+        rom: PathBuf,
+        /// Repair the header complement checksum at offset 0xBD
+        #[arg(long = "fix")]
+        fix: bool,
+        /// Output path for the repaired ROM (requires --fix)
+        #[arg(short = 'o', long = "output")]
+        output: Option<PathBuf>,
+        /// Allow overwriting an existing file or modifying the ROM in place with --fix
+        #[arg(long = "force")]
+        force: bool,
+    },
     /// Alias for `info`
     Inspect {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
@@ -4074,6 +4186,11 @@ enum Commands {
     Gfx {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
+    },
+    /// Hardware PPU X-Ray layer inspection and splitting (VRAM/PRAM/OAM/IO -> RGBA PNGs)
+    Ppu {
+        #[command(subcommand)]
+        command: ppu::PpuCommands,
     },
     /// Scan, extract, repack, and replace PACK/WAYFORWARD/SFCD archives
     Archive {
@@ -4893,6 +5010,15 @@ fn main() -> ExitCode {
             let (full, json) = build_legacy_args("info", args, cli.json);
             (dispatch_legacy(&full), json)
         }
+        Commands::Checksum {
+            rom,
+            fix,
+            output,
+            force,
+        } => (
+            cmd_checksum(&rom, fix, output.as_deref(), force, cli.json),
+            cli.json,
+        ),
         Commands::Inspect { args } => {
             let (full, json) = build_legacy_args("inspect", args, cli.json);
             (dispatch_legacy(&full), json)
@@ -4941,6 +5067,7 @@ fn main() -> ExitCode {
             let (full, json) = build_legacy_args("gfx", args, cli.json);
             (dispatch_legacy(&full), json)
         }
+        Commands::Ppu { command } => (ppu::dispatch_ppu(command, cli.json), cli.json),
         Commands::Archive { args } => {
             let (full, json) = build_legacy_args("archive", args, cli.json);
             (dispatch_legacy(&full), json)

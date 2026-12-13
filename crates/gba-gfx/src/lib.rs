@@ -5,6 +5,7 @@
 
 mod font;
 mod oam;
+pub mod ppu_split;
 mod render;
 pub mod replace;
 pub mod ripper;
@@ -13,6 +14,10 @@ pub mod tilemap_replace;
 pub use font::{decode_glyph_1bpp, decode_glyph_2bpp};
 pub use formatkit_core::Image;
 pub use oam::{ObjAffine, ObjAttr, ObjColorMode, ObjMode, ObjShape};
+pub use ppu_split::{
+    split_ppu_layers, PpuMode, PpuSplitLayers, GBA_BG_VRAM_SIZE, GBA_IO_SIZE, GBA_MIN_IO_SIZE,
+    GBA_OAM_SIZE, GBA_OBJ_VRAM_OFFSET, GBA_PRAM_SIZE, GBA_VRAM_SIZE,
+};
 pub use render::{
     decode_mode3_image, decode_mode3_rgba, decode_mode4_image, decode_mode4_rgba,
     decode_mode5_image, decode_mode5_rgba, render_bg_text_4bpp_rgba, screen_block_entry_index,
