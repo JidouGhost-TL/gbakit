@@ -1,0 +1,239 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.a2ce.weapons",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 8388608
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        50,
+        67,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 5266748,
+    "trailer_bytes": 0,
+    "stride": 28,
+    "count": {
+      "kind": "fixed",
+      "count": 59
+    },
+    "fields": [
+      {
+        "name": "item_id",
+        "offset": 0,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Item ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "icon_id",
+        "offset": 2,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Icon ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "price",
+        "offset": 4,
+        "field_type": {
+          "kind": "u32"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 999999
+        },
+        "ui": {
+          "label": "Buy Price (Gold)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "weapon_type",
+        "offset": 8,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Weapon Class",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "attack",
+        "offset": 10,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Attack Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "defense",
+        "offset": 11,
+        "field_type": {
+          "kind": "i8"
+        },
+        "bounds": {
+          "min": -128,
+          "max": 127
+        },
+        "ui": {
+          "label": "Defense Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "strength",
+        "offset": 12,
+        "field_type": {
+          "kind": "i8"
+        },
+        "bounds": {
+          "min": -128,
+          "max": 127
+        },
+        "ui": {
+          "label": "STR Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "constitution",
+        "offset": 13,
+        "field_type": {
+          "kind": "i8"
+        },
+        "bounds": {
+          "min": -128,
+          "max": 127
+        },
+        "ui": {
+          "label": "CON Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "intelligence",
+        "offset": 14,
+        "field_type": {
+          "kind": "i8"
+        },
+        "bounds": {
+          "min": -128,
+          "max": 127
+        },
+        "ui": {
+          "label": "INT Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "luck",
+        "offset": 15,
+        "field_type": {
+          "kind": "i8"
+        },
+        "bounds": {
+          "min": -128,
+          "max": 127
+        },
+        "ui": {
+          "label": "LCK Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Castlevania: Aria of Sorrow (A2CE v0) weapon table at 0x505D3C (59 rows x 28 bytes, Ghidra-verified 28-byte stride, ends cleanly at 0x5063B0).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "a2ce",
+      "castlevania-aria-of-sorrow",
+      "weapons"
+    ]
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.bzme.items",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 16777216
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        66,
+        90,
+        77,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 1037748,
+    "trailer_bytes": 0,
+    "stride": 8,
+    "count": {
+      "kind": "fixed",
+      "count": 118
+    },
+    "fields": [
+      {
+        "name": "menu_slot",
+        "offset": 0,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Menu Slot",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "ammo_type",
+        "offset": 1,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Ammo/Submenu Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "max_qty",
+        "offset": 2,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Max Quantity / Flag",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "flags",
+        "offset": 3,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Item Flags",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "name_text_id",
+        "offset": 4,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Name Text ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "desc_text_id",
+        "offset": 6,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Description Text ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "The Legend of Zelda: The Minish Cap (BZME v0) item metadata table at 0x0FD5B4 (118 rows x 8 bytes, Ghidra-verified 8-byte stride, ends cleanly at 0x0FD964).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "bzme",
+      "zelda-minish-cap",
+      "items"
+    ]
+  }
+}

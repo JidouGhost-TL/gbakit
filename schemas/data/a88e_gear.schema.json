@@ -1,0 +1,185 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.a88e.gear",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 16777216
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        56,
+        56,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 3925628,
+    "trailer_bytes": 0,
+    "stride": 20,
+    "count": {
+      "kind": "fixed",
+      "count": 46
+    },
+    "fields": [
+      {
+        "name": "price",
+        "offset": 4,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 9999
+        },
+        "ui": {
+          "label": "Buy Price (Coins)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "stat1_type",
+        "offset": 6,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Primary Stat Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "stat1_bonus",
+        "offset": 8,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Primary Stat Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "stat2_type",
+        "offset": 10,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Secondary Stat Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "stat2_bonus",
+        "offset": 12,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Secondary Stat Bonus",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "tier",
+        "offset": 14,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "Gear Tier / Effect",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "equip_mask",
+        "offset": 17,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 3
+        },
+        "ui": {
+          "label": "Equip Mask (1=Mario, 2=Luigi, 3=Both)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Mario & Luigi: Superstar Saga (A88E v0) clothing/gear table at 0x3BE67C (46 rows x 20 bytes, Ghidra-verified 20-byte stride, ends cleanly at 0x3BEA14).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "a88e",
+      "mario-and-luigi",
+      "gear"
+    ]
+  }
+}

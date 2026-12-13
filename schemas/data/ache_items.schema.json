@@ -1,0 +1,131 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.ache.items",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 8388608
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        67,
+        72,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 4924580,
+    "trailer_bytes": 0,
+    "stride": 12,
+    "count": {
+      "kind": "fixed",
+      "count": 37
+    },
+    "fields": [
+      {
+        "name": "item_id",
+        "offset": 0,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Item ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "icon_id",
+        "offset": 2,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Icon ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "item_type",
+        "offset": 4,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Item Category / Flags",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "heal_value",
+        "offset": 6,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 9999
+        },
+        "ui": {
+          "label": "Restore Value",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Castlevania: Harmony of Dissonance (ACHE v0) consumable item table at 0x4B24A4 (37 rows x 12 bytes, Ghidra-verified 12-byte stride, ends cleanly at 0x4B2660).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "ache",
+      "castlevania-harmony-of-dissonance",
+      "items"
+    ]
+  }
+}

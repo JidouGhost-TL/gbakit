@@ -1,0 +1,222 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.bmxe.sprite_stats",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 8388608
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        66,
+        77,
+        88,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 2821480,
+    "trailer_bytes": 0,
+    "stride": 18,
+    "count": {
+      "kind": "fixed",
+      "count": 206
+    },
+    "fields": [
+      {
+        "name": "health",
+        "offset": 0,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Max Health",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "damage",
+        "offset": 2,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Contact Damage",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "weakness",
+        "offset": 4,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Weakness Bitmask",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "no_drop_prob",
+        "offset": 6,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "No-Drop Weight (/1024)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "small_energy_prob",
+        "offset": 8,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "Small Energy Weight (/1024)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "large_energy_prob",
+        "offset": 10,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "Large Energy Weight (/1024)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "missile_prob",
+        "offset": 12,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "Missile Drop Weight (/1024)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "super_missile_prob",
+        "offset": 14,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "Super Missile Weight (/1024)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "power_bomb_prob",
+        "offset": 16,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1024
+        },
+        "ui": {
+          "label": "Power Bomb Weight (/1024)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Metroid: Zero Mission (BMXE v0) primary sprite stats table at 0x2B0D68 (206 rows x 18 bytes, Ghidra-verified 18-byte stride, ends cleanly at 0x2B1BE4).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "bmxe",
+      "metroid-zero-mission",
+      "sprites",
+      "enemies"
+    ]
+  }
+}
