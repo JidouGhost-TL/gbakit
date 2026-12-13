@@ -241,6 +241,42 @@ pub fn parse_asset_format(format: &str) -> (Option<&'static str>, u8) {
         Some("camelot-lz2")
     } else if lower.contains("camelot") {
         Some("camelot-lz")
+    } else if lower.contains("pucrunch") {
+        Some("pucrunch")
+    } else if lower.contains("bpe-marvelous") || lower.contains("bpe_marvelous") {
+        Some("bpe-marvelous")
+    } else if lower.contains("bpe-namco") || lower.contains("bpe_namco") {
+        Some("bpe-namco")
+    } else if lower.contains("bpe") {
+        Some("bpe")
+    } else if lower.contains("rnc2") {
+        Some("rnc2")
+    } else if lower.contains("alphadream-lz") || lower.contains("alphadream_lz") {
+        Some("alphadream-lz")
+    } else if lower.contains("visual-impact-lz87")
+        || lower.contains("visual_impact_lz87")
+        || lower.contains("lz87")
+    {
+        Some("visual-impact-lz87")
+    } else if lower.contains("gzip") {
+        Some("gzip")
+    } else if lower.contains("zlib") {
+        Some("zlib")
+    } else if lower.contains("rfx-rar20")
+        || lower.contains("rfx_rar20")
+        || lower.contains("rar20")
+    {
+        Some("rfx-rar20")
+    } else if lower.contains("eurocom-edl")
+        || lower.contains("eurocom_edl")
+        || lower == "edl"
+        || lower.starts_with("edl-")
+        || lower.starts_with("edl_")
+        || lower.ends_with(".edl")
+        || lower.contains(".edl-")
+        || lower.contains(".edl_")
+    {
+        Some("eurocom-edl")
     } else {
         None
     };
@@ -2434,4 +2470,98 @@ pub fn inspect_studio_asset(
     };
 
     serde_json::to_string(&payload).map_err(|e| format!("serialize studio inspection JSON: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gba_rom::formats::deflate_streams::{GzipStream, ZlibStream};
+
+    #[test]
+    fn parse_asset_format_supports_all_extended_codec_short_names_and_suffixes() {
+        let cases = [
+            ("pucrunch", (Some("pucrunch"), 4)),
+            ("pucrunch-8bpp", (Some("pucrunch"), 8)),
+            ("compress.pucrunch-4bpp", (Some("pucrunch"), 4)),
+            ("bpe", (Some("bpe"), 4)),
+            ("bpe-4bpp", (Some("bpe"), 4)),
+            ("bpe-marvelous", (Some("bpe-marvelous"), 4)),
+            ("bpe_marvelous-8bpp", (Some("bpe-marvelous"), 8)),
+            ("bpe-namco", (Some("bpe-namco"), 4)),
+            ("bpe_namco-8bpp", (Some("bpe-namco"), 8)),
+            ("rnc2", (Some("rnc2"), 4)),
+            ("rnc2-8bpp", (Some("rnc2"), 8)),
+            ("compress.rnc2-4bpp", (Some("rnc2"), 4)),
+            ("alphadream-lz", (Some("alphadream-lz"), 4)),
+            ("alphadream_lz-8bpp", (Some("alphadream-lz"), 8)),
+            ("compress.alphadream-lz-4bpp", (Some("alphadream-lz"), 4)),
+            ("visual-impact-lz87", (Some("visual-impact-lz87"), 4)),
+            ("visual_impact_lz87-8bpp", (Some("visual-impact-lz87"), 8)),
+            ("lz87", (Some("visual-impact-lz87"), 4)),
+            ("lz87-8bpp", (Some("visual-impact-lz87"), 8)),
+            ("gzip", (Some("gzip"), 4)),
+            ("gzip-4bpp", (Some("gzip"), 4)),
+            ("compress.gzip-8bpp", (Some("gzip"), 8)),
+            ("zlib", (Some("zlib"), 4)),
+            ("zlib-8bpp", (Some("zlib"), 8)),
+            ("compress.zlib-4bpp", (Some("zlib"), 4)),
+            ("rfx-rar20", (Some("rfx-rar20"), 4)),
+            ("rfx_rar20-8bpp", (Some("rfx-rar20"), 8)),
+            ("rar20", (Some("rfx-rar20"), 4)),
+            ("rar20-4bpp", (Some("rfx-rar20"), 4)),
+            ("eurocom-edl", (Some("eurocom-edl"), 4)),
+            ("eurocom_edl-8bpp", (Some("eurocom-edl"), 8)),
+            ("edl", (Some("eurocom-edl"), 4)),
+            ("edl-4bpp", (Some("eurocom-edl"), 4)),
+            ("compress.eurocom-edl-8bpp", (Some("eurocom-edl"), 8)),
+        ];
+
+        for (input, expected) in cases {
+            assert_eq!(
+                parse_asset_format(input),
+                expected,
+                "unexpected parse_asset_format result for {input:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn extract_asset_bytes_roundtrips_gzip_and_zlib_short_and_suffixed_formats() {
+        let plain: Vec<u8> = (0u8..128).collect();
+
+        let gzip_bytes = GzipStream::compress(&plain)
+            .expect("gzip compress")
+            .to_bytes()
+            .expect("gzip serialize");
+        let zlib_bytes = ZlibStream::compress(&plain)
+            .expect("zlib compress")
+            .to_bytes()
+            .expect("zlib serialize");
+
+        let mut rom = vec![0xFFu8; 0x400];
+        let gzip_off = 0x40usize;
+        let zlib_off = 0x200usize;
+        rom[gzip_off..gzip_off + gzip_bytes.len()].copy_from_slice(&gzip_bytes);
+        rom[zlib_off..zlib_off + zlib_bytes.len()].copy_from_slice(&zlib_bytes);
+
+        for fmt in ["gzip", "gzip-4bpp", "compress.gzip", "compress.gzip-8bpp"] {
+            let out = extract_asset_bytes(&rom, gzip_off as u32, gzip_bytes.len() as u32, fmt)
+                .unwrap_or_else(|e| panic!("extract_asset_bytes({fmt:?}) failed: {e}"));
+            assert_eq!(out, plain, "gzip mismatch for {fmt:?}");
+
+            let out_auto = extract_asset_bytes(&rom, gzip_off as u32, 0, fmt)
+                .unwrap_or_else(|e| panic!("extract_asset_bytes({fmt:?}, len=0) failed: {e}"));
+            assert_eq!(out_auto, plain, "gzip auto-length mismatch for {fmt:?}");
+        }
+
+        for fmt in ["zlib", "zlib-4bpp", "compress.zlib", "compress.zlib-8bpp"] {
+            let out = extract_asset_bytes(&rom, zlib_off as u32, zlib_bytes.len() as u32, fmt)
+                .unwrap_or_else(|e| panic!("extract_asset_bytes({fmt:?}) failed: {e}"));
+            assert_eq!(out, plain, "zlib mismatch for {fmt:?}");
+
+            let out_auto = extract_asset_bytes(&rom, zlib_off as u32, 0, fmt)
+                .unwrap_or_else(|e| panic!("extract_asset_bytes({fmt:?}, len=0) failed: {e}"));
+            assert_eq!(out_auto, plain, "zlib auto-length mismatch for {fmt:?}");
+        }
+    }
 }

@@ -4411,18 +4411,30 @@ pub fn schema_entry_params<'a>(
                 )
             })?
     };
-    let header_bytes = mapping
+    let header_bytes_u64 = mapping
         .params
         .as_ref()
         .and_then(|p| p.get("header_bytes"))
         .and_then(serde_json::Value::as_u64)
-        .unwrap_or(0) as usize;
-    let trailer_bytes = mapping
+        .unwrap_or(0);
+    let header_bytes = usize::try_from(header_bytes_u64).map_err(|_| {
+        format!(
+            "entry {:?} mapping.params.header_bytes ({header_bytes_u64}) exceeds platform usize",
+            entry.id
+        )
+    })?;
+    let trailer_bytes_u64 = mapping
         .params
         .as_ref()
         .and_then(|p| p.get("trailer_bytes"))
         .and_then(serde_json::Value::as_u64)
-        .unwrap_or(0) as usize;
+        .unwrap_or(0);
+    let trailer_bytes = usize::try_from(trailer_bytes_u64).map_err(|_| {
+        format!(
+            "entry {:?} mapping.params.trailer_bytes ({trailer_bytes_u64}) exceeds platform usize",
+            entry.id
+        )
+    })?;
     Ok((schema_val, header_bytes, trailer_bytes))
 }
 

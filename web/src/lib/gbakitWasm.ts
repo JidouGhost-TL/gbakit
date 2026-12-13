@@ -105,7 +105,8 @@ export interface RomInspection {
 }
 
 export interface AssetMapping {
-  kind: "raw-image" | "raw-audio" | "compressed" | "exe-indexed" | "companion" | "opaque";
+  kind: "raw-image" | "raw-audio" | "compressed" | "exe-indexed" | "companion" | "opaque" | "schema";
+  schema_ref?: string;
   params?: Record<string, unknown>;
   paired_with?: string | string[];
   relations?: Record<string, string | string[]>;
@@ -147,6 +148,10 @@ export interface AssetMapDoc {
     bank?: number;
     note?: string;
   }>;
+  shared?: {
+    schemas?: Record<string, unknown>;
+    [key: string]: unknown;
+  };
   entries: AssetEntry[];
 }
 

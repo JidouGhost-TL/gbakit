@@ -596,6 +596,12 @@ fn corpus_1451_zero_editable_fields_overlap_magic_or_checksums() {
             other => panic!("[{}] expected SparseFields body, got {other:?}", def.id),
         };
 
+        assert_eq!(
+            def.fields.len(),
+            fields.len(),
+            "[{}] schema field count mismatch",
+            def.id
+        );
         for (raw_field, schema_field) in def.fields.iter().zip(fields.iter()) {
             let f_start = raw_field.offset;
             let f_end = raw_field.offset + raw_field.size;

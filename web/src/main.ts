@@ -255,13 +255,28 @@ function wireDropzone(
   });
 }
 
+function resolveEntrySchema(
+  entry: AssetEntry | null,
+  assetMap: AssetMapDoc | null = state.assetMap,
+): unknown {
+  if (!entry) return undefined;
+  const schemaRef = entry.mapping?.schema_ref;
+  if (schemaRef) {
+    const sharedSchema = assetMap?.shared?.schemas?.[schemaRef];
+    if (sharedSchema !== undefined) return sharedSchema;
+  }
+  return entry.mapping?.params?.schema;
+}
+
 function isSchemaAssetEntry(entry: AssetEntry | null): boolean {
   if (!entry) return false;
   const fmt = (entry.format_id ?? "").toLowerCase();
   const inner = getEffectiveInnerFormat(entry).toLowerCase();
   return (
-    (fmt === "gba.data.schema" || inner === "gba.data.schema") &&
-    entry.mapping?.params?.schema !== undefined
+    (entry.mapping?.kind === "schema" ||
+      fmt === "gba.data.schema" ||
+      inner === "gba.data.schema") &&
+    resolveEntrySchema(entry) !== undefined
   );
 }
 
@@ -1776,7 +1791,7 @@ function renderAssetPreview(): void {
   if (isSchemaAssetEntry(entry)) {
     schemaPanel.style.display = "block";
     try {
-      const schemaStr = JSON.stringify(entry.mapping?.params?.schema);
+      const schemaStr = JSON.stringify(resolveEntrySchema(entry));
       const decoded = previewSchemaAsset(state.romBytes, entry.offset, entry.size, schemaStr);
       byId<HTMLTextAreaElement>("schema-editor-textarea").value = JSON.stringify(decoded, null, 2);
       infoEl.textContent = `gba.data.schema (${decoded.schema_id}, ${decoded.claimed_bytes} claimed B)`;
@@ -2813,7 +2828,7 @@ function wireEvents(): void {
   byId<HTMLButtonElement>("schema-patch-btn").addEventListener("click", () => {
     const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
     if (!entry || !state.romBytes || entry.offset === undefined || !isSchemaAssetEntry(entry)) return;
-    const schemaStr = JSON.stringify(entry.mapping?.params?.schema);
+    const schemaStr = JSON.stringify(resolveEntrySchema(entry));
     const editsStr = byId<HTMLTextAreaElement>("schema-editor-textarea").value;
     try {
       const patched = replaceSchemaAsset(state.romBytes, entry.offset, entry.size, schemaStr, editsStr);
@@ -2828,7 +2843,7 @@ function wireEvents(): void {
   byId<HTMLButtonElement>("schema-queue-mod-btn").addEventListener("click", () => {
     const entry = state.assetMap?.entries.find((e) => e.id === state.selectedAssetId) ?? null;
     if (!entry || !state.romBytes || entry.offset === undefined || !isSchemaAssetEntry(entry)) return;
-    const schemaStr = JSON.stringify(entry.mapping?.params?.schema);
+    const schemaStr = JSON.stringify(resolveEntrySchema(entry));
     const editsStr = byId<HTMLTextAreaElement>("schema-editor-textarea").value;
     try {
       // Dry-run validate before queueing

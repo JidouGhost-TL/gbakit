@@ -23,7 +23,7 @@ gbakit detect <file> --json      # Magic/invariant format detection (ignores fil
 | Category | Count | Highlights |
 |---|---:|---|
 | `studio` | 70 | PLT0, IS-ASC03, PIFF/RBHF, Nitro-GBA, JCG, ANP, Chunsoft SIRO/AT4P, Griptonite, Camelot, Konami KCE/KCEJ/KCEO, Vicarious Visions, Digital Eclipse, Dimps, Capcom MMBN, Broccoli, Mistic Burp, Visual Impact, Halfbrick, Torus, Brownie Brown, and more |
-| `compress` | 21 | GBA BIOS (`bios-lz77`, `bios-lz11`, `bios-rle`, `bios-huffman`, `bios-diff`), `yaz0-raw`, `rnc2`, `alphadream-lz`, `visual-impact-lz87`, `gzip`, `zlib`, `rfx-rar20`, `eurocom-edl`, `a2m-lzss`, `natsume-le`, `ez00`, `nsp8`, `webfoot-lz`, `camelot-lz`, `pucrunch`, `bpe`, `studio-codecs` |
+| `compress` | 21 | GBA BIOS (`bios-lz77`, `bios-rle`, `bios-huffman`, `bios-diff`), `yaz0-raw`, `rnc2`, `alphadream-lz`, `visual-impact-lz87`, `gzip`, `zlib`, `rfx-rar20`, `eurocom-edl`, `a2m-lzss`, `natsume-le`, `ez00`, `nsp8`, `webfoot-lz`, `camelot-lz`, `pucrunch`, `bpe`, `studio-codecs` |
 | `audio` | 11 | M4A/MP2000 (`audio.m4a-sappy`), 21 ARM sound engines (`audio.arm-sound-engines`), Krawall, GAX FX, Engine SW SFX, Full Fat, Ubisoft Milan, Mobius CCSF/GSM/PCM, Stream53 |
 | `text` | 6 | Charmap scripts, Huffman scripts, VWF fonts, pointer-guided ASCII/Shift-JIS tables, Crave Bible Huffman |
 | `rom` | 5 | `rom.agb-header`, `rom.multiboot`, `rom.multicart`, `rom.pointer-table`, `rom.record-table` |
@@ -54,7 +54,7 @@ Schema entries in `formatkit.asset-map.v1` support both `mapping.kind: "schema"`
 
 ```json
 {
-  "shared": { "schemas": { "items": { "schema": "formatkit.schema/1", "...": "..." } } },
+  "shared": { "schemas": { "items": { "schema_version": "formatkit.schema/1", "...": "..." } } },
   "entries": [
     {
       "id": "item_table",
@@ -71,9 +71,9 @@ Schema entries in `formatkit.asset-map.v1` support both `mapping.kind: "schema"`
 ### 2. Declarative Binary Schemas (`formatkit.schema/1` & `gba.data.schema`)
 
 ```bash
-gbakit schema verify schema.json data.bin --json
-gbakit schema decode schema.json data.bin --json
-gbakit schema patch schema.json data.bin --edits edits.json -o patched.bin
+gbakit schema verify data.bin --schema schema.json --json
+gbakit schema decode data.bin --schema schema.json --csv out.csv --json
+gbakit schema patch data.bin --schema schema.json --set items[0].price=500 -o patched.bin
 gbakit assets extract rom.gba --asset-map map.json --id item_table -o item_table.json
 gbakit assets replace rom.gba --asset-map map.json --id item_table --input edits.json -o patched.gba
 gbakit table scan rom.gba --json                           # Pointer & fixed-stride record tables
@@ -83,20 +83,20 @@ gbakit table scan rom.gba --json                           # Pointer & fixed-str
 
 ```bash
 gbakit save inspect game.sav --json
-gbakit save verify game.sav --id bpee --json
-gbakit save export-schema --id bpee -o bpee.schema.json    # Export any of 1,451 defs to formatkit.schema/1
-gbakit save edit game.sav --id bpee --set play_time_hours=123 -o fixed.sav
-gbakit save fix game.sav --id bpee -o fixed.sav            # Repair checksums safely
+gbakit save verify bpee game.sav
+gbakit save export-schema bpee -o bpee.schema.json         # Export any of 1,451 defs to formatkit.schema/1
+gbakit save set game.sav play_time_hours 123 -o fixed.sav --format bpee
+gbakit save fix bpee game.sav -o fixed.sav                 # Repair checksums safely
 ```
 
 ### 4. Compression, Graphics, Audio, Text & Patches
 
 ```bash
-gbakit compress decode blob.bin --codec lz77 -o out.bin
-gbakit gfx rip rom.gba --offset 0x1000 --palette 0x2000 -o tiles.png
-gbakit audio scan rom.gba --json
-gbakit patch create orig.gba mod.gba --format bps -o mod.bps
-gbakit patch apply orig.gba mod.bps -o rebuilt.gba
+gbakit compress decode-lz77 rom.gba 0x1000 out.bin
+gbakit gfx rip rom.gba -o ripped/
+gbakit sound wav rom.gba --offset 0x10000 -o sample.wav
+gbakit patch create orig.gba mod.gba -o mod.bps --format bps
+gbakit patch apply mod.bps orig.gba rebuilt.gba
 ```
 
 ## Global CLI Contract
