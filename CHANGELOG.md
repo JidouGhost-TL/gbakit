@@ -2,6 +2,29 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.2.9] - 2026-12-13
+
+### Changed
+- **FormatKit `=0.2.3` Alignment:**
+  - Upgraded all 8 `formatkit-*` workspace dependencies to exact `=0.2.3` pins and removed the direct `miniz_oxide` workspace dependency.
+- **Tier-1 Codec & Core/Pixel Deduplication:**
+  - Delegated `deflate_streams.rs` and `mistic_burp.rs` to `formatkit-codec::{gzip, inflate, deflate}` + `formatkit-core::checksum`, `gba-compress/src/bpe.rs` to `formatkit-codec::bpe`, `visual_impact.rs` to `formatkit-codec::okumura`, `mto_lzpack.rs` to `formatkit-codec::tagged_lz77`, and `eurocom_edl.rs` / `rfx_rar20.rs` / `pucrunch.rs` to `formatkit-core` bit cursors + `formatkit-codec::{huffman, sliding_window}`.
+  - Delegated `climax_gfx`, `dimps_stage`, `capcom_mmbn`, and `griptonite_raw_bg` to `formatkit-pixel`, and `ptr_text.rs` to `formatkit-core::text`.
+  - Replaced unchecked slice indexing in `mobius`, `brownie_bank`, and `torus_southpaw` with `formatkit-core` checked readers and enforced `#![forbid(unsafe_code)]` across 6 workspace crates.
+- **Declarative `formatkit-layout` Migration (Split Reader/Writer Verified):**
+  - Migrated 8 Wave 9–12 containers (`brownie_bank`, `magicpockets_vfs`, `torus_dpak`, `independent_arts`, `halfbrick_hbpak`, `fullfat_audio`, `ubisoft_soundbank`, `vanguard_pack`) onto `FixedRecordTableSpec`, `CountedOffsetArraySpec`, `ChunkStreamSpec`, and `PackPolicy`.
+- **Thin-WASM Deduplication:**
+  - Reduced `crates/gbakit-wasm/src/lib.rs` by `-48.6%` (`5,553 → 2,856` lines) via shared `gbakit::preview`, `gbakit::schema_csv`, and `gba_sound::encode_wav_pcm16_mono` (`formatkit-audio`); added `FORMATKIT-CHEATSHEET.md` and clarified `capabilities.rs` tier semantics.
+
+### Added
+- **`formatkit.asset-map.v1` Schema Contract & Complete Export Codecs:**
+  - Added `MappingKind::Schema`, `AssetMapping::schema_ref`, `#[serde(deny_unknown_fields)]`, and `shared.schemas` resolution across CLI and Browser Workbench TypeScript.
+  - Wired all 26 `compress.*` format IDs into `decode_compressed_slice` and `preview::parse_asset_format`.
+
+### Fixed
+- **Save Schema Safety:**
+  - Removed stale header-overlapping legacy fields in `amte.json` and `bmxe.json`, emitted `editable: false` in `to_schema_doc()` for all magic/checksum-overlapping fields, and added a 1,451-definition CI invariant test.
+
 ## [0.2.8] - 2026-12-12
 
 ### Added
