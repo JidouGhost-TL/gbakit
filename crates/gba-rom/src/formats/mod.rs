@@ -420,7 +420,7 @@ pub struct DetectedFormatExtent {
     pub size: usize,
 }
 
-/// Scan a GBA ROM image for all 10 unified Wave-1 and Wave-2 studio format families.
+/// Scan a GBA ROM image for all unified studio and compression format families.
 ///
 /// Results are sorted deterministically by `(offset, Reverse(size), format_id)`.
 pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {

@@ -1,7 +1,7 @@
 //! GBA DirectSound 16-byte WaveData header parsing, 8-bit signed PCM extraction,
 //! and M4A/Sappy sound engine decompilation and MIDI/WAV export.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub mod delaney_pool;
 pub mod ead_sma_pool;

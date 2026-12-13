@@ -8,7 +8,7 @@
 //! - [`FORMAT_ID_MOBIUS_SFX_PCM`] (`audio.mobius-sfx-pcm`): 12-byte-header signed 8-bit PCM SFX entries
 //!   detected in contiguous chains of >= 3 entries.
 
-use formatkit_core::{Error, Result};
+use formatkit_core::{u16_at, u32_at, uint_le_at, Error, Result};
 
 use super::{
     align_up_4, DetectedFormatExtent, FORMAT_ID_MOBIUS_CCSF, FORMAT_ID_MOBIUS_GSM_VOICE,
@@ -55,21 +55,6 @@ fn is_valid_sfx_rate(rate: u32) -> bool {
     MOBIUS_SFX_RATES.contains(&rate)
 }
 
-#[inline]
-fn read_u16_le(data: &[u8], off: usize) -> u16 {
-    u16::from_le_bytes([data[off], data[off + 1]])
-}
-
-#[inline]
-fn read_u32_le(data: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]])
-}
-
-#[inline]
-fn read_u24_le(data: &[u8], off: usize) -> u32 {
-    u32::from(data[off]) | (u32::from(data[off + 1]) << 8) | (u32::from(data[off + 2]) << 16)
-}
-
 // ---------------------------------------------------------------------------
 // Core Codecs
 // ---------------------------------------------------------------------------
@@ -84,7 +69,10 @@ fn read_u24_le(data: &[u8], off: usize) -> u32 {
 ///
 /// Returns `(decompressed_bytes, consumed_input_bytes)`.
 pub fn decode_mobius_lz(data: &[u8], offset: usize, decomp_size: usize) -> Result<(Vec<u8>, usize)> {
-    let mut out = Vec::with_capacity(decomp_size);
+    let initial_cap = decomp_size
+        .min(data.len().saturating_sub(offset).saturating_mul(64))
+        .min(64 * 1024);
+    let mut out = Vec::with_capacity(initial_cap);
     let mut pos = offset;
     let mut rem = decomp_size;
     let n_data = data.len();
@@ -213,7 +201,10 @@ pub fn decode_ccsf_track(
         });
     }
     let mut ring = [0u8; 4096];
-    let mut out = Vec::with_capacity(uncomp_size);
+    let initial_cap = uncomp_size
+        .min(end_limit.saturating_sub(offset).saturating_mul(16))
+        .min(64 * 1024);
+    let mut out = Vec::with_capacity(initial_cap);
     let mut wpos = 0usize;
     let mut pos = offset;
     let mut rem = uncomp_size;
@@ -226,7 +217,7 @@ pub fn decode_ccsf_track(
                 available: end_limit.saturating_sub(pos),
             });
         }
-        let tok = read_u16_le(data, pos);
+        let tok = u16_at(data, pos)?;
         pos += 2;
         if tok == 0 {
             let n = rem.min(32);
@@ -271,7 +262,7 @@ fn validate_ccsf_track(data: &[u8], offset: usize, uncomp_size: usize, end_limit
         if pos + 2 > end_limit {
             return None;
         }
-        let tok = read_u16_le(data, pos);
+        let tok = u16_at(data, pos).ok()?;
         pos += 2;
         if tok == 0 {
             let n = rem.min(32);
@@ -383,7 +374,7 @@ pub fn parse_ccsf(data: &[u8]) -> Result<MobiusCcsfArchive> {
     if &data[0..4] != CCSF_MAGIC {
         return Err(Error::InvalidField {
             what: "mobius_ccsf magic mismatch",
-            value: u64::from(read_u32_le(data, 0)),
+            value: u64::from(u32_at(data, 0)?),
         });
     }
     if data[4] != 0 {
@@ -392,7 +383,7 @@ pub fn parse_ccsf(data: &[u8]) -> Result<MobiusCcsfArchive> {
             value: u64::from(data[4]),
         });
     }
-    let file_size = (read_u32_le(data, 4) >> 8) as usize;
+    let file_size = (u32_at(data, 4)? >> 8) as usize;
     if file_size < CCSF_MIN_FILE_SIZE || file_size > data.len() {
         return Err(Error::InvalidField {
             what: "mobius_ccsf file_size out of bounds",
@@ -405,7 +396,7 @@ pub fn parse_ccsf(data: &[u8]) -> Result<MobiusCcsfArchive> {
             value: 0,
         });
     }
-    let num_tracks = read_u32_le(data, 18) as usize;
+    let num_tracks = u32_at(data, 18)? as usize;
     if !(1..=CCSF_MAX_TRACKS).contains(&num_tracks) {
         return Err(Error::InvalidField {
             what: "mobius_ccsf num_tracks out of range",
@@ -427,8 +418,8 @@ pub fn parse_ccsf(data: &[u8]) -> Result<MobiusCcsfArchive> {
 
     let mut toc = Vec::with_capacity(num_tracks);
     for i in 0..num_tracks {
-        let rel = read_u32_le(data, 22 + i * 8);
-        let usz = read_u32_le(data, 22 + i * 8 + 4);
+        let rel = u32_at(data, 22 + i * 8)?;
+        let usz = u32_at(data, 22 + i * 8 + 4)?;
         toc.push((rel, usz));
     }
 
@@ -606,7 +597,7 @@ fn validate_lz_tileset_slice(data: &[u8]) -> Option<(usize, u16, usize, usize)> 
         return None;
     }
     let base = TILESET_PALETTE_BYTES;
-    let ntiles = read_u16_le(data, base) as usize;
+    let ntiles = usize::from(u16_at(data, base).ok()?);
     if !(TILESET_MIN_TILES..=TILESET_MAX_TILES).contains(&ntiles) || data[base + 2] != 0 {
         return None;
     }
@@ -630,7 +621,7 @@ fn validate_lz_tileset_slice(data: &[u8]) -> Option<(usize, u16, usize, usize)> 
 
     for t in 1..ntiles {
         let e = base + t * 3;
-        let u = read_u24_le(data, e);
+        let u = uint_le_at::<3>(data, e).ok()? as u32;
         let rel = (u & 0x7F_FFFF) as usize;
         if rel < tbl_end || base + rel >= n {
             return None;
@@ -679,7 +670,7 @@ pub fn parse_lz_tileset(data: &[u8]) -> Result<MobiusLzTileset> {
     let ntiles = usize::from(num_tiles);
     let mut entries = Vec::with_capacity(ntiles - 1);
     for t in 1..ntiles {
-        entries.push(read_u24_le(data, base + t * 3));
+        entries.push(uint_le_at::<3>(data, base + t * 3)? as u32);
     }
     let pool_start = base + ntiles * 3;
     let tile_pool = data[pool_start..consumed_end].to_vec();
@@ -707,7 +698,7 @@ pub fn scan_mobius_lz_tilesets(rom: &[u8]) -> Vec<DetectedFormatExtent> {
 
     while base + 0x400 < n {
         if rom[base + 2] == 0 {
-            let ntiles = read_u16_le(rom, base) as usize;
+            let ntiles = u16_at(rom, base).map(usize::from).unwrap_or(0);
             if (TILESET_MIN_TILES..=TILESET_MAX_TILES).contains(&ntiles) {
                 let tbl_end = ntiles * 3;
                 if base + tbl_end < n {
@@ -716,7 +707,11 @@ pub fn scan_mobius_lz_tilesets(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     let mut comp_checked = 0usize;
                     let limit = ntiles.min(16);
                     for t in 1..limit {
-                        let u = read_u24_le(rom, base + t * 3);
+                        let Ok(u_val) = uint_le_at::<3>(rom, base + t * 3) else {
+                            ok = false;
+                            break;
+                        };
+                        let u = u_val as u32;
                         let rel = (u & 0x7F_FFFF) as usize;
                         if rel < tbl_end || base + rel >= n {
                             ok = false;
@@ -809,7 +804,7 @@ pub fn parse_gsm_voice(data: &[u8]) -> Result<MobiusGsmVoice> {
             available: data.len(),
         });
     }
-    let payload_size = read_u32_le(data, 0) as usize;
+    let payload_size = u32_at(data, 0)? as usize;
     if !(GSM_MIN_PAYLOAD_BYTES..=GSM_MAX_PAYLOAD_BYTES).contains(&payload_size)
         || !payload_size.is_multiple_of(GSM_FRAME_BYTES)
     {
@@ -866,7 +861,7 @@ pub fn scan_mobius_gsm_voice(rom: &[u8]) -> Vec<DetectedFormatExtent> {
             && (rom[off + 4 + GSM_FRAME_BYTES] & 0xF0) == 0xD0
             && (rom[off + 4 + 2 * GSM_FRAME_BYTES] & 0xF0) == 0xD0
         {
-            let sz = read_u32_le(rom, off) as usize;
+            let sz = u32_at(rom, off).unwrap_or(0) as usize;
             if (GSM_MIN_PAYLOAD_BYTES..=GSM_MAX_PAYLOAD_BYTES).contains(&sz)
                 && sz.is_multiple_of(GSM_FRAME_BYTES)
                 && off + 4 + sz <= n
@@ -955,15 +950,15 @@ pub fn parse_sfx_pcm(data: &[u8]) -> Result<MobiusSfxPcm> {
             available: data.len(),
         });
     }
-    let hdr_size = read_u32_le(data, 0);
+    let hdr_size = u32_at(data, 0)?;
     if hdr_size != SFX_HEADER_SIZE {
         return Err(Error::InvalidField {
             what: "mobius_sfx_pcm header size must be 12",
             value: u64::from(hdr_size),
         });
     }
-    let num_samples = read_u32_le(data, 4) as usize;
-    let sample_rate = read_u32_le(data, 8);
+    let num_samples = u32_at(data, 4)? as usize;
+    let sample_rate = u32_at(data, 8)?;
     if !(SFX_MIN_SAMPLES..=SFX_MAX_SAMPLES).contains(&num_samples) {
         return Err(Error::InvalidField {
             what: "mobius_sfx_pcm num_samples out of range",
@@ -1001,9 +996,9 @@ pub fn scan_mobius_sfx_pcm(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let mut off = 0usize;
 
     while off + 12 < n {
-        if read_u32_le(rom, off) == SFX_HEADER_SIZE {
-            let sz = read_u32_le(rom, off + 4) as usize;
-            let rate = read_u32_le(rom, off + 8);
+        if u32_at(rom, off).unwrap_or(0) == SFX_HEADER_SIZE {
+            let sz = u32_at(rom, off + 4).unwrap_or(0) as usize;
+            let rate = u32_at(rom, off + 8).unwrap_or(0);
             if (SFX_MIN_SAMPLES..=SFX_MAX_SAMPLES).contains(&sz)
                 && is_valid_sfx_rate(rate)
                 && off + 12 + sz <= n
@@ -1011,9 +1006,9 @@ pub fn scan_mobius_sfx_pcm(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 let mut chain: Vec<(usize, usize)> = Vec::new();
                 let mut cur = off;
                 while cur + 12 < n {
-                    let ch = read_u32_le(rom, cur);
-                    let csz = read_u32_le(rom, cur + 4) as usize;
-                    let crate_hz = read_u32_le(rom, cur + 8);
+                    let ch = u32_at(rom, cur).unwrap_or(0);
+                    let csz = u32_at(rom, cur + 4).unwrap_or(0) as usize;
+                    let crate_hz = u32_at(rom, cur + 8).unwrap_or(0);
                     if ch == SFX_HEADER_SIZE
                         && (SFX_MIN_SAMPLES..=SFX_MAX_SAMPLES).contains(&csz)
                         && is_valid_sfx_rate(crate_hz)

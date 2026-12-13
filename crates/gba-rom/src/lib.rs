@@ -1,6 +1,6 @@
 //! Checked Game Boy Advance (AGB) 192-byte cartridge header, bus mapping, and SDK backup tags.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use formatkit_core::{Error, Reader, Result};
 

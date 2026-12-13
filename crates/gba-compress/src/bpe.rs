@@ -3,8 +3,9 @@
 //! Used by Marvelous (`DATA` archives: `comp_size` excludes the 8-byte header) and
 //! Namco (`KW\0\0` and `Pf` archives: `comp_size` includes the 8-byte header).
 
+use formatkit_codec::bpe::{decode_bpe as codec_decode_bpe, encode_bpe_stored};
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{u32_at, Error, Result};
 
 /// Fixed 8-byte BPE stream header (`<u32 size, u32 uncomp_size>`).
 pub const BPE_HEADER_LEN: usize = 8;
@@ -14,9 +15,6 @@ pub const BPE_MAX_COMP: usize = 0x20_0000;
 
 /// Maximum decompressed output size accepted for a single BPE stream (4 MiB).
 pub const BPE_MAX_OUTPUT: usize = 0x40_0000;
-
-/// Maximum LIFO expansion stack depth (guards against cyclic dictionaries in malformed streams).
-const BPE_MAX_STACK_DEPTH: usize = 256;
 
 /// Interpretation of the leading `u32 LE` size field in an 8-byte BPE header.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,8 +51,8 @@ pub fn parse_bpe_header(input: &[u8], mode: BpeSizeMode) -> Result<BpeHeader> {
     if input.len() < BPE_HEADER_LEN {
         return Err(trunc(0, BPE_HEADER_LEN, input.len()));
     }
-    let raw_size = u32::from_le_bytes([input[0], input[1], input[2], input[3]]);
-    let uncomp_size = u32::from_le_bytes([input[4], input[5], input[6], input[7]]) as usize;
+    let raw_size = u32_at(input, 0)?;
+    let uncomp_size = u32_at(input, 4)? as usize;
 
     let payload_size = match mode {
         BpeSizeMode::PayloadOnly => raw_size as usize,
@@ -112,112 +110,19 @@ pub fn decode_bpe(input: &[u8], mode: BpeSizeMode, max_output: usize) -> Result<
         return Err(trunc(BPE_HEADER_LEN, hdr.payload_size, input.len()));
     }
 
-    let initial_cap = hdr
-        .uncomp_size
-        .min(hdr.payload_size.saturating_mul(16))
-        .min(64 * 1024);
-    let mut out = Vec::with_capacity(initial_cap);
-    let mut stack = Vec::with_capacity(64);
-    let mut pos = BPE_HEADER_LEN;
-
-    while pos < end {
-        let mut left = [0u8; 256];
-        let mut right = [0u8; 256];
-        for (i, slot) in left.iter_mut().enumerate() {
-            *slot = i as u8;
-        }
-
-        let mut c = 0usize;
-        while c < 256 {
-            if pos >= end {
-                return Err(trunc(pos, 1, end));
-            }
-            let mut ctrl = input[pos];
-            pos += 1;
-            if ctrl > 0x7F {
-                c += (ctrl - 0x7F) as usize;
-                ctrl = 0;
-            }
-            if c == 256 {
-                break;
-            }
-            if c > 256 {
-                return Err(Error::Malformed(format!(
-                    "BPE dictionary index overflow: c={c}"
-                )));
-            }
-            for _ in 0..=(ctrl as usize) {
-                if c >= 256 {
-                    return Err(Error::Malformed(format!(
-                        "BPE dictionary run overflow: c={c}"
-                    )));
-                }
-                if pos >= end {
-                    return Err(trunc(pos, 1, end));
-                }
-                let b = input[pos];
-                pos += 1;
-                left[c] = b;
-                if b != c as u8 {
-                    if pos >= end {
-                        return Err(trunc(pos, 1, end));
-                    }
-                    right[c] = input[pos];
-                    pos += 1;
-                }
-                c += 1;
-            }
-        }
-
-        if pos + 2 > end {
-            return Err(trunc(pos, 2, end));
-        }
-        let block_len = u16::from_be_bytes([input[pos], input[pos + 1]]) as usize;
-        pos += 2;
-        if pos
-            .checked_add(block_len)
-            .is_none_or(|block_end| block_end > end)
-        {
-            return Err(trunc(pos, block_len, end));
-        }
-
-        for _ in 0..block_len {
-            let mut sym = input[pos];
-            pos += 1;
-            stack.clear();
-            loop {
-                while left[sym as usize] != sym {
-                    if stack.len() >= BPE_MAX_STACK_DEPTH {
-                        return Err(Error::Malformed("BPE dictionary cycle detected".into()));
-                    }
-                    stack.push(right[sym as usize]);
-                    sym = left[sym as usize];
-                }
-                if out.len() >= hdr.uncomp_size {
-                    return Err(Error::Malformed(format!(
-                        "BPE decoded output exceeds declared uncomp_size {}",
-                        hdr.uncomp_size
-                    )));
-                }
-                out.push(sym);
-                let Some(next) = stack.pop() else {
-                    break;
-                };
-                sym = next;
-            }
-        }
-    }
-
-    if pos != end || out.len() != hdr.uncomp_size {
+    let outcome = codec_decode_bpe(&input[BPE_HEADER_LEN..end], hdr.uncomp_size)?;
+    if outcome.consumed != hdr.payload_size || outcome.bytes.len() != hdr.uncomp_size {
         return Err(Error::Malformed(format!(
-            "BPE stream mismatch: pos={pos} (end={end}), out={} (expected={})",
-            out.len(),
+            "BPE stream mismatch: consumed={} (expected={}), out={} (expected={})",
+            outcome.consumed,
+            hdr.payload_size,
+            outcome.bytes.len(),
             hdr.uncomp_size
         )));
     }
 
     Ok(DecodeOutcome {
-        bytes: out,
+        bytes: outcome.bytes,
         consumed: end,
     })
 }
@@ -242,13 +147,7 @@ pub fn encode_bpe(data: &[u8], mode: BpeSizeMode) -> Result<Vec<u8>> {
         });
     }
 
-    let mut payload = Vec::with_capacity(data.len() + 16);
-    for chunk in data.chunks(0xFFFF) {
-        // Identity dictionary: 0xFF skips 0..128, 0x80 is literal 128, 0xFE skips 129..256.
-        payload.extend_from_slice(&[0xFF, 0x80, 0xFE]);
-        payload.extend_from_slice(&(chunk.len() as u16).to_be_bytes());
-        payload.extend_from_slice(chunk);
-    }
+    let payload = encode_bpe_stored(data, usize::from(u16::MAX))?;
 
     let raw_size = match mode {
         BpeSizeMode::PayloadOnly => payload.len() as u32,

@@ -139,17 +139,12 @@ impl BrownieOffsetBank {
     }
 }
 
-#[inline]
-fn read_u32_le(data: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]])
-}
-
 /// Validate a candidate offset bank at `data[off..]` and return `Some((cnt, hdr, end_off))`.
 fn validate_header_at(data: &[u8], off: usize) -> Option<(usize, usize, usize)> {
     if off.checked_add(24)? > data.len() {
         return None;
     }
-    let cnt_u32 = read_u32_le(data, off);
+    let cnt_u32 = u32_at(data, off).ok()?;
     if !(MIN_COUNT..=MAX_COUNT).contains(&cnt_u32) {
         return None;
     }
@@ -158,7 +153,7 @@ fn validate_header_at(data: &[u8], off: usize) -> Option<(usize, usize, usize)> 
     if off.checked_add(hdr)? >= data.len() {
         return None;
     }
-    let end_off = read_u32_le(data, off + 4 + cnt * 4) as usize;
+    let end_off = u32_at(data, off + 4 + cnt * 4).ok()? as usize;
     if end_off <= hdr || off.checked_add(end_off)? > data.len() || (end_off & 3) != 0 {
         return None;
     }
@@ -167,7 +162,7 @@ fn validate_header_at(data: &[u8], off: usize) -> Option<(usize, usize, usize)> 
     let mut first_nz = 0usize;
     let mut prev_nz = 0usize;
     for i in 0..cnt {
-        let o = read_u32_le(data, off + 4 + i * 4) as usize;
+        let o = u32_at(data, off + 4 + i * 4).ok()? as usize;
         if o == 0 {
             continue;
         }
@@ -225,7 +220,7 @@ pub fn scan_brownie_offset_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let u32_end = n & !3;
     let mut pos = 0usize;
     while pos < u32_end {
-        let v = read_u32_le(rom, pos);
+        let v = u32_at(rom, pos).unwrap_or(0);
         if v > ROM_BASE && v < hi && (v & 3) == 0 {
             ptrs.push((v - ROM_BASE) as usize);
         }

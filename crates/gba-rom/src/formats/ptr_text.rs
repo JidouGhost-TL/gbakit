@@ -7,6 +7,9 @@
 
 use std::collections::{HashMap, HashSet};
 
+use formatkit_core::text::{
+    is_halfwidth_katakana, is_jis0208_lead, is_shift_jis_trail, shift_jis_to_ku_ten,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::{scan_pointer_tables, PointerTable, PointerTableScanOptions};
@@ -92,18 +95,8 @@ fn is_allowed_ascii_byte(b: u8) -> bool {
 }
 
 #[inline]
-fn is_sjis_lead_byte(b: u8) -> bool {
-    (0x81..=0x9F).contains(&b) || (0xE0..=0xEF).contains(&b)
-}
-
-#[inline]
-fn is_sjis_trail_byte(b: u8) -> bool {
-    (0x40..=0x7E).contains(&b) || (0x80..=0xFC).contains(&b)
-}
-
-#[inline]
-fn is_genuine_jis_x_0208(code: u16) -> bool {
-    (0x8140..=0x9FFC).contains(&code) || (0xE040..=0xEAA4).contains(&code)
+fn is_genuine_jis_x_0208(lead: u8, trail: u8) -> bool {
+    shift_jis_to_ku_ten(lead, trail).is_some_and(|(ku, ten)| ku < 84 || (ku == 84 && ten <= 6))
 }
 
 /// Probe a single null-terminated string starting at `offset` in `rom`.
@@ -162,18 +155,17 @@ fn check_sjis_bytes(content: &[u8]) -> (bool, usize) {
     let mut mb_bytes = 0usize;
     while i < content.len() {
         let b = content[i];
-        if is_allowed_ascii_byte(b) || (0xA1..=0xDF).contains(&b) {
+        if is_allowed_ascii_byte(b) || is_halfwidth_katakana(b) {
             i += 1;
-        } else if is_sjis_lead_byte(b) {
+        } else if is_jis0208_lead(b) {
             if i + 1 >= content.len() {
                 return (false, 0);
             }
             let b2 = content[i + 1];
-            if !is_sjis_trail_byte(b2) {
+            if !is_shift_jis_trail(b2) {
                 return (false, 0);
             }
-            let code = (u16::from(b) << 8) | u16::from(b2);
-            if is_genuine_jis_x_0208(code) {
+            if is_genuine_jis_x_0208(b, b2) {
                 mb_bytes += 2;
             }
             i += 2;

@@ -1,6 +1,6 @@
 //! Clean-room Game Boy Advance format toolkit built on Formatkit.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub use formatkit_core as core;
 pub use formatkit_layout as layout;

@@ -322,11 +322,6 @@ fn is_ascii_name(raw: &[u8]) -> bool {
     raw.iter().all(|&b| b == 0 || (32..127).contains(&b))
 }
 
-#[inline]
-fn read_u32_le(data: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]])
-}
-
 fn is_torus_rec(data: &[u8], off: usize) -> bool {
     let Some(end) = off.checked_add(TORUS_REC_SIZE) else {
         return false;
@@ -334,12 +329,24 @@ fn is_torus_rec(data: &[u8], off: usize) -> bool {
     if end > data.len() {
         return false;
     }
-    let h = read_u32_le(data, off);
-    let w = read_u32_le(data, off + 4);
-    let mips = read_u32_le(data, off + 8);
-    let ox = read_u32_le(data, off + 12);
-    let oy = read_u32_le(data, off + 16);
-    let m0 = read_u32_le(data, off + 20);
+    let Ok(h) = u32_at(data, off) else {
+        return false;
+    };
+    let Ok(w) = u32_at(data, off + 4) else {
+        return false;
+    };
+    let Ok(mips) = u32_at(data, off + 8) else {
+        return false;
+    };
+    let Ok(ox) = u32_at(data, off + 12) else {
+        return false;
+    };
+    let Ok(oy) = u32_at(data, off + 16) else {
+        return false;
+    };
+    let Ok(m0) = u32_at(data, off + 20) else {
+        return false;
+    };
     if h == 0 && w == 0 && mips == 0 && m0 == u32::MAX {
         return true;
     }
@@ -351,7 +358,9 @@ fn is_torus_rec(data: &[u8], off: usize) -> bool {
     {
         let mut max_off = m0;
         for i in 1..8 {
-            let mo = read_u32_le(data, off + 20 + i * 4);
+            let Ok(mo) = u32_at(data, off + 20 + i * 4) else {
+                return false;
+            };
             if mo > max_off {
                 max_off = mo;
             }
@@ -380,7 +389,7 @@ fn decode_sprite_mip(
     let mut out = vec![0u8; w.checked_mul(h)?];
     let mut max_end = mip_off.checked_add(col_tbl_bytes)?;
     for x in 0..w {
-        let co = read_u32_le(data, col_tbl_abs + x * 4) as usize;
+        let co = u32_at(data, col_tbl_abs + x * 4).ok()? as usize;
         if co == 0 {
             continue;
         }
@@ -436,7 +445,7 @@ fn decode_wall_mip(
     let mut out = vec![0u8; w.checked_mul(h)?];
     let mut max_end = mip_off.checked_add(col_tbl_bytes)?;
     for x in 0..w {
-        let co = read_u32_le(data, col_tbl_abs + x * 4) as usize;
+        let co = u32_at(data, col_tbl_abs + x * 4).ok()? as usize;
         if co == 0 {
             continue;
         }
@@ -485,8 +494,8 @@ fn validate_table_and_compute_end(data: &[u8], start: usize, end: usize) -> Opti
     let mut ascii_names = 0usize;
     for i in 0..cnt {
         let rec_off = start + i * TORUS_REC_SIZE;
-        let h = read_u32_le(data, rec_off);
-        let w = read_u32_le(data, rec_off + 4);
+        let h = u32_at(data, rec_off).ok()?;
+        let w = u32_at(data, rec_off + 4).ok()?;
         if w > 0 && h > 0 {
             non_empty += 1;
         }
@@ -501,10 +510,10 @@ fn validate_table_and_compute_end(data: &[u8], start: usize, end: usize) -> Opti
     let pixel_base = end;
 
     // Entry 0 must be a valid sprite with mip_offs[0] == 0.
-    let e0_h = read_u32_le(data, start) as usize;
-    let e0_w = read_u32_le(data, start + 4) as usize;
-    let e0_mips = read_u32_le(data, start + 8) as usize;
-    let e0_m0 = read_u32_le(data, start + 20) as usize;
+    let e0_h = u32_at(data, start).ok()? as usize;
+    let e0_w = u32_at(data, start + 4).ok()? as usize;
+    let e0_mips = u32_at(data, start + 8).ok()? as usize;
+    let e0_m0 = u32_at(data, start + 20).ok()? as usize;
     if e0_w == 0 || e0_h == 0 || e0_mips == 0 || e0_m0 != 0 {
         return None;
     }
@@ -516,20 +525,20 @@ fn validate_table_and_compute_end(data: &[u8], start: usize, end: usize) -> Opti
 
     for i in 0..cnt {
         let rec_off = start + i * TORUS_REC_SIZE;
-        let h = read_u32_le(data, rec_off) as usize;
-        let w = read_u32_le(data, rec_off + 4) as usize;
-        let mips = (read_u32_le(data, rec_off + 8) as usize).min(MAX_MIPS as usize);
+        let h = u32_at(data, rec_off).ok()? as usize;
+        let w = u32_at(data, rec_off + 4).ok()? as usize;
+        let mips = (u32_at(data, rec_off + 8).ok()? as usize).min(MAX_MIPS as usize);
         if w == 0 || h == 0 || mips == 0 {
             continue;
         }
         let fl_lo = if i == 0 {
             ENTRY0_DEFAULT_FLAGS & 0xFF
         } else {
-            read_u32_le(data, start + (i - 1) * TORUS_REC_SIZE + 0x3C) & 0xFF
+            u32_at(data, start + (i - 1) * TORUS_REC_SIZE + 0x3C).ok()? & 0xFF
         };
         let mut offs = [0u32; 8];
         for (m, slot) in offs.iter_mut().enumerate() {
-            *slot = read_u32_le(data, rec_off + 20 + m * 4);
+            *slot = u32_at(data, rec_off + 20 + m * 4).ok()?;
         }
 
         if offs[0] == 0 && i > 0 && offs[1] > 0 {
@@ -565,7 +574,7 @@ fn validate_table_and_compute_end(data: &[u8], start: usize, end: usize) -> Opti
                     if tbl_abs.saturating_add(mw * 4) <= data.len() {
                         let mut mc = 0usize;
                         for x in 0..mw {
-                            let co = read_u32_le(data, tbl_abs + x * 4) as usize;
+                            let co = u32_at(data, tbl_abs + x * 4).ok()? as usize;
                             if co > mc {
                                 mc = co;
                             }
@@ -599,7 +608,7 @@ fn validate_table_and_compute_end(data: &[u8], start: usize, end: usize) -> Opti
                     if tbl_abs.saturating_add(mw * 4) <= data.len() {
                         let mut mc = 0usize;
                         for x in 0..mw {
-                            let co = read_u32_le(data, tbl_abs + x * 4) as usize;
+                            let co = u32_at(data, tbl_abs + x * 4).ok()? as usize;
                             if co > mc {
                                 mc = co;
                             }
@@ -669,10 +678,10 @@ pub fn scan_torus_southpaw(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let limit = rom.len() - TORUS_REC_SIZE;
     let mut pos = 12usize;
     while pos <= limit {
-        let h = read_u32_le(rom, pos);
+        let h = u32_at(rom, pos).unwrap_or(0);
         if h == 64 || h == 128 || h == 32 {
-            let w = read_u32_le(rom, pos + 4);
-            let mips = read_u32_le(rom, pos + 8);
+            let w = u32_at(rom, pos + 4).unwrap_or(0);
+            let mips = u32_at(rom, pos + 8).unwrap_or(0);
             if w == h && mips == 8 && is_ascii_name(&rom[pos - 12..pos - 4]) && is_torus_rec(rom, pos)
             {
                 seeds.push(pos);

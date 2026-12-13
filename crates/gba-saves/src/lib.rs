@@ -1,6 +1,6 @@
 //! Clean-room registry of verified Game Boy Advance save-format definitions.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use std::sync::OnceLock;
 

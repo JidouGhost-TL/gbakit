@@ -5,7 +5,7 @@
 //! XOR, and CRC-16 checksum verification/repair, and typed field decoding
 //! and mutation.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub mod schema;
 pub use schema::{
