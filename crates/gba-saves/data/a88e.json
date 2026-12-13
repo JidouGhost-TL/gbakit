@@ -115,6 +115,114 @@
       },
       "confidence": "confirmed",
       "evidence": "Endgame warp pipe activation to floating Bowser Castle"
+    },
+    {
+      "name": "slot1_mario_exp",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save Slot 1 Mario experience points (low 24 bits of u32_le; EEPROM logical offset 0x030 + DBPD 0x04)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0812378c copies 0x1BC-byte DBPD (*0x03000FF4) to EEPROM mirror + 0x30; FUN_081023c8 reads *(u32 *)(DBPD + 0x04) & 0xFFFFFF (EEPROM 0x034)"
+    },
+    {
+      "name": "slot1_mario_hp",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 Mario current HP (EEPROM logical offset 0x030 + DBPD 0x0E)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0810567c copies post-battle HP to *(u16 *)(DBPD + 0x0E) and clamps 0 -> 1 on victory (EEPROM 0x03E)"
+    },
+    {
+      "name": "slot1_mario_max_hp",
+      "offset": 64,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 Mario base Max HP before equipment bonuses (EEPROM logical offset 0x030 + DBPD 0x10)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081230d0 computes effective Max HP at DBPD+0x12 from base *(u16 *)(DBPD + 0x10) + gear/badge bonuses capped at 999 (EEPROM 0x040)"
+    },
+    {
+      "name": "slot1_mario_bp",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 Mario current Bros. Points (BP) (EEPROM logical offset 0x030 + DBPD 0x14)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0810567c copies post-battle BP to *(u16 *)(DBPD + 0x14) (EEPROM 0x044)"
+    },
+    {
+      "name": "slot1_mario_max_bp",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 Mario base Max BP before equipment bonuses (EEPROM logical offset 0x030 + DBPD 0x16)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081230d0 computes effective Max BP at DBPD+0x18 from base *(u16 *)(DBPD + 0x16) + gear/badge bonuses (EEPROM 0x046)"
+    },
+    {
+      "name": "slot1_mario_level",
+      "offset": 96,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 Mario level (EEPROM logical offset 0x030 + DBPD 0x30)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807afd4, FUN_08102ca4, and FUN_081036c0 read/write *(u8 *)(DBPD + 0x30) (EEPROM 0x060)"
+    },
+    {
+      "name": "slot1_mario_equipped_badge",
+      "offset": 97,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 Mario equipped Badge ID (0xFF = none; EEPROM logical offset 0x030 + DBPD 0x31)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081230d0 indexes badge table 0x083BD844 by *(u8 *)(DBPD + 0x31) (0xFF=none); FUN_0811795c reads it (EEPROM 0x061)"
+    },
+    {
+      "name": "slot1_mario_equipped_gear",
+      "offset": 98,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 Mario equipped Gear/Clothing ID (EEPROM logical offset 0x030 + DBPD 0x32)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081230d0 indexes gear table 0x083BE67C by *(u8 *)(DBPD + 0x32); FUN_0811795c reads it (EEPROM 0x062)"
+    },
+    {
+      "name": "slot1_luigi_exp",
+      "offset": 112,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save Slot 1 Luigi experience points (low 24 bits of u32_le; EEPROM logical offset 0x030 + DBPD 0x40)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081023c8 reads *(u32 *)(DBPD + 0x40) & 0xFFFFFF (bro stride 0x3C from Mario at +0x04) (EEPROM 0x070)"
+    },
+    {
+      "name": "slot1_luigi_hp",
+      "offset": 122,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 Luigi current HP (EEPROM logical offset 0x030 + DBPD 0x4A)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0810567c copies post-battle HP to *(u16 *)(DBPD + 0x3C + 0x0E) = DBPD + 0x4A (EEPROM 0x07A)"
+    },
+    {
+      "name": "slot1_coins",
+      "offset": 184,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 party coin count (EEPROM logical offset 0x030 + DBPD 0x88)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080ea358 returns *(u16 *)(DBPD + 0x88) for currency query ID 0xFF (EEPROM 0x0B8)"
+    },
+    {
+      "name": "slot1_playtime_frames",
+      "offset": 1792,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save Slot 1 elapsed playtime frame counter (EEPROM logical offset 0x700)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0812378c stores *(u32 *)(0x0300034C + 0x24) to EEPROM mirror + slot*0x6F8 + 0x700 (EEPROM 0x700)"
     }
   ]
 }

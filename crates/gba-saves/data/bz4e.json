@@ -107,6 +107,89 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "16-bit slot checksum"
+    },
+    {
+      "name": "header_banner_tail",
+      "offset": 4,
+      "size": 28,
+      "type": "ascii",
+      "description": "Remaining 28 bytes of the 32-byte SRAM ASCII header banner (+0x04..+0x20)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800d1cc copies 0x20 bytes from DAT_0800d200 to SRAM block +0x00..+0x20 (offset 0..4 reserved by magic_signatures)",
+      "editable": false
+    },
+    {
+      "name": "header_checksum32",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte-sum checksum seeded with block size over header payload (+0x24..+0x40)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800d1cc sums (param_3 - 0x24) bytes starting at +0x24 and writes/verifies 4 bytes at param_2 + 0x20",
+      "editable": false
+    },
+    {
+      "name": "header_config_word0",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First 32-bit word of the 0x40-byte SRAM global header payload (+0x24..+0x28)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; FUN_0800d1cc checksums payload starting at +0x24"
+    },
+    {
+      "name": "header_config_word1",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Second 32-bit word of the 0x40-byte SRAM global header payload (+0x28..+0x2c)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; covered by FUN_0800d1cc checksum"
+    },
+    {
+      "name": "header_config_word2",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Third 32-bit word of the 0x40-byte SRAM global header payload (+0x2c..+0x30)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; covered by FUN_0800d1cc checksum"
+    },
+    {
+      "name": "header_config_word3",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Fourth 32-bit word of the 0x40-byte SRAM global header payload (+0x30..+0x34)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; covered by FUN_0800d1cc checksum"
+    },
+    {
+      "name": "header_config_word4",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Fifth 32-bit word of the 0x40-byte SRAM global header payload (+0x34..+0x38)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; covered by FUN_0800d1cc checksum"
+    },
+    {
+      "name": "header_config_word5",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sixth 32-bit word of the 0x40-byte SRAM global header payload (+0x38..+0x3c)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; covered by FUN_0800d1cc checksum"
+    },
+    {
+      "name": "header_config_word6",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Seventh 32-bit word of the 0x40-byte SRAM global header payload (+0x3c..+0x40)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807c59a reads 0x40 bytes from 0xe000000; covered by FUN_0800d1cc checksum"
     }
   ]
 }

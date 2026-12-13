@@ -33,6 +33,80 @@
       "stored_offset": 26
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "system_solar_baseline",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System header solar sensor calibration baseline (initialized to 0xe6 = 230)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c initializes *(u32 *)(sys_hdr + 0x04) = 0xe6; FUN_081d49b8/FUN_081d49e0 persist 0x18-byte sys_hdr at logical EEPROM 0x00..0x18"
+    },
+    {
+      "name": "system_solar_accum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System header solar/RTC counter word (initialized to 0)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c initializes *(u32 *)(sys_hdr + 0x08) = 0 inside the 0x18-byte EEPROM system header"
+    },
+    {
+      "name": "system_flag_0c",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "System header state byte at +0x0c (initialized to 0)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c initializes *(u8 *)(sys_hdr + 0x0c) = 0 inside the 0x18-byte EEPROM system header"
+    },
+    {
+      "name": "system_flag_0d",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "System header state byte at +0x0d (initialized to 0)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c initializes *(u8 *)(sys_hdr + 0x0d) = 0 inside the 0x18-byte EEPROM system header"
+    },
+    {
+      "name": "system_reserved_0e",
+      "offset": 14,
+      "size": 2,
+      "type": "bytes",
+      "description": "System header 2-byte array at +0x0e..+0x0f (zero-initialized)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c zeroes 2 bytes at sys_hdr + 0x0e..0x0f inside the 0x18-byte EEPROM system header",
+      "editable": false
+    },
+    {
+      "name": "system_region_timezone",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected region / timezone index for solar clock calculations",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c initializes *(u8 *)(sys_hdr + 0x10) = 0 and FUN_081a6204 reads *(u8 *)(*DAT_081a62e0 + 0x10) during clock/region setup"
+    },
+    {
+      "name": "system_sound_option",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "System configuration flag at +0x11 (initialized to 1)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081d088c initializes *(u8 *)(sys_hdr + 0x11) = 1 inside the 0x18-byte EEPROM system header"
+    },
+    {
+      "name": "system_dst_enabled",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Daylight Saving Time (DST) enabled flag (0 = off, 1 = on)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_081a8826 stores the DST toggle into *(u8 *)(*DAT_081a88c0 + 0x12) immediately before calling FUN_081d49b8 to write EEPROM block 0"
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; Konami Boktai 1 engine (routine 0x081d4550/0x081d47e8, max payload 0x1FF8) appending 8-byte [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer block after each save region. System/RTC header block at 0x0000..0x0018 with 8B [xor16_le, sum16_le_words, 0x0018, 0xFFFF] trailer at 0x0018..0x0020 verified via routines 0x081d49b8 and 0x081d49e0."
 }

@@ -363,6 +363,123 @@
       "update_mechanism": "Never addressed by any traced sector index (max observed sector+count reaches sector 35 / byte 0x11F); remains raw erased-EEPROM default.",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "All bytes 0xFF in the real .sav, consistent with no write/read path in static ROM analysis ever targeting sectors 36-63."
+    },
+    {
+      "name": "smb2_high_score",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Super Mario Bros. 2 high score (default 20,000 = 0x4e20)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08026c30 and FUN_080284f0 initialize *(u32 *)(base + 0x10) = 0x4e20 in Group A (logical EEPROM 0x10..0x1f, covered by group_a_checksum)"
+    },
+    {
+      "name": "mario_bros_high_score",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mario Bros. Classic arcade high score (default 10,000 = 0x2710)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08026c30 initializes *(u32 *)(base + 0x14) = 0x2710 and FUN_0800d158 updates *(u32 *)(base + 0x14) when beaten before calling FUN_08027d9c"
+    },
+    {
+      "name": "mario_bros_max_phase",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Mario Bros. Classic highest phase/stage reached (default 3)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08026c30 initializes *(u8 *)(base + 0x18) = 3 and FUN_0800d158 updates *(u8 *)(base + 0x18) when exceeded before calling FUN_08027d9c"
+    },
+    {
+      "name": "slot1_yoshi_eggs_bitmask",
+      "offset": 32,
+      "size": 5,
+      "type": "bytes",
+      "description": "Save Slot 1 Yoshi Eggs collected bitmask (40 bits = 2 eggs x 20 stages)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800301a checks all 5 bytes at slot+0x00..0x04 (logical 0x20..0x24) == 0xff and FUN_0801fc34 counts the 40 bits in BCD"
+    },
+    {
+      "name": "slot1_ace_coins_bitmask",
+      "offset": 48,
+      "size": 13,
+      "type": "bytes",
+      "description": "Save Slot 1 Ace Coins (A-Coins) collected bitmask (100 bits = 5 coins x 20 stages)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0804d458 and FUN_080500da OR 5 bits at bit offset stage*5 into slot+0x10..0x1c (logical 0x30..0x3c); FUN_0800301a tests all 100 bits"
+    },
+    {
+      "name": "slot1_unlocked_stage",
+      "offset": 64,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 highest unlocked stage index (0..19)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0804d458 and FUN_08003cd6 read/write *(u8 *)(base + 0x40) (slot +0x20, logical 0x40)"
+    },
+    {
+      "name": "slot1_game_cleared",
+      "offset": 66,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 game cleared / Yoshi Challenge unlocked flag (non-zero unlocks all 20 stages)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800301a and FUN_08003cd6 test *(u8 *)(base + 0x42) (slot +0x22, logical 0x42) to unlock all 20 stages (0x14)"
+    },
+    {
+      "name": "slot2_yoshi_eggs_bitmask",
+      "offset": 72,
+      "size": 5,
+      "type": "bytes",
+      "description": "Save Slot 2 Yoshi Eggs collected bitmask (40 bits = 2 eggs x 20 stages)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08026c30/FUN_08027f54 store Slot 2 (Group C) at EEPROM sector 9 (logical 0x48, stride +0x28 from Slot 1)"
+    },
+    {
+      "name": "slot2_ace_coins_bitmask",
+      "offset": 88,
+      "size": 13,
+      "type": "bytes",
+      "description": "Save Slot 2 Ace Coins (A-Coins) collected bitmask (100 bits = 5 coins x 20 stages)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08027f54/FUN_0804d458 store Slot 2 Ace Coins at logical 0x48 + 0x10 = 0x58 (88)"
+    },
+    {
+      "name": "slot2_unlocked_stage",
+      "offset": 104,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 2 highest unlocked stage index (0..19)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08027f54/FUN_08003cd6 store Slot 2 unlocked stage at logical 0x48 + 0x20 = 0x68 (104)"
+    },
+    {
+      "name": "slot2_game_cleared",
+      "offset": 106,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 2 game cleared / Yoshi Challenge unlocked flag",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08027f54/FUN_08003cd6 store Slot 2 cleared flag at logical 0x48 + 0x22 = 0x6a (106)"
+    },
+    {
+      "name": "slot3_unlocked_stage",
+      "offset": 144,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 3 highest unlocked stage index (0..19)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08026c30/FUN_08027f54 store Slot 3 (Group D) at EEPROM sector 0xe (logical 0x70); unlocked stage is at 0x70 + 0x20 = 0x90 (144)"
+    },
+    {
+      "name": "slot3_game_cleared",
+      "offset": 146,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 3 game cleared / Yoshi Challenge unlocked flag",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08026c30/FUN_08027f54 store Slot 3 cleared flag at logical 0x70 + 0x22 = 0x92 (146)"
     }
   ]
 }

@@ -96,6 +96,96 @@
       },
       "confidence": "confirmed",
       "evidence": "Bonus secret level unlock tier (active when total score >= 4800)"
+    },
+    {
+      "name": "global_high_score",
+      "offset": 140,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global Mario Bros. high score in SMA3MWE0 header (initialized to 20000 = 0x4E20)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080f958c initializes *(u32 *)(0x03002200 + 0x406C) = 0x00004E20 (global header 0x080 + 0x0C = 0x08C)"
+    },
+    {
+      "name": "global_control_style",
+      "offset": 145,
+      "size": 1,
+      "type": "u8",
+      "description": "Global control scheme setting (0=Hasty, 1=Patient) in SMA3MWE0 header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080f958c initializes *(u8 *)(0x03002200 + 0x4071) = 0; read by 26 input routines including FUN_080028e4 (EEPROM 0x080 + 0x11 = 0x091)"
+    },
+    {
+      "name": "last_played_slot",
+      "offset": 146,
+      "size": 1,
+      "type": "u8",
+      "description": "Index of last selected save slot (0-2) stored in SMA3MWE0 global header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080fab72 reads *(u8 *)(0x03002200 + 0x4072) during file-select loop (EEPROM 0x080 + 0x12 = 0x092)"
+    },
+    {
+      "name": "slot1_lives",
+      "offset": 262,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 Yoshi remaining lives (initialized to 3, capped at 999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080fa098 sets *(u16 *)(0x03002200 + 0x407E) = 3; FUN_08035690 decrements on miss; FUN_080e2278 caps at 0x03E7 (EEPROM 0x100 + 0x06 = 0x106)"
+    },
+    {
+      "name": "slot1_egg_count_bytes",
+      "offset": 270,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 carried egg queue length in bytes (2 * number of eggs, 0-12)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080413c4 iterates over carried eggs at +0x4140 up to *(u16 *)(0x03002200 + 0x4086) and decrements by 2 when removing special eggs (EEPROM 0x100 + 0x0E = 0x10E)"
+    },
+    {
+      "name": "slot1_inventory_items",
+      "offset": 274,
+      "size": 27,
+      "type": "bytes",
+      "description": "Save Slot 1 27-slot Special Item inventory array (zeroed on new file)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080fa098 clears 0x1B bytes at 0x0300628A (slot+0x12); accessed by FUN_080e629c and FUN_080e659c (EEPROM 0x100 + 0x12 = 0x112)"
+    },
+    {
+      "name": "slot1_stage_scores",
+      "offset": 302,
+      "size": 144,
+      "type": "bytes",
+      "description": "Save Slot 1 72-entry u16_le stage record array (low byte = score 0-100, high byte = unlock/clear flags; stage 0 initialized to 0x8000)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080f9ff0 packs 0x48 (72) stage score+flag pairs into 0x030062A6 (slot+0x2E); FUN_080fa098 sets entry 0 to 0x8000 (EEPROM 0x100 + 0x2E = 0x12E)"
+    },
+    {
+      "name": "slot1_carried_eggs",
+      "offset": 456,
+      "size": 12,
+      "type": "bytes",
+      "description": "Save Slot 1 array of up to 6 carried Yoshi egg type IDs (u16_le[6])",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080fa098 zeroes 6 u16 entries at 0x03002200 + 0x4140 (0x03006340 = slot+0xC8); FUN_080413c4 filters egg types (EEPROM 0x100 + 0xC8 = 0x1C8)"
+    },
+    {
+      "name": "slot1_death_count",
+      "offset": 468,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 total death/miss counter (incremented on losing a life, capped at 9999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08035690 increments *(u16 *)(0x03002200 + 0x414C) when <= 0x270D (9997) (EEPROM 0x100 + 0xD4 = 0x1D4)"
+    },
+    {
+      "name": "slot1_game_cleared",
+      "offset": 472,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 game completion flag displayed on file select",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080fa098 zeroes *(u8 *)(0x03002200 + 0x4150); FUN_080fab72 copies it to file-select display; FUN_0803e07a updates on clear (EEPROM 0x100 + 0xD8 = 0x1D8)"
     }
   ],
   "eeprom_rev8": true

@@ -142,6 +142,82 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "16-bit slot checksum"
+    },
+    {
+      "name": "slot0_main_checksum",
+      "offset": 2558,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 16-bit byte-sum checksum over 0x0000..0x09fe (0xa00-byte main slot)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814ec7c & FUN_0814ee08 read 0xa00 bytes from slot*0xa00+0xe000000 and verify FUN_0814e038(buf, 0xa00) at +0x9fe (2558)",
+      "editable": false
+    },
+    {
+      "name": "slot1_main_header_word",
+      "offset": 2560,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 first 32-bit word of the 0xa00-byte main save block (SRAM offset 0x0a00)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814ec7c & FUN_0814ee08 read slot 1 from 1 * 0xa00 + 0xe000000 (save offset 0x0a00 = 2560)"
+    },
+    {
+      "name": "slot1_main_checksum",
+      "offset": 5118,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 16-bit byte-sum checksum over 0x0a00..0x13fe (SRAM offset 0x13fe)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814ec7c verifies FUN_0814e038(buf, 0xa00) against u16 at slot 1 +0x9fe (0x13fe = 5118)",
+      "editable": false
+    },
+    {
+      "name": "slot2_main_header_word",
+      "offset": 5120,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 first 32-bit word of the 0xa00-byte main save block (SRAM offset 0x1400)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814ec7c & FUN_0814ee08 read slot 2 from 2 * 0xa00 + 0xe000000 (save offset 0x1400 = 5120)"
+    },
+    {
+      "name": "slot2_main_checksum",
+      "offset": 7678,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 16-bit byte-sum checksum over 0x1400..0x1dfe (SRAM offset 0x1dfe)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814ec7c verifies FUN_0814e038(buf, 0xa00) against u16 at slot 2 +0x9fe (0x1dfe = 7678)",
+      "editable": false
+    },
+    {
+      "name": "sram_header_version",
+      "offset": 7968,
+      "size": 1,
+      "type": "u8",
+      "description": "SRAM format version byte immediately following the 32-byte ASCII header at 0x1f00 (must be 1)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814e114 writes 1 at +0x20 of the 0x30-byte header (0x1f20 = 7968); FUN_0814e16c verifies == 1"
+    },
+    {
+      "name": "sram_header_flags",
+      "offset": 7969,
+      "size": 1,
+      "type": "u8",
+      "description": "SRAM header flag byte at 0x1f21 (zero-initialized during SRAM format)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814e114 clears byte +0x21 of the 0x30-byte SRAM header (0x1f21 = 7969)"
+    },
+    {
+      "name": "sram_header_reserved",
+      "offset": 7970,
+      "size": 14,
+      "type": "bytes",
+      "description": "Remaining 14 zero-initialized bytes of the 0x30-byte SRAM header (0x1f22..0x1f30)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0814e114 zeroes 0x30 bytes and writes header to SRAM; FUN_0814e16c reads 0x30 bytes",
+      "editable": false
     }
   ]
 }

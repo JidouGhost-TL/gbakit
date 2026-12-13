@@ -46,6 +46,127 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "Sector trailer sum32"
+    },
+    {
+      "name": "sector0_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii",
+      "description": "Flash sector 0 ASCII header signature ('CAMELOT') for 3-sector save bank 0",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801596a compares 7 bytes at +0x00 via FUN_08015ffc(auStack_30, DAT_08015acc, 7)",
+      "editable": false
+    },
+    {
+      "name": "sector0_slot_id",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save slot index for 3-sector bank 0 (0-15 valid, 16=erased)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801596a checks bStack_29 (+0x07) < 0x10; FUN_08015ca4 writes slot_id; FUN_08015f48 writes 0x10 on erase"
+    },
+    {
+      "name": "sector0_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum over 3-sector bank 0 payload (+0x10..+0x3000, 0x2ff0 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015ec8 sums 0x2ff0 bytes from +0x10; FUN_08015c08 verifies against u16 at +0x08; FUN_08015ca4 writes uStack_24",
+      "editable": false
+    },
+    {
+      "name": "sector0_save_counter",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Monotonic save sequence counter (1..65000) selecting the newest 3-sector bank per slot",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801596a & FUN_08015f0c compare u16 at +0x0a; FUN_08015ca4 increments via FUN_0801601c and wraps at 65000"
+    },
+    {
+      "name": "sector0_header_reserved",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Reserved 32-bit header word in bank 0 (zero-initialized on save and clear)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015ca4 & FUN_08015f48 zero header +0x0c..+0x10 via DMA before writing sector 0",
+      "editable": false
+    },
+    {
+      "name": "slot0_preview_flag_1c",
+      "offset": 28,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 preview progression flag checked alongside +0x33 during title/mode menu unlock scan",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08016054 reads sector+0 offset 0x00..0x40 to _DAT_030000cc+0x303c; FUN_080432a2 checks +0x3058 (+0x1c) != 0"
+    },
+    {
+      "name": "slot0_clear_flag_31",
+      "offset": 49,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 clear/special status flag counted during save-slot availability scan",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0804325c checks _DAT_030000cc+0x306d (preview +0x31) != 0; FUN_080432a2 checks iVar8+1 (+0x31) != 0"
+    },
+    {
+      "name": "slot0_status_flag_32",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 mode/unlock status flag read from the 0x40-byte slot preview header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080432a2 checks iVar8+2 (preview +0x32, save offset 0x32) != 0"
+    },
+    {
+      "name": "slot0_status_flag_33",
+      "offset": 51,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 secondary completion flag checked == 0 alongside +0x1c != 0 on title menu scan",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080432a2 checks iVar8+3 (preview +0x33, save offset 0x33) == 0 when +0x1c != 0"
+    },
+    {
+      "name": "slot0_sector1_preview_word",
+      "offset": 4112,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte gameplay preview word read from sector+1 offset +0x10 into slot preview buffer",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08016054 calls FUN_0801713c(uVar1 + 1, 0x10, puVar2 + 0x38, 4) -> save offset 0x1010"
+    },
+    {
+      "name": "sector3_magic",
+      "offset": 12288,
+      "size": 7,
+      "type": "ascii",
+      "description": "Flash sector 3 ASCII header signature ('CAMELOT') for 3-sector save bank 1",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801596a scans 3-sector banks at stride 3 (uVar12 = 0, 3, 6, 9, 12 -> 0x3000 = 12288)",
+      "editable": false
+    },
+    {
+      "name": "sector3_slot_id",
+      "offset": 12295,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save slot index for 3-sector bank 1 at sector 3 (0-15 valid, 16=erased)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801596a & FUN_08015f0c scan bank 1 header +0x07 (save offset 0x3007)"
+    },
+    {
+      "name": "sector3_save_counter",
+      "offset": 12298,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Monotonic save sequence counter for 3-sector bank 1 at sector 3",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801596a & FUN_08015f0c compare bank 1 header +0x0a (save offset 0x300a)"
     }
   ]
 }

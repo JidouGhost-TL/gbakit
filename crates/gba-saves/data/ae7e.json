@@ -122,6 +122,114 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Sum16 integrity check word at slot boundary"
+    },
+    {
+      "name": "last_saved_slot_index",
+      "offset": 98,
+      "size": 1,
+      "type": "u8",
+      "description": "Index of the most recently saved or loaded save slot in GlobalSaveInfo",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080a05d4 reads GlobalSaveInfo via FUN_0809e4f0, writes slot param_1 to offset +0x62 (local_a), and writes back via FUN_0809e598 (SRAM offset 0x0062)"
+    },
+    {
+      "name": "slot1_play_time_frames",
+      "offset": 16172,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save Slot 1 total play time in 60Hz frames",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0809e870(0) returns SRAM + 0x3f2c (16172); FUN_080a0810 stores FUN_08000f14() at gPlaySt 0x0202bbf8+0x00 and writes 0x48 bytes to SRAM 0x3f2c; FUN_080a08ec restores via FUN_08000f2c"
+    },
+    {
+      "name": "slot1_save_slot_index",
+      "offset": 16184,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 active save slot identifier",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080a0810 and FUN_080a08ec write slot param_1 to *(u8 *)(0x0202bbf8 + 0x0c) before/after copying 0x48 bytes to SRAM 0x3f2c (save offset 0x3f38)"
+    },
+    {
+      "name": "slot1_vision_range",
+      "offset": 16185,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 fog-of-war base vision range (0 when no fog)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080175bc reads *(u8 *)(0x0202bbf8 + 0x0d) (DAT_080175e4 = 0x0202bbf8) as base fog-of-war vision range (save offset 0x3f39)"
+    },
+    {
+      "name": "slot1_chapter_id",
+      "offset": 16186,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 current chapter ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080793b0 and FUN_08012ade read *(u8 *)(0x0202bbf8 + 0x0e) as current chapter ID (save offset 0x3f3a)"
+    },
+    {
+      "name": "slot1_turn_number",
+      "offset": 16188,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 current chapter turn number",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0803916c reads *(u16 *)(0x0202bbf8 + 0x10) (DAT_0803917c = 0x0202bbf8) as chapter turn count (save offset 0x3f3c)"
+    },
+    {
+      "name": "slot1_chapter_state_bits",
+      "offset": 16192,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 chapter state bitflags (including Hard Mode and special mode bits)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0802deec and FUN_0803486c test bits 0x80 and 0x40 of *(u8 *)(0x0202bbf8 + 0x14) (save offset 0x3f40)"
+    },
+    {
+      "name": "slot1_weather_id",
+      "offset": 16193,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 current chapter weather effect ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801551c and FUN_080187d4 read *(u8 *)(0x0202bbf8 + 0x15) (DAT_08018804 = 0x0202bbf8) to select weather movement/visuals (save offset 0x3f41)"
+    },
+    {
+      "name": "slot1_story_mode_id",
+      "offset": 16199,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 campaign story mode ID (1=Lyn, 2=Eliwood, 3=Hector)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0803031c switches on *(u8 *)(0x0202bbf8 + 0x1b) (DAT_08030330 = 0x0202bbf8) for mode values 1, 2, 3 (save offset 0x3f47)"
+    },
+    {
+      "name": "slot1_tactician_name",
+      "offset": 16204,
+      "size": 11,
+      "type": "ascii",
+      "description": "Save Slot 1 player-entered tactician name string",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0802e6e4 returns and FUN_0802e6ec writes 0x0202bc18 (gPlaySt 0x0202bbf8 + 0x20, save offset 0x3f4c)"
+    },
+    {
+      "name": "slot1_config_flags_0",
+      "offset": 16236,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 game options bitfield byte 0 (animation/game/text speed settings)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080ae5d4 updates bits 5-6 of *(u8 *)(0x0202bbf8 + 0x40) (DAT_080ae5ec = 0x0202bbf8, save offset 0x3f6c)"
+    },
+    {
+      "name": "slot1_config_flags_1",
+      "offset": 16237,
+      "size": 1,
+      "type": "u8",
+      "description": "Save Slot 1 game options bitfield byte 1 (window color, audio, subtitle/battle settings)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08012bf2, FUN_08032560, FUN_08049a92, and FUN_080ae5d4 read/write *(u8 *)(0x0202bbf8 + 0x41) (save offset 0x3f6d)"
     }
   ]
 }

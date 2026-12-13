@@ -62,6 +62,114 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Earned tactical Emblems bitmask (0x02008430)"
+    },
+    {
+      "name": "calendar_month",
+      "offset": 4491,
+      "size": 1,
+      "type": "u8",
+      "description": "In-game Ogre Battle calendar month (1-15)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08003038 saves EWRAM 0x02000000 (0x1420 bytes) via FUN_08002858; FUN_0813b2a0 switches on *(u8 *)(0x02000000 + 0x118b) - 1 < 0xf and FUN_0813aeb4 reads +0x118b (save offset 0x118b)"
+    },
+    {
+      "name": "calendar_day",
+      "offset": 4492,
+      "size": 1,
+      "type": "u8",
+      "description": "In-game Ogre Battle calendar day of month",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813aeb4 reads *(u8 *)(0x02000000 + 0x118c) alongside calendar_month at +0x118b to compute elapsed calendar day (save offset 0x118c)"
+    },
+    {
+      "name": "play_time_hours",
+      "offset": 4493,
+      "size": 1,
+      "type": "u8",
+      "description": "Elapsed play time hours component (0-99)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08140f34 reads and increments *(u8 *)(0x02000000 + 0x118d) clamped at 99 ('c') (save offset 0x118d)"
+    },
+    {
+      "name": "play_time_minutes",
+      "offset": 4494,
+      "size": 1,
+      "type": "u8",
+      "description": "Elapsed play time minutes component (0-59)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08140f34 reads and increments *(u8 *)(0x02000000 + 0x118e) wrapping at 60 (0x3c) into play_time_hours (save offset 0x118e)"
+    },
+    {
+      "name": "play_time_seconds_component",
+      "offset": 4495,
+      "size": 1,
+      "type": "u8",
+      "description": "Elapsed play time seconds component (0-59)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08140f34 increments *(u8 *)(0x02000000 + 0x118f) wrapping at 60 (0x3c) into play_time_minutes (save offset 0x118f)"
+    },
+    {
+      "name": "unlocked_locations_mask_lo",
+      "offset": 4504,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bitmask of unlocked world map locations/nodes (IDs 1-26)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08143d94 sets/clears bit (param_1 - 1) in *(u32 *)(0x02000000 + 0x1198) for param_1 < 0x1b (save offset 0x1198)"
+    },
+    {
+      "name": "unlocked_locations_mask_hi",
+      "offset": 4508,
+      "size": 1,
+      "type": "u8",
+      "description": "Bitmask of unlocked world map locations/nodes (IDs 27-29)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08143d94 sets/clears bit (param_1 - 0x1b) in *(u8 *)(0x02000000 + 0x119c) for 0x1b <= param_1 < 0x1e (save offset 0x119c)"
+    },
+    {
+      "name": "story_route_state",
+      "offset": 4832,
+      "size": 1,
+      "type": "u8",
+      "description": "Story route / path progression state (0-4)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08142fec clears *(u8 *)(0x02000000 + 0x12e0) to 0; FUN_0814301c/08143038/08143054/08143070 test == 1, 2, 3, 4 (save offset 0x12e0)"
+    },
+    {
+      "name": "world_map_region_flag",
+      "offset": 5052,
+      "size": 1,
+      "type": "u8",
+      "description": "Active world map region progression flag",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080212b8 writes 1 to *(u8 *)(0x02000000 + 0x13bc) (DAT_080212e8 = 0x13bc, save offset 0x13bc)"
+    },
+    {
+      "name": "current_map_scene_id",
+      "offset": 5053,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map scene / area variant index",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0802105c reads and FUN_080212b8 writes *(u8 *)(0x02000000 + 0x13bd) (DAT_08021094 = 0x13bd, save offset 0x13bd)"
+    },
+    {
+      "name": "current_stage_id",
+      "offset": 5054,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current battle/world stage table identifier",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080211e8 passes *(u16 *)(0x02000000 + 0x13be) to stage lookup FUN_08021228 (DAT_0802121c = 0x13be, save offset 0x13be)"
+    },
+    {
+      "name": "current_map_group_id",
+      "offset": 5073,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map node table group index",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080211e8 writes and FUN_0811e0e8/FUN_0811e14c index map table 0x08768fd4 using *(u8 *)(0x02000000 + 0x13d1) (save offset 0x13d1)"
     }
   ]
 }

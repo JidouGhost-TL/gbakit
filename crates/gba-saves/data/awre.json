@@ -160,6 +160,114 @@
       "type": "bytes",
       "confidence": "unknown",
       "evidence": "No code reference found; could be a sentinel or incidental leftover bytes."
+    },
+    {
+      "name": "record_chunk_index",
+      "offset": 61452,
+      "size": 1,
+      "type": "u8",
+      "description": "Flash save record chunk/part index within multi-sector records",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801b2b8 copies *(u8 *)(0x0202f000 + 0x0c) from sector staging buffer 0x0202f000 (Flash offset 0xf00c)"
+    },
+    {
+      "name": "record_type_id",
+      "offset": 61453,
+      "size": 1,
+      "type": "u8",
+      "description": "Flash save record type ID (0=system/profile record)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801b2b8 copies *(u8 *)(0x0202f000 + 0x0d) from sector staging buffer 0x0202f000 (Flash offset 0xf00d)"
+    },
+    {
+      "name": "record_payload_offset",
+      "offset": 61454,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Destination byte offset for record payload deserialization",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801ac1c reads *(u16 *)(0x0202f000 + 0x0e) when copying payload bytes from +0x52 (Flash offset 0xf00e)"
+    },
+    {
+      "name": "record_payload_size",
+      "offset": 61520,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Serialized payload byte length (0x0518 = 1304 bytes for system/profile record)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801ac1c reads *(u16 *)(0x0202f000 + 0x50) as payload byte count; FUN_08015ca8 returns 0x518 (Flash offset 0xf050)"
+    },
+    {
+      "name": "war_room_high_scores",
+      "offset": 61522,
+      "size": 800,
+      "type": "bytes",
+      "description": "War Room high-score table (20 maps x 5 entries x 8 bytes each)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015ca8/FUN_08015d1c serialize 0x14 * 5 * 8 = 800 bytes between EWRAM 0x02011f4c and payload +0x000 (Flash offset 0xf052)"
+    },
+    {
+      "name": "profile_battle_coins",
+      "offset": 62338,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player profile accumulated battle points/coins counter",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015b76 zero-initializes *(u32 *)(0x0201226c + 0x10) (puVar1[4]); FUN_08015ca8 copies 0x0201226c to payload +0x320 (Flash offset 0xf382)"
+    },
+    {
+      "name": "profile_rank_points",
+      "offset": 62342,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player profile cumulative rank/medal experience points",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015b76 initializes *(u32 *)(0x0201226c + 0x14) (puVar1[5]); FUN_0806c430 divides by 20 capped at 96 to compute displayed rank stars (Flash offset 0xf386)"
+    },
+    {
+      "name": "profile_option_flags",
+      "offset": 62350,
+      "size": 1,
+      "type": "u8",
+      "description": "Player profile system option byte",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015b76 initializes *(u8 *)(0x0201226c + 0x1c) (puVar1 + 7) serialized at Flash 0xf372 + 0x1c (Flash offset 0xf38e)"
+    },
+    {
+      "name": "advance_campaign_unlocked",
+      "offset": 62351,
+      "size": 1,
+      "type": "u8",
+      "description": "Advance Campaign unlock flag (nonzero when unlocked)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015b76 initializes *(u8 *)(0x0201226c + 0x1d) = 0; FUN_0803d596 tests *(char *)(0x0201226c + 0x1d) != 0 (Flash offset 0xf38f)"
+    },
+    {
+      "name": "profile_status_flags",
+      "offset": 62358,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player profile packed status and unlock flags word",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015b76 initializes and masks *(u32 *)(0x0201226c + 0x24) (puVar1[9]) with DAT_08015c98 = 0xfff000ff (Flash offset 0xf396)"
+    },
+    {
+      "name": "campaign_cleared_count",
+      "offset": 62494,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Campaign completion / cleared missions counter",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015b76 zero-initializes *(u16 *)(0x0201226c + 0xac) (puVar1 + 0x2b) directly before the +0xb0 campaign rank table (Flash offset 0xf41e)"
+    },
+    {
+      "name": "unlock_bitfield_table",
+      "offset": 62790,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte CO, Battle Map, War Room, and Field Training unlock bitfields",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08015ca8/FUN_08015d1c serialize 9 u32 words (36 bytes) between EWRAM 0x0201f9a8 and payload +0x4f4 (Flash offset 0xf546); FUN_0803ef1c/0803eebc/0803ef48/0803ef74/0803efa0 set/clear unlock bits"
     }
   ]
 }

@@ -81,6 +81,133 @@
       },
       "confidence": "confirmed",
       "evidence": "Post-game Corrupt Judge quest chain unlock"
+    },
+    {
+      "name": "save_counter",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic save sequence counter selecting the newest Flash sector for this slot",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813b2a8 writes param_2[2] = *DAT_0813b370 + 1 (+0x08); FUN_0813ae30 compares local_b0 (+0x08)"
+    },
+    {
+      "name": "slot_crc32",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32 checksum over the save slot (computed with +0x0c zeroed)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813b2a8 computes param_2[3] = FUN_0813adf0(param_2, uVar5, 0) and stores at +0x0c",
+      "editable": false
+    },
+    {
+      "name": "slot_id",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save slot index (0-1 = normal save slots, 2 = quick-save slot)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813b2a8 writes *(byte *)(param_2 + 4) = param_1 (+0x10); FUN_0813ae30 matches local_a8 (+0x10) < 3"
+    },
+    {
+      "name": "slot_status_flags",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot status bitflags (bit 1 = story cleared / post-game flag)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813b0d4 sets *(byte *)(param_2 + 0x11) |= 2 when FUN_080c95d8(DAT_0813b298, param_2) != 0"
+    },
+    {
+      "name": "sector_allocation_map",
+      "offset": 18,
+      "size": 4,
+      "type": "bytes",
+      "description": "4-byte Flash sector table mapping the 4 logical 4KB sectors belonging to this save slot",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813af48 & FUN_0813aee6 read sector indices at +0x12, +0x13, +0x14, +0x15"
+    },
+    {
+      "name": "is_quicksave_flag",
+      "offset": 23,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean flag (1 = quick-save slot when slot_id > 1, 0 = normal save slot)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813b2a8 writes *(bool *)((int)param_2 + 0x17) = 1 < param_1"
+    },
+    {
+      "name": "leader_name_preview",
+      "offset": 26,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte protagonist (Marche) name preview stored in the slot header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813bb04 copies 0x14 bytes to param_2 + 0x1a via FUN_08142250"
+    },
+    {
+      "name": "leader_level_preview",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "description": "Protagonist level preview mirrored from unit 0 (+0x89) into the slot header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813bb04 copies *(u8 *)(param_2 + 0x89) to *(u8 *)(param_2 + 0x2e)"
+    },
+    {
+      "name": "location_type_flag",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Location preview mode flag (0 = world map node ID, 1 = battlefield/area ID)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813ba5c writes 0 or 1 to *(u8 *)(param_1 + 0x2f)"
+    },
+    {
+      "name": "current_location_id",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current world map node or area ID displayed on the load screen",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813bb04 stores return value of FUN_0813ba5c at *(short *)(param_2 + 0x36)"
+    },
+    {
+      "name": "clan_name_preview",
+      "offset": 82,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte clan name preview stored in the slot header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813bb04 copies 0x14 bytes to param_2 + 0x52 via FUN_08142250"
+    },
+    {
+      "name": "turfs_liberated_count",
+      "offset": 116,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Liberated territories / summary count stored in the slot header",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813bb04 writes (ushort)*(byte *)(param_2 + DAT_0813bbb0) to *(ushort *)(param_2 + 0x74)"
+    },
+    {
+      "name": "missions_completed_count",
+      "offset": 118,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Total completed clan missions tallied for the load-screen summary",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813bb04 stores FUN_0813b9f8(param_2) mission count at *(u16 *)(param_2 + 0x76)"
+    },
+    {
+      "name": "unit0_level",
+      "offset": 137,
+      "size": 1,
+      "type": "u8",
+      "description": "Unit 0 (protagonist Marche) level inside the 24-unit clan roster (+0x80, stride 0x108)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0813b0d4 iterates 24 units at param_2+0x80 (stride 0x108); FUN_0813bb04 reads unit 0 level at param_2+0x89"
     }
   ]
 }

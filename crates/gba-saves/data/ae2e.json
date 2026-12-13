@@ -8,7 +8,28 @@
   "magic_signatures": [
     {
       "offset": 4504,
-      "bytes": [82, 79, 67, 75, 77, 65, 78, 69, 88, 69, 50, 32, 50, 48, 48, 49, 49, 48, 49, 54],
+      "bytes": [
+        82,
+        79,
+        67,
+        75,
+        77,
+        65,
+        78,
+        69,
+        88,
+        69,
+        50,
+        32,
+        50,
+        48,
+        48,
+        49,
+        49,
+        48,
+        49,
+        54
+      ],
       "description": "ASCII 'ROCKMANEXE2 20011016' save signature verified by FUN_08031528"
     }
   ],
@@ -111,6 +132,105 @@
       "description": "Save signature string 'ROCKMANEXE2 20011016'",
       "confidence": "confirmed",
       "evidence": "FUN_080314e4 writes and FUN_08031528 compares 20 bytes from DAT_08031548 (0x0803154c) at EWRAM 0x02001198 (*(r10+0x78)+0x78, SRAM 0x1198)."
+    },
+    {
+      "name": "map_group_id",
+      "offset": 3524,
+      "size": 1,
+      "type": "u8",
+      "description": "Current overworld/cyberworld map group ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800089c and FUN_08000932 read *(u8 *)(*(int *)(r10 + 8) + 4) at EWRAM 0x02000dc4 (SRAM offset 0x0dc4)"
+    },
+    {
+      "name": "map_subarea_id",
+      "offset": 3525,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map sub-area index",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800089c reads *(u8 *)(*(int *)(r10 + 8) + 5) at EWRAM 0x02000dc5 (SRAM offset 0x0dc5)"
+    },
+    {
+      "name": "story_progress_chapter",
+      "offset": 3526,
+      "size": 1,
+      "type": "u8",
+      "description": "Main scenario story progression byte",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08000916 tests *(u8 *)(*(int *)(r10 + 8) + 6) at EWRAM 0x02000dc6 (SRAM offset 0x0dc6)"
+    },
+    {
+      "name": "megaman_current_hp",
+      "offset": 3552,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan current HP",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08025070 and FUN_08003f7e write *(u16 *)(*(int *)(r10 + 8) + 0x20) at EWRAM 0x02000de0 (SRAM offset 0x0de0)"
+    },
+    {
+      "name": "megaman_max_hp",
+      "offset": 3554,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan maximum HP",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08025070 and FUN_08003f7e write *(u16 *)(*(int *)(r10 + 8) + 0x22) at EWRAM 0x02000de2 (SRAM offset 0x0de2)"
+    },
+    {
+      "name": "saved_player_x",
+      "offset": 3576,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player X coordinate",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08031424 copies *(u32 *)(actor + 0x24) to *(u32 *)(*(int *)(r10 + 8) + 0x38) at EWRAM 0x02000df8 before saving (SRAM offset 0x0df8)"
+    },
+    {
+      "name": "saved_player_y",
+      "offset": 3580,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player Y coordinate",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08031424 copies *(u32 *)(actor + 0x28) to *(u32 *)(*(int *)(r10 + 8) + 0x3c) at EWRAM 0x02000dfc before saving (SRAM offset 0x0dfc)"
+    },
+    {
+      "name": "saved_player_z",
+      "offset": 3584,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player Z coordinate",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08031424 copies *(u32 *)(actor + 0x2c) to *(u32 *)(*(int *)(r10 + 8) + 0x40) at EWRAM 0x02000e00 before saving (SRAM offset 0x0e00)"
+    },
+    {
+      "name": "saved_player_facing",
+      "offset": 3588,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player facing direction",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08031424 copies (u32)*(u8 *)(actor + 0x10) to *(u32 *)(*(int *)(r10 + 8) + 0x44) at EWRAM 0x02000e04 before saving (SRAM offset 0x0e04)"
+    },
+    {
+      "name": "megaman_base_current_hp",
+      "offset": 4400,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan base current HP stored in persistent save block",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08025070 and FUN_08003f7e write *(u16 *)(*(int *)(r10 + 0x78) + 0x10) at EWRAM 0x02001130 (SRAM offset 0x1130)"
+    },
+    {
+      "name": "megaman_base_max_hp",
+      "offset": 4402,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan base maximum HP stored in persistent save block",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08025070 reads and FUN_08003f7e initializes *(u16 *)(*(int *)(r10 + 0x78) + 0x12) at EWRAM 0x02001132 (SRAM offset 0x1132)"
     }
   ],
   "copy_groups": []

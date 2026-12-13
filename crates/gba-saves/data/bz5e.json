@@ -135,6 +135,95 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "16-bit slot checksum"
+    },
+    {
+      "name": "header_banner_pad",
+      "offset": 28,
+      "size": 4,
+      "type": "ascii",
+      "description": "Trailing 4 bytes of the 32-byte SRAM title header banner (+0x1c..+0x20)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08076566 reads 0x24 bytes from 0xe000000 and FUN_080765a2 loops over 0x20 header bytes",
+      "editable": false
+    },
+    {
+      "name": "slot0_magic_tag",
+      "offset": 100,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 two-byte validation tag immediately following the 32-bit word-sum checksum",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807608a writes 2-byte tag at slot +0x04 (0x60 + 4 = 100); FUN_08076142 verifies 2 bytes at +0x04",
+      "editable": false
+    },
+    {
+      "name": "slot0_payload_word0",
+      "offset": 104,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 first 32-bit gameplay data word inside the 0xa90-byte slot block",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a accesses 0xa90-byte slot 0 at base 0x60 (payload +0x08 = 104)"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 2832,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 32-bit word-sum checksum (stride 0xab0 from slot 0 at 0x60 -> 0x0b10)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a addresses slot N at (N & 0xff) * 0xab0 + base (0x60 + 0xab0 = 0xb10 = 2832), checksum at +0x00",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic_tag",
+      "offset": 2836,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 two-byte validation tag at slot 1 offset +0x04 (0x0b14)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a (stride 0xab0) + FUN_08076142 (2-byte tag at +0x04 -> 0xb14 = 2836)",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 5568,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 32-bit word-sum checksum (0x60 + 2 * 0xab0 = 0x15c0)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a & FUN_080764a6 (4 slots, stride 0xab0 -> slot 2 at 0x15c0 = 5568)",
+      "editable": false
+    },
+    {
+      "name": "slot2_magic_tag",
+      "offset": 5572,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 two-byte validation tag at slot 2 offset +0x04 (0x15c4)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a (stride 0xab0) + FUN_08076142 (2-byte tag at +0x04 -> 0x15c4 = 5572)",
+      "editable": false
+    },
+    {
+      "name": "slot3_checksum",
+      "offset": 8304,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 3 32-bit word-sum checksum (0x60 + 3 * 0xab0 = 0x2070)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a & FUN_080764a6 (4 slots, stride 0xab0 -> slot 3 at 0x2070 = 8304)",
+      "editable": false
+    },
+    {
+      "name": "slot3_magic_tag",
+      "offset": 8308,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 3 two-byte validation tag at slot 3 offset +0x04 (0x2074)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0807619a (stride 0xab0) + FUN_08076142 (2-byte tag at +0x04 -> 0x2074 = 8308)",
+      "editable": false
     }
   ]
 }

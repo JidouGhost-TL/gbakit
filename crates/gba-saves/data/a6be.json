@@ -8,7 +8,28 @@
   "magic_signatures": [
     {
       "offset": 7680,
-      "bytes": [82, 79, 67, 75, 77, 65, 78, 69, 88, 69, 51, 32, 50, 48, 48, 50, 49, 48, 48, 50],
+      "bytes": [
+        82,
+        79,
+        67,
+        75,
+        77,
+        65,
+        78,
+        69,
+        88,
+        69,
+        51,
+        32,
+        50,
+        48,
+        48,
+        50,
+        49,
+        48,
+        48,
+        50
+      ],
       "description": "ASCII 'ROCKMANEXE3 20021002' save signature verified by FUN_080471bc"
     }
   ],
@@ -62,7 +83,12 @@
       "evidence": "FUN_08016040 selects a random element 1..4 distinct from current style and stores it at EWRAM 0x02001dbb (*(r10+0x78)+0x0b, SRAM 0x1dbb).",
       "constraint": {
         "kind": "enum",
-        "values": [1, 2, 3, 4],
+        "values": [
+          1,
+          2,
+          3,
+          4
+        ],
         "labels": {
           "1": "Elec",
           "2": "Heat",
@@ -139,6 +165,105 @@
       "description": "Save signature string 'ROCKMANEXE3 20021002'",
       "confidence": "confirmed",
       "evidence": "FUN_08047178 writes and FUN_080471bc compares 20 bytes from DAT_080471dc (0x080471e0) at EWRAM 0x02001e00 (*(r10+0x78)+0x50, SRAM 0x1e00)."
+    },
+    {
+      "name": "map_group_id",
+      "offset": 6276,
+      "size": 1,
+      "type": "u8",
+      "description": "Current overworld/cyberworld map group ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08000694, FUN_080006ce, and FUN_0804709c read *(u8 *)(*(int *)(r10 + 8) + 4) at EWRAM 0x02001884 (SRAM offset 0x1884)"
+    },
+    {
+      "name": "map_subarea_id",
+      "offset": 6277,
+      "size": 1,
+      "type": "u8",
+      "description": "Current map sub-area index",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08000694, FUN_080006ce, and FUN_0804709c read *(u8 *)(*(int *)(r10 + 8) + 5) at EWRAM 0x02001885 (SRAM offset 0x1885)"
+    },
+    {
+      "name": "story_progress_chapter",
+      "offset": 6278,
+      "size": 1,
+      "type": "u8",
+      "description": "Main scenario story progression byte",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080006f8 tests *(u8 *)(*(int *)(r10 + 8) + 6) at EWRAM 0x02001886 (SRAM offset 0x1886)"
+    },
+    {
+      "name": "megaman_current_hp",
+      "offset": 6304,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan current HP",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0802b100, FUN_0802b230, and FUN_08004528 read/write *(u16 *)(*(int *)(r10 + 8) + 0x20) at EWRAM 0x020018a0 (SRAM offset 0x18a0)"
+    },
+    {
+      "name": "megaman_max_hp",
+      "offset": 6306,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan maximum HP",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0802b154, FUN_0802b230, and FUN_08004528 read/write *(u16 *)(*(int *)(r10 + 8) + 0x22) at EWRAM 0x020018a2 (SRAM offset 0x18a2)"
+    },
+    {
+      "name": "saved_player_x",
+      "offset": 6328,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player X coordinate",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080470c0 copies *(u32 *)(actor + 0x24) to *(u32 *)(*(int *)(r10 + 8) + 0x38) at EWRAM 0x020018b8 immediately before saving (SRAM offset 0x18b8)"
+    },
+    {
+      "name": "saved_player_y",
+      "offset": 6332,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player Y coordinate",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080470c0 copies *(u32 *)(actor + 0x28) to *(u32 *)(*(int *)(r10 + 8) + 0x3c) at EWRAM 0x020018bc immediately before saving (SRAM offset 0x18bc)"
+    },
+    {
+      "name": "saved_player_z",
+      "offset": 6336,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player Z coordinate",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080470c0 copies *(u32 *)(actor + 0x2c) to *(u32 *)(*(int *)(r10 + 8) + 0x40) at EWRAM 0x020018c0 immediately before saving (SRAM offset 0x18c0)"
+    },
+    {
+      "name": "saved_player_facing",
+      "offset": 6340,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Saved player facing direction",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080470c0 copies (u32)*(u8 *)(actor + 0x10) to *(u32 *)(*(int *)(r10 + 8) + 0x44) at EWRAM 0x020018c4 immediately before saving (SRAM offset 0x18c4)"
+    },
+    {
+      "name": "bugfrags_count",
+      "offset": 6392,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player BugFrag count (clamped to 9999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0801485e adds to *(u32 *)(*(int *)(r10 + 8) + 0x78) at EWRAM 0x020018f8 clamped to DAT_08014880 (SRAM offset 0x18f8)"
+    },
+    {
+      "name": "megaman_base_hp",
+      "offset": 7620,
+      "size": 2,
+      "type": "u16_le",
+      "description": "MegaMan persistent base HP stored in save status block",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0802b100, FUN_0802b230, and FUN_08004528 write *(u16 *)(*(int *)(r10 + 0x78) + 0x14) at EWRAM 0x02001dc4 (SRAM offset 0x1dc4)"
     }
   ],
   "copy_groups": []

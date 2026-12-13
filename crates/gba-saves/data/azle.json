@@ -122,6 +122,66 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Mirror backup sector"
+    },
+    {
+      "name": "slot_0_checksum_neg",
+      "offset": 68,
+      "size": 2,
+      "type": "bytes",
+      "editable": false,
+      "description": "Slot 0 header two's-complement checksum (-sum16, byte-reversed in raw 8-byte EEPROM block)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08067bbc stores [sum16, -sum16, 'INIT'] and FUN_08067f28 verifies sum16 + (-sum16) == 0x10000; raw 8-byte block at 0x40 places -sum16 at 0x44..0x45"
+    },
+    {
+      "name": "slot_0_checksum_sum16",
+      "offset": 70,
+      "size": 2,
+      "type": "bytes",
+      "editable": false,
+      "description": "Slot 0 header 16-bit XOR-weighted checksum (byte-reversed in raw 8-byte EEPROM block)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080679b0/FUN_08067bbc computes sum16 over 'INIT' + slot payload; raw 8-byte block at 0x40 places sum16 at 0x46..0x47"
+    },
+    {
+      "name": "backup_header_magic",
+      "offset": 4096,
+      "size": 16,
+      "type": "ascii",
+      "editable": false,
+      "description": "Backup half mirror of the 16-byte reversed ASCII header banner",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08067ae0 mirrors the header block to offset +0x1000 (4096)"
+    },
+    {
+      "name": "backup_slot_0_magic",
+      "offset": 4160,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "Backup half mirror of slot 0 'TINI' magic identifier",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08067e68 reads backup slot header at param_2 + 0x1000 (0x1040 = 4160)"
+    },
+    {
+      "name": "backup_slot_0_checksum_neg",
+      "offset": 4164,
+      "size": 2,
+      "type": "bytes",
+      "editable": false,
+      "description": "Backup half mirror of slot 0 two's-complement checksum (-sum16)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08067bbc/FUN_08067e68 mirror the 8-byte slot 0 header to +0x1000 (0x1044 = 4164)"
+    },
+    {
+      "name": "backup_slot_0_checksum_sum16",
+      "offset": 4166,
+      "size": 2,
+      "type": "bytes",
+      "editable": false,
+      "description": "Backup half mirror of slot 0 16-bit checksum (sum16)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08067bbc/FUN_08067e68 mirror the 8-byte slot 0 header to +0x1000 (0x1046 = 4166)"
     }
   ]
 }

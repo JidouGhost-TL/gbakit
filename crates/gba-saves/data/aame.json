@@ -140,6 +140,150 @@
       "update_mechanism": "No code in the decompiled corpus addresses any location in this range.",
       "confidence": "CONFIRMED_VERIFIED",
       "evidence": "Directly observed byte range in saves/cap-00-future-0.sav; corroborated by absence of any matching address arithmetic in static analysis/disassembly."
+    },
+    {
+      "name": "slot0_active",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 active flag (0 = empty slot, non-zero = populated save)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080103f0 loads 0x3d0-byte slot from SRAM 0x10 + slot*0x3d0 and treats *buf == 0 (slot +0x00, save offset 0x10) as empty"
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 17,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 player name (8 custom glyph-table character bytes, 0 = space)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800b9a8 passes slot+0x01 (save offset 0x11) to FUN_0800bdbc which renders 8 character glyph indices"
+    },
+    {
+      "name": "slot0_area_id",
+      "offset": 156,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 current castle area/location ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800b9a8 and FUN_0800cb38 read *(short *)(slot + 0x8c) (save offset 0x9c) to index the area banner graphics table"
+    },
+    {
+      "name": "slot0_play_time_frames",
+      "offset": 160,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 total play time in frames (60 fps)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800b9a8 and FUN_0800cb38 pass *(u32 *)(slot + 0x90) (save offset 0xa0) to FUN_0800fef0 which divides by 60/3600/216000 for HH:MM:SS"
+    },
+    {
+      "name": "slot0_game_mode",
+      "offset": 164,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 game mode / character class index (Vampire Killer, Magician, Fighter, Shooter, Thief)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800b9a8 reads *(u8 *)(slot + 0x94) (save offset 0xa4) to select the mode/class banner on file select"
+    },
+    {
+      "name": "slot0_map_rooms_discovered",
+      "offset": 188,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 number of castle map rooms discovered (out of 980 = 0x3d4 for 100.0%)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800b9a8 and FUN_0800cb38 compute (*(u16 *)(slot + 0xac) * 1000) / 0x3d4 (save offset 0xbc) for map completion percentage"
+    },
+    {
+      "name": "slot0_max_hp",
+      "offset": 730,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player Max HP (integer part of 16.16 fixed-point Max HP at +0x2c8)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800cb38 prints *(short *)(slot + 0x2ca) (save offset 0x2da) and FUN_0806d930 computes 16.16 fixed-point Max HP at (slot+0x2c4)+0x04"
+    },
+    {
+      "name": "slot0_max_mp",
+      "offset": 738,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player Max MP (integer part of 16.16 fixed-point Max MP at +0x2d0)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800cb38 prints *(short *)(slot + 0x2d2) (save offset 0x2e2) and FUN_0806d930 computes 16.16 fixed-point Max MP at (slot+0x2c4)+0x0c"
+    },
+    {
+      "name": "slot0_max_hearts",
+      "offset": 742,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player Max Hearts",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0806d930 writes *(u16 *)((slot+0x2c4)+0x12) (slot +0x2d6, save offset 0x2e6) from base + level growth + heart_max_ups * 6"
+    },
+    {
+      "name": "slot0_level",
+      "offset": 780,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player level",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800b9a8, FUN_0800cb38, FUN_08071edc, and FUN_08072018 read/increment *(short *)(slot + 0x2fc) (save offset 0x30c)"
+    },
+    {
+      "name": "slot0_exp",
+      "offset": 784,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 player total experience points (EXP)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800cb38 and FUN_08071edc compare *(u32 *)(slot + 0x300) (save offset 0x310) against the level-up EXP table"
+    },
+    {
+      "name": "slot0_equipped_armor",
+      "offset": 790,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 equipped armor item ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0806d930 reads *(u8 *)((slot+0x2c4)+0x42) (slot +0x306, save offset 0x316) to apply armor STR/DEF/INT/LCK bonuses"
+    },
+    {
+      "name": "slot0_equipped_armlet_1",
+      "offset": 791,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 equipped armlet/accessory slot 1 item ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0806d930 reads *(u8 *)((slot+0x2c4)+0x43) (slot +0x307, save offset 0x317) to apply armlet 1 stat bonuses"
+    },
+    {
+      "name": "slot0_equipped_armlet_2",
+      "offset": 792,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 equipped armlet/accessory slot 2 item ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0806d930 reads *(u8 *)((slot+0x2c4)+0x44) (slot +0x308, save offset 0x318) to apply armlet 2 stat bonuses"
+    },
+    {
+      "name": "slot0_dss_cards",
+      "offset": 796,
+      "size": 20,
+      "type": "bytes",
+      "description": "Slot 0 DSS card collection array (20 bytes: 10 Action cards + 10 Attribute cards, non-zero = owned)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0800cb38 iterates uVar5 in 0..2, uVar10 in 0..10 testing *(char *)(slot + 0x30c + uVar10 + uVar5*10) (save offset 0x31c)"
+    },
+    {
+      "name": "slot0_heart_max_ups",
+      "offset": 980,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 Heart Max Up pickups collected (each adds +6 Max Hearts)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0806d930 adds *(u8 *)(slot + 0x3c4) * 6 (save offset 0x3d4) when computing Max Hearts"
     }
   ]
 }

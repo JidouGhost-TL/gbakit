@@ -38,6 +38,152 @@
       "offset": 20480,
       "size": 45056,
       "type": "bytes"
+    },
+    {
+      "name": "header_version",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Flash sector 0 save header format version (constant 1)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 & FUN_080821ac write *param_1 = 1 at sector 0 offset +0x00"
+    },
+    {
+      "name": "header_magic",
+      "offset": 2,
+      "size": 2,
+      "type": "ascii",
+      "description": "Flash sector 0 ASCII header signature ('S1')",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 & FUN_080821ac write 0x53 ('S') at +0x02 and 0x31 ('1') at +0x03",
+      "editable": false
+    },
+    {
+      "name": "active_slot_index",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Last saved / active save slot index (0 or 1)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes param_1[2] = param_2 (+0x04); FUN_080821c0 checks *(short *)(base + 4) == 0 or 1"
+    },
+    {
+      "name": "slot0_play_time_frames",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 elapsed play time in frames",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_0806db9c increments *(uint *)(_DAT_0806dbb0 + 0x33c) per frame; FUN_08081e90 copies it to puVar7[0] (save offset 0x08)"
+    },
+    {
+      "name": "slot0_progress_word",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 progress / summary 32-bit state word",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes puVar7[1] (save offset 0x0c); FUN_080875a8 includes piVar6[1] in slot summary hash"
+    },
+    {
+      "name": "slot0_seed_id",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 generated amigo/RNG seed ID",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 copies *(u16 *)(iVar6 + 0x340) to puVar7 + 3 (save offset 0x14); FUN_080875a8 updates +0x340"
+    },
+    {
+      "name": "slot0_hero_id",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 protagonist character ID (0=Hero, 1=Heroine)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes *puVar5 to puVar7 + 9 (save offset 0x2c) and passes *puVar5 to FUN_08086ce4 for hero name"
+    },
+    {
+      "name": "slot0_hero_name",
+      "offset": 46,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 protagonist encoded name (up to 8 u16 character codes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 copies 16 bytes from FUN_08086ce4(*puVar5) to (int)puVar7 + 0x26 (save offset 0x2e)"
+    },
+    {
+      "name": "slot0_hero_level",
+      "offset": 62,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 protagonist level (7-bit value, 1..99)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes puVar5[2] & 0x7f to (int)puVar7 + 0x36 (save offset 0x3e)"
+    },
+    {
+      "name": "slot0_hero_hp_cur",
+      "offset": 64,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 protagonist current HP (10-bit stat, 0..999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes *(ushort *)(puVar5 + 8) & 0x3ff to puVar7 + 0xe (save offset 0x40)"
+    },
+    {
+      "name": "slot0_hero_hp_max",
+      "offset": 66,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 protagonist maximum HP (10-bit stat, 0..999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes (*(ushort *)(puVar5 + 0x1c) & 0x7ff) >> 1 to (int)puVar7 + 0x3a (save offset 0x42)"
+    },
+    {
+      "name": "slot0_hero_mp_cur",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 protagonist current MP (10-bit stat, 0..999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes (*(ushort *)(puVar5 + 10) & 0x3fff) >> 4 to puVar7 + 0xf (save offset 0x44)"
+    },
+    {
+      "name": "slot0_hero_mp_max",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 protagonist maximum MP (10-bit stat, 0..999)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes (*(uint *)(puVar5 + 8) & 0xfffff) >> 10 to (int)puVar7 + 0x3e (save offset 0x46)"
+    },
+    {
+      "name": "slot0_flags",
+      "offset": 88,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 occupancy/index flags (bit 0 = slot valid/occupied)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes puVar7 + 0x14 (save offset 0x58); FUN_080821c0 checks (*(byte *)(base + 0x58) & 1) != 0"
+    },
+    {
+      "name": "slot1_flags",
+      "offset": 172,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 occupancy/index flags (bit 0 = slot valid/occupied)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_080821c0 checks (*(byte *)(base + 0xac) & 1) != 0 for slot 1 (stride 0x54 from slot 0)"
+    },
+    {
+      "name": "header_checksum",
+      "offset": 176,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise-inverted 16-bit checksum over Flash sector 0 header (0x00..0xb4)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08081e90 writes ~FUN_0806d7e8(param_1, 0xb4) to param_1 + 0x58 (save offset 0xb0)",
+      "editable": false
     }
   ]
 }
