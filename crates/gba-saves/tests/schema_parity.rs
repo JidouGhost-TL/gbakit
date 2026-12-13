@@ -447,8 +447,8 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
         ("axve", 14, "play_time_minutes", 45),
         ("axpe", 14, "play_time_seconds", 30),
         ("agse", 11, "sector0_save_counter", 77),
-        ("amte", 19, "header_language", 2),
-        ("bmxe", 16, "slot0_difficulty", 2),
+        ("amte", 13, "header_language", 2),
+        ("bmxe", 11, "slot0_difficulty", 2),
         ("a2ce", 12, "slot0_play_time_frames", 18000),
         ("b3se", 16, "language_id", 3),
         ("b4ze", 13, "slot0_header_version", 2),
@@ -559,6 +559,58 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
                     .ok,
                 "[{id}] post-repair verify_save_via_schema failed"
             );
+        }
+    }
+}
+
+#[test]
+fn corpus_1451_zero_editable_fields_overlap_magic_or_checksums() {
+    let defs = gba_saves::all().expect("all embedded save definitions must load");
+    assert_eq!(defs.len(), 1451, "expected 1,451 embedded save definitions");
+
+    for def in &defs {
+        let mut protected: Vec<(usize, usize, String)> = Vec::new();
+        for (i, sig) in def.magic_signatures.iter().enumerate() {
+            protected.push((
+                sig.offset,
+                sig.offset + sig.bytes.len(),
+                format!("magic_signatures[{i}]"),
+            ));
+        }
+        for cs in &def.checksums {
+            protected.push((
+                cs.stored_offset,
+                cs.stored_offset + cs.algorithm.width(),
+                format!("checksum({})", cs.name),
+            ));
+        }
+        if protected.is_empty() {
+            continue;
+        }
+
+        let schema = def
+            .to_schema_doc()
+            .unwrap_or_else(|e| panic!("[{}] to_schema_doc failed: {e}", def.id));
+        let fields = match &schema.body {
+            formatkit_schema::BodySpec::SparseFields { fields } => fields,
+            other => panic!("[{}] expected SparseFields body, got {other:?}", def.id),
+        };
+
+        for (raw_field, schema_field) in def.fields.iter().zip(fields.iter()) {
+            let f_start = raw_field.offset;
+            let f_end = raw_field.offset + raw_field.size;
+            let is_editable = schema_field.ui.as_ref().is_none_or(|ui| ui.editable);
+            if !is_editable {
+                continue;
+            }
+            for (ps, pe, label) in &protected {
+                assert!(
+                    !(f_start < *pe && f_end > *ps),
+                    "[{}] editable field `{}` (0x{f_start:X}..0x{f_end:X}) overlaps {label} (0x{ps:X}..0x{pe:X})",
+                    def.id,
+                    raw_field.name,
+                );
+            }
         }
     }
 }

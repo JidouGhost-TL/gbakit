@@ -2,6 +2,12 @@
 
 Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1`) for **gbakit 0.2.8** (FormatKit `0.2.2`).
 
+## Tier Semantics
+
+- **Tier 3**: Production-verified — full parse/decode/reproduce (and/or edit/author) with retail-corpus verification and/or byte-identical repacking.
+- **Tier 2**: Partial / heuristic / umbrella — functional support with heuristic detection or multi-variant umbrella coverage.
+- **Tier 1**: Experimental / prototype — early or minimal parse-only support.
+
 ## Supported Formats
 
 | ID | Category | Capabilities | Tier | Notes |
@@ -135,9 +141,9 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `patch.ips-bps-ups` | `patch` | parse, decode, reproduce, author | 3 | IPS, BPS, and UPS binary patch creation and CRC-verified application |
 | `patch.classic-nes-unlock` | `patch` | parse, decode, reproduce, author | 3 | Generic Classic NES / Famicom Mini (F***) Stage 2 anti-piracy unlock (ROM-mirror, SRAM, EEPROM, SMC) with in-place Yaz0 recompression or boot trampoline and IPS generation |
 | `link.gba-protocols` | `link` | parse, decode | 3 | Multi-Play 16-bit, MultiBoot, Normal SPI, GameCube JOYBus, and Wireless Adapter (AGB-015 / RFU) capture dissection and virtual link bridge |
-| `map.asset-map-v1` | `map` | parse, decode, reproduce, author | 2 | Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export |
-| `schema.formatkit-v1` | `schema` | parse, decode, reproduce, edit, author | 1 | Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`) |
-| `gba.data.schema` | `schema` | parse, decode, reproduce, edit | 1 | First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract|replace`) |
+| `map.asset-map-v1` | `map` | parse, decode, reproduce, author | 3 | Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export |
+| `schema.formatkit-v1` | `schema` | parse, decode, reproduce, edit, author | 3 | Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`) |
+| `gba.data.schema` | `schema` | parse, decode, reproduce, edit | 3 | First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract|replace`) |
 
 ## Save Engines
 

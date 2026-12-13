@@ -1711,3 +1711,126 @@ fn gba_data_schema_map_verify_assets_extract_replace_cli() {
         456
     );
 }
+
+#[test]
+fn asset_map_schema_kind_and_schema_ref_cli_roundtrip() {
+    let dir = TempDir::new("schema_ref_cli");
+    let mut rom = make_synthetic_rom();
+    let table_off = 0x0100usize;
+    rom[table_off..table_off + 2].copy_from_slice(&10u16.to_le_bytes());
+    rom[table_off + 2..table_off + 4].copy_from_slice(&200u16.to_le_bytes());
+    rom[table_off + 4..table_off + 6].copy_from_slice(&20u16.to_le_bytes());
+    rom[table_off + 6..table_off + 8].copy_from_slice(&350u16.to_le_bytes());
+
+    let rom_path = dir.path().join("game.gba");
+    fs::write(&rom_path, &rom).unwrap();
+
+    let schema_doc = serde_json::json!({
+        "schema_version": "formatkit.schema/1",
+        "id": "cli.shared_items",
+        "endian": "little",
+        "coverage": "sparse",
+        "body": {
+            "kind": "record_table",
+            "stride": 4,
+            "count": { "kind": "fixed", "count": 2 },
+            "fields": [
+                { "name": "id", "offset": 0, "field_type": { "kind": "u16" } },
+                { "name": "cost", "offset": 2, "field_type": { "kind": "u16" } }
+            ]
+        }
+    });
+
+    let map_doc = serde_json::json!({
+        "schema": "formatkit.asset-map.v1",
+        "schema_version": 1,
+        "kit": "gbakit",
+        "media": {
+            "kind": "flat-rom",
+            "fingerprint": { "rom_sha256": gbakit::asset_map::sha256_hex(&rom) },
+            "total_bytes": rom.len() as u64
+        },
+        "shared": {
+            "schemas": {
+                "shared_items": schema_doc
+            }
+        },
+        "entries": [
+            {
+                "id": "shop_items",
+                "offset": table_off as u64,
+                "size": 8,
+                "sha256": gbakit::asset_map::sha256_hex(&rom[table_off..table_off + 8]),
+                "status": "mapped",
+                "format_id": "gba.data.schema",
+                "mapping": {
+                    "kind": "schema",
+                    "schema_ref": "shared_items"
+                }
+            }
+        ]
+    });
+    let map_path = dir.path().join("map.json");
+    fs::write(&map_path, serde_json::to_string_pretty(&map_doc).unwrap()).unwrap();
+
+    // 1. map verify
+    let ver = run_cli(&[
+        "map",
+        "verify",
+        rom_path.to_str().unwrap(),
+        map_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(ver.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&ver.stderr));
+    let ver_json: Value = serde_json::from_slice(&ver.stdout).unwrap();
+    assert_eq!(ver_json["valid"], true);
+
+    // 2. assets extract
+    let extracted_path = dir.path().join("shop_items.json");
+    let ext = run_cli(&[
+        "assets",
+        "extract",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        map_path.to_str().unwrap(),
+        "--id",
+        "shop_items",
+        "-o",
+        extracted_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(ext.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&ext.stderr));
+    let extracted: Value =
+        serde_json::from_str(&fs::read_to_string(&extracted_path).unwrap()).unwrap();
+    assert_eq!(extracted["value"]["rows"][0]["cost"], 200);
+    assert_eq!(extracted["value"]["rows"][1]["cost"], 350);
+
+    // 3. assets replace
+    let edits_path = dir.path().join("edits.json");
+    fs::write(
+        &edits_path,
+        serde_json::to_string_pretty(&serde_json::json!([
+            { "path": "rows[1].cost", "value": 999 }
+        ]))
+        .unwrap(),
+    )
+    .unwrap();
+    let rom_out = dir.path().join("patched.gba");
+    let rep = run_cli(&[
+        "assets",
+        "replace",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        map_path.to_str().unwrap(),
+        "--id",
+        "shop_items",
+        "--input",
+        edits_path.to_str().unwrap(),
+        "-o",
+        rom_out.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(rep.status.code(), Some(0), "stderr: {}", String::from_utf8_lossy(&rep.stderr));
+    let patched = fs::read(&rom_out).unwrap();
+    assert_eq!(u16::from_le_bytes([patched[table_off + 6], patched[table_off + 7]]), 999);
+}
