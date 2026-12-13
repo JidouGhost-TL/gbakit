@@ -1,0 +1,239 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.a3uj.enemies",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 33554432
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        51,
+        85,
+        74
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 855336,
+    "trailer_bytes": 0,
+    "stride": 144,
+    "count": {
+      "kind": "fixed",
+      "count": 256
+    },
+    "fields": [
+      {
+        "name": "enemy_id",
+        "offset": 0,
+        "field_type": {
+          "kind": "u32"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Enemy ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "level",
+        "offset": 18,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Level",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "hp",
+        "offset": 20,
+        "field_type": {
+          "kind": "u32"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 200000000
+        },
+        "ui": {
+          "label": "Max HP",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "pp",
+        "offset": 24,
+        "field_type": {
+          "kind": "u32"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 99999
+        },
+        "ui": {
+          "label": "Max PP",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "offense",
+        "offset": 28,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Offense",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "defense",
+        "offset": 29,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Defense",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "iq",
+        "offset": 30,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "IQ",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "speed",
+        "offset": 31,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Speed",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "exp",
+        "offset": 132,
+        "field_type": {
+          "kind": "u32"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 999999
+        },
+        "ui": {
+          "label": "Experience Reward",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "dp",
+        "offset": 136,
+        "field_type": {
+          "kind": "u32"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 999999
+        },
+        "ui": {
+          "label": "DP Reward",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Mother 3 (A3UJ v0) enemy stats table at 0x0D0D28 (256 rows x 144 bytes, Ghidra-verified 144-byte stride, sequential IDs 0..255, ends cleanly at 0x0D9D28).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "a3uj",
+      "mother-3",
+      "enemies"
+    ]
+  }
+}
