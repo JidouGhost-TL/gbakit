@@ -42,6 +42,8 @@ pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
 pub mod crave_bible_huff;
+pub mod culture_brain_lz_pack;
+pub mod culture_brain_tile_bank;
 pub mod deflate_streams;
 pub mod digitaleclipse;
 pub mod dimps_stage;
@@ -67,6 +69,7 @@ pub mod konami_kce_cardart;
 pub mod konami_kce_lz2bit;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
+pub mod konami_pawapoke_rle;
 pub mod lv_dir;
 pub mod magicpockets_vfs;
 pub mod map0;
@@ -407,6 +410,15 @@ pub const FORMAT_ID_EUROCOM_EDL: &str = "compress.eurocom-edl";
 /// Canonical format ID for Crave / 5000ft static Huffman verse banks (`text.crave-bible-huff`).
 pub const FORMAT_ID_CRAVE_BIBLE_HUFF: &str = "text.crave-bible-huff";
 
+/// Canonical format ID for Culture Brain indexed 32-byte-aligned tile/CHR banks (`studio.culture-brain-tile-bank`).
+pub const FORMAT_ID_CULTURE_BRAIN_TILE_BANK: &str = "studio.culture-brain-tile-bank";
+
+/// Canonical format ID for Culture Brain `(rel_offset, byte_size)` LZ77 sub-archives (`studio.culture-brain-lz-pack`).
+pub const FORMAT_ID_CULTURE_BRAIN_LZ_PACK: &str = "studio.culture-brain-lz-pack";
+
+/// Canonical format ID for Konami Pawapoke custom tag-byte RLE streams (`compress.konami-pawapoke-rle`).
+pub const FORMAT_ID_KONAMI_PAWAPOKE_RLE: &str = "compress.konami-pawapoke-rle";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -546,6 +558,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(rfx_rar20::scan_rfx_rar20(rom));
     found.extend(eurocom_edl::scan_eurocom_edl(rom));
     found.extend(crave_bible_huff::scan_crave_bible_huff(rom));
+    // Wave 13 (Culture Brain Tile Bank & LZ Pack, Konami Pawapoke RLE)
+    found.extend(culture_brain_tile_bank::scan_culture_brain_tile_banks(rom));
+    found.extend(culture_brain_lz_pack::scan_culture_brain_lz_packs(rom));
+    found.extend(konami_pawapoke_rle::scan_konami_pawapoke_rle(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1041,6 +1057,23 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_CRAVE_BIBLE_HUFF => {
             crave_bible_huff::validate_slice(slice).map_err(|e| e.to_string())
+        }
+        FORMAT_ID_CULTURE_BRAIN_TILE_BANK => {
+            let bank = culture_brain_tile_bank::CultureBrainTileBank::parse(slice)
+                .map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes();
+            check_roundtrip(format_id, &slice[..bank.consumed_end], &repacked)
+        }
+        FORMAT_ID_CULTURE_BRAIN_LZ_PACK => {
+            let pack = culture_brain_lz_pack::CultureBrainLzPack::parse(slice)
+                .map_err(|e| e.to_string())?;
+            let repacked = pack.to_bytes();
+            check_roundtrip(format_id, &slice[..pack.consumed_end], &repacked)
+        }
+        FORMAT_ID_KONAMI_PAWAPOKE_RLE => {
+            konami_pawapoke_rle::validate_slice(slice)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
