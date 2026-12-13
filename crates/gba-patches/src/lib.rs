@@ -1,6 +1,6 @@
 //! Clean-room Game Boy Advance (AGB) verified debug-menu re-enablement patch registry.
 //!
-//! All patches in this crate are micro-patches (15–45 bytes) reverse-engineered strictly
+//! All patches in this crate are micro-patches (14–55 bytes) reverse-engineered strictly
 //! from clean-room static analysis and verified live in headless mGBA.
 
 #![deny(unsafe_code)]
@@ -1029,6 +1029,27 @@ pub const REGISTRY: &[DebugMenuPatch] = &[
         input_sequence: &["DOWN", "DOWN", "A"],
         ips_bytes: &[0x50, 0x41, 0x54, 0x43, 0x48, 0x00, 0x0b, 0x92, 0x00, 0x04, 0x74, 0xf0, 0x2b, 0xfa, 0x07, 0x36, 0x1a, 0x00, 0x04, 0xc0, 0x46, 0xc0, 0x46, 0x07, 0x36, 0x26, 0x00, 0x04, 0xc0, 0x46, 0xc0, 0x46, 0x07, 0x51, 0x7e, 0x00, 0x02, 0xc0, 0x46, 0x45, 0x4f, 0x46],
     },
+    // Wave 15 (88 -> 90; compressed-only debug menus, live-verified)
+    DebugMenuPatch {
+        game_code: "AH5J",
+        release_key: "AH5J-r0-e3a06c5f35d663cb",
+        display_name: "Beast Shooter - Mezase Beast King! (Japan)",
+        description: "Hook AgbMain script-0 loader call at 0x08018c92 (bl 0x0800811c -> bl 0x083fff00) to flip decompressed LZ77 script-0 byte 8 ('1==1' -> '1==0') in EWRAM (0x02016008), bypassing the retail title loop into the 8-item developer debug launcher",
+        hook_type: "thumb_bl_ewram_script_patch",
+        target_handler: 0x0800811C,
+        input_sequence: &["DOWN", "DOWN", "DOWN", "A"],
+        ips_bytes: &[0x50, 0x41, 0x54, 0x43, 0x48, 0x01, 0x8c, 0x92, 0x00, 0x04, 0xe7, 0xf3, 0x35, 0xf9, 0x3f, 0xff, 0x00, 0x00, 0x14, 0x00, 0xb5, 0x08, 0xf4, 0x0b, 0xf9, 0x02, 0x48, 0x30, 0x21, 0x01, 0x72, 0x00, 0xbd, 0xc0, 0x46, 0x00, 0x60, 0x01, 0x02, 0x45, 0x4f, 0x46],
+    },
+    DebugMenuPatch {
+        game_code: "AECJ",
+        release_key: "AECJ-r0-4705f189ccaf037f",
+        display_name: "Samurai Evolution - Oukoku Geist (Japan)",
+        description: "Redirect script_table[2] at 0x08057404 (0x08276100 -> 0x082dbe58, script 137) and hook FUN_0800803c LZ77 call at 0x08008086 (bl 0x083fff00) to flip EWRAM debug-flag gate '#988==1' -> '#988==0' at 0x0201580c, opening Ending Branch Select (Debug)",
+        hook_type: "thumb_bl_ewram_script_patch",
+        target_handler: 0x0800803C,
+        input_sequence: &["START", "DOWN"],
+        ips_bytes: &[0x50, 0x41, 0x54, 0x43, 0x48, 0x00, 0x80, 0x86, 0x00, 0x04, 0xf7, 0xf3, 0x3b, 0xff, 0x05, 0x74, 0x04, 0x00, 0x04, 0x58, 0xbe, 0x2d, 0x08, 0x3f, 0xff, 0x00, 0x00, 0x18, 0x00, 0xb5, 0x50, 0xf4, 0x95, 0xfd, 0x03, 0x48, 0x00, 0x88, 0x02, 0x28, 0x01, 0xd1, 0x30, 0x21, 0x21, 0x73, 0x00, 0xbd, 0xd8, 0x04, 0x00, 0x03, 0x45, 0x4f, 0x46],
+    },
 
 ];
 
@@ -1080,7 +1101,7 @@ mod tests {
 
     #[test]
     fn test_registry_size() {
-        assert_eq!(REGISTRY.len(), 88);
+        assert_eq!(REGISTRY.len(), 90);
     }
 
     #[test]
@@ -1181,6 +1202,15 @@ mod tests {
         let aorj = find_by_code("AORJ").expect("found AORJ (Wave 14)");
         assert_eq!(aorj.game_code, "AORJ");
         assert_eq!(aorj.target_handler, 0x08074FEC);
+
+        // Wave 15 entries
+        let ah5j = find_by_code("AH5J").expect("found AH5J (Wave 15)");
+        assert_eq!(ah5j.game_code, "AH5J");
+        assert_eq!(ah5j.target_handler, 0x0800811C);
+
+        let aecj = find_by_code("AECJ").expect("found AECJ (Wave 15)");
+        assert_eq!(aecj.game_code, "AECJ");
+        assert_eq!(aecj.target_handler, 0x0800803C);
     }
 
     #[test]
@@ -1435,6 +1465,37 @@ mod tests {
         assert_eq!(&aorj_patched[0x7361a..0x7361e], &[0xc0, 0x46, 0xc0, 0x46]);
         assert_eq!(&aorj_patched[0x73626..0x7362a], &[0xc0, 0x46, 0xc0, 0x46]);
         assert_eq!(&aorj_patched[0x7517e..0x75180], &[0xc0, 0x46]);
+
+        // Wave 15 patch application tests
+        let ah5j = find_by_code("AH5J").expect("found AH5J");
+        let mut ah5j_rom = vec![0u8; 0x400000];
+        ah5j_rom[0x018c92..0x018c96].copy_from_slice(&[0xef, 0xf7, 0x43, 0xfa]);
+        let ah5j_patched = ah5j.apply(&ah5j_rom).expect("applied AH5J");
+        assert_eq!(ah5j_patched.len(), 0x400000);
+        assert_eq!(&ah5j_patched[0x018c92..0x018c96], &[0xe7, 0xf3, 0x35, 0xf9]);
+        assert_eq!(
+            &ah5j_patched[0x3fff00..0x3fff14],
+            &[
+                0x00, 0xb5, 0x08, 0xf4, 0x0b, 0xf9, 0x02, 0x48, 0x30, 0x21, 0x01, 0x72, 0x00, 0xbd,
+                0xc0, 0x46, 0x00, 0x60, 0x01, 0x02,
+            ]
+        );
+
+        let aecj = find_by_code("AECJ").expect("found AECJ");
+        let mut aecj_rom = vec![0u8; 0x400000];
+        aecj_rom[0x008086..0x00808a].copy_from_slice(&[0x48, 0xf0, 0xd3, 0xfc]);
+        aecj_rom[0x057404..0x057408].copy_from_slice(&[0x00, 0x61, 0x27, 0x08]);
+        let aecj_patched = aecj.apply(&aecj_rom).expect("applied AECJ");
+        assert_eq!(aecj_patched.len(), 0x400000);
+        assert_eq!(&aecj_patched[0x008086..0x00808a], &[0xf7, 0xf3, 0x3b, 0xff]);
+        assert_eq!(&aecj_patched[0x057404..0x057408], &[0x58, 0xbe, 0x2d, 0x08]);
+        assert_eq!(
+            &aecj_patched[0x3fff00..0x3fff18],
+            &[
+                0x00, 0xb5, 0x50, 0xf4, 0x95, 0xfd, 0x03, 0x48, 0x00, 0x88, 0x02, 0x28, 0x01, 0xd1,
+                0x30, 0x21, 0x21, 0x73, 0x00, 0xbd, 0xd8, 0x04, 0x00, 0x03,
+            ]
+        );
     }
 
     #[test]
