@@ -35,6 +35,33 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08002b1c checks 'ELBB' at +0x00 and u32_le byte sum (via routine 0x08001b64) over +0x08..+0x200 plus 0xa0 at +0x04."
+    },
+    {
+      "name": "old_mode_records_table",
+      "offset": 8,
+      "size": 160,
+      "type": "bytes",
+      "description": "Classic/Old mode high-score and progression table (0xA0 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08002b1c initializes *0x03001364 + 0x08 (0xA0 bytes) from default table 0x0300302c via FUN_0802af18"
+    },
+    {
+      "name": "new_mode_records_table",
+      "offset": 168,
+      "size": 160,
+      "type": "bytes",
+      "description": "New mode high-score and progression table (0xA0 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08002b1c initializes *0x03001364 + 0xA8 (0xA0 bytes) from default table 0x0300302c via FUN_0802af18"
+    },
+    {
+      "name": "extra_progress_data",
+      "offset": 328,
+      "size": 184,
+      "type": "bytes",
+      "description": "Trailing save payload covered by save_sum32_le (0x0148..0x0200)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra FUN_08002b1c / FUN_08002b92 zero-initialize *0x03001364 (0x200 bytes) and checksum +0x08..+0x200 via FUN_08001b64"
     }
   ]
 }

@@ -47,6 +47,78 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "FUN_0808aaac computes two-s complement (~sum + 1) of u16_le word sum over +0x0000..+0x21dc (0x10ee halfwords) and stores at +0x21de; FUN_0808aa4c verifies it on load."
+    },
+    {
+      "name": "language_and_flags",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Global game/language configuration flag byte",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra EWRAM mirror 0x02011c24 (save +0x04) written by FUN_0808aaf6 and read by 30+ UI/gameplay routines"
+    },
+    {
+      "name": "card_collection_table",
+      "offset": 9,
+      "size": 2908,
+      "type": "bytes",
+      "description": "Owned card trunk / collection table",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra Rule T1 table base 0x02011c29 (save +0x09, 2908B) indexed by FUN_0808ac26/FUN_0808ac28"
+    },
+    {
+      "name": "deck_slot_table",
+      "offset": 8200,
+      "size": 120,
+      "type": "bytes",
+      "description": "Active deck / card slot array",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra Rule T1 table base 0x02013c28 (save +0x2008, 120B) indexed by FUN_0808b0e4"
+    },
+    {
+      "name": "duel_record_table",
+      "offset": 8320,
+      "size": 70,
+      "type": "bytes",
+      "description": "Opponent duel record / unlock table",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra Rule T1 table base 0x02013ca0 (save +0x2080, 70B) indexed by FUN_0808b170/FUN_0808b284"
+    },
+    {
+      "name": "duel_counter_0x20c6",
+      "offset": 8390,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Duel progress / record counter",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra 0x02013ce6 (save +0x20C6) u16_le R/W by FUN_0808af18, FUN_0808b094, read by FUN_0807ae18"
+    },
+    {
+      "name": "duelist_points_0x2152",
+      "offset": 8530,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Duelist stat/points counter",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra 0x02013d72 (save +0x2152) u16_le R/W by FUN_0808bdca, FUN_0808be06, read by FUN_0808bd9a/FUN_0808bdb2"
+    },
+    {
+      "name": "campaign_flags_0x215c",
+      "offset": 8540,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Campaign / tournament progression bitfield",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra 0x02013d7c (save +0x215C) u16_le R/W by FUN_0808b798, read by FUN_08006164/FUN_08087f88"
+    },
+    {
+      "name": "option_flags_0x215e",
+      "offset": 8542,
+      "size": 1,
+      "type": "u8",
+      "description": "Player option/setting byte",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of AYWE; Ghidra 0x02013d7e (save +0x215E) u8 R/W by FUN_08006fb4/FUN_0808b7e0"
     }
   ]
 }

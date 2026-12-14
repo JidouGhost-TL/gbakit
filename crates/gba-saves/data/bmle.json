@@ -32,6 +32,114 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x0830251c configures 4Kbit EEPROM via routine 0x0831c0d4(4); routines 0x083027c0/0x08302930 store 0x18-byte payload + 15-bit masked u16_le word sum (& 0x7fff) at +0x18 and 0xF00D magic at +0x1a."
+    },
+    {
+      "name": "state_flags_0x0038",
+      "offset": 56,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0038 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000938 (save +0x0038) u8 (W: FUN_08303b56, FUN_08303b58, FUN_08303b6e, FUN_08303b70; R: FUN_08300d6e, FUN_08300dae, FUN_08300dc4)"
+    },
+    {
+      "name": "state_flags_0x003c",
+      "offset": 60,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x003c accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x0300093c (save +0x003c) u8 (W: FUN_08303b56, FUN_08303b58, FUN_08303b6e, FUN_08303b70; R: FUN_08300d46, FUN_08303b6e, FUN_08303b70, FUN_08303bae)"
+    },
+    {
+      "name": "state_flags_0x0040",
+      "offset": 64,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0040 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000940 (save +0x0040) u8 (W: FUN_08303be2; R: FUN_08303b6e, FUN_08303b70, FUN_08303be2, FUN_08303c1e)"
+    },
+    {
+      "name": "stat_word_0x0042",
+      "offset": 66,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x0042 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000942 (save +0x0042) u16_le (W: FUN_08300e16, FUN_08300e18, FUN_08300edc, FUN_08300efc; R: FUN_0830be60, FUN_0830beb2, FUN_0830c06a, FUN_0830c47a)"
+    },
+    {
+      "name": "stat_word_0x0046",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x0046 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000946 (save +0x0046) u16_le (W: FUN_083024a6, FUN_083024a8, FUN_08302648; R: FUN_08302634, FUN_083108ca, FUN_083108cc, FUN_0831090c)"
+    },
+    {
+      "name": "state_flags_0x0048",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0048 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000948 (save +0x0048) u8 (W: FUN_083024a6, FUN_083024a8; R: FUN_08300d6e, FUN_08300dae, FUN_08300dc4, FUN_08300e02)"
+    },
+    {
+      "name": "state_flags_0x008c",
+      "offset": 140,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x008c accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x0300098c (save +0x008c) u8 (W: FUN_08300d6e, FUN_08303fc6, FUN_08303fc8, FUN_08304418; R: FUN_08300d6e, FUN_08303fc6, FUN_08303fc8, FUN_08304418)"
+    },
+    {
+      "name": "stat_word_0x0090",
+      "offset": 144,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x0090 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000990 (save +0x0090) u16_le (W: FUN_08304418; R: FUN_08312194, FUN_08312348, FUN_08312cdc, FUN_08313388)"
+    },
+    {
+      "name": "stat_word_0x0098",
+      "offset": 152,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x0098 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x03000998 (save +0x0098) u16_le (W: FUN_083043bc, FUN_08304418, FUN_08304488, FUN_08304548; R: FUN_083043bc, FUN_08304418, FUN_08304440, FUN_083044f4)"
+    },
+    {
+      "name": "state_flags_0x00b0",
+      "offset": 176,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x00b0 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x030009b0 (save +0x00b0) u8 (W: FUN_083045a8; R: FUN_083045a8, FUN_08304c10, FUN_08305d94, FUN_08306084)"
+    },
+    {
+      "name": "state_flags_0x00b1",
+      "offset": 177,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x00b1 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x030009b1 (save +0x00b1) u8 (W: FUN_083045a8; R: FUN_083045a8, FUN_08304c10, FUN_08305d94, FUN_08306158)"
+    },
+    {
+      "name": "stat_word_0x00b2",
+      "offset": 178,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x00b2 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BMLE (direct IO arg 0x03000900 passed from FUN_0830251c->FUN_08302930); RAM 0x030009b2 (save +0x00b2) u16_le (W: FUN_083045a8; R: FUN_083045a8, FUN_08304c10, FUN_08305d94, FUN_08306158)"
     }
   ]
 }
