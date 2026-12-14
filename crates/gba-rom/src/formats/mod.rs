@@ -31,6 +31,7 @@ pub mod alphadream_lz;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod bandai_mmm;
+pub mod barking_lizards_vfs;
 pub mod bpe_archives;
 pub mod broccoli;
 pub mod brow;
@@ -63,6 +64,7 @@ pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
 pub mod halfbrick_hbpak;
 pub mod independent_arts;
+pub mod inti_creates_gfx_bank;
 pub mod is_asc03;
 pub mod jcg_engine;
 pub mod jpeg_jfif;
@@ -112,6 +114,7 @@ pub mod vanguard_pack;
 pub mod vd_dev_vc;
 pub mod visual_impact;
 pub mod visual_impact_v1;
+pub mod vv_anim_bank;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
@@ -451,6 +454,15 @@ pub const FORMAT_ID_DE_ASSET_TABLE: &str = "studio.digitaleclipse-asset-table";
 /// Canonical format ID for Digital Eclipse `"CRS"` sprite tile banks (`studio.digitaleclipse-crs`).
 pub const FORMAT_ID_DE_CRS: &str = "studio.digitaleclipse-crs";
 
+/// Canonical format ID for Vicarious Visions V2 self-referential animation/tile/palette banks (`studio.vv-anim-bank`).
+pub const FORMAT_ID_VV_ANIM_BANK: &str = "studio.vv-anim-bank";
+
+/// Canonical format ID for Inti Creates 20-byte self-relative graphics & palette banks (`studio.inti-creates-gfx-bank`).
+pub const FORMAT_ID_INTI_CREATES_GFX_BANK: &str = "studio.inti-creates-gfx-bank";
+
+/// Canonical format ID for Barking Lizards hash-bucketed named ROM VFS archives (`studio.barking-lizards-vfs`).
+pub const FORMAT_ID_BARKING_LIZARDS_VFS: &str = "studio.barking-lizards-vfs";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -605,6 +617,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(dimps_sprite_bank::scan_rom(rom));
     found.extend(digitaleclipse_asset_table::scan_rom(rom));
     found.extend(digitaleclipse_crs::scan_rom(rom));
+    // Wave 16 (VV V2 Anim Bank, Inti Creates 20B Gfx Bank, Barking Lizards VFS)
+    found.extend(vv_anim_bank::scan_vv_anim_banks(rom));
+    found.extend(inti_creates_gfx_bank::scan_inti_creates_gfx_banks(rom));
+    found.extend(barking_lizards_vfs::scan_barking_lizards_vfs(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1154,6 +1170,17 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let bank = digitaleclipse_crs::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VV_ANIM_BANK => vv_anim_bank::validate(slice).map_err(|e| e.to_string()),
+        FORMAT_ID_INTI_CREATES_GFX_BANK => {
+            let bank = inti_creates_gfx_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BARKING_LIZARDS_VFS => {
+            let vfs = barking_lizards_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = vfs.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..vfs.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

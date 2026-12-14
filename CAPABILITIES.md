@@ -264,6 +264,12 @@ Formats:
     Digital Eclipse 12-byte (rom_ptr, size, mode) Master Asset Tables (verified from A2SE::FUN_08009f74, supporting single-ROM and bank-switched multi-carts) with BIOS-header cross-validation and byte-identical repacking
   - studio.digitaleclipse-crs [studio] (tier 3): parse, decode, reproduce
     Digital Eclipse CRS (0x05CRS) character/sprite 4bpp tile banks (verified from ASYE::FUN_0801584c/FUN_08004e3c, supporting single-ROM and bank-switched multi-carts) with byte-identical repacking
+  - studio.vv-anim-bank [studio] (tier 3): parse, decode, reproduce
+    Vicarious Visions V2 self-referential 16-byte animation/tile/palette banks (verified from BSQE::FUN_08030a90, BLKE::FUN_08003716, BCNE::FUN_08029c42) with byte-identical repacking
+  - studio.inti-creates-gfx-bank [studio] (tier 3): parse, decode, reproduce
+    Inti Creates 20-byte self-relative tile & palette descriptor banks (verified from AZCE::FUN_08006326 and B4ZE::FUN_0800249a across Mega Man Zero 1-4, Battle Chip Challenge, Crayon Shin-chan, and Fantastic Children) with byte-identical repacking
+  - studio.barking-lizards-vfs [studio] (tier 3): parse, decode, reproduce
+    Barking Lizards hash-bucketed named ROM VFS archives (verified from BXFE::FUN_080001ca and B4ME::FUN_080001ca) with exact filename extraction and byte-identical repacking
   - text.charmap-scripts [text] (tier 2): parse, decode, reproduce, edit
     Charmap table scanning, string extraction, and pointer-aware in-ROM replacement
   - text.huffman-scripts [text] (tier 2): parse, decode, reproduce, edit
