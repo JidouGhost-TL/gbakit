@@ -1,20 +1,48 @@
 {
-  "id": "bpvp",
-  "game_code": "BPVP",
-  "title": "Pferd & Pony - Mein Pferdehof (Europe) (En,De)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
+  "eeprom_rev8": true,
   "fields": [
     {
-      "name": "save_slots",
+      "confidence": "likely",
+      "description": "Slot 0 horse farm save block (+0x0000..+0x07ff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout (same engine family as BHUE).",
+      "name": "slot0_data",
       "offset": 0,
-      "size": 8192,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08023204 invokes IdentifyEeprom(0x40) via Thumb pointer at data 0x08023850 (routine 0x0802b989) and accesses 0x100-block (2048-byte) slots in 64Kbit EEPROM via routines 0x0802ba51/0x0802bc75."
+      "size": 2048,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 horse farm save block (+0x0800..+0x0fff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout.",
+      "name": "slot1_data",
+      "offset": 2048,
+      "size": 2048,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 horse farm save block (+0x1000..+0x17ff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout.",
+      "name": "slot2_data",
+      "offset": 4096,
+      "size": 2048,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 3 horse farm save block (+0x1800..+0x1fff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout.",
+      "name": "slot3_data",
+      "offset": 6144,
+      "size": 2048,
+      "type": "bytes"
     }
-  ]
+  ],
+  "game_code": "BPVP",
+  "id": "bpvp",
+  "magic_signatures": [],
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "title": "Pferd & Pony - Mein Pferdehof (Europe) (En,De)"
 }

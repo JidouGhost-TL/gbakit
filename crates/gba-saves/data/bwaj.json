@@ -1,13 +1,83 @@
 {
-  "id": "bwaj",
-  "game_code": "BWAJ",
-  "title": "Majokko Cream-chan no Gokko Series 1 - Wannyan Idol Gakuen (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 32,
+      "covered_start": 0,
+      "name": "header_sum16_words_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Culture Brain 512B EEPROM header: 'WANNYAN\\0' at 0x00, header size 0x0020 at 0x08, bitwise-inverted u16_le word sum over 0x00..0x20 at 0x0E (live 0x2CEA exact match).",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Culture Brain CBFS header format version (32).",
+      "evidence": "FUN_0801c15c writes/checks u16_le at header +0x08 == 32.",
+      "name": "header_version",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (1).",
+      "evidence": "FUN_0801c15c writes slot count 1 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (24).",
+      "evidence": "FUN_0801c15c writes header size 0x18 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801c15c populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801c15c populates slot 0 size table entry at header +0x14.",
+      "name": "slot0_size",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801c15c populates slot 0 flags entry at header +0x16.",
+      "name": "slot0_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    }
+  ],
+  "game_code": "BWAJ",
+  "id": "bwaj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         87,
         65,
@@ -18,10 +88,10 @@
         78,
         0
       ],
-      "description": "Culture Brain 8-byte ASCII header magic 'WANNYAN\\0' verified on live boot"
+      "description": "Culture Brain 8-byte ASCII header magic 'WANNYAN\\0' verified on live boot",
+      "offset": 0
     },
     {
-      "offset": 32,
       "bytes": [
         66,
         65,
@@ -32,28 +102,12 @@
         0,
         0
       ],
-      "description": "Culture Brain payload tag 'BACRM1\\0\\0' at 0x20 verified on live boot"
+      "description": "Culture Brain payload tag 'BACRM1\\0\\0' at 0x20 verified on live boot",
+      "offset": 32
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_words_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 32,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 8,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Culture Brain 512B EEPROM header: 'WANNYAN\\0' at 0x00, header size 0x0020 at 0x08, bitwise-inverted u16_le word sum over 0x00..0x20 at 0x0E (live 0x2CEA exact match)."
-    }
-  ],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain save engine with 'WANNYAN' header and inverted sum16_le_words over 0x00..0x20 at 0x0E. Verified live."
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain save engine with 'WANNYAN' header and inverted sum16_le_words over 0x00..0x20 at 0x0E. Verified live.",
+  "size_bytes": 512,
+  "title": "Majokko Cream-chan no Gokko Series 1 - Wannyan Idol Gakuen (Japan)"
 }

@@ -1,13 +1,83 @@
 {
-  "id": "bopj",
-  "game_code": "BOPJ",
-  "title": "Oshare Princess 4 + Ren'ai Uranai Daisakusen (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 24,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801e896 validates magic against data 0x082a6374, version 0x0030 at +0x08, and inverted u16_le word sum over +0x00..+0x18 at +0x0e; EEPROM size configured via routine 0x080cd958.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (1).",
+      "evidence": "FUN_0801d27c writes slot count 1 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (24).",
+      "evidence": "FUN_0801d27c writes header size 0x18 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801d27c populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801d27c populates slot 0 size table entry at header +0x14.",
+      "name": "slot0_size",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801d27c populates slot 0 flags entry at header +0x16.",
+      "name": "slot0_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (488 bytes at +0x18).",
+      "evidence": "FUN_0801d27c ROM slot table specifies slot 0 at offset 0x18, size 0x1e8.",
+      "name": "slot0_data",
+      "offset": 24,
+      "size": 488,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BOPJ",
+  "id": "bopj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         80,
         82,
@@ -17,35 +87,19 @@
         72,
         84
       ],
-      "description": "7-byte Culture Brain ASCII header magic 'PR&SWHT' from data 0x082a6374 verified by routine 0x0801e896"
+      "description": "7-byte Culture Brain ASCII header magic 'PR&SWHT' from data 0x082a6374 verified by routine 0x0801e896",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         48,
         0
       ],
-      "description": "u16_le format version 0x0030 at logical offset 0x08 verified by routine 0x0801e896"
+      "description": "u16_le format version 0x0030 at logical offset 0x08 verified by routine 0x0801e896",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 24,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x0801e896 validates magic against data 0x082a6374, version 0x0030 at +0x08, and inverted u16_le word sum over +0x00..+0x18 at +0x0e; EEPROM size configured via routine 0x080cd958."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Oshare Princess 4 + Ren'ai Uranai Daisakusen (Japan)"
 }

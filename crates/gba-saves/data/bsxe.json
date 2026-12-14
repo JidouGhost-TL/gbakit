@@ -1,37 +1,154 @@
 {
-  "id": "bsxe",
-  "game_code": "BSXE",
-  "title": "SSX 3 (USA, Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [
-    {
-      "offset": 511,
-      "bytes": [
-        171
-      ],
-      "description": "Footer sentinel byte 0xAB at logical offset 0x1FF verified on live boot"
-    }
-  ],
   "checksums": [
     {
-      "name": "save_sum16_le_words",
       "algorithm": "sum16_le_words",
-      "covered_start": 0,
       "covered_end": 508,
+      "covered_start": 0,
+      "name": "save_sum16_le_words",
       "stored_offset": 508
     }
   ],
+  "eeprom_rev8": true,
   "fields": [
     {
+      "confidence": "confirmed",
+      "description": "Career/rider header data (+0x00..+0x77).",
+      "evidence": "FUN_0800787c/FUN_0801da70 index 0x02000000..0x02000077.",
+      "name": "career_header_block",
+      "offset": 0,
+      "size": 120,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Career progress/points word at +0x78.",
+      "evidence": "FUN_080292d4 writes 0x02000078; FUN_080131a0/FUN_080293f4 read it.",
+      "name": "career_progress_word",
+      "offset": 120,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Rider/gear unlock word at +0x7c.",
+      "evidence": "FUN_0801319e indexes 0x0200007c.",
+      "name": "rider_unlocks_a",
+      "offset": 124,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Rider/event state bytes at +0x80..+0x8c.",
+      "evidence": "FUN_0801319e indexes 0x02000080.",
+      "name": "rider_unlocks_b",
+      "offset": 128,
+      "size": 13,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Event state byte at +0x8d.",
+      "evidence": "FUN_08003b38/FUN_08003b6c read 0x0200008d; FUN_08021ec2 indexes it.",
+      "name": "event_state_byte",
+      "offset": 141,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Course scores and records table (+0x97..+0x1b7).",
+      "evidence": "FUN_08021eee indexes 0x02000097 as table base.",
+      "name": "course_records_table",
+      "offset": 151,
+      "size": 289,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Trick/medal records table (+0x1b8..+0x1e9).",
+      "evidence": "FUN_08021ce0 indexes 0x020001b8 as table base.",
+      "name": "trick_records_table",
+      "offset": 440,
+      "size": 50,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "8-byte profile/options tail block (+0x1ea..+0x1f1).",
+      "evidence": "FUN_08021f82 passes 0x020001ea to FUN_0802f354.",
+      "name": "profile_tag",
+      "offset": 490,
+      "size": 8,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Option/setting byte A at +0x1f2.",
+      "evidence": "FUN_08021f74/FUN_08021f82 read/write 0x020001f2.",
+      "name": "option_byte_a",
+      "offset": 498,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Option/setting byte B at +0x1f3.",
+      "evidence": "FUN_08021880 writes 0x020001f3; FUN_080081cc/FUN_0801433a read it.",
+      "name": "option_byte_b",
+      "offset": 499,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Audio/control option at +0x1f8.",
+      "evidence": "FUN_080131a0 writes 0x020001f8; FUN_0801da70 reads it.",
+      "name": "audio_option_a",
+      "offset": 504,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Audio/control option at +0x1f9.",
+      "evidence": "FUN_08021fc0 writes 0x020001f9; FUN_08021fac reads it.",
+      "name": "audio_option_b",
+      "offset": 505,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Audio/control option at +0x1fa.",
+      "evidence": "FUN_080292d4 writes 0x020001fa; FUN_08029338 reads it.",
+      "name": "audio_option_c",
+      "offset": 506,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Wrapping u16_le word sum over 0x000..0x1FC stored at 0x1FC (live value 0x3D77 exact match).",
       "name": "checksum",
       "offset": 508,
       "size": 2,
-      "type": "u16_le",
-      "confidence": "confirmed",
-      "evidence": "Wrapping u16_le word sum over 0x000..0x1FC stored at 0x1FC (live value 0x3D77 exact match)."
+      "type": "u16_le"
     }
   ],
-  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; EA Sports SSX 3 save with u16_le word sum over 0x000..0x1FC at 0x1FC and 0xAB sentinel at 0x1FF. Verified live."
+  "game_code": "BSXE",
+  "id": "bsxe",
+  "magic_signatures": [
+    {
+      "bytes": [
+        171
+      ],
+      "description": "Footer sentinel byte 0xAB at logical offset 0x1FF verified on live boot",
+      "offset": 511
+    }
+  ],
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; EA Sports SSX 3 save with u16_le word sum over 0x000..0x1FC at 0x1FC and 0xAB sentinel at 0x1FF. Verified live.",
+  "size_bytes": 512,
+  "title": "SSX 3 (USA, Europe)"
 }

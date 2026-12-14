@@ -1,23 +1,39 @@
 {
-  "id": "akse",
-  "game_code": "AKSE",
-  "title": "Mary-Kate and Ashley: Girls Night Out (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802c43a verifies LZ77 tag 0x10 and decompresses 0x240 bytes; routine 0x0802c30c verifies 8-byte magic from data 0x08043d7c; live boot verified.",
+      "name": "lz77_header",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "GBA BIOS LZ77-compressed save stream following header + prefix magic (+0x0d..+0x1ff).",
+      "evidence": "Live .sav confirms LZ77 header 0x00024010 (576B decompressed) with compressed payload through +0x52; genuinely compressed blob.",
+      "name": "lz77_compressed_tail",
+      "offset": 13,
+      "size": 499,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "AKSE",
+  "id": "akse",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         16,
         64,
         2,
         0
       ],
-      "description": "LZ77 compression header (type 0x10, unpacked size 0x0240) checked in routine 0x0802c43a"
+      "description": "LZ77 compression header (type 0x10, unpacked size 0x0240) checked in routine 0x0802c43a",
+      "offset": 0
     },
     {
-      "offset": 5,
       "bytes": [
         106,
         115,
@@ -28,18 +44,11 @@
         91,
         122
       ],
-      "description": "8-byte save signature at data 0x08043d7c checked in routine 0x0802c30c (stored literal after LZ flag byte)"
+      "description": "8-byte save signature at data 0x08043d7c checked in routine 0x0802c30c (stored literal after LZ flag byte)",
+      "offset": 5
     }
   ],
-  "checksums": [],
-  "fields": [
-    {
-      "name": "lz77_header",
-      "offset": 0,
-      "size": 4,
-      "type": "u32_le",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x0802c43a verifies LZ77 tag 0x10 and decompresses 0x240 bytes; routine 0x0802c30c verifies 8-byte magic from data 0x08043d7c; live boot verified."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Mary-Kate and Ashley: Girls Night Out (USA)"
 }

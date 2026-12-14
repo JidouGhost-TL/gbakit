@@ -1,12 +1,76 @@
 {
-  "id": "bhsj",
-  "game_code": "BHSJ",
-  "title": "HAMSTAR3EX4",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
-  "fields": [],
-  "notes": "Static ROM analysis (EEPROM_V124) and libmgba boot probe confirm 512-byte Culture Brain EEPROM (eeprom_rev8=true)."
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Culture Brain CBFS header format version (32).",
+      "evidence": "FUN_0801d424 writes/checks u16_le at header +0x08 == 32.",
+      "name": "header_version",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (1).",
+      "evidence": "FUN_0801d424 writes slot count 1 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (24).",
+      "evidence": "FUN_0801d424 writes header size 0x18 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801d424 populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801d424 populates slot 0 size table entry at header +0x14.",
+      "name": "slot0_size",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801d424 populates slot 0 flags entry at header +0x16.",
+      "name": "slot0_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (488 bytes at +0x18).",
+      "evidence": "FUN_0801d424 ROM slot table specifies slot 0 at offset 0x18, size 0x1e8.",
+      "name": "slot0_data",
+      "offset": 24,
+      "size": 488,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BHSJ",
+  "id": "bhsj",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "notes": "Static ROM analysis (EEPROM_V124) and libmgba boot probe confirm 512-byte Culture Brain EEPROM (eeprom_rev8=true).",
+  "size_bytes": 512,
+  "title": "HAMSTAR3EX4"
 }

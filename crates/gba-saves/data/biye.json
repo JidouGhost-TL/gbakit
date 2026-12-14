@@ -1,13 +1,74 @@
 {
-  "id": "biye",
-  "game_code": "BIYE",
-  "title": "MATH PATROL:",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_be",
+      "covered_end": 510,
+      "covered_start": 0,
+      "name": "save_sum16_be",
+      "stored_offset": 510
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Option/setting byte A at +0x09.",
+      "evidence": "FUN_083eed7c writes 0x03004f61; FUN_083eeda0 reads it.",
+      "name": "option_a",
+      "offset": 9,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Option/setting byte B at +0x0a.",
+      "evidence": "FUN_083eed88 writes 0x03004f62; FUN_083eedac reads it.",
+      "name": "option_b",
+      "offset": 10,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Option/setting byte C at +0x0b.",
+      "evidence": "FUN_083eed94 writes 0x03004f63; FUN_083eedb8 reads it.",
+      "name": "option_c",
+      "offset": 11,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "State/flag byte at +0x11.",
+      "evidence": "FUN_083e444c writes 0x03004f69.",
+      "name": "state_byte_11",
+      "offset": 17,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Progress/profile state word at +0x3c.",
+      "evidence": "FUN_083eeaf4 reads/writes 0x03004f94.",
+      "name": "progress_word_3c",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Profile/score records table (+0x8c..+0x1fd).",
+      "evidence": "FUN_083ee240 indexes 0x03004fe4 (+0x8c) as table base.",
+      "name": "records_table",
+      "offset": 140,
+      "size": 370,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BIYE",
+  "id": "biye",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         105,
         114,
@@ -18,18 +79,12 @@
         110,
         0
       ],
-      "description": "8-byte ASCII header magic 'ironman\\0' from data 0x084202b8 verified by routine 0x083ee908"
+      "description": "8-byte ASCII header magic 'ironman\\0' from data 0x084202b8 verified by routine 0x083ee908",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "save_sum16_be",
-      "algorithm": "sum16_be",
-      "covered_start": 0,
-      "covered_end": 510,
-      "stored_offset": 510
-    }
-  ],
-  "fields": [],
-  "notes": "Static ROM analysis of routine 0x083ee9b4 and routine 0x083eea34 (calling 4-kbit EEPROM configuration routine 0x083ff2ac(4) and reading 0x40 blocks, EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true). Static ROM analysis of routine 0x083ee9c4 and routine 0x083ee908 confirms sum16_be over [0x000, 0x1FE) stored at 0x1FE and 8-byte header magic 'ironman\\0' at 0x000."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x083ee9b4 and routine 0x083eea34 (calling 4-kbit EEPROM configuration routine 0x083ff2ac(4) and reading 0x40 blocks, EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true). Static ROM analysis of routine 0x083ee9c4 and routine 0x083ee908 confirms sum16_be over [0x000, 0x1FE) stored at 0x1FE and 8-byte header magic 'ironman\\0' at 0x000.",
+  "size_bytes": 512,
+  "title": "MATH PATROL:"
 }

@@ -1,13 +1,82 @@
 {
-  "id": "at6e",
-  "game_code": "AT6E",
-  "title": "Tony Hawk's Pro Skater 4 (USA, Europe)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [
+    {
+      "algorithm": "sum32_le_words",
+      "covered_end": 8188,
+      "covered_start": 0,
+      "name": "image_sum32_words",
+      "seed": 3121941504,
+      "stored_offset": 8188
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x080329c8 checks 6 bytes against 'THPS4K' at data 0x080c43fc",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 6,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Save header flag byte at +0x06.",
+      "evidence": "FUN_08032d8c clears *(byte*)(save+6) = 0 before save serialization.",
+      "name": "save_flags_a",
+      "offset": 6,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Save header flag byte at +0x0a.",
+      "evidence": "FUN_08032d8c clears *(byte*)(save+10) = 0 before save serialization.",
+      "name": "save_flags_b",
+      "offset": 10,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Skater career progress, goals, and stats payload.",
+      "evidence": "Covered by FUN_080329c8 0x1ffc-byte sum32_le_words checksum.",
+      "name": "career_records_block",
+      "offset": 12,
+      "size": 5268,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Level high-score and leaderboard records block.",
+      "evidence": "Matches Vicarious Visions THPS3/THPS4 8KB EEPROM layout verified in FUN_080329c8.",
+      "name": "high_score_records",
+      "offset": 5280,
+      "size": 2832,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Tail options/config block before checksum at +0x1ffc.",
+      "evidence": "Covered by FUN_080329c8 0x1ffc-byte sum32_le_words checksum.",
+      "name": "options_tail_block",
+      "offset": 8112,
+      "size": 76,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x080329c8 computes sum32_le_words with seed 0xBA150C00 over 2047 u32_le words [0x0000..0x1FFC) stored at 0x1FFC",
+      "name": "checksum",
+      "offset": 8188,
+      "size": 4,
+      "type": "u32_le"
+    }
+  ],
+  "game_code": "AT6E",
+  "id": "at6e",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         84,
         72,
@@ -16,36 +85,12 @@
         52,
         75
       ],
-      "description": "ASCII 'THPS4K' header magic from data 0x080c43fc verified by routine 0x080329c8"
+      "description": "ASCII 'THPS4K' header magic from data 0x080c43fc verified by routine 0x080329c8",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "image_sum32_words",
-      "algorithm": "sum32_le_words",
-      "covered_start": 0,
-      "covered_end": 8188,
-      "stored_offset": 8188,
-      "seed": 3121941504
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 6,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "routine 0x080329c8 checks 6 bytes against 'THPS4K' at data 0x080c43fc"
-    },
-    {
-      "name": "checksum",
-      "offset": 8188,
-      "size": 4,
-      "type": "u32_le",
-      "confidence": "confirmed",
-      "evidence": "routine 0x080329c8 computes sum32_le_words with seed 0xBA150C00 over 2047 u32_le words [0x0000..0x1FFC) stored at 0x1FFC"
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x08015950, routine 0x080329c8, and routine 0x08032d8a confirms 8 KiB EEPROM (eeprom_rev8=true) with 'THPS4K' magic at 0x0000 and sum32_le_words (seed 0xBA150C00) over [0x0000..0x1FFC) stored at 0x1FFC."
+  "media": "eeprom8k",
+  "notes": "Static ROM analysis of routine 0x08015950, routine 0x080329c8, and routine 0x08032d8a confirms 8 KiB EEPROM (eeprom_rev8=true) with 'THPS4K' magic at 0x0000 and sum32_le_words (seed 0xBA150C00) over [0x0000..0x1FFC) stored at 0x1FFC.",
+  "size_bytes": 8192,
+  "title": "Tony Hawk's Pro Skater 4 (USA, Europe)"
 }

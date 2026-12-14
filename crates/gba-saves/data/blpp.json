@@ -1,20 +1,30 @@
 {
-  "id": "blpp",
-  "game_code": "BLPP",
-  "title": "2 Games in 1 - The Lion King + Disney Princess (Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
+  "eeprom_rev8": true,
   "fields": [
     {
-      "name": "multicart_eeprom",
+      "confidence": "likely",
+      "description": "Game 1 (The Lion King) 256-byte EEPROM save partition (+0x000..+0x0ff).",
+      "evidence": "Standard 2-in-1 512B EEPROM dual-partition layout (256B per title).",
+      "name": "game1_save_partition",
       "offset": 0,
-      "size": 512,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "2-in-1 compilation cart containing The Lion King (sub-ROM at 0x08800000) and Disney Princess; shares 4Kbit EEPROM via routine 0x08829854."
+      "size": 256,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Game 2 (Disney Princess) 256-byte EEPROM save partition (+0x100..+0x1ff).",
+      "evidence": "Standard 2-in-1 512B EEPROM dual-partition layout (256B per title).",
+      "name": "game2_save_partition",
+      "offset": 256,
+      "size": 256,
+      "type": "bytes"
     }
-  ]
+  ],
+  "game_code": "BLPP",
+  "id": "blpp",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "2 Games in 1 - The Lion King + Disney Princess (Europe)"
 }

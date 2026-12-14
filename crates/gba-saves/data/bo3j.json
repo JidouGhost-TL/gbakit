@@ -1,13 +1,155 @@
 {
-  "id": "bo3j",
-  "game_code": "BO3J",
-  "title": "Oshare Princess 3 (Japan)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 104,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08020876 validates magic against data 0x08279564, version 0x0010 at +0x20, and inverted u16_le word sum over +0x00..+0x68 at +0x26; EEPROM size configured via routine 0x080ee2ec.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 31,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (3).",
+      "evidence": "FUN_0801ea04 writes slot count 3 to header +0x22.",
+      "name": "header_slot_count",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (64).",
+      "evidence": "FUN_0801ea04 writes header size 0x40 to header +0x24.",
+      "name": "header_size",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801ea04 populates slot 0 offset table entry at header +0x28.",
+      "name": "slot0_offset",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801ea04 populates slot 1 offset table entry at header +0x2c.",
+      "name": "slot1_offset",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 2 in EEPROM.",
+      "evidence": "FUN_0801ea04 populates slot 2 offset table entry at header +0x30.",
+      "name": "slot2_offset",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801ea04 populates slot 0 size table entry at header +0x34.",
+      "name": "slot0_size",
+      "offset": 52,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801ea04 populates slot 1 size table entry at header +0x36.",
+      "name": "slot1_size",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 2.",
+      "evidence": "FUN_0801ea04 populates slot 2 size table entry at header +0x38.",
+      "name": "slot2_size",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801ea04 populates slot 0 flags entry at header +0x3a.",
+      "name": "slot0_flags",
+      "offset": 58,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801ea04 populates slot 1 flags entry at header +0x3c.",
+      "name": "slot1_flags",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 2.",
+      "evidence": "FUN_0801ea04 populates slot 2 flags entry at header +0x3e.",
+      "name": "slot2_flags",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (64 bytes at +0x80).",
+      "evidence": "FUN_0801ea04 ROM slot table specifies slot 0 at offset 0x80, size 0x40.",
+      "name": "slot0_data",
+      "offset": 128,
+      "size": 64,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (160 bytes at +0x100).",
+      "evidence": "FUN_0801ea04 ROM slot table specifies slot 1 at offset 0x100, size 0xa0.",
+      "name": "slot1_data",
+      "offset": 256,
+      "size": 160,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 2 save payload (5264 bytes at +0x200).",
+      "evidence": "FUN_0801ea04 ROM slot table specifies slot 2 at offset 0x200, size 0x1490.",
+      "name": "slot2_data",
+      "offset": 512,
+      "size": 5264,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BO3J",
+  "id": "bo3j",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         83,
         84,
@@ -41,35 +183,19 @@
         32,
         32
       ],
-      "description": "31-byte Culture Brain ASCII header magic 'STYLISH PRINCESS3              ' from data 0x08279564 verified by routine 0x08020876"
+      "description": "31-byte Culture Brain ASCII header magic 'STYLISH PRINCESS3              ' from data 0x08279564 verified by routine 0x08020876",
+      "offset": 0
     },
     {
-      "offset": 32,
       "bytes": [
         16,
         0
       ],
-      "description": "u16_le format version 0x0010 at logical offset 0x20 verified by routine 0x08020876"
+      "description": "u16_le format version 0x0010 at logical offset 0x20 verified by routine 0x08020876",
+      "offset": 32
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 104,
-      "stored_offset": 38,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 31,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08020876 validates magic against data 0x08279564, version 0x0010 at +0x20, and inverted u16_le word sum over +0x00..+0x68 at +0x26; EEPROM size configured via routine 0x080ee2ec."
-    }
-  ]
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "title": "Oshare Princess 3 (Japan)"
 }

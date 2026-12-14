@@ -1,13 +1,119 @@
 {
-  "id": "bwnj",
-  "game_code": "BWNJ",
-  "title": "Twin Series 6 - Wannyan Idol Gakuen + Koinu to Issho Special (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 32,
+      "covered_start": 0,
+      "name": "header_sum16_words_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08020a90 checks 'CR&INEX' at 0x00, u16_le 0x0023 at 0x08, and bitwise-inverted sum16_le_words over 0x00..0x20 at 0x0E.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (2).",
+      "evidence": "FUN_0801f488 writes slot count 2 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (32).",
+      "evidence": "FUN_0801f488 writes header size 0x20 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801f488 populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801f488 populates slot 1 offset table entry at header +0x14.",
+      "name": "slot1_offset",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801f488 populates slot 0 size table entry at header +0x18.",
+      "name": "slot0_size",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801f488 populates slot 1 size table entry at header +0x1a.",
+      "name": "slot1_size",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801f488 populates slot 0 flags entry at header +0x1c.",
+      "name": "slot0_flags",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801f488 populates slot 1 flags entry at header +0x1e.",
+      "name": "slot1_flags",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (376 bytes at +0x20).",
+      "evidence": "FUN_0801f488 ROM slot table specifies slot 0 at offset 0x20, size 0x178.",
+      "name": "slot0_data",
+      "offset": 32,
+      "size": 376,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (88 bytes at +0x1a0).",
+      "evidence": "FUN_0801f488 ROM slot table specifies slot 1 at offset 0x1a0, size 0x58.",
+      "name": "slot1_data",
+      "offset": 416,
+      "size": 88,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BWNJ",
+  "id": "bwnj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         67,
         82,
@@ -17,36 +123,20 @@
         69,
         88
       ],
-      "description": "Culture Brain 7-byte ASCII header magic 'CR&INEX' from data 0x08315f08 verified by routine 0x08020a90"
+      "description": "Culture Brain 7-byte ASCII header magic 'CR&INEX' from data 0x08315f08 verified by routine 0x08020a90",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         35,
         0
       ],
-      "description": "Header tag/version 0x0023 at offset 0x08 checked by routine 0x08020a90"
+      "description": "Header tag/version 0x0023 at offset 0x08 checked by routine 0x08020a90",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_words_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 32,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08020a90 checks 'CR&INEX' at 0x00, u16_le 0x0023 at 0x08, and bitwise-inverted sum16_le_words over 0x00..0x20 at 0x0E."
-    }
-  ],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain Twin Series 6 save engine with 'CR&INEX' header and inverted sum16_le_words over 0x00..0x20 at 0x0E."
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain Twin Series 6 save engine with 'CR&INEX' header and inverted sum16_le_words over 0x00..0x20 at 0x0E.",
+  "size_bytes": 512,
+  "title": "Twin Series 6 - Wannyan Idol Gakuen + Koinu to Issho Special (Japan)"
 }

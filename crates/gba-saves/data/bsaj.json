@@ -1,12 +1,112 @@
 {
-  "id": "bsaj",
-  "game_code": "BSAJ",
-  "title": "Super Chinese 1, 2 Advance (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain 2-in-1 (Super Chinese 1 & 2 Advance), 512B EEPROM geometry confirmed via static ROM analysis (data 0x081c334c) and live mGBA boot."
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Culture Brain CBFS header format version (32).",
+      "evidence": "FUN_0801cf9c writes/checks u16_le at header +0x08 == 32.",
+      "name": "header_version",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (2).",
+      "evidence": "FUN_0801cf9c writes slot count 2 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (32).",
+      "evidence": "FUN_0801cf9c writes header size 0x20 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801cf9c populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801cf9c populates slot 1 offset table entry at header +0x14.",
+      "name": "slot1_offset",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801cf9c populates slot 0 size table entry at header +0x18.",
+      "name": "slot0_size",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801cf9c populates slot 1 size table entry at header +0x1a.",
+      "name": "slot1_size",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801cf9c populates slot 0 flags entry at header +0x1c.",
+      "name": "slot0_flags",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801cf9c populates slot 1 flags entry at header +0x1e.",
+      "name": "slot1_flags",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (56 bytes at +0x30).",
+      "evidence": "FUN_0801cf9c ROM slot table specifies slot 0 at offset 0x30, size 0x38.",
+      "name": "slot0_data",
+      "offset": 48,
+      "size": 56,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (152 bytes at +0x70).",
+      "evidence": "FUN_0801cf9c ROM slot table specifies slot 1 at offset 0x70, size 0x98.",
+      "name": "slot1_data",
+      "offset": 112,
+      "size": 152,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BSAJ",
+  "id": "bsaj",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain 2-in-1 (Super Chinese 1 & 2 Advance), 512B EEPROM geometry confirmed via static ROM analysis (data 0x081c334c) and live mGBA boot.",
+  "size_bytes": 512,
+  "title": "Super Chinese 1, 2 Advance (Japan)"
 }

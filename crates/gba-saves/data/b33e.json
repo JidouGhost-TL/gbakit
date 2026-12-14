@@ -1,52 +1,250 @@
 {
-  "id": "b33e",
-  "game_code": "B33E",
-  "title": "The Santa Clause 3 - The Escape Clause (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc32_ieee",
+      "covered_end": 136,
+      "covered_start": 8,
+      "name": "slot0_crc32",
+      "stored_offset": 4
+    },
+    {
+      "algorithm": "crc32_ieee",
+      "covered_end": 268,
+      "covered_start": 140,
+      "name": "slot1_crc32",
+      "stored_offset": 136
+    },
+    {
+      "algorithm": "crc32_ieee",
+      "covered_end": 400,
+      "covered_start": 272,
+      "name": "slot2_crc32",
+      "stored_offset": 268
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x080063b4 verifies u16_le == 0xABAB at logical offset 0x00",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 active/occupied indicator (non-zero = occupied).",
+      "evidence": "FUN_0800639c tests *(uint*)(save + 8 + slot*0x84) != 0; FUN_08005e5c clears it.",
+      "name": "slot0_active",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 32-bit score/time value.",
+      "evidence": "FUN_08005f38 loads *(uint*)(save + 0xc + slot*0x84); FUN_080060ee stores it.",
+      "name": "slot0_score_or_time",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 16-bit progress/level value.",
+      "evidence": "FUN_08005f38 passes *(ushort*)(save + 0x10 + slot*0x84) to FUN_08029a78; FUN_080060ee stores it.",
+      "name": "slot0_progress_word",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 16x u16_le stage/item data table.",
+      "evidence": "FUN_08005f38/FUN_080060ee copy 16 u16_le entries at save + 0x12 + slot*0x84.",
+      "name": "slot0_item_table",
+      "offset": 18,
+      "size": 32,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 3-character NUL-terminated player initials.",
+      "evidence": "FUN_080060ee copies 3 bytes to save + 0x32 + slot*0x84 and writes NUL at +0x35.",
+      "name": "slot0_initials",
+      "offset": 50,
+      "size": 4,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 42-byte level/collectible flags array.",
+      "evidence": "FUN_08005e5c clears 0x2a bytes at +0x36; FUN_08005f38 loops 0x2a bytes via FUN_080297d0.",
+      "name": "slot0_flags_table",
+      "offset": 54,
+      "size": 42,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 18x u16_le stats/best-score table.",
+      "evidence": "FUN_08005e5c clears 0x12 u16 entries at save + 0x60 + slot*0x84.",
+      "name": "slot0_stats_table",
+      "offset": 96,
+      "size": 36,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 active/occupied indicator (non-zero = occupied).",
+      "evidence": "FUN_0800639c tests *(uint*)(save + 8 + slot*0x84) != 0; FUN_08005e5c clears it.",
+      "name": "slot1_active",
+      "offset": 140,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 32-bit score/time value.",
+      "evidence": "FUN_08005f38 loads *(uint*)(save + 0xc + slot*0x84); FUN_080060ee stores it.",
+      "name": "slot1_score_or_time",
+      "offset": 144,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 16-bit progress/level value.",
+      "evidence": "FUN_08005f38 passes *(ushort*)(save + 0x10 + slot*0x84) to FUN_08029a78; FUN_080060ee stores it.",
+      "name": "slot1_progress_word",
+      "offset": 148,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 16x u16_le stage/item data table.",
+      "evidence": "FUN_08005f38/FUN_080060ee copy 16 u16_le entries at save + 0x12 + slot*0x84.",
+      "name": "slot1_item_table",
+      "offset": 150,
+      "size": 32,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 3-character NUL-terminated player initials.",
+      "evidence": "FUN_080060ee copies 3 bytes to save + 0x32 + slot*0x84 and writes NUL at +0x35.",
+      "name": "slot1_initials",
+      "offset": 182,
+      "size": 4,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 42-byte level/collectible flags array.",
+      "evidence": "FUN_08005e5c clears 0x2a bytes at +0x36; FUN_08005f38 loops 0x2a bytes via FUN_080297d0.",
+      "name": "slot1_flags_table",
+      "offset": 186,
+      "size": 42,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 18x u16_le stats/best-score table.",
+      "evidence": "FUN_08005e5c clears 0x12 u16 entries at save + 0x60 + slot*0x84.",
+      "name": "slot1_stats_table",
+      "offset": 228,
+      "size": 36,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 active/occupied indicator (non-zero = occupied).",
+      "evidence": "FUN_0800639c tests *(uint*)(save + 8 + slot*0x84) != 0; FUN_08005e5c clears it.",
+      "name": "slot2_active",
+      "offset": 272,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 32-bit score/time value.",
+      "evidence": "FUN_08005f38 loads *(uint*)(save + 0xc + slot*0x84); FUN_080060ee stores it.",
+      "name": "slot2_score_or_time",
+      "offset": 276,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 16-bit progress/level value.",
+      "evidence": "FUN_08005f38 passes *(ushort*)(save + 0x10 + slot*0x84) to FUN_08029a78; FUN_080060ee stores it.",
+      "name": "slot2_progress_word",
+      "offset": 280,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 16x u16_le stage/item data table.",
+      "evidence": "FUN_08005f38/FUN_080060ee copy 16 u16_le entries at save + 0x12 + slot*0x84.",
+      "name": "slot2_item_table",
+      "offset": 282,
+      "size": 32,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 3-character NUL-terminated player initials.",
+      "evidence": "FUN_080060ee copies 3 bytes to save + 0x32 + slot*0x84 and writes NUL at +0x35.",
+      "name": "slot2_initials",
+      "offset": 314,
+      "size": 4,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 42-byte level/collectible flags array.",
+      "evidence": "FUN_08005e5c clears 0x2a bytes at +0x36; FUN_08005f38 loops 0x2a bytes via FUN_080297d0.",
+      "name": "slot2_flags_table",
+      "offset": 318,
+      "size": 42,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 18x u16_le stats/best-score table.",
+      "evidence": "FUN_08005e5c clears 0x12 u16 entries at save + 0x60 + slot*0x84.",
+      "name": "slot2_stats_table",
+      "offset": 360,
+      "size": 36,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global completion/unlock flag at save +0x190.",
+      "evidence": "FUN_080063cc clears *(byte*)(save+400)=0; FUN_080063e0 sets *(byte*)(save+400)=1.",
+      "name": "game_completed_flag",
+      "offset": 400,
+      "size": 1,
+      "type": "u8"
+    }
+  ],
+  "game_code": "B33E",
+  "id": "b33e",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         171,
         171
       ],
-      "description": "u16_le magic 0xABAB at logical offset 0x00 verified by routine 0x080063b4"
+      "description": "u16_le magic 0xABAB at logical offset 0x00 verified by routine 0x080063b4",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "slot0_crc32",
-      "algorithm": "crc32_ieee",
-      "covered_start": 8,
-      "covered_end": 136,
-      "stored_offset": 4
-    },
-    {
-      "name": "slot1_crc32",
-      "algorithm": "crc32_ieee",
-      "covered_start": 140,
-      "covered_end": 268,
-      "stored_offset": 136
-    },
-    {
-      "name": "slot2_crc32",
-      "algorithm": "crc32_ieee",
-      "covered_start": 272,
-      "covered_end": 400,
-      "stored_offset": 268
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le",
-      "confidence": "confirmed",
-      "evidence": "routine 0x080063b4 verifies u16_le == 0xABAB at logical offset 0x00"
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x08005de4, routine 0x080062dc, and routine 0x080063b4 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with u16_le magic 0xABAB at 0x00 and three 0x84-byte profile slots. Static ROM analysis of routine 0x08005e5c and routine 0x08006e40 plus live boot capture confirm each of the three 0x84-byte profile slots (0x004, 0x088, 0x10C) begins with a crc32_ieee checksum covering its 0x80-byte payload."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x08005de4, routine 0x080062dc, and routine 0x080063b4 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with u16_le magic 0xABAB at 0x00 and three 0x84-byte profile slots. Static ROM analysis of routine 0x08005e5c and routine 0x08006e40 plus live boot capture confirm each of the three 0x84-byte profile slots (0x004, 0x088, 0x10C) begins with a crc32_ieee checksum covering its 0x80-byte payload.",
+  "size_bytes": 512,
+  "title": "The Santa Clause 3 - The Escape Clause (USA)"
 }

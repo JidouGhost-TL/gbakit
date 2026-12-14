@@ -1,13 +1,119 @@
 {
-  "id": "bqmj",
-  "game_code": "BQMJ",
-  "title": "Twin Series 3 - Konchuu Monster + Suchi-Pai (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 32,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802018a validates magic against data 0x082e2ce4, version 0x0022 at +0x08, and inverted u16_le word sum over +0x00..+0x20 at +0x0e; EEPROM size configured via routine 0x08088600.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (2).",
+      "evidence": "FUN_0801eb6c writes slot count 2 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (32).",
+      "evidence": "FUN_0801eb6c writes header size 0x20 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801eb6c populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801eb6c populates slot 1 offset table entry at header +0x14.",
+      "name": "slot1_offset",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801eb6c populates slot 0 size table entry at header +0x18.",
+      "name": "slot0_size",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801eb6c populates slot 1 size table entry at header +0x1a.",
+      "name": "slot1_size",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801eb6c populates slot 0 flags entry at header +0x1c.",
+      "name": "slot0_flags",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801eb6c populates slot 1 flags entry at header +0x1e.",
+      "name": "slot1_flags",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (264 bytes at +0x20).",
+      "evidence": "FUN_0801eb6c ROM slot table specifies slot 0 at offset 0x20, size 0x108.",
+      "name": "slot0_data",
+      "offset": 32,
+      "size": 264,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (40 bytes at +0x130).",
+      "evidence": "FUN_0801eb6c ROM slot table specifies slot 1 at offset 0x130, size 0x28.",
+      "name": "slot1_data",
+      "offset": 304,
+      "size": 40,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BQMJ",
+  "id": "bqmj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         77,
         77,
@@ -17,35 +123,19 @@
         67,
         76
       ],
-      "description": "7-byte Culture Brain ASCII header magic 'MMN&SCL' from data 0x082e2ce4 verified by routine 0x0802018a"
+      "description": "7-byte Culture Brain ASCII header magic 'MMN&SCL' from data 0x082e2ce4 verified by routine 0x0802018a",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         34,
         0
       ],
-      "description": "u16_le format version 0x0022 at logical offset 0x08 verified by routine 0x0802018a"
+      "description": "u16_le format version 0x0022 at logical offset 0x08 verified by routine 0x0802018a",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 32,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x0802018a validates magic against data 0x082e2ce4, version 0x0022 at +0x08, and inverted u16_le word sum over +0x00..+0x20 at +0x0e; EEPROM size configured via routine 0x08088600."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Twin Series 3 - Konchuu Monster + Suchi-Pai (Japan)"
 }

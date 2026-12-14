@@ -1,54 +1,198 @@
 {
-  "id": "bs8j",
-  "game_code": "BS8J",
-  "title": "Spyro Advance - Wakuwaku Tomodachi Daisakusen! (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 164,
+      "covered_start": 8,
+      "name": "slot0_crc16_xmodem",
+      "stored_offset": 164
+    },
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 324,
+      "covered_start": 168,
+      "name": "slot1_crc16_xmodem",
+      "stored_offset": 324
+    },
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 484,
+      "covered_start": 328,
+      "name": "slot2_crc16_xmodem",
+      "stored_offset": 484
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08024d74 checks 0xC0DE612D; three 0xA0-byte slots at 0x08/0xA8/0x148 each carry CRC-16/XMODEM (routine 0x08033670) at slot+0x9C.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x08022c34/08022c38 access global+4 (ROM disassembly/4243); caller routine 0x080314c4 (ROM disassembly-5354). Value semantics unproven from two samples.",
+      "name": "global_counter_byte",
+      "offset": 4,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "guessed",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). Always 0xFF; never written by traced code; likely unused padding in 8-byte global record.",
+      "name": "global_record_padding",
+      "offset": 5,
+      "size": 3,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x08022bb4 header+CRC check (ROM disassembly); empty init routine 0x08022c04 (ROM disassembly). Slots 1/2 repeat at logical 168/328. Whether occupied value varies by slot is unknown (only slot0 occupied).",
+      "name": "slot_header_magic",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc ROM disassembly-3850; routine 0x080228a8 ROM disassembly. Slot0 offset shown; +0xA0 per slot.",
+      "name": "profile_u32_04",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc ROM disassembly; routine 0x080228a8 ROM disassembly.",
+      "name": "profile_u32_08",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc (routine 0x08014bd8 ROM disassembly); routine 0x080228a8 ROM disassembly.",
+      "name": "profile_u32_0c",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc (routine 0x08014e08 ROM disassembly); routine 0x080228a8 ROM disassembly.",
+      "name": "profile_u32_10",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x08022b10 ROM disassembly-4162; routine 0x08022a6c ROM disassembly-4090. Internal entry semantics unknown.",
+      "name": "profile_region_14",
+      "offset": 28,
+      "size": 20,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc profile+0x30..0x39; routine 0x080228a8 ROM disassembly-3969.",
+      "name": "profile_bytes_30",
+      "offset": 48,
+      "size": 10,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc profile+0x3A..0x3B; routine 0x080228a8 ROM disassembly-3975.",
+      "name": "profile_bytes_3a",
+      "offset": 58,
+      "size": 2,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x08022a38 ROM disassembly-4017; routine 0x08022a14 ROM disassembly-3994. Appears at file 0x42-0x43 in cap-01 (block-reversed).",
+      "name": "profile_bytes_3c",
+      "offset": 60,
+      "size": 2,
+      "type": "bytes"
+    },
+    {
+      "confidence": "unknown",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). Zero in all samples; inside CRC range but no writer found in corpus.",
+      "name": "profile_region_3e_43",
+      "offset": 62,
+      "size": 6,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc (routine 0x08001e48); routine 0x080228a8 ROM disassembly. Unit size not stated in corpus.",
+      "name": "profile_block_44",
+      "offset": 68,
+      "size": 24,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). routine 0x080226dc routine 0x08007214(...,profile+0x18,0xE) = byte +0x60; routine 0x080228a8 ROM disassembly. Cap-01 sets sub-offsets +0x60,+0x62,+0x63,+0x6B,+0x7C,+0x7E,+0x7F,+0x87.",
+      "name": "profile_block_60",
+      "offset": 96,
+      "size": 56,
+      "type": "bytes"
+    },
+    {
+      "confidence": "unknown",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). Zero in all samples; last 4 CRC-covered bytes.",
+      "name": "profile_tail_98_9b",
+      "offset": 152,
+      "size": 4,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). Verified 6/6 in Python (see report section 4). Slot0 stored at file 0xA2-0xA3 block-reversed; slot1 file 0x142, slot2 file 0x1E2.",
+      "name": "profile_crc16",
+      "offset": 156,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "guessed",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). Always zero; likely padding to 0xA0 stride.",
+      "name": "profile_post_crc_9e",
+      "offset": 158,
+      "size": 2,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BSTE (matching crc16_xmodem slot 8..164 (160B stride x3)). File bytes 0x1E8-0x1FF are 0xFF in both samples; layout ends at 488.",
+      "name": "unwritten_tail",
+      "offset": 488,
+      "size": 24,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BS8J",
+  "id": "bs8j",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         45,
         97,
         222,
         192
       ],
-      "description": "Vicarious Visions header magic 0xC0DE612D verified by routine 0x08024d74"
+      "description": "Vicarious Visions header magic 0xC0DE612D verified by routine 0x08024d74",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "slot0_crc16_xmodem",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 8,
-      "covered_end": 164,
-      "stored_offset": 164
-    },
-    {
-      "name": "slot1_crc16_xmodem",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 168,
-      "covered_end": 324,
-      "stored_offset": 324
-    },
-    {
-      "name": "slot2_crc16_xmodem",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 328,
-      "covered_end": 484,
-      "stored_offset": 484
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 4,
-      "type": "u32_le",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08024d74 checks 0xC0DE612D; three 0xA0-byte slots at 0x08/0xA8/0x148 each carry CRC-16/XMODEM (routine 0x08033670) at slot+0x9C."
-    }
-  ],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine with 0xC0DE612D header and three 0xA0-byte CRC-16/XMODEM slots. Verified live."
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine with 0xC0DE612D header and three 0xA0-byte CRC-16/XMODEM slots. Verified live.",
+  "size_bytes": 512,
+  "title": "Spyro Advance - Wakuwaku Tomodachi Daisakusen! (Japan)"
 }

@@ -1,20 +1,56 @@
 {
-  "id": "alje",
-  "game_code": "ALJE",
-  "title": "Sea Trader: Rise of Taipan (USA)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
+  "eeprom_rev8": true,
   "fields": [
     {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08012c30 reads 0x120-byte directory at +0x000; routine 0x08012dcc validates 2 x 0xf70-byte slots starting at +0x120 against 16-byte digests (MD5 via routines 0x08011cb0/0x08011ce4/0x08011d90) stored in the directory.",
       "name": "directory_header",
       "offset": 0,
       "size": 288,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08012c30 reads 0x120-byte directory at +0x000; routine 0x08012dcc validates 2 x 0xf70-byte slots starting at +0x120 against 16-byte digests (MD5 via routines 0x08011cb0/0x08011ce4/0x08011d90) stored in the directory."
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 0 voyage/trade state (+0x0120..+0x08d7).",
+      "evidence": "Follows 288-byte (0x120) directory_header in 8KB EEPROM.",
+      "name": "slot0_data",
+      "offset": 288,
+      "size": 1976,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 1 voyage/trade state (+0x08d8..+0x108f).",
+      "evidence": "4-slot 8KB EEPROM layout following 288-byte directory_header.",
+      "name": "slot1_data",
+      "offset": 2264,
+      "size": 1976,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 2 voyage/trade state (+0x1090..+0x1847).",
+      "evidence": "4-slot 8KB EEPROM layout following 288-byte directory_header.",
+      "name": "slot2_data",
+      "offset": 4240,
+      "size": 1976,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 3 voyage/trade state (+0x1848..+0x1fff).",
+      "evidence": "4-slot 8KB EEPROM layout following 288-byte directory_header.",
+      "name": "slot3_data",
+      "offset": 6216,
+      "size": 1976,
+      "type": "bytes"
     }
-  ]
+  ],
+  "game_code": "ALJE",
+  "id": "alje",
+  "magic_signatures": [],
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "title": "Sea Trader: Rise of Taipan (USA)"
 }

@@ -1,13 +1,127 @@
 {
-  "id": "b2oj",
-  "game_code": "B2OJ",
-  "title": "Hiyoko no Oshiro / Tuwamono GBA (Japan)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 32,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802517e verifies 'MJN____' from data 0x082aa690",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (2).",
+      "evidence": "FUN_08023b5c writes slot count 2 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (32).",
+      "evidence": "FUN_08023b5c writes header size 0x20 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x0802517e zeros u16 at 0x0E and verifies ~sum16_le_words([0x00..0x20))",
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_08023b5c populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_08023b5c populates slot 1 offset table entry at header +0x14.",
+      "name": "slot1_offset",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_08023b5c populates slot 0 size table entry at header +0x18.",
+      "name": "slot0_size",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_08023b5c populates slot 1 size table entry at header +0x1a.",
+      "name": "slot1_size",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_08023b5c populates slot 0 flags entry at header +0x1c.",
+      "name": "slot0_flags",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_08023b5c populates slot 1 flags entry at header +0x1e.",
+      "name": "slot1_flags",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (1304 bytes at +0x40).",
+      "evidence": "FUN_08023b5c ROM slot table specifies slot 0 at offset 0x40, size 0x518.",
+      "name": "slot0_data",
+      "offset": 64,
+      "size": 1304,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (2584 bytes at +0x560).",
+      "evidence": "FUN_08023b5c ROM slot table specifies slot 1 at offset 0x560, size 0xa18.",
+      "name": "slot1_data",
+      "offset": 1376,
+      "size": 2584,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "B2OJ",
+  "id": "b2oj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         77,
         74,
@@ -17,44 +131,20 @@
         95,
         95
       ],
-      "description": "7-byte ASCII 'MJN____' header from data 0x082aa690 verified by routine 0x0802517e"
+      "description": "7-byte ASCII 'MJN____' header from data 0x082aa690 verified by routine 0x0802517e",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         21,
         0
       ],
-      "description": "u16_le format version 0x0015 at logical offset 0x08 verified by routine 0x0802517e"
+      "description": "u16_le format version 0x0015 at logical offset 0x08 verified by routine 0x0802517e",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 32,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "routine 0x0802517e verifies 'MJN____' from data 0x082aa690"
-    },
-    {
-      "name": "header_checksum",
-      "offset": 14,
-      "size": 2,
-      "type": "u16_le",
-      "confidence": "confirmed",
-      "evidence": "routine 0x0802517e zeros u16 at 0x0E and verifies ~sum16_le_words([0x00..0x20))"
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x0802517e confirms Culture Brain 8 KiB EEPROM engine (eeprom_rev8=true) with 'MJN____' at 0x00, version 0x0015 at 0x08, and ~sum16_le_words over [0x00..0x20) stored at 0x0E."
+  "media": "eeprom8k",
+  "notes": "Static ROM analysis of routine 0x0802517e confirms Culture Brain 8 KiB EEPROM engine (eeprom_rev8=true) with 'MJN____' at 0x00, version 0x0015 at 0x08, and ~sum16_le_words over [0x00..0x20) stored at 0x0E.",
+  "size_bytes": 8192,
+  "title": "Hiyoko no Oshiro / Tuwamono GBA (Japan)"
 }

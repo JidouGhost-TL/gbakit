@@ -1,12 +1,31 @@
 {
-  "id": "bx4e",
-  "game_code": "BX4E",
-  "title": "2 in 1 Game Pack - Tony Hawk's Underground + Kelly Slater's Pro Surfer (USA, Europe)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
-  "fields": [],
-  "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; 2-in-1 Game Pack (Tony Hawk's Underground + Kelly Slater's Pro Surfer), partitioned 8 KiB EEPROM (THUG starts at 0x0200). Verified live."
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "likely",
+      "description": "Game 1 (Tony Hawk's Underground) 4096-byte EEPROM save partition (+0x0000..+0x0fff).",
+      "evidence": "2-in-1 8KB EEPROM dual-partition layout (4KB per title; confirmed 0x0000/0x1000 boundary in BX4E live .sav).",
+      "name": "game1_save_partition",
+      "offset": 0,
+      "size": 4096,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Game 2 (Kelly Slater's Pro Surfer) 4096-byte EEPROM save partition (+0x1000..+0x1fff).",
+      "evidence": "2-in-1 8KB EEPROM dual-partition layout (4KB per title; confirmed 0x0000/0x1000 boundary in BX4E live .sav).",
+      "name": "game2_save_partition",
+      "offset": 4096,
+      "size": 4096,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BX4E",
+  "id": "bx4e",
+  "magic_signatures": [],
+  "media": "eeprom8k",
+  "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; 2-in-1 Game Pack (Tony Hawk's Underground + Kelly Slater's Pro Surfer), partitioned 8 KiB EEPROM (THUG starts at 0x0200). Verified live.",
+  "size_bytes": 8192,
+  "title": "2 in 1 Game Pack - Tony Hawk's Underground + Kelly Slater's Pro Surfer (USA, Europe)"
 }

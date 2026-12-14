@@ -1,13 +1,56 @@
 {
-  "id": "axte",
-  "game_code": "AXTE",
-  "title": "Island Xtreme Stunts (USA, Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x08002e92 and routine 0x08002f8a verify/write 0x56D1 at logical offset 0x04 with 0x00000000 at 0x00",
+      "name": "header_magic",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Options/settings halfword following 6-byte header magic.",
+      "evidence": "Immediately follows 6-byte magic signature (0..5) in 512B EEPROM.",
+      "name": "options_flags",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 0 mission/island progress (+0x008..+0x0af).",
+      "evidence": "3-slot 512B EEPROM payload following 8-byte header.",
+      "name": "slot0_data",
+      "offset": 8,
+      "size": 168,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 1 mission/island progress (+0x0b0..+0x157).",
+      "evidence": "3-slot 512B EEPROM payload.",
+      "name": "slot1_data",
+      "offset": 176,
+      "size": 168,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Save slot 2 mission/island progress (+0x158..+0x1ff).",
+      "evidence": "3-slot 512B EEPROM payload.",
+      "name": "slot2_data",
+      "offset": 344,
+      "size": 168,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "AXTE",
+  "id": "axte",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         0,
         0,
@@ -16,19 +59,12 @@
         209,
         86
       ],
-      "description": "Header zero word + u16_le magic 0x56D1 at logical offset 0x00..0x06 verified by routine 0x08002e92"
+      "description": "Header zero word + u16_le magic 0x56D1 at logical offset 0x00..0x06 verified by routine 0x08002e92",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 4,
-      "size": 2,
-      "type": "u16_le",
-      "confidence": "confirmed",
-      "evidence": "routine 0x08002e92 and routine 0x08002f8a verify/write 0x56D1 at logical offset 0x04 with 0x00000000 at 0x00"
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x08002e92 and routine 0x08002f8a plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0x00000000 at 0x00 and u16_le signature 0x56D1 at 0x04."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x08002e92 and routine 0x08002f8a plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0x00000000 at 0x00 and u16_le signature 0x56D1 at 0x04.",
+  "size_bytes": 512,
+  "title": "Island Xtreme Stunts (USA, Europe)"
 }

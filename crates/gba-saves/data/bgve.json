@@ -1,23 +1,60 @@
 {
-  "id": "bgve",
-  "game_code": "BGVE",
-  "title": "GUMBY",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Save slot 0 progress block (+0x04..+0x21).",
+      "evidence": "Live .sav confirms 94-byte active save region starting with 0xdeadd0d0 at +0x00.",
+      "name": "slot0_data",
+      "offset": 4,
+      "size": 30,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Save slot 1 progress block (+0x22..+0x3f).",
+      "evidence": "Live .sav confirms 94-byte active save region (0..93).",
+      "name": "slot1_data",
+      "offset": 34,
+      "size": 30,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Save slot 2 progress block (+0x40..+0x5d).",
+      "evidence": "Live .sav confirms non-blank bytes through +0x5d (93).",
+      "name": "slot2_data",
+      "offset": 64,
+      "size": 30,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Remaining EEPROM space (+0x5e..+0x1ff).",
+      "evidence": "Unused/backup EEPROM bytes after active 94-byte block.",
+      "name": "backup_region",
+      "offset": 94,
+      "size": 418,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BGVE",
+  "id": "bgve",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         208,
         208,
         173,
         222
       ],
-      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x00"
+      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x00",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [],
-  "notes": "Static ROM analysis of data 0x08000ef8 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0xDEADD0D0 header magic at logical offset 0x00."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of data 0x08000ef8 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0xDEADD0D0 header magic at logical offset 0x00.",
+  "size_bytes": 512,
+  "title": "GUMBY"
 }

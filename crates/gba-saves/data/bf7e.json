@@ -1,32 +1,87 @@
 {
-  "id": "bf7e",
-  "game_code": "BF7E",
-  "title": "BYF 2007",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc16_arc",
+      "covered_end": 510,
+      "covered_start": 0,
+      "name": "image_crc16_modbus",
+      "seed": 65535,
+      "stored_offset": 510
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Options/settings byte A at +0x04.",
+      "evidence": "FUN_0800c958 accesses *(byte*)(save+4).",
+      "name": "option_setting_a",
+      "offset": 4,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Options/settings byte B at +0x05.",
+      "evidence": "FUN_0800c958 accesses *(byte*)(save+5).",
+      "name": "option_setting_b",
+      "offset": 5,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Season/game setting at +0x06.",
+      "evidence": "FUN_0800c958 accesses save+6.",
+      "name": "season_setting",
+      "offset": 6,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Season teams, rosters, standings, and stats table (+0x08..+0x1bd).",
+      "evidence": "Covered by 510-byte crc16_arc checksum before unlock_flags at +0x1be.",
+      "name": "season_records_table",
+      "offset": 8,
+      "size": 438,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Unlock/achievement bitflags byte at +0x1be (bit 3 = 0x08).",
+      "evidence": "FUN_0800c2a4 sets/tests *(byte*)(save+0x1be) & 0x08.",
+      "name": "unlock_flags",
+      "offset": 446,
+      "size": 1,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Records/high-scores tail block (+0x1bf..+0x1fd) before CRC-16 at +0x1fe.",
+      "evidence": "Covered by 510-byte crc16_arc checksum.",
+      "name": "records_tail_block",
+      "offset": 447,
+      "size": 63,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BF7E",
+  "id": "bf7e",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         124,
         39,
         43,
         62
       ],
-      "description": "4-byte header magic 0x3E2B277C at logical offset 0x00"
+      "description": "4-byte header magic 0x3E2B277C at logical offset 0x00",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "image_crc16_modbus",
-      "algorithm": "crc16_arc",
-      "covered_start": 0,
-      "covered_end": 510,
-      "stored_offset": 510,
-      "seed": 65535
-    }
-  ],
-  "fields": [],
-  "notes": "Static ROM analysis of routine 0x0800014c, routine 0x0800c34c, and routine 0x0800c388 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with header magic 0x3E2B277C at 0x00 and CRC-16/MODBUS (crc16_arc, seed=0xFFFF) over 0x000..0x1FE stored LE at 0x1FE."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x0800014c, routine 0x0800c34c, and routine 0x0800c388 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with header magic 0x3E2B277C at 0x00 and CRC-16/MODBUS (crc16_arc, seed=0xFFFF) over 0x000..0x1FE stored LE at 0x1FE.",
+  "size_bytes": 512,
+  "title": "BYF 2007"
 }

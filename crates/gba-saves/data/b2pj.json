@@ -1,13 +1,127 @@
 {
-  "id": "b2pj",
-  "game_code": "B2PJ",
-  "title": "Twin Series 7 - Twin Puzzle - Kisekae Wanko EX + Nyaa Nyaa Nyaa (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 32,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e8e6 verifies 'TWINS07' from data 0x082fa8c8",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (2).",
+      "evidence": "FUN_0801d2e0 writes slot count 2 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (32).",
+      "evidence": "FUN_0801d2e0 writes header size 0x20 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "routine 0x0801e8e6 zeros u16 at 0x0E and verifies ~sum16_le_words([0x00..0x20))",
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801d2e0 populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801d2e0 populates slot 1 offset table entry at header +0x14.",
+      "name": "slot1_offset",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801d2e0 populates slot 0 size table entry at header +0x18.",
+      "name": "slot0_size",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801d2e0 populates slot 1 size table entry at header +0x1a.",
+      "name": "slot1_size",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801d2e0 populates slot 0 flags entry at header +0x1c.",
+      "name": "slot0_flags",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801d2e0 populates slot 1 flags entry at header +0x1e.",
+      "name": "slot1_flags",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (88 bytes at +0x20).",
+      "evidence": "FUN_0801d2e0 ROM slot table specifies slot 0 at offset 0x20, size 0x58.",
+      "name": "slot0_data",
+      "offset": 32,
+      "size": 88,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (88 bytes at +0x80).",
+      "evidence": "FUN_0801d2e0 ROM slot table specifies slot 1 at offset 0x80, size 0x58.",
+      "name": "slot1_data",
+      "offset": 128,
+      "size": 88,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "B2PJ",
+  "id": "b2pj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         84,
         87,
@@ -17,44 +131,20 @@
         48,
         55
       ],
-      "description": "7-byte ASCII 'TWINS07' header from data 0x082fa8c8 verified by routine 0x0801e8e6"
+      "description": "7-byte ASCII 'TWINS07' header from data 0x082fa8c8 verified by routine 0x0801e8e6",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         33,
         0
       ],
-      "description": "u16_le format version 0x0021 at logical offset 0x08 verified by routine 0x0801e8e6"
+      "description": "u16_le format version 0x0021 at logical offset 0x08 verified by routine 0x0801e8e6",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 32,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "routine 0x0801e8e6 verifies 'TWINS07' from data 0x082fa8c8"
-    },
-    {
-      "name": "header_checksum",
-      "offset": 14,
-      "size": 2,
-      "type": "u16_le",
-      "confidence": "confirmed",
-      "evidence": "routine 0x0801e8e6 zeros u16 at 0x0E and verifies ~sum16_le_words([0x00..0x20))"
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x0801e8e6 confirms Culture Brain 512-byte EEPROM engine (eeprom_rev8=true) with 'TWINS07' at 0x00, version 0x0021 at 0x08, and ~sum16_le_words over [0x00..0x20) stored at 0x0E."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x0801e8e6 confirms Culture Brain 512-byte EEPROM engine (eeprom_rev8=true) with 'TWINS07' at 0x00, version 0x0021 at 0x08, and ~sum16_le_words over [0x00..0x20) stored at 0x0E.",
+  "size_bytes": 512,
+  "title": "Twin Series 7 - Twin Puzzle - Kisekae Wanko EX + Nyaa Nyaa Nyaa (Japan)"
 }

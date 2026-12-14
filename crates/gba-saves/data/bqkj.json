@@ -1,13 +1,83 @@
 {
-  "id": "bqkj",
-  "game_code": "BQKJ",
-  "title": "Konchuu no Mori no Daibouken (Japan)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 24,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0802233e validates magic against data 0x08279088, version 0x0010 at +0x08, and inverted u16_le word sum over +0x00..+0x18 at +0x0e; EEPROM size configured via routine 0x08081d50.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (1).",
+      "evidence": "FUN_08020d24 writes slot count 1 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (24).",
+      "evidence": "FUN_08020d24 writes header size 0x18 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_08020d24 populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_08020d24 populates slot 0 size table entry at header +0x14.",
+      "name": "slot0_size",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_08020d24 populates slot 0 flags entry at header +0x16.",
+      "name": "slot0_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (488 bytes at +0x18).",
+      "evidence": "FUN_08020d24 ROM slot table specifies slot 0 at offset 0x18, size 0x1e8.",
+      "name": "slot0_data",
+      "offset": 24,
+      "size": 488,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BQKJ",
+  "id": "bqkj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         77,
         85,
@@ -17,35 +87,19 @@
         79,
         82
       ],
-      "description": "7-byte Culture Brain ASCII header magic 'MUSIMOR' from data 0x08279088 verified by routine 0x0802233e"
+      "description": "7-byte Culture Brain ASCII header magic 'MUSIMOR' from data 0x08279088 verified by routine 0x0802233e",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         16,
         0
       ],
-      "description": "u16_le format version 0x0010 at logical offset 0x08 verified by routine 0x0802233e"
+      "description": "u16_le format version 0x0010 at logical offset 0x08 verified by routine 0x0802233e",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 24,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x0802233e validates magic against data 0x08279088, version 0x0010 at +0x08, and inverted u16_le word sum over +0x00..+0x18 at +0x0e; EEPROM size configured via routine 0x08081d50."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Konchuu no Mori no Daibouken (Japan)"
 }

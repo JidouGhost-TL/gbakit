@@ -1,75 +1,180 @@
 {
-  "id": "bkdj",
-  "game_code": "BKDJ",
-  "title": "CRASH PURPLE",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 124,
+      "covered_start": 8,
+      "name": "slot0_crc16_xmodem",
+      "stored_offset": 124
+    },
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 244,
+      "covered_start": 128,
+      "name": "slot1_crc16_xmodem",
+      "stored_offset": 244
+    },
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 364,
+      "covered_start": 248,
+      "name": "slot2_crc16_xmodem",
+      "stored_offset": 364
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). Header RAM0 reconstructed from both .sav files =0xc0deb00b; routine 0x0802d1c4 compares *header to a ROM constant, routine 0x0802d1d8 writes it. Logical RAM image offset 0x00, file offset 0x04.",
+      "name": "header_magic_u32",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x00. File slot0 offset 0x0C, slot1 0x84, slot2 0xFC. Values proven by reconstruction+CRC match on all 6 slot instances. ROM literal values themselves not readable in ROM disassembly (DAT placeholders), inferred uniquely from .sav+code structure.",
+      "name": "slot_magic_or_empty_sentinel_u32",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x08, file slot0 0x16-0x17 (block-reversed).",
+      "name": "slot_field_08_u16_obj6c_clamped",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x16..0x21, file slot0 0x20-0x2F range.",
+      "name": "slot_array_b_u16x6_obj18",
+      "offset": 32,
+      "size": 12,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x30, file slot0 0x30-0x31 range.",
+      "name": "slot_field_30_u16_obj32",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x32, file slot0 0x32-0x33 range.",
+      "name": "slot_field_32_u16_obj34",
+      "offset": 50,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x2E, file slot0 0x36-0x37 range.",
+      "name": "slot_field_2e_u16_obj30",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x36, file slot0 0x38-0x39 range. Value 0x0080 observed.",
+      "name": "slot_field_36_u16_obj94",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x34, file slot0 0x3A-0x3B range. Value 0x0100 observed.",
+      "name": "slot_field_34_u16_obj98",
+      "offset": 58,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x38, file slot0 0x3E-0x3F range. Bytes 0x3A-0x3B in RAM (58-59) are zero padding between +0x38 field and +0x3C blob.",
+      "name": "slot_field_38_u16_obj9c",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). RAM slot+0x3C..0x73, file slot0 0x40-0x77 range. Two identical 28-byte halves in cap-01 slot0. Exact gameplay meaning of each bit UNKNOWN.",
+      "name": "slot_bitset_blob_3c_56bytes_objA8",
+      "offset": 64,
+      "size": 56,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). Verified on all 6 slot instances in both files; see checksums array. RAM slot+0x74, file slot0 0x7A, slot1 0xF2, slot2 0x16A.",
+      "name": "slot_crc16_u16",
+      "offset": 122,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "guessed",
+      "evidence": "Verified identical layout to BD4E (matching crc16_xmodem slots 8..124/128..244/248..364 and dual magic signatures). EEPROM file 0x170-0x1FF. RAM image offsets 368-511 if 64 blocks mirrored. Distinct from dominant file fill 0x00 outside active ranges because this region is 0xFF.",
+      "name": "unused_tail_ff_368_511",
+      "offset": 368,
+      "size": 144,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BKDJ",
+  "id": "bkdj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         11,
         176,
         222,
         192
       ],
-      "description": "Header signature u32_le 0xC0DEB00B at logical offset 0x000"
+      "description": "Header signature u32_le 0xC0DEB00B at logical offset 0x000",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         244,
         79,
         33,
         63
       ],
-      "description": "Slot 0 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x008"
+      "description": "Slot 0 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x008",
+      "offset": 8
     },
     {
-      "offset": 128,
       "bytes": [
         244,
         79,
         33,
         63
       ],
-      "description": "Slot 1 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x080"
+      "description": "Slot 1 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x080",
+      "offset": 128
     },
     {
-      "offset": 248,
       "bytes": [
         244,
         79,
         33,
         63
       ],
-      "description": "Slot 2 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x0F8"
+      "description": "Slot 2 signature u32_le 0x3F214FF4 (~0xC0DEB00B) at logical offset 0x0F8",
+      "offset": 248
     }
   ],
-  "checksums": [
-    {
-      "name": "slot0_crc16_xmodem",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 8,
-      "covered_end": 124,
-      "stored_offset": 124
-    },
-    {
-      "name": "slot1_crc16_xmodem",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 128,
-      "covered_end": 244,
-      "stored_offset": 244
-    },
-    {
-      "name": "slot2_crc16_xmodem",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 248,
-      "covered_end": 364,
-      "stored_offset": 364
-    }
-  ],
-  "fields": [],
-  "notes": "Static ROM analysis of routine 0x0801e808, routine 0x0801e928, and routine 0x0801ea08 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte Vicarious Visions EEPROM (eeprom_rev8=true) with 0xC0DEB00B header at 0x000 and three 0x78-byte slots (0x008, 0x080, 0x0F8), each starting with 0x3F214FF4 and protected by crc16_xmodem over +0x00..+0x74 stored LE at +0x74 (live verified 0x91E9)."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x0801e808, routine 0x0801e928, and routine 0x0801ea08 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte Vicarious Visions EEPROM (eeprom_rev8=true) with 0xC0DEB00B header at 0x000 and three 0x78-byte slots (0x008, 0x080, 0x0F8), each starting with 0x3F214FF4 and protected by crc16_xmodem over +0x00..+0x74 stored LE at +0x74 (live verified 0x91E9).",
+  "size_bytes": 512,
+  "title": "CRASH PURPLE"
 }

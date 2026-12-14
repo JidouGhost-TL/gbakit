@@ -1,13 +1,200 @@
 {
-  "id": "aehj",
-  "game_code": "AEHJ",
-  "title": "Puzzle & Tantei Collection (Japan)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 112,
+      "covered_start": 0,
+      "name": "header_sum16_words_inv",
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x0801ac70 checks 31-byte magic at data 0x0829ae8c, version byte 4 at +0x20, and bitwise-inverted u16_le word sum over 0x38 words (0x00..0x70) stored at +0x26.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 32,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Culture Brain CBFS header format version (4).",
+      "evidence": "FUN_08018f48 writes/checks u16_le at header +0x20 == 4.",
+      "name": "header_version",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (4).",
+      "evidence": "FUN_08018f48 writes slot count 4 to header +0x22.",
+      "name": "header_slot_count",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (72).",
+      "evidence": "FUN_08018f48 writes header size 0x48 to header +0x24.",
+      "name": "header_size",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_08018f48 populates slot 0 offset table entry at header +0x28.",
+      "name": "slot0_offset",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_08018f48 populates slot 1 offset table entry at header +0x2c.",
+      "name": "slot1_offset",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 2 in EEPROM.",
+      "evidence": "FUN_08018f48 populates slot 2 offset table entry at header +0x30.",
+      "name": "slot2_offset",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 3 in EEPROM.",
+      "evidence": "FUN_08018f48 populates slot 3 offset table entry at header +0x34.",
+      "name": "slot3_offset",
+      "offset": 52,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_08018f48 populates slot 0 size table entry at header +0x38.",
+      "name": "slot0_size",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_08018f48 populates slot 1 size table entry at header +0x3a.",
+      "name": "slot1_size",
+      "offset": 58,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 2.",
+      "evidence": "FUN_08018f48 populates slot 2 size table entry at header +0x3c.",
+      "name": "slot2_size",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 3.",
+      "evidence": "FUN_08018f48 populates slot 3 size table entry at header +0x3e.",
+      "name": "slot3_size",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_08018f48 populates slot 0 flags entry at header +0x40.",
+      "name": "slot0_flags",
+      "offset": 64,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_08018f48 populates slot 1 flags entry at header +0x42.",
+      "name": "slot1_flags",
+      "offset": 66,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 2.",
+      "evidence": "FUN_08018f48 populates slot 2 flags entry at header +0x44.",
+      "name": "slot2_flags",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 3.",
+      "evidence": "FUN_08018f48 populates slot 3 flags entry at header +0x46.",
+      "name": "slot3_flags",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (64 bytes at +0x80).",
+      "evidence": "FUN_08018f48 ROM slot table specifies slot 0 at offset 0x80, size 0x40.",
+      "name": "slot0_data",
+      "offset": 128,
+      "size": 64,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (624 bytes at +0x100).",
+      "evidence": "FUN_08018f48 ROM slot table specifies slot 1 at offset 0x100, size 0x270.",
+      "name": "slot1_data",
+      "offset": 256,
+      "size": 624,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 2 save payload (1024 bytes at +0x400).",
+      "evidence": "FUN_08018f48 ROM slot table specifies slot 2 at offset 0x400, size 0x400.",
+      "name": "slot2_data",
+      "offset": 1024,
+      "size": 1024,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 3 save payload (256 bytes at +0x800).",
+      "evidence": "FUN_08018f48 ROM slot table specifies slot 3 at offset 0x800, size 0x100.",
+      "name": "slot3_data",
+      "offset": 2048,
+      "size": 256,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "AEHJ",
+  "id": "aehj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         80,
         85,
@@ -41,27 +228,11 @@
         32,
         32
       ],
-      "description": "31-byte Culture Brain ASCII header magic at data 0x0829ae8c checked in routine 0x0801ac70"
+      "description": "31-byte Culture Brain ASCII header magic at data 0x0829ae8c checked in routine 0x0801ac70",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_words_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 112,
-      "stored_offset": 38,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 32,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x0801ac70 checks 31-byte magic at data 0x0829ae8c, version byte 4 at +0x20, and bitwise-inverted u16_le word sum over 0x38 words (0x00..0x70) stored at +0x26."
-    }
-  ]
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "title": "Puzzle & Tantei Collection (Japan)"
 }
