@@ -1,12 +1,31 @@
 {
-  "id": "bwbp",
-  "game_code": "BWBP",
-  "title": "2 Games in 1 - Disney Princess + Brother Bear (Europe) (En+En,Fr,De,Es,It,Nl,Sv,Da)",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; 2-in-1 compilation (Disney Princess + Brother Bear), static ROM analysis confirms EEPROM_V122 at data 0x08bf5220."
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "likely",
+      "description": "Game 1 (Disney Princess) 256-byte EEPROM save partition (+0x000..+0x0ff).",
+      "evidence": "Standard 2-in-1 512B EEPROM dual-partition layout (256B per title).",
+      "name": "game1_save_partition",
+      "offset": 0,
+      "size": 256,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Game 2 (Brother Bear) 256-byte EEPROM save partition (+0x100..+0x1ff).",
+      "evidence": "Standard 2-in-1 512B EEPROM dual-partition layout (256B per title).",
+      "name": "game2_save_partition",
+      "offset": 256,
+      "size": 256,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BWBP",
+  "id": "bwbp",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; 2-in-1 compilation (Disney Princess + Brother Bear), static ROM analysis confirms EEPROM_V122 at data 0x08bf5220.",
+  "size_bytes": 512,
+  "title": "2 Games in 1 - Disney Princess + Brother Bear (Europe) (En+En,Fr,De,Es,It,Nl,Sv,Da)"
 }

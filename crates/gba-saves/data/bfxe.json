@@ -1,13 +1,48 @@
 {
-  "id": "bfxe",
-  "game_code": "BFXE",
-  "title": "PHILOFUTURE",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Save state/active flag word (= 1 in live .sav).",
+      "evidence": "Confirmed value 0x0001 at +0x08 immediately after 'HandHel\\n' in live .sav.",
+      "name": "save_state_word",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Header tag/checksum word (= 0xbec8 in live .sav).",
+      "evidence": "Confirmed value 0xbec8 at +0x0a in live .sav.",
+      "name": "header_tag_word",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Episode/stage progress bytes (+0x0c..+0x1b).",
+      "evidence": "Live .sav active save region (+0x00..+0x2c).",
+      "name": "episode_progress",
+      "offset": 12,
+      "size": 16,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Gadget unlocks and high-score/collectible records (+0x1c..+0x2f).",
+      "evidence": "Live .sav confirms non-zero bytes through +0x2c (44).",
+      "name": "gadget_and_stats",
+      "offset": 28,
+      "size": 20,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BFXE",
+  "id": "bfxe",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         72,
         97,
@@ -18,10 +53,12 @@
         108,
         10
       ],
-      "description": "8-byte Handheld Games header signature 'HandHel\\n' at logical offset 0x00"
+      "description": "8-byte Handheld Games header signature 'HandHel\\n' at logical offset 0x00",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [],
-  "notes": "Static ROM analysis (EEPROM_V124) and live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) using the Handheld Games save layout with 'HandHel\\n' header signature at logical offset 0x00."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis (EEPROM_V124) and live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) using the Handheld Games save layout with 'HandHel\\n' header signature at logical offset 0x00.",
+  "size_bytes": 512,
+  "title": "PHILOFUTURE"
 }

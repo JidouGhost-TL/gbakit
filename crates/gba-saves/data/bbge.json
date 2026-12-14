@@ -1,45 +1,208 @@
 {
-  "id": "bbge",
-  "title": "Batman Begins (USA, Europe) (En,Fr,De,Es,It,Nl)",
-  "game_code": "BBGE",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 104,
+      "covered_start": 4,
+      "name": "slot_0_crc16",
+      "stored_offset": 104
+    },
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 208,
+      "covered_start": 108,
+      "name": "slot_1_crc16",
+      "stored_offset": 208
+    },
+    {
+      "algorithm": "crc16_xmodem",
+      "covered_end": 312,
+      "covered_start": 212,
+      "name": "slot_2_crc16",
+      "stored_offset": 312
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 current level index.",
+      "evidence": "FUN_08020280 passes *(byte*)(slot+7) to FUN_0800dc4c.",
+      "name": "slot0_current_level",
+      "offset": 11,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 primary progress/state word.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(u32*)(slot+0x0c) via FUN_0800db34/FUN_0800db10.",
+      "name": "slot0_state_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 secondary progress/state word.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(u32*)(slot+0x10) via FUN_0800db90/FUN_0800daec.",
+      "name": "slot0_state_word_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 state flag byte at +0x14.",
+      "evidence": "FUN_08020280 loads *(byte*)(slot+0x14) into param_2[0x28].",
+      "name": "slot0_flags_byte",
+      "offset": 24,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 progress/unlock word at +0x18.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(u32*)(slot+0x18) via FUN_0800d9b4/FUN_0800d9b8.",
+      "name": "slot0_state_word_2",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 state byte at +0x1c.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(byte*)(slot+0x1c) via FUN_0800d988/FUN_0800d984.",
+      "name": "slot0_state_byte_1c",
+      "offset": 32,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 option byte A at +0x1d.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(byte*)(slot+0x1d) via FUN_0800dd94/FUN_0800dd90.",
+      "name": "slot0_option_a",
+      "offset": 33,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 option byte B at +0x1e.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(byte*)(slot+0x1e) via FUN_0800dd8c/FUN_0800dd88.",
+      "name": "slot0_option_b",
+      "offset": 34,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 4-byte-strided level completion records.",
+      "evidence": "FUN_080201ec/FUN_08020280 iterate level entries starting at slot+0x21.",
+      "name": "slot0_level_records",
+      "offset": 37,
+      "size": 64,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 current level index.",
+      "evidence": "FUN_08020280 passes *(byte*)(slot+7) to FUN_0800dc4c.",
+      "name": "slot1_current_level",
+      "offset": 115,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 primary progress/state word.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(u32*)(slot+0x0c) via FUN_0800db34/FUN_0800db10.",
+      "name": "slot1_state_word_0",
+      "offset": 120,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 secondary progress/state word.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(u32*)(slot+0x10) via FUN_0800db90/FUN_0800daec.",
+      "name": "slot1_state_word_1",
+      "offset": 124,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 state flag byte at +0x14.",
+      "evidence": "FUN_08020280 loads *(byte*)(slot+0x14) into param_2[0x28].",
+      "name": "slot1_flags_byte",
+      "offset": 128,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 progress/unlock word at +0x18.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(u32*)(slot+0x18) via FUN_0800d9b4/FUN_0800d9b8.",
+      "name": "slot1_state_word_2",
+      "offset": 132,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 state byte at +0x1c.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(byte*)(slot+0x1c) via FUN_0800d988/FUN_0800d984.",
+      "name": "slot1_state_byte_1c",
+      "offset": 136,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 option byte A at +0x1d.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(byte*)(slot+0x1d) via FUN_0800dd94/FUN_0800dd90.",
+      "name": "slot1_option_a",
+      "offset": 137,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 option byte B at +0x1e.",
+      "evidence": "FUN_080201ec/FUN_08020280 serialize *(byte*)(slot+0x1e) via FUN_0800dd8c/FUN_0800dd88.",
+      "name": "slot1_option_b",
+      "offset": 138,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 4-byte-strided level completion records.",
+      "evidence": "FUN_080201ec/FUN_08020280 iterate level entries starting at slot+0x21.",
+      "name": "slot1_level_records",
+      "offset": 141,
+      "size": 64,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BBGE",
+  "id": "bbge",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         13,
         96,
         222,
         192
       ],
-      "description": "Global EEPROM initialized marker 0xC0DE600D (little-endian) at offset 0x00 (rev8 logical), matching data 0x080203e4"
+      "description": "Global EEPROM initialized marker 0xC0DE600D (little-endian) at offset 0x00 (rev8 logical), matching data 0x080203e4",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "slot_0_crc16",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 4,
-      "covered_end": 104,
-      "stored_offset": 104
-    },
-    {
-      "name": "slot_1_crc16",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 108,
-      "covered_end": 208,
-      "stored_offset": 208
-    },
-    {
-      "name": "slot_2_crc16",
-      "algorithm": "crc16_xmodem",
-      "covered_start": 212,
-      "covered_end": 312,
-      "stored_offset": 312
-    }
-  ],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine (cluster WAVE_C_EEPROM-02) with 0xC0DE600D marker at 0x00 and three 0x68-byte slots validated via CRC-16/XMODEM at +0x64 (routine 0x08020350)."
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Vicarious Visions save engine (cluster WAVE_C_EEPROM-02) with 0xC0DE600D marker at 0x00 and three 0x68-byte slots validated via CRC-16/XMODEM at +0x64 (routine 0x08020350).",
+  "size_bytes": 512,
+  "title": "Batman Begins (USA, Europe) (En,Fr,De,Es,It,Nl)"
 }

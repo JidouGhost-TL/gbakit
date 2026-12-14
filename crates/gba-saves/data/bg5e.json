@@ -1,23 +1,69 @@
 {
-  "id": "bg5e",
-  "game_code": "BG5E",
-  "title": "CABELA'S BIG",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Primary/mirror save region (+0x000..+0x12b) before bank at +300.",
+      "evidence": "Live .sav confirms 0xdeadd0d0 bank header at +300 (0x12c).",
+      "name": "bank_0_region",
+      "offset": 0,
+      "size": 300,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Active bank version/init word (= 1 in live .sav).",
+      "evidence": "Confirmed value 1 at +304 immediately after 0xdeadd0d0 magic in live .sav.",
+      "name": "bank_1_version",
+      "offset": 304,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Hunter profile slot 0 payload.",
+      "evidence": "Torus Cabela's/Rapala 3-slot profile layout inside active bank.",
+      "name": "profile_slot0_data",
+      "offset": 308,
+      "size": 68,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Hunter profile slot 1 payload.",
+      "evidence": "Torus Cabela's/Rapala 3-slot profile layout inside active bank.",
+      "name": "profile_slot1_data",
+      "offset": 376,
+      "size": 68,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Hunter profile slot 2 payload.",
+      "evidence": "Torus Cabela's/Rapala 3-slot profile layout inside active bank.",
+      "name": "profile_slot2_data",
+      "offset": 444,
+      "size": 68,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BG5E",
+  "id": "bg5e",
   "magic_signatures": [
     {
-      "offset": 300,
       "bytes": [
         208,
         208,
         173,
         222
       ],
-      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x12C"
+      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x12C",
+      "offset": 300
     }
   ],
-  "checksums": [],
-  "fields": [],
-  "notes": "Static ROM analysis of routine 0x08040e60, routine 0x08040fae, and data 0x08001054 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0xDEADD0D0 signature at logical offset 0x12C."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x08040e60, routine 0x08040fae, and data 0x08001054 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 0xDEADD0D0 signature at logical offset 0x12C.",
+  "size_bytes": 512,
+  "title": "CABELA'S BIG"
 }

@@ -1,48 +1,157 @@
 {
-  "id": "bhjp",
-  "game_code": "BHJP",
-  "title": "HEIDI",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum8",
+      "covered_end": 160,
+      "covered_start": 128,
+      "name": "slot0_sum8",
+      "seed": 170,
+      "stored_offset": 508
+    },
+    {
+      "algorithm": "sum8",
+      "covered_end": 192,
+      "covered_start": 160,
+      "name": "slot1_sum8",
+      "seed": 170,
+      "stored_offset": 509
+    },
+    {
+      "algorithm": "sum8",
+      "covered_end": 224,
+      "covered_start": 192,
+      "name": "slot2_sum8",
+      "seed": 170,
+      "stored_offset": 510
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 player name (defaults to 'reeL' / 'Leer' reversed when empty).",
+      "evidence": "Confirmed 'reeL' at +0x80 in live .sav; covered by slot0_sum8 at +508.",
+      "name": "slot0_name",
+      "offset": 128,
+      "size": 16,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 story/chapter progress bytes (+0x10..+0x19).",
+      "evidence": "Covered by slot0_sum8 over 128..160.",
+      "name": "slot0_progress_data",
+      "offset": 144,
+      "size": 10,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 state/flags word (= 0x0381 in live .sav).",
+      "evidence": "Confirmed 0x0381 at +154 in live .sav.",
+      "name": "slot0_state_word",
+      "offset": 154,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 trailing status word (+0x1c..+0x1f).",
+      "evidence": "Covered by slot0_sum8 over 128..160.",
+      "name": "slot0_tail_flags",
+      "offset": 156,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 player name (defaults to 'reeL' / 'Leer' reversed when empty).",
+      "evidence": "Confirmed 'reeL' at +0xa0 in live .sav; covered by slot1_sum8 at +509.",
+      "name": "slot1_name",
+      "offset": 160,
+      "size": 16,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 story/chapter progress bytes (+0x10..+0x19).",
+      "evidence": "Covered by slot1_sum8 over 160..192.",
+      "name": "slot1_progress_data",
+      "offset": 176,
+      "size": 10,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 state/flags word (= 0x0381 in live .sav).",
+      "evidence": "Confirmed 0x0381 at +186 in live .sav.",
+      "name": "slot1_state_word",
+      "offset": 186,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 trailing status word (+0x1c..+0x1f).",
+      "evidence": "Covered by slot1_sum8 over 160..192.",
+      "name": "slot1_tail_flags",
+      "offset": 188,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 player name (defaults to 'reeL' / 'Leer' reversed when empty).",
+      "evidence": "Confirmed 'reeL' at +0xc0 in live .sav; covered by slot2_sum8 at +510.",
+      "name": "slot2_name",
+      "offset": 192,
+      "size": 16,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 story/chapter progress bytes (+0x10..+0x19).",
+      "evidence": "Covered by slot2_sum8 over 192..224.",
+      "name": "slot2_progress_data",
+      "offset": 208,
+      "size": 10,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 state/flags word (= 0x0381 in live .sav).",
+      "evidence": "Confirmed 0x0381 at +218 in live .sav.",
+      "name": "slot2_state_word",
+      "offset": 218,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 trailing status word (+0x1c..+0x1f).",
+      "evidence": "Covered by slot2_sum8 over 192..224.",
+      "name": "slot2_tail_flags",
+      "offset": 220,
+      "size": 4,
+      "type": "u32_le"
+    }
+  ],
+  "game_code": "BHJP",
+  "id": "bhjp",
   "magic_signatures": [
     {
-      "offset": 504,
       "bytes": [
         68,
         73,
         69,
         72
       ],
-      "description": "4-byte header signature 0x48454944 ('DIEH' LE / 'HEID' BE) in block 0x3F at logical offset 0x1F8"
+      "description": "4-byte header signature 0x48454944 ('DIEH' LE / 'HEID' BE) in block 0x3F at logical offset 0x1F8",
+      "offset": 504
     }
   ],
-  "checksums": [
-    {
-      "name": "slot0_sum8",
-      "algorithm": "sum8",
-      "covered_start": 128,
-      "covered_end": 160,
-      "stored_offset": 508,
-      "seed": 170
-    },
-    {
-      "name": "slot1_sum8",
-      "algorithm": "sum8",
-      "covered_start": 160,
-      "covered_end": 192,
-      "stored_offset": 509,
-      "seed": 170
-    },
-    {
-      "name": "slot2_sum8",
-      "algorithm": "sum8",
-      "covered_start": 192,
-      "covered_end": 224,
-      "stored_offset": 510,
-      "seed": 170
-    }
-  ],
-  "fields": [],
-  "notes": "Static ROM analysis of routine 0x08002dc0 and routine 0x08003544 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with magic 0x48454944 ('DIEH') at logical offset 0x1F8 (block 0x3F) and save records in blocks 0x10..0x1B. Static ROM analysis of routine 0x08003164 and routine 0x08002f20 confirms 3 sum8 (seed 0xAA) slot checksums over [0x080..0x0A0)->0x1FC, [0x0A0..0x0C0)->0x1FD, and [0x0C0..0x0E0)->0x1FE."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x08002dc0 and routine 0x08003544 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with magic 0x48454944 ('DIEH') at logical offset 0x1F8 (block 0x3F) and save records in blocks 0x10..0x1B. Static ROM analysis of routine 0x08003164 and routine 0x08002f20 confirms 3 sum8 (seed 0xAA) slot checksums over [0x080..0x0A0)->0x1FC, [0x0A0..0x0C0)->0x1FD, and [0x0C0..0x0E0)->0x1FE.",
+  "size_bytes": 512,
+  "title": "HEIDI"
 }

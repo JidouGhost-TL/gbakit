@@ -1,13 +1,56 @@
 {
-  "id": "aczp",
-  "game_code": "ACZP",
-  "title": "Comix Zone (Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x080052bc writes 4 x 64-byte (8-block) slots; routine 0x08010c3c checks 'COMIX026' at slot start with no checksum.",
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii"
+    },
+    {
+      "confidence": "likely",
+      "description": "Comix Zone save slot 0 progress/options payload after 'COMIX026' magic.",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout following 8-byte 'COMIX026' magic.",
+      "name": "slot0_data",
+      "offset": 8,
+      "size": 120,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Comix Zone save slot 1 block (+0x80..+0xff).",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout.",
+      "name": "slot1_data",
+      "offset": 128,
+      "size": 128,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Comix Zone save slot 2 block (+0x100..+0x17f).",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout.",
+      "name": "slot2_data",
+      "offset": 256,
+      "size": 128,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Comix Zone save slot 3 block (+0x180..+0x1ff).",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout.",
+      "name": "slot3_data",
+      "offset": 384,
+      "size": 128,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "ACZP",
+  "id": "aczp",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         67,
         79,
@@ -18,18 +61,11 @@
         50,
         54
       ],
-      "description": "8-byte ASCII slot magic 'COMIX026' (0x494d4f43, 0x36323058 LE) checked in routine 0x08010c3c"
+      "description": "8-byte ASCII slot magic 'COMIX026' (0x494d4f43, 0x36323058 LE) checked in routine 0x08010c3c",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [
-    {
-      "name": "slot0_magic",
-      "offset": 0,
-      "size": 8,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x080052bc writes 4 x 64-byte (8-block) slots; routine 0x08010c3c checks 'COMIX026' at slot start with no checksum."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Comix Zone (Europe)"
 }

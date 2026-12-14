@@ -1,53 +1,156 @@
 {
-  "id": "bqpe",
-  "game_code": "BQPE",
-  "title": "Disney's Kim Possible 3 - Team Possible (USA) (En,Fr)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 248,
+      "covered_start": 16,
+      "name": "slot0_sum16_le",
+      "stored_offset": 2
+    },
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 480,
+      "covered_start": 248,
+      "name": "slot1_sum16_le",
+      "stored_offset": 4
+    },
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 16,
+      "covered_start": 0,
+      "name": "header_sum16_le",
+      "stored_offset": 0
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08042b2e reads 0x1e0 bytes; routine 0x08042ba0 checks 'A2MW' at +0x08 and header sum16_le at +0x00; two 0xe8-byte slots at +0x10 and +0xf8 have sum16_le stored at +0x02 and +0x04 via routine 0x08042bf0; live-verified.",
+      "name": "header_magic",
+      "offset": 8,
+      "size": 4,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 3
+      },
+      "description": "Bitmask of occupied save slots (bits 0..1).",
+      "evidence": "FUN_08042ab4 sets *(byte*)0x20160dd |= (1 << slot); FUN_08042a60 clears it.",
+      "name": "slots_occupied_flags",
+      "offset": 13,
+      "size": 1,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 header/state word at +0x04.",
+      "evidence": "FUN_0803bc44/FUN_0803bc84 read active slot+0x04 (0x20162e4).",
+      "name": "slot0_header_word",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 progress/flag word at +0x14.",
+      "evidence": "FUN_080273e8/FUN_0803bc44 write active slot+0x14 (0x20162f4); FUN_080398ea reads it.",
+      "name": "slot0_progress_word_a",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 16-bit stat/score counter at +0x28.",
+      "evidence": "FUN_0803bc44/FUN_0803bc84 read/write active slot+0x28 (0x2016308).",
+      "name": "slot0_score_word",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 unlock/status word at +0x70.",
+      "evidence": "FUN_080316cc/FUN_0803fe1e read/write active slot+0x70 (0x2016350).",
+      "name": "slot0_unlock_word",
+      "offset": 128,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 play time counter in frames.",
+      "evidence": "FUN_080429d8 divides *(uint*)(slot+0xa8) by 60 repeatedly; FUN_08004c96 updates 0x2016388.",
+      "name": "slot0_play_time_frames",
+      "offset": 184,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 header/state word at +0x04.",
+      "evidence": "FUN_0803bc44/FUN_0803bc84 read active slot+0x04 (0x20162e4).",
+      "name": "slot1_header_word",
+      "offset": 252,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 progress/flag word at +0x14.",
+      "evidence": "FUN_080273e8/FUN_0803bc44 write active slot+0x14 (0x20162f4); FUN_080398ea reads it.",
+      "name": "slot1_progress_word_a",
+      "offset": 268,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 16-bit stat/score counter at +0x28.",
+      "evidence": "FUN_0803bc44/FUN_0803bc84 read/write active slot+0x28 (0x2016308).",
+      "name": "slot1_score_word",
+      "offset": 288,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 unlock/status word at +0x70.",
+      "evidence": "FUN_080316cc/FUN_0803fe1e read/write active slot+0x70 (0x2016350).",
+      "name": "slot1_unlock_word",
+      "offset": 360,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 play time counter in frames.",
+      "evidence": "FUN_080429d8 divides *(uint*)(slot+0xa8) by 60 repeatedly; FUN_08004c96 updates 0x2016388.",
+      "name": "slot1_play_time_frames",
+      "offset": 416,
+      "size": 4,
+      "type": "u32_le"
+    }
+  ],
+  "game_code": "BQPE",
+  "id": "bqpe",
   "magic_signatures": [
     {
-      "offset": 8,
       "bytes": [
         65,
         50,
         77,
         87
       ],
-      "description": "4-byte ASCII magic 'A2MW' checked at logical offset 0x08 in routine 0x08042ba0"
+      "description": "4-byte ASCII magic 'A2MW' checked at logical offset 0x08 in routine 0x08042ba0",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "slot0_sum16_le",
-      "algorithm": "sum16_le",
-      "covered_start": 16,
-      "covered_end": 248,
-      "stored_offset": 2
-    },
-    {
-      "name": "slot1_sum16_le",
-      "algorithm": "sum16_le",
-      "covered_start": 248,
-      "covered_end": 480,
-      "stored_offset": 4
-    },
-    {
-      "name": "header_sum16_le",
-      "algorithm": "sum16_le",
-      "covered_start": 0,
-      "covered_end": 16,
-      "stored_offset": 0
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 8,
-      "size": 4,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08042b2e reads 0x1e0 bytes; routine 0x08042ba0 checks 'A2MW' at +0x08 and header sum16_le at +0x00; two 0xe8-byte slots at +0x10 and +0xf8 have sum16_le stored at +0x02 and +0x04 via routine 0x08042bf0; live-verified."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Disney's Kim Possible 3 - Team Possible (USA) (En,Fr)"
 }

@@ -1,41 +1,86 @@
 {
-  "id": "b23e",
-  "game_code": "B23E",
-  "title": "Sportsman's Pack - Cabela's Big Game Hunter + Rapala Pro Fishing (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc16_arc",
+      "covered_end": 238,
+      "covered_start": 0,
+      "name": "cabela_bank_crc16",
+      "seed": 65535,
+      "stored_offset": 236
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "live libmgba boot capture writes 0xDEADD0D0 at 0x00; routine 0x08076324 and routine 0x08077028 manage two 256-byte subgame regions at 0x000 and 0x100",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Cabela's Big Game Hunter profile slot 0 (+0x04..+0x4f).",
+      "evidence": "FUN_0800109c copies 0x4c-byte profile slot records in Cabela's bank (CRC16 at 236).",
+      "name": "cabela_slot0_data",
+      "offset": 4,
+      "size": 76,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Cabela's Big Game Hunter profile slot 1 (+0x50..+0x9b).",
+      "evidence": "FUN_0800109c 0x4c-byte profile slot stride.",
+      "name": "cabela_slot1_data",
+      "offset": 80,
+      "size": 76,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Cabela's Big Game Hunter profile slot 2 (+0x9c..+0xe7).",
+      "evidence": "FUN_0800109c 0x4c-byte profile slot stride.",
+      "name": "cabela_slot2_data",
+      "offset": 156,
+      "size": 76,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Cabela's bank save version/counter word (= 1 in live .sav).",
+      "evidence": "Confirmed value 1 at +0xe8 immediately before CRC16 at +0xec in live .sav.",
+      "name": "cabela_bank_version",
+      "offset": 232,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Rapala Pro Fishing 256-byte EEPROM save partition (+0x100..+0x1ff).",
+      "evidence": "2-in-1 Sportsman's Pack second game partition.",
+      "name": "rapala_bank_partition",
+      "offset": 256,
+      "size": 256,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "B23E",
+  "id": "b23e",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         208,
         208,
         173,
         222
       ],
-      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x00 confirmed in live libmgba boot capture"
+      "description": "u32_le 0xDEADD0D0 header magic at logical offset 0x00 confirmed in live libmgba boot capture",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "cabela_bank_crc16",
-      "algorithm": "crc16_arc",
-      "covered_start": 0,
-      "covered_end": 238,
-      "stored_offset": 236,
-      "seed": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 4,
-      "type": "u32_le",
-      "confidence": "confirmed",
-      "evidence": "live libmgba boot capture writes 0xDEADD0D0 at 0x00; routine 0x08076324 and routine 0x08077028 manage two 256-byte subgame regions at 0x000 and 0x100"
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x0806c8aa, routine 0x08076324, and routine 0x08077028 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) split into two 256-byte subgame banks (0x000..0x0F0 and 0x100..0x1F0) with 0xDEADD0D0 header at 0x00. Static ROM analysis of routine 0x0800109c, routine 0x0803d070, and routine 0x0805de14 plus live boot capture confirm CRC-16/MODBUS (crc16_arc with seed 0xFFFF, table at data 0x08604888) over Cabela's bank 0x000..0x0EE stored at 0x0EC (with stored bytes zeroed during calculation). Rapala bank at 0x100..0x1E2 uses the same CRC-16 at 0x1E0 once initialized."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x0806c8aa, routine 0x08076324, and routine 0x08077028 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) split into two 256-byte subgame banks (0x000..0x0F0 and 0x100..0x1F0) with 0xDEADD0D0 header at 0x00. Static ROM analysis of routine 0x0800109c, routine 0x0803d070, and routine 0x0805de14 plus live boot capture confirm CRC-16/MODBUS (crc16_arc with seed 0xFFFF, table at data 0x08604888) over Cabela's bank 0x000..0x0EE stored at 0x0EC (with stored bytes zeroed during calculation). Rapala bank at 0x100..0x1E2 uses the same CRC-16 at 0x1E0 once initialized.",
+  "size_bytes": 512,
+  "title": "Sportsman's Pack - Cabela's Big Game Hunter + Rapala Pro Fishing (USA)"
 }

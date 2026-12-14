@@ -1,13 +1,48 @@
 {
-  "id": "adle",
-  "game_code": "ADLE",
-  "title": "Dexter's Laboratory: Deesaster Strikes! (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "likely",
+      "description": "Dexter's Lab save slot 0 payload after 'LXED10BA' magic.",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout following 8-byte 'LXED10BA' magic.",
+      "name": "slot0_data",
+      "offset": 8,
+      "size": 120,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Dexter's Lab save slot 1 block (+0x80..+0xff).",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout.",
+      "name": "slot1_data",
+      "offset": 128,
+      "size": 128,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Dexter's Lab save slot 2 block (+0x100..+0x17f).",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout.",
+      "name": "slot2_data",
+      "offset": 256,
+      "size": 128,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Dexter's Lab save slot 3 block (+0x180..+0x1ff).",
+      "evidence": "Virtucraft 512B EEPROM 4x128B slot layout.",
+      "name": "slot3_data",
+      "offset": 384,
+      "size": 128,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "ADLE",
+  "id": "adle",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         76,
         88,
@@ -18,18 +53,11 @@
         66,
         65
       ],
-      "description": "8-byte slot 0 magic (0x4445584C, 0x41423031 LE) verified by routine 0x08012052"
+      "description": "8-byte slot 0 magic (0x4445584C, 0x41423031 LE) verified by routine 0x08012052",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [
-    {
-      "name": "save_slots",
-      "offset": 0,
-      "size": 512,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08004f84 reads 16 EEPROM blocks (128 bytes) per slot across 4 slots (slot * 0x10); routine 0x08012052 validates 8-byte slot header constants 0x4445584c and 0x41423031 ('LXED10BA' LE / 'DEXLAB01' BE) without checksums."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Dexter's Laboratory: Deesaster Strikes! (USA)"
 }

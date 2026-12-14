@@ -1,41 +1,113 @@
 {
-  "id": "brfe",
-  "game_code": "BRFE",
-  "title": "Rapala Pro Fishing (USA, Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "crc16_arc",
+      "covered_end": 456,
+      "covered_start": 228,
+      "name": "save_crc16_modbus",
+      "seed": 65535,
+      "stored_offset": 452
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Primary/mirror Torus save bank 0 (+0x00..+0xe3).",
+      "evidence": "Symmetric 228-byte Torus save bank (bank 1 active at +228..+455 in live .sav).",
+      "name": "bank_0_backup",
+      "offset": 0,
+      "size": 228,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "4Kbit EEPROM accessed via routine 0x080331f2; live boot writes 0xDEADD0D0 magic at +0xe4 and trailer word at +0x1c4; live-verified.",
+      "name": "header_magic",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Active bank format/revision word (= 1 in live .sav).",
+      "evidence": "Confirmed value 1 at +232 immediately following 0xdeadd0d0 magic in live .sav.",
+      "name": "bank_1_version",
+      "offset": 232,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Profile slot 0 record (0x44 bytes).",
+      "evidence": "FUN_08000cf8 initializes 3 profile slots of stride 0x44 bytes.",
+      "name": "slot0_record",
+      "offset": 236,
+      "size": 68,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Profile slot 1 record (0x44 bytes).",
+      "evidence": "FUN_08000cf8 initializes 3 profile slots of stride 0x44 bytes.",
+      "name": "slot1_record",
+      "offset": 304,
+      "size": 68,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Profile slot 2 record (0x44 bytes).",
+      "evidence": "FUN_08000cf8 initializes 3 profile slots of stride 0x44 bytes.",
+      "name": "slot2_record",
+      "offset": 372,
+      "size": 68,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global options/unlocks word A.",
+      "evidence": "FUN_08000cf8 clears global words after the 3x 0x44 slots before CRC16 at +452.",
+      "name": "global_options_a",
+      "offset": 440,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global options/unlocks word B.",
+      "evidence": "FUN_08000cf8 clears global words before CRC16 at +452.",
+      "name": "global_options_b",
+      "offset": 444,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Global options/unlocks word C.",
+      "evidence": "FUN_08000cf8 clears global words before CRC16 at +452.",
+      "name": "global_options_c",
+      "offset": 448,
+      "size": 4,
+      "type": "u32_le"
+    }
+  ],
+  "game_code": "BRFE",
+  "id": "brfe",
   "magic_signatures": [
     {
-      "offset": 228,
       "bytes": [
         208,
         208,
         173,
         222
       ],
-      "description": "u32_le header magic 0xDEADD0D0 at logical offset 0xe4 verified on live boot"
+      "description": "u32_le header magic 0xDEADD0D0 at logical offset 0xe4 verified on live boot",
+      "offset": 228
     }
   ],
-  "checksums": [
-    {
-      "name": "save_crc16_modbus",
-      "algorithm": "crc16_arc",
-      "covered_start": 228,
-      "covered_end": 456,
-      "stored_offset": 452,
-      "seed": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 228,
-      "size": 4,
-      "type": "u32_le",
-      "confidence": "confirmed",
-      "evidence": "4Kbit EEPROM accessed via routine 0x080331f2; live boot writes 0xDEADD0D0 magic at +0xe4 and trailer word at +0x1c4; live-verified."
-    }
-  ],
-  "notes": "Static ROM analysis of routine 0x08000f00 and routine 0x0802d0d0 (CRC-16/ARC table at data 0x082845e0, init 0xFFFF) confirms crc16_arc (seed 0xFFFF) over [0x0E4, 0x1C8) with checksum field at 0x1C4 zeroed during computation; live-verified (0x6381)."
+  "media": "eeprom512",
+  "notes": "Static ROM analysis of routine 0x08000f00 and routine 0x0802d0d0 (CRC-16/ARC table at data 0x082845e0, init 0xFFFF) confirms crc16_arc (seed 0xFFFF) over [0x0E4, 0x1C8) with checksum field at 0x1C4 zeroed during computation; live-verified (0x6381).",
+  "size_bytes": 512,
+  "title": "Rapala Pro Fishing (USA, Europe)"
 }

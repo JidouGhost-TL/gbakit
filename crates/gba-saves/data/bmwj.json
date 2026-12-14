@@ -1,13 +1,119 @@
 {
-  "id": "bmwj",
-  "game_code": "BMWJ",
-  "title": "Twin Series 5 - Wan Wan Meitantei EX + Mahou no Kuni no Keekiya-san (Japan)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 32,
+      "covered_start": 0,
+      "name": "header_sum16_inv",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08021062 validates magic against data 0x08307ff4, version 0x0021 at +0x08, and inverted u16_le word sum over +0x00..+0x20 at +0x0e; EEPROM size configured via routine 0x080f49a0.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 7,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (2).",
+      "evidence": "FUN_0801fa40 writes slot count 2 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (32).",
+      "evidence": "FUN_0801fa40 writes header size 0x20 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801fa40 populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801fa40 populates slot 1 offset table entry at header +0x14.",
+      "name": "slot1_offset",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801fa40 populates slot 0 size table entry at header +0x18.",
+      "name": "slot0_size",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801fa40 populates slot 1 size table entry at header +0x1a.",
+      "name": "slot1_size",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801fa40 populates slot 0 flags entry at header +0x1c.",
+      "name": "slot0_flags",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801fa40 populates slot 1 flags entry at header +0x1e.",
+      "name": "slot1_flags",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (1480 bytes at +0x20).",
+      "evidence": "FUN_0801fa40 ROM slot table specifies slot 0 at offset 0x20, size 0x5c8.",
+      "name": "slot0_data",
+      "offset": 32,
+      "size": 1480,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (376 bytes at +0x600).",
+      "evidence": "FUN_0801fa40 ROM slot table specifies slot 1 at offset 0x600, size 0x178.",
+      "name": "slot1_data",
+      "offset": 1536,
+      "size": 376,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BMWJ",
+  "id": "bmwj",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         67,
         65,
@@ -17,35 +123,19 @@
         78,
         84
       ],
-      "description": "7-byte Culture Brain ASCII header magic 'CAD&INT' from data 0x08307ff4 verified by routine 0x08021062"
+      "description": "7-byte Culture Brain ASCII header magic 'CAD&INT' from data 0x08307ff4 verified by routine 0x08021062",
+      "offset": 0
     },
     {
-      "offset": 8,
       "bytes": [
         33,
         0
       ],
-      "description": "u16_le format version 0x0021 at logical offset 0x08 verified by routine 0x08021062"
+      "description": "u16_le format version 0x0021 at logical offset 0x08 verified by routine 0x08021062",
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 32,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 7,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Routine 0x08021062 validates magic against data 0x08307ff4, version 0x0021 at +0x08, and inverted u16_le word sum over +0x00..+0x20 at +0x0e; EEPROM size configured via routine 0x080f49a0."
-    }
-  ]
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "title": "Twin Series 5 - Wan Wan Meitantei EX + Mahou no Kuni no Keekiya-san (Japan)"
 }

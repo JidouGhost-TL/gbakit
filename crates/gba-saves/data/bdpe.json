@@ -1,13 +1,84 @@
 {
-  "id": "bdpe",
-  "title": "Super Duper Sumos (USA)",
-  "game_code": "BDPE",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Handheld Games save format/version byte (= 0x0c in live .sav).",
+      "evidence": "Confirmed value 0x0c at +0x07 immediately after 'HandHel' in live .sav.",
+      "name": "format_version",
+      "offset": 7,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Save state/active flag word (= 1 in live .sav).",
+      "evidence": "Confirmed value 0x0001 at +0x08 in live .sav.",
+      "name": "save_state_word",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Header tag/checksum word (= 0x051e in live .sav).",
+      "evidence": "Confirmed value 0x051e at +0x0a in live .sav.",
+      "name": "header_tag_word",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Gameplay progress/unlock bytes (+0x0c..+0x13).",
+      "evidence": "Located between header tag and u32_le score table at +0x14 in live .sav.",
+      "name": "progress_flags",
+      "offset": 12,
+      "size": 8,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "High score entry 0 (= 582 in live .sav).",
+      "evidence": "Confirmed u32_le 0x00000246 (582) at +0x14 in live .sav.",
+      "name": "high_score_0",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "High score entry 1 (= 30000 in live .sav).",
+      "evidence": "Confirmed u32_le 0x00007530 (30000) at +0x18 in live .sav.",
+      "name": "high_score_1",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "High score entry 2 (= 10000 in live .sav).",
+      "evidence": "Confirmed u32_le 0x00002710 (10000) at +0x1c in live .sav.",
+      "name": "high_score_2",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Additional score/progress entries (+0x20..+0x2f).",
+      "evidence": "Live .sav confirms non-zero bytes through +0x29 (41).",
+      "name": "extra_records",
+      "offset": 32,
+      "size": 16,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BDPE",
+  "id": "bdpe",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         72,
         97,
@@ -17,10 +88,12 @@
         101,
         108
       ],
-      "description": "7-byte ASCII 'HandHel' Handheld Games header magic at offset 0x00 (rev8 logical)"
+      "description": "7-byte ASCII 'HandHel' Handheld Games header magic at offset 0x00 (rev8 logical)",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; Handheld Games layout with 'HandHel' magic at 0x00. Verified live against headless emulator capture."
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; Handheld Games layout with 'HandHel' magic at 0x00. Verified live against headless emulator capture.",
+  "size_bytes": 512,
+  "title": "Super Duper Sumos (USA)"
 }

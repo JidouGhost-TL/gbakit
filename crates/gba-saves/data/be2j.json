@@ -1,13 +1,84 @@
 {
-  "id": "be2j",
-  "title": "Majokko Cream-chan no Gokko Series 2 - Kisekae Angel (Japan)",
-  "game_code": "BE2J",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 24,
+      "covered_start": 0,
+      "name": "header_checksum",
+      "stored_offset": 14,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Culture Brain CBFS header format version (32).",
+      "evidence": "FUN_0801c168 writes/checks u16_le at header +0x08 == 32.",
+      "name": "header_version",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (1).",
+      "evidence": "FUN_0801c168 writes slot count 1 to header +0x0a.",
+      "name": "header_slot_count",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (24).",
+      "evidence": "FUN_0801c168 writes header size 0x18 to header +0x0c.",
+      "name": "header_size",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801c168 populates slot 0 offset table entry at header +0x10.",
+      "name": "slot0_offset",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801c168 populates slot 0 size table entry at header +0x14.",
+      "name": "slot0_size",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801c168 populates slot 0 flags entry at header +0x16.",
+      "name": "slot0_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (368 bytes at +0x20).",
+      "evidence": "FUN_0801c168 ROM slot table specifies slot 0 at offset 0x20, size 0x170.",
+      "name": "slot0_data",
+      "offset": 32,
+      "size": 368,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BE2J",
+  "id": "be2j",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         75,
         73,
@@ -17,19 +88,12 @@
         65,
         69
       ],
-      "description": "7-byte ASCII 'KISEKAE' header magic at offset 0x00 (rev8 logical), verified by routine 0x0801d768 against data 0x0829443c"
+      "description": "7-byte ASCII 'KISEKAE' header magic at offset 0x00 (rev8 logical), verified by routine 0x0801d768 against data 0x0829443c",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "header_checksum",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 24,
-      "stored_offset": 14,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain header verified by routine 0x0801d768 with 'KISEKAE' magic at 0x00, 0x0020 marker at 0x08, and ~sum16_le_words over [0x00..0x18) stored at 0x0E."
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Culture Brain header verified by routine 0x0801d768 with 'KISEKAE' magic at 0x00, 0x0020 marker at 0x08, and ~sum16_le_words over [0x00..0x18) stored at 0x0E.",
+  "size_bytes": 512,
+  "title": "Majokko Cream-chan no Gokko Series 2 - Kisekae Angel (Japan)"
 }

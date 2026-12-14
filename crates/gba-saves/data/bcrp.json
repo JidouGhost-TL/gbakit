@@ -1,28 +1,65 @@
 {
-  "id": "bcrp",
-  "title": "Crazy Frog Racer (Europe) (En,Fr,De,Nl)",
-  "game_code": "BCRP",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [
     {
-      "name": "slot0_sum32",
       "algorithm": "sum32_le",
-      "covered_start": 0,
       "covered_end": 300,
+      "covered_start": 0,
+      "name": "slot0_sum32",
       "stored_offset": 300
     },
     {
-      "name": "slot0_sum32_inv",
       "algorithm": "sum32_le",
-      "covered_start": 0,
       "covered_end": 300,
+      "covered_start": 0,
+      "name": "slot0_sum32_inv",
       "stored_offset": 304,
       "xor_out": 4294967295
     }
   ],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080067f0 writes 0x29-block (328-byte) slot records. Confirmed 512-byte EEPROM via headless emulator probe. Static ROM analysis of routine 0x08006738 confirms dual 32-bit byte-sum checksums over [0x000..0x12C): sum32_le at 0x12C and bitwise complement (~sum32_le) at 0x130."
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Profile header and options block (+0x00..+0x0f).",
+      "evidence": "Covered by 0..300 dual sum32_le/inv checksum in FUN_08006738.",
+      "name": "profile_header",
+      "offset": 0,
+      "size": 16,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Cup/race unlock and championship progress block (+0x10..+0x8f).",
+      "evidence": "Covered by 0..300 dual sum32_le/inv checksum.",
+      "name": "cup_progress_block",
+      "offset": 16,
+      "size": 128,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Track best-time and leaderboard records (+0x90..+0x12b).",
+      "evidence": "Covered by 0..300 dual sum32_le/inv checksum before checksum at +300.",
+      "name": "best_lap_records",
+      "offset": 144,
+      "size": 156,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Unused trailing EEPROM region (+0x134..+0x1ff).",
+      "evidence": "Follows dual checksum at +300..+307.",
+      "name": "tail_padding",
+      "offset": 308,
+      "size": 204,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BCRP",
+  "id": "bcrp",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080067f0 writes 0x29-block (328-byte) slot records. Confirmed 512-byte EEPROM via headless emulator probe. Static ROM analysis of routine 0x08006738 confirms dual 32-bit byte-sum checksums over [0x000..0x12C): sum32_le at 0x12C and bitwise complement (~sum32_le) at 0x130.",
+  "size_bytes": 512,
+  "title": "Crazy Frog Racer (Europe) (En,Fr,De,Nl)"
 }

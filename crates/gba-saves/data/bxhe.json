@@ -1,12 +1,103 @@
 {
-  "id": "bxhe",
-  "game_code": "BXHE",
-  "title": "2-in-1 Fun Pack - Shrek 2 + Madagascar - Operation Penguin (USA)",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [],
-  "fields": [],
-  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; 2-in-1 Fun Pack (Shrek 2 + Madagascar: Operation Penguin). Sub-game 1 (Shrek 2) live-verified writing 512B Vicarious Visions layout with 0xC0DE600D header at 0x00."
+  "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) Vicarious Visions header magic (0xc0de600d).",
+      "evidence": "Confirmed in live .sav bytes 0x00..0x03 = 0d 60 de c0.",
+      "name": "game1_header_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 0 tag/magic.",
+      "evidence": "Confirmed in live .sav bytes 0x04..0x07 = de c0 3d 60.",
+      "name": "game1_slot0_tag",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 0 player initials.",
+      "evidence": "Confirmed in live .sav bytes 0x08..0x0b = 'AAA\\0'.",
+      "name": "game1_slot0_name",
+      "offset": 8,
+      "size": 4,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 0 progress payload.",
+      "evidence": "Live .sav confirms 84-byte slot stride (CRC16 at +0x54).",
+      "name": "game1_slot0_data",
+      "offset": 12,
+      "size": 72,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 0 CRC-16.",
+      "evidence": "Live .sav confirms 2-byte CRC at +0x54.",
+      "name": "game1_slot0_crc16",
+      "offset": 84,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 1 tag and payload (+0x58..+0xa7).",
+      "evidence": "Live .sav confirms slot 1 tag 21 3f c2 9f at +0x58.",
+      "name": "game1_slot1_data",
+      "offset": 88,
+      "size": 80,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 1 CRC-16.",
+      "evidence": "Live .sav confirms 2-byte CRC at +0xa8.",
+      "name": "game1_slot1_crc16",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 2 tag and payload (+0xac..+0xfb).",
+      "evidence": "Live .sav confirms slot 2 tag 21 3f c2 9f at +0xac.",
+      "name": "game1_slot2_data",
+      "offset": 172,
+      "size": 80,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 1 (Shrek 2) slot 2 CRC-16.",
+      "evidence": "Live .sav confirms 2-byte CRC at +0xfc.",
+      "name": "game1_slot2_crc16",
+      "offset": 252,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Game 2 (Madagascar - Operation Penguin) 256-byte EEPROM save partition (+0x100..+0x1ff).",
+      "evidence": "2-in-1 512B EEPROM split into two 256-byte game partitions; confirmed in live .sav.",
+      "name": "game2_save_partition",
+      "offset": 256,
+      "size": 256,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BXHE",
+  "id": "bxhe",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; 2-in-1 Fun Pack (Shrek 2 + Madagascar: Operation Penguin). Sub-game 1 (Shrek 2) live-verified writing 512B Vicarious Visions layout with 0xC0DE600D header at 0x00.",
+  "size_bytes": 512,
+  "title": "2-in-1 Fun Pack - Shrek 2 + Madagascar - Operation Penguin (USA)"
 }

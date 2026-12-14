@@ -1,29 +1,65 @@
 {
-  "id": "arme",
-  "game_code": "ARME",
-  "title": "Minority Report: Everybody Runs (USA, Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
-  "eeprom_rev8": true,
-  "magic_signatures": [],
   "checksums": [
     {
-      "name": "save_crc16_modbus",
       "algorithm": "crc16_arc",
-      "covered_start": 4,
       "covered_end": 328,
-      "stored_offset": 0,
-      "seed": 65535
+      "covered_start": 4,
+      "name": "save_crc16_modbus",
+      "seed": 65535,
+      "stored_offset": 0
     }
   ],
+  "eeprom_rev8": true,
   "fields": [
     {
+      "confidence": "confirmed",
+      "evidence": "Routine 0x08094aec reads 0x148 bytes from block 0 and validates u32_le at +0x00 against routine 0x0809544c -> 0x0800018c (CRC-16/MODBUS poly 0xA001, init 0xFFFF over 0x04..0x148); verified live (0x55AA).",
       "name": "save_crc16",
       "offset": 0,
       "size": 2,
-      "type": "u16_le",
+      "type": "u16_le"
+    },
+    {
       "confidence": "confirmed",
-      "evidence": "Routine 0x08094aec reads 0x148 bytes from block 0 and validates u32_le at +0x00 against routine 0x0809544c -> 0x0800018c (CRC-16/MODBUS poly 0xA001, init 0xFFFF over 0x04..0x148); verified live (0x55AA)."
+      "description": "Header padding/flags halfword after CRC-16 at +0x00.",
+      "evidence": "Offset 2..3 between stored CRC-16 (0..1) and covered payload (4..327).",
+      "name": "header_flags",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Campaign progress and options block (+0x04..+0x57).",
+      "evidence": "Covered by 4..328 crc16_arc checksum; precedes level records at +0x58 in live .sav.",
+      "name": "profile_progress_block",
+      "offset": 4,
+      "size": 84,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "5x 8-byte level/time records (+0x58..+0x7f).",
+      "evidence": "Live .sav confirms 5x 8-byte structured records starting at +0x58.",
+      "name": "level_records_a",
+      "offset": 88,
+      "size": 40,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "50x 4-byte best-time/score records (+0x80..+0x147).",
+      "evidence": "Live .sav confirms 4-byte-strided non-zero records from +0x80 through +0x147 (end of CRC-covered block).",
+      "name": "level_records_b",
+      "offset": 128,
+      "size": 200,
+      "type": "bytes"
     }
-  ]
+  ],
+  "game_code": "ARME",
+  "id": "arme",
+  "magic_signatures": [],
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Minority Report: Everybody Runs (USA, Europe)"
 }

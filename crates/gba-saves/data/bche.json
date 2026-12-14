@@ -1,67 +1,269 @@
 {
-  "id": "bche",
-  "game_code": "BCHE",
-  "title": "Chicken Little (USA, Europe)",
-  "media": "eeprom512",
-  "size_bytes": 512,
+  "checksums": [
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 176,
+      "covered_start": 16,
+      "name": "slot_0_sum16",
+      "stored_offset": 2
+    },
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 336,
+      "covered_start": 176,
+      "name": "slot_1_sum16",
+      "stored_offset": 4
+    },
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 496,
+      "covered_start": 336,
+      "name": "slot_2_sum16",
+      "stored_offset": 6
+    },
+    {
+      "algorithm": "sum16_le",
+      "covered_end": 16,
+      "covered_start": 2,
+      "name": "header_sum16",
+      "stored_offset": 0
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "16-bit byte-sum of the 16-byte header with offset 0..2 zeroed.",
+      "name": "header_checksum",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "evidence": "4-byte ASCII signature A2M4 checked in the 16-byte save header.",
+      "name": "save_magic",
+      "offset": 8,
+      "size": 4,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "constraint": {
+        "kind": "bitmask",
+        "valid_mask": 7
+      },
+      "description": "Bitmask of occupied save slots (bits 0..2).",
+      "evidence": "FUN_08045508 sets/clears *(byte*)0x20146ad |= (1 << slot); FUN_08035492/FUN_080452f2 read it.",
+      "name": "slots_occupied_flags",
+      "offset": 13,
+      "size": 1,
+      "type": "bitflags"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 primary state/progress word at +0x04.",
+      "evidence": "FUN_080452b6 writes active slot+0x04 (0x2014894); FUN_0801511e reads it.",
+      "name": "slot0_state_word",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 progress byte at +0x16.",
+      "evidence": "FUN_08042d78/FUN_080434f0/FUN_080452f2 write active slot+0x16 (0x20148a6).",
+      "name": "slot0_progress_byte_a",
+      "offset": 38,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 initial lives/counter byte (initialized to 8).",
+      "evidence": "FUN_08045434 sets active slot+0x18 (0x20148a8) = 8; FUN_080294d8 reads it.",
+      "name": "slot0_lives_or_health",
+      "offset": 40,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 stage/level byte at +0x19.",
+      "evidence": "FUN_08035492/FUN_0803764e write active slot+0x19 (0x20148a9); FUN_08005882 reads it.",
+      "name": "slot0_stage_byte",
+      "offset": 41,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 substage/state byte at +0x1a.",
+      "evidence": "FUN_08035492/FUN_0803764e write active slot+0x1a (0x20148aa); FUN_0803718a reads it.",
+      "name": "slot0_substage_byte",
+      "offset": 42,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 0 collectible/flag byte at +0x1b.",
+      "evidence": "FUN_0800512e/FUN_080051ba read/write active slot+0x1b (0x20148ab).",
+      "name": "slot0_collectibles_flag",
+      "offset": 43,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 120-byte stage/unlock data table at +0x1d.",
+      "evidence": "FUN_08045488 clears 0x78 bytes at slot+0x1d.",
+      "name": "slot0_stage_table",
+      "offset": 45,
+      "size": 120,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 primary state/progress word at +0x04.",
+      "evidence": "FUN_080452b6 writes active slot+0x04 (0x2014894); FUN_0801511e reads it.",
+      "name": "slot1_state_word",
+      "offset": 180,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 progress byte at +0x16.",
+      "evidence": "FUN_08042d78/FUN_080434f0/FUN_080452f2 write active slot+0x16 (0x20148a6).",
+      "name": "slot1_progress_byte_a",
+      "offset": 198,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 initial lives/counter byte (initialized to 8).",
+      "evidence": "FUN_08045434 sets active slot+0x18 (0x20148a8) = 8; FUN_080294d8 reads it.",
+      "name": "slot1_lives_or_health",
+      "offset": 200,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 stage/level byte at +0x19.",
+      "evidence": "FUN_08035492/FUN_0803764e write active slot+0x19 (0x20148a9); FUN_08005882 reads it.",
+      "name": "slot1_stage_byte",
+      "offset": 201,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 substage/state byte at +0x1a.",
+      "evidence": "FUN_08035492/FUN_0803764e write active slot+0x1a (0x20148aa); FUN_0803718a reads it.",
+      "name": "slot1_substage_byte",
+      "offset": 202,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 1 collectible/flag byte at +0x1b.",
+      "evidence": "FUN_0800512e/FUN_080051ba read/write active slot+0x1b (0x20148ab).",
+      "name": "slot1_collectibles_flag",
+      "offset": 203,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 120-byte stage/unlock data table at +0x1d.",
+      "evidence": "FUN_08045488 clears 0x78 bytes at slot+0x1d.",
+      "name": "slot1_stage_table",
+      "offset": 205,
+      "size": 120,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 primary state/progress word at +0x04.",
+      "evidence": "FUN_080452b6 writes active slot+0x04 (0x2014894); FUN_0801511e reads it.",
+      "name": "slot2_state_word",
+      "offset": 340,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 progress byte at +0x16.",
+      "evidence": "FUN_08042d78/FUN_080434f0/FUN_080452f2 write active slot+0x16 (0x20148a6).",
+      "name": "slot2_progress_byte_a",
+      "offset": 358,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 initial lives/counter byte (initialized to 8).",
+      "evidence": "FUN_08045434 sets active slot+0x18 (0x20148a8) = 8; FUN_080294d8 reads it.",
+      "name": "slot2_lives_or_health",
+      "offset": 360,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 stage/level byte at +0x19.",
+      "evidence": "FUN_08035492/FUN_0803764e write active slot+0x19 (0x20148a9); FUN_08005882 reads it.",
+      "name": "slot2_stage_byte",
+      "offset": 361,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 substage/state byte at +0x1a.",
+      "evidence": "FUN_08035492/FUN_0803764e write active slot+0x1a (0x20148aa); FUN_0803718a reads it.",
+      "name": "slot2_substage_byte",
+      "offset": 362,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "likely",
+      "description": "Slot 2 collectible/flag byte at +0x1b.",
+      "evidence": "FUN_0800512e/FUN_080051ba read/write active slot+0x1b (0x20148ab).",
+      "name": "slot2_collectibles_flag",
+      "offset": 363,
+      "size": 1,
+      "type": "u8"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 120-byte stage/unlock data table at +0x1d.",
+      "evidence": "FUN_08045488 clears 0x78 bytes at slot+0x1d.",
+      "name": "slot2_stage_table",
+      "offset": 365,
+      "size": 120,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BCHE",
+  "id": "bche",
   "magic_signatures": [
     {
-      "offset": 8,
       "bytes": [
         65,
         50,
         77,
         52
-      ]
+      ],
+      "offset": 8
     }
   ],
-  "checksums": [
-    {
-      "name": "slot_0_sum16",
-      "algorithm": "sum16_le",
-      "covered_start": 16,
-      "covered_end": 176,
-      "stored_offset": 2
-    },
-    {
-      "name": "slot_1_sum16",
-      "algorithm": "sum16_le",
-      "covered_start": 176,
-      "covered_end": 336,
-      "stored_offset": 4
-    },
-    {
-      "name": "slot_2_sum16",
-      "algorithm": "sum16_le",
-      "covered_start": 336,
-      "covered_end": 496,
-      "stored_offset": 6
-    },
-    {
-      "name": "header_sum16",
-      "algorithm": "sum16_le",
-      "covered_start": 2,
-      "covered_end": 16,
-      "stored_offset": 0
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_checksum",
-      "offset": 0,
-      "size": 2,
-      "type": "u16_le",
-      "confidence": "confirmed",
-      "evidence": "16-bit byte-sum of the 16-byte header with offset 0..2 zeroed."
-    },
-    {
-      "name": "save_magic",
-      "offset": 8,
-      "size": 4,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "4-byte ASCII signature A2M4 checked in the 16-byte save header."
-    }
-  ]
+  "media": "eeprom512",
+  "size_bytes": 512,
+  "title": "Chicken Little (USA, Europe)"
 }

@@ -1,32 +1,42 @@
 {
-  "id": "bldp",
-  "game_code": "BLDP",
-  "title": "2 Games in 1 - Lizzie McGuire + Disney Princess (Europe)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "likely",
+      "description": "Game 1 (Lizzie McGuire) EEPROM save payload after 'SOCK' header (+0x0004..+0x0fff).",
+      "evidence": "2-in-1 8KB EEPROM partition 1 after 4-byte 'SOCK' magic.",
+      "name": "game1_save_data",
+      "offset": 4,
+      "size": 4092,
+      "type": "bytes"
+    },
+    {
+      "confidence": "likely",
+      "description": "Game 2 (Disney Princess) 4096-byte EEPROM save partition (+0x1000..+0x1fff).",
+      "evidence": "2-in-1 8KB EEPROM partition 2.",
+      "name": "game2_save_partition",
+      "offset": 4096,
+      "size": 4096,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BLDP",
+  "id": "bldp",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         83,
         79,
         67,
         75
       ],
-      "description": "Disney Princess save header magic \"SOCK\" verified by routine 0x08814928"
+      "description": "Disney Princess save header magic \"SOCK\" verified by routine 0x08814928",
+      "offset": 0
     }
   ],
-  "checksums": [],
-  "fields": [
-    {
-      "name": "multicart_eeprom",
-      "offset": 0,
-      "size": 8192,
-      "type": "bytes",
-      "confidence": "confirmed",
-      "evidence": "2-in-1 compilation cart (multigame launcher at 0x08bf0d34, Lizzie McGuire sub-ROM at 0x08800000); routine 0x08814928 configures 64Kbit EEPROM via routine 0x0881525c(0x40)."
-    }
-  ],
-  "notes": "No checksum in retail ROM; Disney Princess sub-game (routine 0x08814928) validates ASCII magic \"SOCK\" at 0x0000 and mirrors bytes 0..7 at the tail."
+  "media": "eeprom8k",
+  "notes": "No checksum in retail ROM; Disney Princess sub-game (routine 0x08814928) validates ASCII magic \"SOCK\" at 0x0000 and mirrors bytes 0..7 at the tail.",
+  "size_bytes": 8192,
+  "title": "2 Games in 1 - Lizzie McGuire + Disney Princess (Europe)"
 }

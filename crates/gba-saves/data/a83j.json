@@ -1,13 +1,164 @@
 {
-  "id": "a83j",
-  "game_code": "A83J",
-  "title": "Hamster Monogatari 3 GBA (Japan)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [
+    {
+      "algorithm": "sum16_le_words",
+      "covered_end": 64,
+      "covered_start": 0,
+      "name": "header_sum16_words_inv",
+      "stored_offset": 38,
+      "xor_out": 65535
+    }
+  ],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "evidence": "Culture Brain EEPROM header verified on live boot: 31-byte space-padded ASCII title at +0x00, header size 0x0040 at +0x24, bitwise-inverted u16_le word sum over 0x00..0x40 at +0x26.",
+      "name": "header_magic",
+      "offset": 0,
+      "size": 32,
+      "type": "ascii"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Culture Brain CBFS header format version (7).",
+      "evidence": "FUN_0801d434 writes/checks u16_le at header +0x20 == 7.",
+      "name": "header_version",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Number of CBFS save slots (3).",
+      "evidence": "FUN_0801d434 writes slot count 3 to header +0x22.",
+      "name": "header_slot_count",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS header byte size (64).",
+      "evidence": "FUN_0801d434 writes header size 0x40 to header +0x24.",
+      "name": "header_size",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 0 in EEPROM.",
+      "evidence": "FUN_0801d434 populates slot 0 offset table entry at header +0x28.",
+      "name": "slot0_offset",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 1 in EEPROM.",
+      "evidence": "FUN_0801d434 populates slot 1 offset table entry at header +0x2c.",
+      "name": "slot1_offset",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte offset of slot 2 in EEPROM.",
+      "evidence": "FUN_0801d434 populates slot 2 offset table entry at header +0x30.",
+      "name": "slot2_offset",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 0.",
+      "evidence": "FUN_0801d434 populates slot 0 size table entry at header +0x34.",
+      "name": "slot0_size",
+      "offset": 52,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 1.",
+      "evidence": "FUN_0801d434 populates slot 1 size table entry at header +0x36.",
+      "name": "slot1_size",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: byte size of slot 2.",
+      "evidence": "FUN_0801d434 populates slot 2 size table entry at header +0x38.",
+      "name": "slot2_size",
+      "offset": 56,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 0.",
+      "evidence": "FUN_0801d434 populates slot 0 flags entry at header +0x3a.",
+      "name": "slot0_flags",
+      "offset": 58,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 1.",
+      "evidence": "FUN_0801d434 populates slot 1 flags entry at header +0x3c.",
+      "name": "slot1_flags",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS descriptor: flags/type word for slot 2.",
+      "evidence": "FUN_0801d434 populates slot 2 flags entry at header +0x3e.",
+      "name": "slot2_flags",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 0 save payload (64 bytes at +0x80).",
+      "evidence": "FUN_0801d434 ROM slot table specifies slot 0 at offset 0x80, size 0x40.",
+      "name": "slot0_data",
+      "offset": 128,
+      "size": 64,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 1 save payload (3120 bytes at +0x100).",
+      "evidence": "FUN_0801d434 ROM slot table specifies slot 1 at offset 0x100, size 0xc30.",
+      "name": "slot1_data",
+      "offset": 256,
+      "size": 3120,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "CBFS slot 2 save payload (3120 bytes at +0xe00).",
+      "evidence": "FUN_0801d434 ROM slot table specifies slot 2 at offset 0xe00, size 0xc30.",
+      "name": "slot2_data",
+      "offset": 3584,
+      "size": 3120,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "A83J",
+  "id": "a83j",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         72,
         65,
@@ -41,27 +192,11 @@
         32,
         32
       ],
-      "description": "31-byte Culture Brain ASCII header magic 'HAMSTAR STORY 3                ' verified on live boot"
+      "description": "31-byte Culture Brain ASCII header magic 'HAMSTAR STORY 3                ' verified on live boot",
+      "offset": 0
     }
   ],
-  "checksums": [
-    {
-      "name": "header_sum16_words_inv",
-      "algorithm": "sum16_le_words",
-      "covered_start": 0,
-      "covered_end": 64,
-      "stored_offset": 38,
-      "xor_out": 65535
-    }
-  ],
-  "fields": [
-    {
-      "name": "header_magic",
-      "offset": 0,
-      "size": 32,
-      "type": "ascii",
-      "confidence": "confirmed",
-      "evidence": "Culture Brain EEPROM header verified on live boot: 31-byte space-padded ASCII title at +0x00, header size 0x0040 at +0x24, bitwise-inverted u16_le word sum over 0x00..0x40 at +0x26."
-    }
-  ]
+  "media": "eeprom8k",
+  "size_bytes": 8192,
+  "title": "Hamster Monogatari 3 GBA (Japan)"
 }

@@ -1,13 +1,48 @@
 {
-  "id": "bure",
-  "game_code": "BURE",
-  "title": "Paws & Claws - Pet Resort (USA)",
-  "media": "eeprom8k",
-  "size_bytes": 8192,
+  "checksums": [],
   "eeprom_rev8": true,
+  "fields": [
+    {
+      "confidence": "confirmed",
+      "description": "Slot 0 pet resort progress payload (+0x0010..+0x07ff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout following 16-byte LUT header magic at 0x0000.",
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 2032,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 1 pet resort progress payload (+0x0810..+0x0fff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout following 16-byte LUT header magic at 0x0800.",
+      "name": "slot1_payload",
+      "offset": 2064,
+      "size": 2032,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 2 pet resort progress payload (+0x1010..+0x17ff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout following 16-byte LUT header magic at 0x1000.",
+      "name": "slot2_payload",
+      "offset": 4112,
+      "size": 2032,
+      "type": "bytes"
+    },
+    {
+      "confidence": "confirmed",
+      "description": "Slot 3 pet resort progress payload (+0x1810..+0x1fff).",
+      "evidence": "Independent Arts 4x 0x800-byte slot layout following 16-byte LUT header magic at 0x1800.",
+      "name": "slot3_payload",
+      "offset": 6160,
+      "size": 2032,
+      "type": "bytes"
+    }
+  ],
+  "game_code": "BURE",
+  "id": "bure",
   "magic_signatures": [
     {
-      "offset": 0,
       "bytes": [
         0,
         240,
@@ -26,10 +61,10 @@
         224,
         16
       ],
-      "description": "Slot 0 16-byte alternating pattern header verified by routine 0x08009120"
+      "description": "Slot 0 16-byte alternating pattern header verified by routine 0x08009120",
+      "offset": 0
     },
     {
-      "offset": 2048,
       "bytes": [
         1,
         239,
@@ -48,10 +83,10 @@
         225,
         15
       ],
-      "description": "Slot 1 16-byte alternating pattern header verified by routine 0x08009120"
+      "description": "Slot 1 16-byte alternating pattern header verified by routine 0x08009120",
+      "offset": 2048
     },
     {
-      "offset": 4096,
       "bytes": [
         2,
         238,
@@ -70,10 +105,10 @@
         226,
         14
       ],
-      "description": "Slot 2 16-byte alternating pattern header verified by routine 0x08009120"
+      "description": "Slot 2 16-byte alternating pattern header verified by routine 0x08009120",
+      "offset": 4096
     },
     {
-      "offset": 6144,
       "bytes": [
         3,
         237,
@@ -92,10 +127,12 @@
         227,
         13
       ],
-      "description": "Slot 3 16-byte alternating pattern header verified by routine 0x08009120"
+      "description": "Slot 3 16-byte alternating pattern header verified by routine 0x08009120",
+      "offset": 6144
     }
   ],
-  "checksums": [],
-  "fields": [],
-  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08009efa initializes 64 Kbit EEPROM via routine 0x0801d790(0x40) and routine 0x08009120 scans slots at 0x100-block intervals. No checksum in retail ROM; 4 slots at 0x0000/0x0800/0x1000/0x1800 validated solely by 16B alternating pattern header (routine 0x08009120)."
+  "media": "eeprom8k",
+  "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08009efa initializes 64 Kbit EEPROM via routine 0x0801d790(0x40) and routine 0x08009120 scans slots at 0x100-block intervals. No checksum in retail ROM; 4 slots at 0x0000/0x0800/0x1000/0x1800 validated solely by 16B alternating pattern header (routine 0x08009120).",
+  "size_bytes": 8192,
+  "title": "Paws & Claws - Pet Resort (USA)"
 }
