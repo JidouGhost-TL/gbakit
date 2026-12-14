@@ -945,6 +945,27 @@ impl CapabilitiesManifest {
                     notes: "Konami Pawapoke custom tag-byte RLE codec and 12-byte VRAM/PRAM/EWRAM descriptor-driven stream scanner (gated on verified 24-byte Thumb decompressor signature) with lossless round-trip verification",
                 },
                 FormatCapability {
+                    id: "studio.ubisoft-montreal-tilebank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Ubisoft Montreal dual-BPP GBA tile banks (4bpp + 8bpp tile counts and variable extra header verified from BPYE::FUN_0808f1e6) with post-bank palette context validation and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.sonic-battle-sprite-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Sonic Team / Sonic Battle fighter 16-color RGB555 palette + contiguous 4bpp sprite tile banks (verified from BSBE::FUN_0800186c/FUN_080069ac, supporting standalone and 2-in-1 multi-carts) with byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "video.vv-vpx2",
+                    category: "video",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Vicarious Visions vpx2 GBA video containers (24-byte header, optional 255-node Huffman tables, and exact chained variable-length frame streams) with byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

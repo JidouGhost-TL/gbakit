@@ -97,10 +97,12 @@ pub mod rnc2;
 pub mod rocket_2n;
 pub mod sabarasa_vfs;
 pub mod scrp;
+pub mod sonic_battle_sprite_bank;
 pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod torus_dpak;
 pub mod torus_southpaw;
+pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
 pub mod vanguard_pack;
 pub mod visual_impact;
@@ -108,6 +110,7 @@ pub mod visual_impact_v1;
 pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
+pub mod vv_vpx2;
 pub mod webfoot;
 pub mod webfoot_lz;
 
@@ -419,6 +422,15 @@ pub const FORMAT_ID_CULTURE_BRAIN_LZ_PACK: &str = "studio.culture-brain-lz-pack"
 /// Canonical format ID for Konami Pawapoke custom tag-byte RLE streams (`compress.konami-pawapoke-rle`).
 pub const FORMAT_ID_KONAMI_PAWAPOKE_RLE: &str = "compress.konami-pawapoke-rle";
 
+/// Canonical format ID for Ubisoft Montreal dual-BPP GBA tile banks (`studio.ubisoft-montreal-tilebank`).
+pub const FORMAT_ID_UBISOFT_MONTREAL_TILEBANK: &str = "studio.ubisoft-montreal-tilebank";
+
+/// Canonical format ID for Sonic Battle fighter palette + 4bpp sprite banks (`studio.sonic-battle-sprite-bank`).
+pub const FORMAT_ID_SONIC_BATTLE_SPRITE_BANK: &str = "studio.sonic-battle-sprite-bank";
+
+/// Canonical format ID for Vicarious Visions `vpx2` video containers (`video.vv-vpx2`).
+pub const FORMAT_ID_VIDEO_VV_VPX2: &str = "video.vv-vpx2";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -562,6 +574,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(culture_brain_tile_bank::scan_culture_brain_tile_banks(rom));
     found.extend(culture_brain_lz_pack::scan_culture_brain_lz_packs(rom));
     found.extend(konami_pawapoke_rle::scan_konami_pawapoke_rle(rom));
+    // Wave 14B (Ubisoft Montreal Tile Bank, Sonic Battle Sprite Bank, Vicarious Visions vpx2 Video)
+    found.extend(ubisoft_montreal_tilebank::scan_ubisoft_montreal_tilebanks(rom));
+    found.extend(sonic_battle_sprite_bank::scan_sonic_battle_sprite_banks(rom));
+    found.extend(vv_vpx2::scan_vv_vpx2(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1074,6 +1090,23 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             konami_pawapoke_rle::validate_slice(slice)
                 .map(|_| ())
                 .map_err(|e| e.to_string())
+        }
+        FORMAT_ID_UBISOFT_MONTREAL_TILEBANK => {
+            let bank = ubisoft_montreal_tilebank::UbisoftMontrealTileBank::parse(slice)
+                .map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes();
+            check_roundtrip(format_id, &slice[..bank.consumed_end], &repacked)
+        }
+        FORMAT_ID_SONIC_BATTLE_SPRITE_BANK => {
+            let bank = sonic_battle_sprite_bank::SonicBattleSpriteBank::parse(slice)
+                .map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes();
+            check_roundtrip(format_id, &slice[..bank.consumed_end], &repacked)
+        }
+        FORMAT_ID_VIDEO_VV_VPX2 => {
+            let container = vv_vpx2::Vpx2Container::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = container.to_bytes();
+            check_roundtrip(format_id, &slice[..container.consumed_end], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
