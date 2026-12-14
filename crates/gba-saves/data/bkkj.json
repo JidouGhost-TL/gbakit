@@ -196,6 +196,324 @@
       ]
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "system_flag_byte",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "1-byte system/options flag persisted from IWRAM 0x03001e65 (Slot 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 1 chunk 1 serializes 1 byte from 0x03001e65 at logical 0x20 (covered by slot1_sum32)."
+    },
+    {
+      "name": "system_state_word_a",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system state word persisted from IWRAM 0x030032d4 (Slot 2).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 2 chunk 1 serializes 4 bytes from 0x030032d4 at logical 0x30 (covered by slot2_sum32)."
+    },
+    {
+      "name": "system_state_word_b",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system state word persisted from IWRAM 0x03000e48 (Slot 3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 3 chunk 1 serializes 4 bytes from 0x03000e48 at logical 0x40 (covered by slot3_sum32)."
+    },
+    {
+      "name": "slot0_save_header_word",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 save header word (4B from 0x02033a14).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 4 bytes from 0x02033a14 at logical 0x0050 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_save_flags_halfword",
+      "offset": 88,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 save flags halfword (2B from 0x020349ec).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 2 bytes from 0x020349ec at logical 0x0058 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_player_stats_hdr",
+      "offset": 96,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save slot 0 player stats hdr (8B from 0x02034a30).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 8 bytes from 0x02034a30 at logical 0x0060 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_player_inventory_block",
+      "offset": 104,
+      "size": 144,
+      "type": "bytes",
+      "description": "Save slot 0 player inventory block (144B from 0x02034a40).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 144 bytes from 0x02034a40 at logical 0x0068 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_beetle_roster_block_a",
+      "offset": 248,
+      "size": 1000,
+      "type": "bytes",
+      "description": "Save slot 0 beetle roster block a (1000B from 0x02033b10).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 1000 bytes from 0x02033b10 at logical 0x00f8 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_beetle_subtable_a",
+      "offset": 1248,
+      "size": 60,
+      "type": "bytes",
+      "description": "Save slot 0 beetle subtable a (60B from 0x02034020).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 60 bytes from 0x02034020 at logical 0x04e0 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_beetle_subtable_b",
+      "offset": 1312,
+      "size": 60,
+      "type": "bytes",
+      "description": "Save slot 0 beetle subtable b (60B from 0x02034060).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 60 bytes from 0x02034060 at logical 0x0520 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_beetle_subtable_c",
+      "offset": 1376,
+      "size": 60,
+      "type": "bytes",
+      "description": "Save slot 0 beetle subtable c (60B from 0x02033fe0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 60 bytes from 0x02033fe0 at logical 0x0560 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_beetle_roster_block_b",
+      "offset": 1440,
+      "size": 1400,
+      "type": "bytes",
+      "description": "Save slot 0 beetle roster block b (1400B from 0x02034460).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 1400 bytes from 0x02034460 at logical 0x05a0 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_collection_dex_block",
+      "offset": 2840,
+      "size": 240,
+      "type": "bytes",
+      "description": "Save slot 0 collection dex block (240B from 0x02034b50).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 240 bytes from 0x02034b50 at logical 0x0b18 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_progress_flags_a",
+      "offset": 3080,
+      "size": 45,
+      "type": "bytes",
+      "description": "Save slot 0 progress flags a (45B from 0x02033a20).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 45 bytes from 0x02033a20 at logical 0x0c08 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_progress_flags_b",
+      "offset": 3128,
+      "size": 55,
+      "type": "bytes",
+      "description": "Save slot 0 progress flags b (55B from 0x02033a50).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 55 bytes from 0x02033a50 at logical 0x0c38 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_iwram_state_block",
+      "offset": 3184,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 0 iwram state block (32B from 0x03001e70).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 32 bytes from 0x03001e70 at logical 0x0c70 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_aux_records_block",
+      "offset": 3216,
+      "size": 228,
+      "type": "bytes",
+      "description": "Save slot 0 aux records block (228B from 0x02034f20).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 228 bytes from 0x02034f20 at logical 0x0c90 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_tail_meta_block",
+      "offset": 3448,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save slot 0 tail meta block (8B from 0x02034b38).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 8 bytes from 0x02034b38 at logical 0x0d78 (covered by slot4_sum32)."
+    },
+    {
+      "name": "slot0_end_sentinel",
+      "offset": 3456,
+      "size": 4,
+      "type": "ascii",
+      "description": "Save slot 0 end sentinel (4B from 0x08038860).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 4 serializes 4 bytes from 0x08038860 at logical 0x0d80 (covered by slot4_sum32).",
+      "editable": false
+    },
+    {
+      "name": "slot1_save_header_word",
+      "offset": 3472,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 save header word (4B from 0x02033a14).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 4 bytes from 0x02033a14 at logical 0x0d90 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_save_flags_halfword",
+      "offset": 3480,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 save flags halfword (2B from 0x020349ec).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 2 bytes from 0x020349ec at logical 0x0d98 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_player_stats_hdr",
+      "offset": 3488,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save slot 1 player stats hdr (8B from 0x02034a30).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 8 bytes from 0x02034a30 at logical 0x0da0 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_player_inventory_block",
+      "offset": 3496,
+      "size": 144,
+      "type": "bytes",
+      "description": "Save slot 1 player inventory block (144B from 0x02034a40).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 144 bytes from 0x02034a40 at logical 0x0da8 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_beetle_roster_block_a",
+      "offset": 3640,
+      "size": 1000,
+      "type": "bytes",
+      "description": "Save slot 1 beetle roster block a (1000B from 0x02033b10).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 1000 bytes from 0x02033b10 at logical 0x0e38 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_beetle_subtable_a",
+      "offset": 4640,
+      "size": 60,
+      "type": "bytes",
+      "description": "Save slot 1 beetle subtable a (60B from 0x02034020).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 60 bytes from 0x02034020 at logical 0x1220 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_beetle_subtable_b",
+      "offset": 4704,
+      "size": 60,
+      "type": "bytes",
+      "description": "Save slot 1 beetle subtable b (60B from 0x02034060).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 60 bytes from 0x02034060 at logical 0x1260 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_beetle_subtable_c",
+      "offset": 4768,
+      "size": 60,
+      "type": "bytes",
+      "description": "Save slot 1 beetle subtable c (60B from 0x02033fe0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 60 bytes from 0x02033fe0 at logical 0x12a0 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_beetle_roster_block_b",
+      "offset": 4832,
+      "size": 1400,
+      "type": "bytes",
+      "description": "Save slot 1 beetle roster block b (1400B from 0x02034460).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 1400 bytes from 0x02034460 at logical 0x12e0 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_collection_dex_block",
+      "offset": 6232,
+      "size": 240,
+      "type": "bytes",
+      "description": "Save slot 1 collection dex block (240B from 0x02034b50).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 240 bytes from 0x02034b50 at logical 0x1858 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_progress_flags_a",
+      "offset": 6472,
+      "size": 45,
+      "type": "bytes",
+      "description": "Save slot 1 progress flags a (45B from 0x02033a20).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 45 bytes from 0x02033a20 at logical 0x1948 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_progress_flags_b",
+      "offset": 6520,
+      "size": 55,
+      "type": "bytes",
+      "description": "Save slot 1 progress flags b (55B from 0x02033a50).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 55 bytes from 0x02033a50 at logical 0x1978 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_iwram_state_block",
+      "offset": 6576,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 1 iwram state block (32B from 0x03001e70).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 32 bytes from 0x03001e70 at logical 0x19b0 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_aux_records_block",
+      "offset": 6608,
+      "size": 228,
+      "type": "bytes",
+      "description": "Save slot 1 aux records block (228B from 0x02034f20).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 228 bytes from 0x02034f20 at logical 0x19d0 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_tail_meta_block",
+      "offset": 6840,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save slot 1 tail meta block (8B from 0x02034b38).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 8 bytes from 0x02034b38 at logical 0x1ab8 (covered by slot5_sum32)."
+    },
+    {
+      "name": "slot1_end_sentinel",
+      "offset": 6848,
+      "size": 4,
+      "type": "ascii",
+      "description": "Save slot 1 end sentinel (4B from 0x08038860).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800b40a table 0x080b52e4 Slot 5 serializes 4 bytes from 0x08038860 at logical 0x1ac0 (covered by slot5_sum32).",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0800b40c (EEPROM_V122) plus live libmgba boot capture confirm 8KB EEPROM (eeprom_rev8=true) using the same slot table engine as BGMJ with 'Kabu Kuwa  0412A\\0' header at 0x00. 5 checksummed slots (slots 1..5 at 0x0018/0x0028/0x0038/0x0048/0x0d88) via routines 0x0800b108, 0x0800b2f4, 0x0800b40c and table 0x080b52e4: each stores sum32_le + (1 + total_payload_bytes) over its 8-byte-aligned entry list at entry 0."
 }

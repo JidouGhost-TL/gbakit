@@ -7,6 +7,56 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_crc32",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "IEEE CRC-32 checksum over bytes 0x04 .. total_used_bytes.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029a8a computes CRC-32 using ROM table 0x083859b8 over buf+4 for total_used_bytes-4 bytes and verifies against offset 0x00.",
+      "editable": false
+    },
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit save header signature 0xfaadbeef.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029a8a compares u32_le at offset 0x04 against DAT_08029cfc (0xfaadbeef) and resets the save on mismatch.",
+      "editable": false
+    },
+    {
+      "name": "record_present_mask",
+      "offset": 8,
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit bitmask indicating which variable-length records (0..31) are present in record_stream.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029a8a iterates bits 0..31 of offset 0x08 to parse each present record's u16_le end-offset header starting at offset 0x10.",
+      "editable": false
+    },
+    {
+      "name": "total_used_bytes",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Total serialized save image length in bytes (must be <= 512).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029a8a validates offset 0x0c <= EEPROM capacity (512), allocates and reads that many bytes, and CRC-checks total_used_bytes-4 bytes.",
+      "editable": false
+    },
+    {
+      "name": "record_stream",
+      "offset": 16,
+      "size": 496,
+      "type": "bytes",
+      "description": "Packed variable-length record stream (each active record prefixed by a u16_le next-offset word).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029a8a parses sequential records starting at buf+0x10 according to record_present_mask."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x0803dbd0 initializes 4 Kbit EEPROM (probe block 0x3F) and routine 0x08029a8a uses 0xFAADBEEF header + IEEE CRC-32 table at data 0x083859b8 upon first save."
 }

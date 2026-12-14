@@ -36,6 +36,112 @@
       "seed": 28
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_format_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "editable": false,
+      "description": "MTO Block 0 encoding flag (1 = plain payload at +3, 2 = compressed at +5).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080034ea writes *puVar4 = 1 for uncompressed blocks (table 0x0826502c block 0 has compress=0)."
+    },
+    {
+      "name": "block1_header",
+      "offset": 16,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 1 header (1-byte format flag + 2-byte seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003234 sizes Block 0 to 16 bytes (0x00..0x0f); Block 1 starts at logical 0x10 with 3-byte MTO header."
+    },
+    {
+      "name": "system_flag_byte",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "1-byte system/options state persisted from IWRAM 0x03001630 (Block 1 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x0826502c Block 1 (compress=0) serializes 1 byte from 0x03001630 at logical 0x10+3 = 0x13."
+    },
+    {
+      "name": "block2_header",
+      "offset": 24,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 2 header (1-byte format flag + 2-byte seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003234 sizes Block 1 to 8 bytes (0x10..0x17); Block 2 starts at logical 0x18."
+    },
+    {
+      "name": "system_state_word_a",
+      "offset": 27,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte state/settings word persisted from IWRAM 0x03002904 (Block 2 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x0826502c Block 2 (compress=0) serializes 4 bytes from 0x03002904 at logical 0x18+3 = 0x1b."
+    },
+    {
+      "name": "block3_header",
+      "offset": 32,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 3 header (1-byte format flag + 2-byte seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003234 sizes Block 2 to 8 bytes (0x18..0x1f); Block 3 starts at logical 0x20."
+    },
+    {
+      "name": "system_state_word_b",
+      "offset": 35,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte state/progress word persisted from IWRAM 0x030005dc (Block 3 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x0826502c Block 3 (compress=0) serializes 4 bytes from 0x030005dc at logical 0x20+3 = 0x23."
+    },
+    {
+      "name": "block4_header",
+      "offset": 40,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 4 header (1-byte format flag + 2-byte seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003234 sizes Block 3 to 8 bytes (0x20..0x27); Block 4 starts at logical 0x28."
+    },
+    {
+      "name": "collection_data_block",
+      "offset": 43,
+      "size": 60,
+      "type": "bytes",
+      "description": "60-byte uncompressed gameplay/collection struct persisted from EWRAM 0x0203c1d4 (Block 4 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x0826502c Block 4 (compress=0) serializes 60 bytes from 0x0203c1d4 at logical 0x28+3 = 0x2b."
+    },
+    {
+      "name": "block5_header",
+      "offset": 104,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 5 header (1-byte format flag + 2-byte seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003234 sizes Block 4 to 64 bytes (0x28..0x67); Block 5 starts at logical 0x68."
+    },
+    {
+      "name": "main_save_data_block",
+      "offset": 107,
+      "size": 284,
+      "type": "bytes",
+      "description": "284-byte uncompressed main save struct persisted from EWRAM 0x0203c2ec (Block 5 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x0826502c Block 5 (compress=0) serializes 284 bytes from 0x0203c2ec at logical 0x68+3 = 0x6b."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; MTO header block with 'OCHA30503230' magic at 0x03 and seeded sum16_le (sum + 2*len + 2 = sum + 28, routine 0x08003268) stored at 0x01. Verified live."
 }

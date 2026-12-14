@@ -7,6 +7,121 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "pmw_slot0_header_magic",
+      "offset": 192,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 0 header magic (0xFEEDFACE).",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a99d4 reads 6 blocks from EEPROM offset [0x081ddb6c]=0xc0; FUN_083a9e94 checks *(hdr + slot*0x18) == 0xFEEDFACE (DAT_083a9eb8).",
+      "editable": false
+    },
+    {
+      "name": "pmw_slot0_checksum_mirror",
+      "offset": 196,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 0 header checksum mirror matching slot data word 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a9ebc compares *slot_data against *(hdr + slot*0x18 + 4) before running FUN_083a9b5c xor32.",
+      "editable": false
+    },
+    {
+      "name": "pmw_slot0_score",
+      "offset": 204,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 0 total score displayed on slot select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083aafe4 fetches slot header via FUN_083a9f38 and formats piVar5[3] (+0x0c) with FUN_0800b6b0."
+    },
+    {
+      "name": "pmw_slot0_lives",
+      "offset": 208,
+      "size": 1,
+      "type": "u8",
+      "description": "Pac-Man World slot 0 lives count displayed on slot select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083aafe4 formats (char)piVar5[4] (+0x10) with FUN_0800b6b0 and checks == 1 for singular/plural text."
+    },
+    {
+      "name": "pmw_slot0_checksum",
+      "offset": 240,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 0 xor32 checksum over the following 31 u32_le words.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a9dbc loads 0x80 bytes at block (0xc0>>3)+6+slot*0x10; FUN_083a9b5c XORs 31 u32 words at slot_data+4..+0x80.",
+      "editable": false
+    },
+    {
+      "name": "pmw_slot0_payload",
+      "offset": 244,
+      "size": 124,
+      "type": "bytes",
+      "description": "Pac-Man World slot 0 124-byte progression payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a9dbc reads 0x80-byte slot at EEPROM offset 0xf0 + slot*0x80; bytes +4..+0x80 are covered by FUN_083a9b5c xor32."
+    },
+    {
+      "name": "pmw_slot1_header_magic",
+      "offset": 216,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 1 header magic (0xFEEDFACE).",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a99d4 reads 6 blocks from EEPROM offset [0x081ddb6c]=0xc0; FUN_083a9e94 checks *(hdr + slot*0x18) == 0xFEEDFACE (DAT_083a9eb8).",
+      "editable": false
+    },
+    {
+      "name": "pmw_slot1_checksum_mirror",
+      "offset": 220,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 1 header checksum mirror matching slot data word 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a9ebc compares *slot_data against *(hdr + slot*0x18 + 4) before running FUN_083a9b5c xor32.",
+      "editable": false
+    },
+    {
+      "name": "pmw_slot1_score",
+      "offset": 228,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 1 total score displayed on slot select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083aafe4 fetches slot header via FUN_083a9f38 and formats piVar5[3] (+0x0c) with FUN_0800b6b0."
+    },
+    {
+      "name": "pmw_slot1_lives",
+      "offset": 232,
+      "size": 1,
+      "type": "u8",
+      "description": "Pac-Man World slot 1 lives count displayed on slot select screen.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083aafe4 formats (char)piVar5[4] (+0x10) with FUN_0800b6b0 and checks == 1 for singular/plural text."
+    },
+    {
+      "name": "pmw_slot1_checksum",
+      "offset": 368,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Pac-Man World slot 1 xor32 checksum over the following 31 u32_le words.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a9dbc loads 0x80 bytes at block (0xc0>>3)+6+slot*0x10; FUN_083a9b5c XORs 31 u32 words at slot_data+4..+0x80.",
+      "editable": false
+    },
+    {
+      "name": "pmw_slot1_payload",
+      "offset": 372,
+      "size": 124,
+      "type": "bytes",
+      "description": "Pac-Man World slot 1 124-byte progression payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_083a9dbc reads 0x80-byte slot at EEPROM offset 0xf0 + slot*0x80; bytes +4..+0x80 are covered by FUN_083a9b5c xor32."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; 2 Great Games (Pac-Man World + Ms. Pac-Man Maze Madness) compilation sharing 4kbit EEPROM layout."
 }

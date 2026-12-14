@@ -24,6 +24,55 @@
       "seed": 86
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "backup_slot_index",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active backup slot index checked on recovery",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013b28 reads 16-byte header via FUN_08013aec and compares header u32 +0x00 (iStack_3c) against requested slot index param_2."
+    },
+    {
+      "name": "slot_payload_size",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Expected save slot payload size (0x0888)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013b28 compares header u32 +0x04 (iStack_38) against param_1[1] (0x0888 from FUN_080780e4).",
+      "editable": false
+    },
+    {
+      "name": "header_sum8",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit seeded sum checksum over header bytes 0x00..0x0d (seed 0x78)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013aec verifies FUN_080138cc(header, 0x0e, 0x5678) low byte at +0x0e.",
+      "editable": false
+    },
+    {
+      "name": "header_xor8",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit seeded XOR checksum over header bytes 0x00..0x0d (seed 0x56)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013aec verifies FUN_080138cc(header, 0x0e, 0x5678) high byte at +0x0f.",
+      "editable": false
+    },
+    {
+      "name": "slot0_header_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First u32 word of slot 0 save payload",
+      "confidence": "confirmed",
+      "evidence": "FUN_08078168 loads slot 0 starting at EEPROM +0x10 via FUN_08013b28 and stores *param_2 into 0x03003524."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08013aec validates 16-byte header with paired 0x5678-seeded sum8(seed=0x78) at 0x0E and xor8(seed=0x56) at 0x0F via routine 0x080138cc."
 }

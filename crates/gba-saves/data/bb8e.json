@@ -7,6 +7,315 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "state_byte_00",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x00 unpacked to *DAT_0800269c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0] to *DAT_0800269c"
+    },
+    {
+      "name": "state_byte_01",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x01 unpacked to *DAT_080026a0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[1] to *DAT_080026a0"
+    },
+    {
+      "name": "packed_flags_02",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed bitflags byte at 0x02 (bits 0..3 -> DAT_080026a4, bit 4 -> DAT_080026a8, bit 7 -> DAT_080026ac)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[2] bitfields into DAT_080026a4/26a8/26ac"
+    },
+    {
+      "name": "state_bytes_03",
+      "offset": 3,
+      "size": 6,
+      "type": "bytes",
+      "description": "6-byte state array at 0x03..0x08 unpacked to DAT_080026b0[0..5]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies local_21c[3..8] to DAT_080026b0[0..5]"
+    },
+    {
+      "name": "state_byte_09",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x09 unpacked to *DAT_080026b4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[9] to *DAT_080026b4"
+    },
+    {
+      "name": "state_byte_0a",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x0A unpacked to *DAT_080026b8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[10] to *DAT_080026b8"
+    },
+    {
+      "name": "state_u16_0b",
+      "offset": 11,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian value at 0x0B..0x0C unpacked to *DAT_080026bc (checked == 0 in FUN_08002764)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0xb], local_21c[0xc]) to *DAT_080026bc"
+    },
+    {
+      "name": "state_byte_0d",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x0D unpacked to *DAT_080026c0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0xd] to *DAT_080026c0"
+    },
+    {
+      "name": "state_byte_0e",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x0E unpacked to *DAT_080026c4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0xe] to *DAT_080026c4"
+    },
+    {
+      "name": "counter_u16_0f",
+      "offset": 15,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian counter unpacked to DAT_080026c8[1]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0xf], local_21c[0x10]) to DAT_080026c8[1]"
+    },
+    {
+      "name": "counter_u16_11",
+      "offset": 17,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian counter unpacked to DAT_080026c8[2]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0x11], local_21c[0x12]) to DAT_080026c8[2]"
+    },
+    {
+      "name": "counter_u16_13",
+      "offset": 19,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian counter unpacked to DAT_080026c8[0]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0x13], local_21c[0x14]) to DAT_080026c8[0]"
+    },
+    {
+      "name": "score_or_time_u32_15",
+      "offset": 21,
+      "size": 4,
+      "type": "bytes",
+      "description": "32-bit big-endian value at 0x15..0x18 unpacked to *DAT_080026cc",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks big-endian u32 from local_21c[0x15..0x18] to *DAT_080026cc"
+    },
+    {
+      "name": "state_bytes_19",
+      "offset": 25,
+      "size": 8,
+      "type": "bytes",
+      "description": "8 individual state bytes at 0x19..0x20 unpacked to DAT_080026d0..DAT_080026ec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0x19..0x20] individually into DAT_080026d0..DAT_080026ec"
+    },
+    {
+      "name": "state_u16_21",
+      "offset": 33,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian value at 0x21..0x22 unpacked to *DAT_080026f0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0x21], local_21c[0x22]) to *DAT_080026f0"
+    },
+    {
+      "name": "state_u16_23",
+      "offset": 35,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian value at 0x23..0x24 unpacked to *DAT_080026f4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0x23], local_21c[0x24]) to *DAT_080026f4"
+    },
+    {
+      "name": "state_byte_25",
+      "offset": 37,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x25 (read in FUN_08001f88, updated in FUN_08002764)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0x25] to *DAT_080026f8; FUN_08002764 writes *DAT_08002a80"
+    },
+    {
+      "name": "progress_table_26",
+      "offset": 38,
+      "size": 21,
+      "type": "bytes",
+      "description": "21-byte progress/unlock table at 0x26..0x3A (read in FUN_08001f88, updated in FUN_08002764)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x15 bytes from local_21c+0x26 to DAT_08002724; FUN_08002764 writes 0x15 bytes from DAT_08002a84"
+    },
+    {
+      "name": "progress_table_40",
+      "offset": 64,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte table at 0x40..0x7F unpacked to DAT_08002728",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x40 bytes from local_21c+0x40 to DAT_08002728"
+    },
+    {
+      "name": "progress_table_80",
+      "offset": 128,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte table at 0x80..0x8F unpacked to DAT_0800272c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x10 bytes from local_21c+0x80 to DAT_0800272c"
+    },
+    {
+      "name": "pair_table_90",
+      "offset": 144,
+      "size": 74,
+      "type": "bytes",
+      "description": "37 x 2-byte table at 0x90..0xD9 unpacked to DAT_08002730",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x25 pairs (74 bytes) from local_21c+0x90 to DAT_08002730"
+    },
+    {
+      "name": "progress_table_da",
+      "offset": 218,
+      "size": 48,
+      "type": "bytes",
+      "description": "48-byte table at 0xDA..0x109 unpacked to DAT_08002734",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x30 bytes from local_21c+0xda to DAT_08002734"
+    },
+    {
+      "name": "progress_table_10a",
+      "offset": 266,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte table at 0x10A..0x111 unpacked to DAT_08002738",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 8 bytes from local_21c+0x10a to DAT_08002738"
+    },
+    {
+      "name": "records_u32_table_a",
+      "offset": 276,
+      "size": 16,
+      "type": "bytes",
+      "description": "4 x u32_be records at 0x114..0x123 unpacked to DAT_0800273c[0..3]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks 4 big-endian u32s from local_21c+0x114 to DAT_0800273c"
+    },
+    {
+      "name": "records_u32_table_b",
+      "offset": 296,
+      "size": 16,
+      "type": "bytes",
+      "description": "4 x u32_be records at 0x128..0x137 unpacked to DAT_08002740[0..3]",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks 4 big-endian u32s from local_21c+0x128 to DAT_08002740"
+    },
+    {
+      "name": "progress_table_146",
+      "offset": 326,
+      "size": 12,
+      "type": "bytes",
+      "description": "12-byte table at 0x146..0x151 unpacked to DAT_08002744",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x0c bytes from local_21c+0x146 to DAT_08002744"
+    },
+    {
+      "name": "progress_table_152",
+      "offset": 338,
+      "size": 96,
+      "type": "bytes",
+      "description": "96-byte table at 0x152..0x1B1 unpacked to DAT_08002748",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 copies 0x60 bytes from local_21c+0x152 to DAT_08002748"
+    },
+    {
+      "name": "tail_state_bytes_1ec",
+      "offset": 492,
+      "size": 4,
+      "type": "bytes",
+      "description": "4 individual state bytes at 0x1EC..0x1EF unpacked to DAT_080026fc..DAT_08002708",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0x1ec..0x1ef] to DAT_080026fc..DAT_08002708"
+    },
+    {
+      "name": "tail_u16_1f0",
+      "offset": 496,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian value at 0x1F0..0x1F1 unpacked to *DAT_0800270c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0x1f0], local_21c[0x1f1]) to *DAT_0800270c"
+    },
+    {
+      "name": "tail_state_bytes_1f2",
+      "offset": 498,
+      "size": 3,
+      "type": "bytes",
+      "description": "3 individual state bytes at 0x1F2..0x1F4 unpacked to DAT_08002710..DAT_08002718",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0x1f2..0x1f4] to DAT_08002710..DAT_08002718"
+    },
+    {
+      "name": "tail_u16_1f5",
+      "offset": 501,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian value at 0x1F5..0x1F6 unpacked to *DAT_0800271c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks CONCAT11(local_21c[0x1f5], local_21c[0x1f6]) to *DAT_0800271c"
+    },
+    {
+      "name": "tail_byte_1f7",
+      "offset": 503,
+      "size": 1,
+      "type": "u8",
+      "description": "Saved state byte at 0x1F7 unpacked to *DAT_08002720",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 unpacks local_21c[0x1f7] to *DAT_08002720"
+    },
+    {
+      "name": "footer_magic",
+      "offset": 504,
+      "size": 6,
+      "type": "ascii",
+      "description": "6-byte ASCII footer magic 'WS V 1'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 and FUN_08002764 verify local_21c[0x1f8..0x1fd] == 'WS V 1'",
+      "editable": false
+    },
+    {
+      "name": "footer_checksum",
+      "offset": 510,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian byte sum over bytes 0x000..0x1FD",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f88 and FUN_08002764 sum local_21c[0..0x1fd] and compare/store at 0x1fe..0x1ff",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; confirmed 512-byte EEPROM via headless emulator probe and static ROM analysis."
 }

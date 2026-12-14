@@ -7,6 +7,239 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 ASCII '_Sp0824a' magic",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc / FUN_080080ec check and write 8-byte string ROM 0x0821b008 ('_Sp0824a') at slot 0 offset 0x00.",
+      "editable": false
+    },
+    {
+      "name": "slot0_seq_head",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 header sequence/commit tag (must match slot0_seq_tail)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080080ec writes random 32-bit tag to +0x08 and end-4; FUN_080081cc verifies they match.",
+      "editable": false
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies FUN_0800805c(slot0) == FUN_0800802c(0, slot0) stored at +0x0c.",
+      "editable": false
+    },
+    {
+      "name": "slot0_active_flag",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 active flag (1 = populated, 0 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc treats slot as empty when *(u16*)(slot + 0x0e) == 0; FUN_080080ec sets it to (param_2 == 0)."
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 28,
+      "type": "bytes",
+      "description": "Slot 0 save payload (0x10..0x2b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc / FUN_080080ec pass slot0+0x10 (size 0x30 - 0x14 = 28 bytes from ROM 0x0821b014 table) to callback 0x0801491d."
+    },
+    {
+      "name": "slot0_seq_tail",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 footer sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot0 + 0x2c) == *(u32*)(slot0 + 0x08).",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 48,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 ASCII '_Sp0824a' magic",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 starts at 0x30 (size 0x110) per ROM 0x0821b014 offset table; magic verified by FUN_080081cc.",
+      "editable": false
+    },
+    {
+      "name": "slot1_seq_head",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 header sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot1 + 0x08) == *(u32*)(slot1 + 0x10c).",
+      "editable": false
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies checksum at slot1 + 0x0c (0x3c).",
+      "editable": false
+    },
+    {
+      "name": "slot1_active_flag",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 active flag (1 = populated, 0 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc checks *(u16*)(slot1 + 0x0e) != 0."
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 64,
+      "size": 252,
+      "type": "bytes",
+      "description": "Slot 1 save payload (0x40..0x13b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc / FUN_080080ec pass slot1+0x10 (252 bytes) to callback 0x0801491d."
+    },
+    {
+      "name": "slot1_seq_tail",
+      "offset": 316,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 footer sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot1 + 0x10c) == *(u32*)(slot1 + 0x08).",
+      "editable": false
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 320,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 2 ASCII '_Sp0824a' magic",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 starts at 0x140 (size 0x20) per ROM 0x0821b014 offset table; magic verified by FUN_080081cc.",
+      "editable": false
+    },
+    {
+      "name": "slot2_seq_head",
+      "offset": 328,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 header sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot2 + 0x08) == *(u32*)(slot2 + 0x1c).",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 332,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies checksum at slot2 + 0x0c (0x14c).",
+      "editable": false
+    },
+    {
+      "name": "slot2_active_flag",
+      "offset": 334,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 active flag (1 = populated, 0 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc checks *(u16*)(slot2 + 0x0e) != 0."
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 336,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 2 save payload (0x150..0x15b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc / FUN_080080ec pass slot2+0x10 (12 bytes) to callback 0x0801491d."
+    },
+    {
+      "name": "slot2_seq_tail",
+      "offset": 348,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 footer sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot2 + 0x1c) == *(u32*)(slot2 + 0x08).",
+      "editable": false
+    },
+    {
+      "name": "slot3_magic",
+      "offset": 352,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 3 ASCII '_Sp0824a' magic",
+      "confidence": "confirmed",
+      "evidence": "Slot 3 starts at 0x160 (size 0xa0) per ROM 0x0821b014 offset table; magic verified by FUN_080081cc.",
+      "editable": false
+    },
+    {
+      "name": "slot3_seq_head",
+      "offset": 360,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 3 header sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot3 + 0x08) == *(u32*)(slot3 + 0x9c).",
+      "editable": false
+    },
+    {
+      "name": "slot3_checksum",
+      "offset": 364,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 3 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies checksum at slot3 + 0x0c (0x16c).",
+      "editable": false
+    },
+    {
+      "name": "slot3_active_flag",
+      "offset": 366,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 3 active flag (1 = populated, 0 = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc checks *(u16*)(slot3 + 0x0e) != 0."
+    },
+    {
+      "name": "slot3_payload",
+      "offset": 368,
+      "size": 140,
+      "type": "bytes",
+      "description": "Slot 3 save payload (0x170..0x1fb)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc / FUN_080080ec pass slot3+0x10 (140 bytes) to callback 0x0801491d."
+    },
+    {
+      "name": "slot3_seq_tail",
+      "offset": 508,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 3 footer sequence/commit tag",
+      "confidence": "confirmed",
+      "evidence": "FUN_080081cc verifies *(u32*)(slot3 + 0x9c) == *(u32*)(slot3 + 0x08).",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08007f58 reads/writes 8-byte EEPROM blocks. Confirmed 512-byte EEPROM via headless emulator probe."
 }

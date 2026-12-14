@@ -37,6 +37,72 @@
       "stored_offset": 16
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "magic_header",
+      "offset": 0,
+      "size": 15,
+      "type": "ascii",
+      "description": "ASCII 'Magical030609a\\0' header signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b4c4 copies ROM 0x080e3f98 to 0x020048f0+0x00; FUN_0802b5f8 verifies 15 bytes; verified live in bd8e.sav.",
+      "editable": false
+    },
+    {
+      "name": "checksum",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "RFC 1071 16-bit ones-complement checksum over 0x000..0x1df",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b5f8 verifies FUN_0802b6dc(0x020048f0, 0x1e0) == 0 with stored word at 0x10.",
+      "editable": false
+    },
+    {
+      "name": "unlock_flags",
+      "offset": 18,
+      "size": 24,
+      "type": "bytes",
+      "description": "192-bit unlock flags bitfield",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b728 sets bit param_1, FUN_0802b77c tests bit param_1, and FUN_0802b74c fills all 24 bytes at 0x12..0x29 with 0xff."
+    },
+    {
+      "name": "minigame_records",
+      "offset": 42,
+      "size": 68,
+      "type": "bytes",
+      "description": "17 minigames x 2 u16_le best-time records (default 0x8c9f = 35999)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b4c4 initializes 17 pairs of u16_le at 0x2a..0x6d to 0x8c9f; FUN_0802b7a4/FUN_0802b7d0 write/read entries; verified live in bd8e.sav."
+    },
+    {
+      "name": "party_progress_word",
+      "offset": 110,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Party mode progress/status u16",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b7f4 writes and FUN_0802b800 reads u16 at 0x020048f0 + 0x6e."
+    },
+    {
+      "name": "global_state_word",
+      "offset": 112,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global saved state u32",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b8d0 copies *0x02017e78 to 0x020048f0 + 0x70 and triggers EEPROM save via FUN_0802b588(0)."
+    },
+    {
+      "name": "extra_status_word",
+      "offset": 116,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Extra saved status u32",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b80c reads u32 at 0x020048f0 + 0x74."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; routine 0x0802b5f6 reads 0x1E0 bytes, verifies 'Magical030609a' magic at 0x00 and RFC 1071 ones-complement checksum at 0x10 via routine 0x0802b6dc. Verified live."
 }

@@ -26,6 +26,88 @@
       "stored_offset": 1376
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_flag_0",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Header byte 0 copied from runtime state struct +0x00.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes *(puVar6 + 4) = *(*0x03000f48 + 0x00) into save buffer at struct+0x6fc."
+    },
+    {
+      "name": "header_flag_1",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Header byte 1 copied from runtime state struct +0x01.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes *(puVar6 + 5) = *(*0x03000f48 + 0x01)."
+    },
+    {
+      "name": "header_flag_2",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Header byte 2 copied from runtime state struct +0x02.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes *(puVar6 + 6) = *(*0x03000f48 + 0x02)."
+    },
+    {
+      "name": "header_flag_3",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Header byte 3 copied from runtime state struct +0x03.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes *(puVar6 + 7) = *(*0x03000f48 + 0x03)."
+    },
+    {
+      "name": "main_save_data",
+      "offset": 8,
+      "size": 1344,
+      "type": "bytes",
+      "description": "Main 0x540-byte Beyblade progression/inventory data block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac copies 0x540 bytes from *0x03000f48 + 0x04 to save buffer +0x08 (DAT_0805147c - DAT_08051460) via FUN_08065c20."
+    },
+    {
+      "name": "extra_data_block",
+      "offset": 1352,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte auxiliary save block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac copies 0x10 bytes from *0x03000f48 + 0x594 to save buffer +0x548 (DAT_08051484 - DAT_08051460) via FUN_08065c20."
+    },
+    {
+      "name": "footer_halfword_0",
+      "offset": 1368,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Footer u16_le word 0 copied from runtime state +0x6e4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes u16_le from *0x03000f48 + 0x6e4 (DAT_08051468) to save buffer +0x558 (DAT_0805146c - DAT_08051460)."
+    },
+    {
+      "name": "footer_halfword_1",
+      "offset": 1370,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Footer u16_le word 1 copied from runtime state +0x6e6.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes u16_le from *0x03000f48 + 0x6e6 (DAT_08051470) to save buffer +0x55a."
+    },
+    {
+      "name": "footer_word_2",
+      "offset": 1372,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Footer u32_le word 2 copied from runtime state +0xc68.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080513ac writes u32_le from *0x03000f48 + 0xc68 to save buffer +0x55c (DAT_08051474 - DAT_08051460)."
+    }
+  ],
   "notes": "EEPROM 8 KiB (EEPROM_V122) with eeprom_rev8=true; routine 0x080515a4 saves 0x564-byte image prepared by routine 0x080513ac with 0x0000DEAD magic at 0x00 and xor32_le over [0x00..0x53C) stored at 0x560."
 }

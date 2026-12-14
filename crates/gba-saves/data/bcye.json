@@ -15,6 +15,62 @@
       "stored_offset": 510
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "options_flags_word",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Lower 16 bits of word 0 (bit-stream bits 16..31): 13 option/setting flags plus top 3 bits of leaderboard entry 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc9c sets bit cursor to 0x10 and writes 13 option bits via 32-bit MSB-first bit-packer into word 0 lower halfword."
+    },
+    {
+      "name": "header_version_magic",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Upper 16 bits of word 0 (bit-stream bits 0..15): format version magic 0x36e0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802126c reads 16 bits from bit cursor 0 (MSB half of word 0, bytes 2..3) and compares against 0x36e0.",
+      "editable": false
+    },
+    {
+      "name": "leaderboard_packed_words",
+      "offset": 4,
+      "size": 20,
+      "type": "bytes",
+      "description": "Bit-packed words 1..5 (bits 32..191): leaderboard names/scores and unlock flags.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc9c packs 192 bits total starting at bit 0x10 (two 54-bit entries, 10-bit record, 48-bit name, 10-bit record, 3 unlock bits)."
+    },
+    {
+      "name": "leaderboard_custom_boundary_word",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bit-packed word 6 (bits 192..223): upper 16 bits end leaderboard section, lower 16 bits begin custom player 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bc9c ends at bit 0xd0 (208); FUN_0801b758 resets bit cursor to 0xd0 (lower half of word 6)."
+    },
+    {
+      "name": "custom_players_packed",
+      "offset": 28,
+      "size": 52,
+      "type": "bytes",
+      "description": "Bit-packed words 7..19 (bits 224..639): 3 custom players (143 bits each, bits 208..636) plus first 3 bits of season data.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801b758 packs 3 custom player records (8x6-bit names, appearance, ratings) across 429 bits from 0xd0 to 0x27d."
+    },
+    {
+      "name": "season_packed_data",
+      "offset": 80,
+      "size": 430,
+      "type": "bytes",
+      "description": "Bit-packed season, team roster, and player statistics data up to checksum at offset 0x1fe.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c058 sets bit cursor to 0x27d (637) and packs season/team/player stats into the remaining 512-byte buffer prior to 0x1fe checksum."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; sister engine to BC7E (cluster WAVE_C_EEPROM-39), routine 0x0801cabc verifies total u16-word sum == 0 with sum16_le_neg stored at 0x1FE."
 }

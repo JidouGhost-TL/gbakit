@@ -26,6 +26,241 @@
       "stored_offset": 2591
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_commit_flag",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 write-in-progress flag (0 = committed, 1 = writing)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d9c writes 1 before saving and 0 after commit; FUN_08000e9c requires *(u32*)(slot0 + 0x00) == 0.",
+      "editable": false
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 8,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 0 signature 'YMNO' (0x4F4E4D59)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d9c writes 0x4F4E4D59 at +0x08; FUN_08000e9c verifies it.",
+      "editable": false
+    },
+    {
+      "name": "slot0_play_time",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 play time / global counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d9c copies *(u32*)(0x0200258c) into save buffer +0x0c (0x020037f8) before saving."
+    },
+    {
+      "name": "slot0_header_word_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 packed header word",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u32*)(0x02002598) to save buffer +0x10 (0x020037fc)."
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 20,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 0 player name (5 x u16 characters)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies 5 halfwords via FUN_0812414c(0x020025ae, 0x02003800, 5) to save buffer +0x14."
+    },
+    {
+      "name": "slot0_stat_word_0",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 stat word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x020025ac) to save buffer +0x1e (0x0200380a)."
+    },
+    {
+      "name": "slot0_stat_word_1",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 stat word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x020025be) to save buffer +0x24 (0x02003810)."
+    },
+    {
+      "name": "slot0_stat_word_2",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 stat word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x020025b8) to save buffer +0x2a (0x02003816)."
+    },
+    {
+      "name": "slot0_stat_word_3",
+      "offset": 44,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 stat word 3",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x020025ba) to save buffer +0x2c (0x02003818)."
+    },
+    {
+      "name": "slot0_stat_word_4",
+      "offset": 46,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 stat word 4",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x020025bc) to save buffer +0x2e (0x0200381a)."
+    },
+    {
+      "name": "slot0_unit_flags",
+      "offset": 48,
+      "size": 76,
+      "type": "bytes",
+      "description": "Slot 0 unit/shikigami unlock flags (76 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies 0x4c bytes from 0x020025ec to save buffer +0x30 (0x0200381c)."
+    },
+    {
+      "name": "slot0_inventory_table",
+      "offset": 128,
+      "size": 256,
+      "type": "bytes",
+      "description": "Slot 0 inventory / item table (128 x u16)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies 0x80 halfwords from 0x0200263c to 0x0200386c (save buffer +0x80)."
+    },
+    {
+      "name": "slot0_shikigami_table",
+      "offset": 384,
+      "size": 286,
+      "type": "bytes",
+      "description": "Slot 0 shikigami/skill table (143 x u16)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies 0x8f halfwords from 0x02002cb8 to 0x0200396c (save buffer +0x180)."
+    },
+    {
+      "name": "slot0_progress_word_0",
+      "offset": 670,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 story progress word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x02002dd6) to 0x02003a8a (save buffer +0x29e)."
+    },
+    {
+      "name": "slot0_progress_word_1",
+      "offset": 672,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 story progress word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u16*)(0x02002dd8) to 0x02003a8c (save buffer +0x2a0)."
+    },
+    {
+      "name": "slot0_money_or_score",
+      "offset": 844,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 currency / score u32",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies *(u32*)(0x02002e84) to 0x02003b38 (save buffer +0x34c)."
+    },
+    {
+      "name": "slot0_unit_stats",
+      "offset": 892,
+      "size": 608,
+      "type": "bytes",
+      "description": "Slot 0 unit stat entries (76 x 8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 populates 0x4c 8-byte entries at 0x02003b68 (save buffer +0x37c)."
+    },
+    {
+      "name": "slot0_tail_stats",
+      "offset": 2564,
+      "size": 18,
+      "type": "bytes",
+      "description": "Slot 0 tail stats (9 x u16)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 copies 9 u16 words from 0x020037d8 to 0x020041f0 (save buffer +0x0a04)."
+    },
+    {
+      "name": "slot0_checksum_sum8",
+      "offset": 2591,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 8-bit sum checksum over 0x0000..0x0a1e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d9c / FUN_08000e9c compute and verify sum8 over 0x0a1f bytes at +0x0a1f.",
+      "editable": false
+    },
+    {
+      "name": "slot1_commit_flag",
+      "offset": 2592,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 write-in-progress flag (0 = committed)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 starts at block 0x144 (EEPROM 0x0a20) per FUN_08000d9c / FUN_08000e9c / FUN_0801484c.",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 2600,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 1 signature 'YMNO'",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 magic at 0x0a20 + 0x08.",
+      "editable": false
+    },
+    {
+      "name": "slot1_checksum_sum8",
+      "offset": 5183,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 8-bit sum checksum",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 sum8 checksum at 0x0a20 + 0x0a1f.",
+      "editable": false
+    },
+    {
+      "name": "slot2_commit_flag",
+      "offset": 5184,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 write-in-progress flag (0 = committed)",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 starts at block 0x288 (EEPROM 0x1440) per FUN_08000d9c / FUN_08000e9c / FUN_0801484c.",
+      "editable": false
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 5192,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 2 signature 'YMNO'",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 magic at 0x1440 + 0x08.",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum_sum8",
+      "offset": 7775,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 8-bit sum checksum",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 sum8 checksum at 0x1440 + 0x0a1f.",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08000d9c, routine 0x08000e9c, and routine 0x0801484c (EEPROM_V124) confirms 8KB EEPROM (eeprom_rev8=true) with three 0xA20-byte (0x144-block) slots at 0x000, 0xA20, and 0x1440; each slot stores magic 0x4F4E4D59 at +0x08 and sum8 over +0x000..+0xA1F at +0xA1F."
 }

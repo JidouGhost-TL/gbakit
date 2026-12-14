@@ -7,6 +7,64 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit word-sum checksum of header words 0x04..0x17 (5 x u32_le).",
+      "confidence": "confirmed",
+      "evidence": "Thumb routines at 0x08015bb4 (save) and 0x08015c14 (load) sum 5 u32_le words at 0x02001ba0+0x04..0x17 and store/verify at +0x00.",
+      "editable": false
+    },
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit header magic 0x0decade0.",
+      "confidence": "confirmed",
+      "evidence": "0x08015bbc writes 0x0decade0 to 0x02001ba0+0x04; 0x08015c54 validates *(u32*)(0x02001ba0+0x04) == 0x0decade0.",
+      "editable": false
+    },
+    {
+      "name": "slot_valid_flags",
+      "offset": 8,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Save slot validity bitmask (bits 0..2 correspond to slots 0..2).",
+      "confidence": "confirmed",
+      "evidence": "0x08015c5e..0x08015c70 clears bits 0, 1, and 2 of byte 0x02001ba0+0x08 on invalid magic; 0x08015b00..0x08015b50 manipulates per-slot bits."
+    },
+    {
+      "name": "header_metadata",
+      "offset": 9,
+      "size": 15,
+      "type": "bytes",
+      "description": "Remaining 15 bytes of the 24-byte global save header (blocks 0..2).",
+      "confidence": "confirmed",
+      "evidence": "0x08015bb4/0x08015c14 read/write 0x18 bytes (3 EEPROM blocks) between EEPROM 0x00..0x17 and 0x02001ba0, covered by header_checksum."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit word-sum checksum of save slot 0 (0x2a7 u32_le words starting at 0x24).",
+      "confidence": "confirmed",
+      "evidence": "0x08015d88 sums 0x2a7 u32_le words at 0x02018004, stores at 0x02018000, and writes slot 0 to EEPROM block 4 (offset 0x20); verified at 0x08015dfc.",
+      "editable": false
+    },
+    {
+      "name": "slot0_packed_flags_prefix",
+      "offset": 36,
+      "size": 476,
+      "type": "bytes",
+      "description": "Prefix of slot 0's 750-byte 4-bit nibble-packed scenario flag array.",
+      "confidence": "confirmed",
+      "evidence": "0x08015ca0 packs 0x5dc (1500) low nibbles from 0x0200e110 into 0x2ee (750) bytes at 0x02018004 (EEPROM offset 0x24); 0x08015e84 unpacks them."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; static ROM analysis confirms EEPROM_V124 library at data 0x08139744."
 }

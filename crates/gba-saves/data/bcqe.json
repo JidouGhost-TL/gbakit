@@ -16,6 +16,178 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "packed_flags_word_04",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed bitfield: bits 31..30 mode A, bits 29..28 mode B, bits 27..8 20 collectible/unlock flags, bits 7..5 3 flags, bits 4..0 5 flags.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_98 (auStack_9c+0x04 = save+0x04) and FUN_08038950 packs it before calling FUN_080327dc(buf, 0x60)."
+    },
+    {
+      "name": "packed_settings_word_08",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed settings/options word (bits 10..7, 6..4, 3..2, 1..0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_94 (save+0x08) into param_1[0xc4], param_1[0xc1], +0x305, +0x306."
+    },
+    {
+      "name": "character_slot_0_packed",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character slot 0 packed state (bit 18 active flag, bits 17..16 grade, bits 15..0 score/value).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_90 (save+0x0c) into param_1[5..7]."
+    },
+    {
+      "name": "character_slot_1_packed",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character slot 1 packed state (bit 18 active flag, bits 17..16 grade, bits 15..0 score/value).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_8c (save+0x10) into param_1[8..10]."
+    },
+    {
+      "name": "character_slot_2_packed",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character slot 2 packed state (bit 18 active flag, bits 17..16 grade, bits 15..0 score/value).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_88 (save+0x14) into param_1[2..4]."
+    },
+    {
+      "name": "character_slot_3_packed",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Character slot 3 packed state (bit 18 active flag, bits 17..16 grade, bits 15..0 score/value).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_84 (save+0x18) into param_1[0xb..0xd]."
+    },
+    {
+      "name": "progress_counter_0",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit progress/currency counter 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_80 (save+0x1c) into param_1[0xe]."
+    },
+    {
+      "name": "progress_counter_1",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit progress/currency counter 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_7e (save+0x1e) into param_1[0xf]."
+    },
+    {
+      "name": "outfit_records_array",
+      "offset": 32,
+      "size": 16,
+      "type": "bytes",
+      "description": "4x 4-byte packed character/outfit records.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks 4 u32 entries from local_7c (save+0x20..0x2f) into param_1+0x10+i*0x28."
+    },
+    {
+      "name": "stage_records_array",
+      "offset": 48,
+      "size": 12,
+      "type": "bytes",
+      "description": "3x 4-byte packed stage/minigame records.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks 3 u32 entries from local_6c (save+0x30..0x3b) into param_1+0xb0."
+    },
+    {
+      "name": "packed_ranks_word_0",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "description": "14x 2-bit packed stage/song rank values.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks 14 2-bit fields from local_60 (save+0x3c) into param_1[0xc5..0xd2]."
+    },
+    {
+      "name": "packed_ranks_word_1",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed rank/progress fields (2-bit, two 8-bit, and five 2-bit values).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_5c (save+0x40) into param_1[0xd3..0xda]."
+    },
+    {
+      "name": "high_score_slot_0",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed high score 0 (bits 29..0 score, bits 31..30 rank/category).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_58 (save+0x44) with mask 0x3fffffff into param_1[0xdd] and >>30 into param_1[0xdc]."
+    },
+    {
+      "name": "high_score_slot_1",
+      "offset": 72,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed high score 1 (bits 29..0 score, bits 31..30 rank/category).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_54 (save+0x48) into param_1[0xdf] and param_1[0xde]."
+    },
+    {
+      "name": "high_score_slot_2",
+      "offset": 76,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed high score 2 (bits 29..0 score, bits 31..30 rank/category).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_50 (save+0x4c) into param_1[0xe1] and param_1[0xe0]."
+    },
+    {
+      "name": "high_score_slot_3",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed high score 3 (bits 29..0 score, bits 31..30 rank/category).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_4c (save+0x50) into param_1[0xe3] and param_1[0xe2]."
+    },
+    {
+      "name": "packed_ranks_word_2",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "description": "16x 2-bit packed stage/minigame rank values.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks 16 2-bit fields from local_48 (save+0x54) into param_1[0xe4..0xf3]."
+    },
+    {
+      "name": "packed_ranks_word_3",
+      "offset": 88,
+      "size": 4,
+      "type": "u32_le",
+      "description": "14x 2-bit packed stage/minigame rank values.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks 14 2-bit fields from local_44 (save+0x58) into param_1[0xf4..0x101]."
+    },
+    {
+      "name": "game_state_word_5c",
+      "offset": 92,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit game progression/state word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080382d8 unpacks local_40 (save+0x5c) directly into param_1[0x102]."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080328cc checks 0xDE 0xED magic at 0x00 and routine 0x08032548 computes custom 7-step poly-0x8C byte CRC. Blank boot clears block 0 to zeros until first save."
 }

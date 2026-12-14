@@ -55,6 +55,121 @@
       "stored_offset": 150
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_active_flag",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 active flag (0x0001)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(0) requires *(u16*)(buf + 0x00) == 1.",
+      "editable": false
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 2,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 ASCII 'WWEBACKU' signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(0) verifies 'WWEBACKU' at +0x02..+0x09.",
+      "editable": false
+    },
+    {
+      "name": "slot0_career_data",
+      "offset": 10,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 career/progress payload (8 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(0) copies 12 u16 words starting at +0x02 (magic + 8 payload words at 0x0a..0x19) into *(0x0300726c) + 0x4db0."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit LE word sum checksum (over 0x00..0x19)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(0) verifies sum16_le_words over 13 words (0x00..0x19) at +0x1a.",
+      "editable": false
+    },
+    {
+      "name": "slot1_active_flag",
+      "offset": 128,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 active flag (0x0001)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(1) requires *(u16*)(slot1 + 0x00) == 1.",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 130,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 ASCII 'WWEBACK2' signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(1) verifies 'WWEBACK2' at 0x82..0x89.",
+      "editable": false
+    },
+    {
+      "name": "option_0",
+      "offset": 138,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game option 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803c68a unpacks *(u16*)(state + 0x4dd0) (EEPROM 0x8a) into 0x03000080 + 0xcc and state + 0x3fb5."
+    },
+    {
+      "name": "option_1",
+      "offset": 140,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game option 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803c68a unpacks *(u16*)(state + 0x4dd2) (EEPROM 0x8c) into 0x03000080 + 0xcd and state + 0x3fb6."
+    },
+    {
+      "name": "option_2",
+      "offset": 142,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game option 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803c68a unpacks *(u16*)(state + 0x4dd4) (EEPROM 0x8e) into 0x03000080 + 0xce and state + 0x3fb7."
+    },
+    {
+      "name": "option_3",
+      "offset": 144,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game option 3",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803c68a unpacks *(u16*)(state + 0x4dd6) (EEPROM 0x90) into 0x03000080 + 0xcf and state + 0x3fb8."
+    },
+    {
+      "name": "option_4",
+      "offset": 146,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game option 4",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803c68a unpacks *(u16*)(state + 0x4dd8) (EEPROM 0x92) into 0x03000080 + 0xd0 and state + 0x3fb9."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 150,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit LE word sum checksum (over 0x80..0x95)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08049730(1) verifies sum16_le_words over 11 words (0x80..0x95) at 0x96.",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08049730 accesses 0x40-word (512B) EEPROM buffer, confirmed by live mGBA boot. Static ROM analysis of routine 0x08049730 confirms two slots: slot 0 at 0x000 ('\\x01\\x00WWEBACKU', sum16_le_words over [0x000, 0x01A) at 0x01A) and slot 1 at 0x080 ('\\x01\\x00WWEBACK2', sum16_le_words over [0x080, 0x096) at 0x096)."
 }

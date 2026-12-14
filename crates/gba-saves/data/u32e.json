@@ -177,6 +177,151 @@
       "stored_offset": 7714
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "system_solar_baseline",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System header solar sensor calibration baseline (initialized to 0xe6 = 230).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0823b62e and FUN_0823dade initialize *(u32*)(*0x030047a8 + 0x04) = 0xe6 inside the 0x28-byte EEPROM system header; read by FUN_08241fae/FUN_0824219a."
+    },
+    {
+      "name": "system_flag_08",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "System header state/calibration flag at +0x08 (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0823b62e initializes *(u8*)(*0x030047a8 + 0x08) = 0; read/written by FUN_08241bd4, FUN_08241c94, FUN_08241cdc."
+    },
+    {
+      "name": "system_flag_09",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "System header state flag at +0x09 (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0823b62e initializes *(u8*)(*0x030047a8 + 0x09) = 0; read by FUN_08212f9a/FUN_08212f9c."
+    },
+    {
+      "name": "system_flag_0a",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "System header state flag at +0x0a (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0823b62e and FUN_0823dade initialize *(u8*)(*0x030047a8 + 0x0a) = 0 inside the 0x28-byte system header."
+    },
+    {
+      "name": "system_option_0b",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "System header option/mode byte at +0x0b.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08214c60, FUN_0823e6a0, and FUN_0823e7a0 read *(u8*)(*0x030047a8 + 0x0b)."
+    },
+    {
+      "name": "system_solar_accum",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Accumulated system solar/link counter word at +0x0c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080505a8 adds *(int*)(param_1 + 0xc8) into *(int*)(*0x030047a8 + 0x0c)."
+    },
+    {
+      "name": "system_word_10",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System header 32-bit state word at +0x10.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0823def4 accesses *(int*)(*0x030047a8 + 0x10) inside the 0x28-byte system header."
+    },
+    {
+      "name": "link_record_count_a",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System header 16-bit link/activity counter A at +0x14.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08052504 increments *(u16*)(*0x030047a8 + 0x14); FUN_0823df5a writes it."
+    },
+    {
+      "name": "link_record_count_b",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System header 16-bit link/activity counter B at +0x16.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08052504 increments *(u16*)(*0x030047a8 + 0x16)."
+    },
+    {
+      "name": "system_region_timezone",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Selected region / timezone index for solar clock calculations at +0x20.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0821623e stores the selected region/clock index into *(int*)(*0x030047a8 + 0x20); FUN_08215ea6 and FUN_082162b4 read it."
+    },
+    {
+      "name": "slot0_part0_data",
+      "offset": 136,
+      "size": 1024,
+      "type": "bytes",
+      "description": "Save slot 0 part 0 payload (0x400 bytes, protected by slot0_part0_xor16/sum16).",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 part 0 spans logical 0x0088..0x0488 with 0x0400 trailer sentinel at 0x048c."
+    },
+    {
+      "name": "slot1_part0_data",
+      "offset": 1168,
+      "size": 1024,
+      "type": "bytes",
+      "description": "Save slot 1 part 0 payload (0x400 bytes, protected by slot1_part0_xor16/sum16).",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 part 0 spans logical 0x0490..0x0890 with 0x0400 trailer sentinel at 0x0894."
+    },
+    {
+      "name": "slot0_part1_data",
+      "offset": 2200,
+      "size": 952,
+      "type": "bytes",
+      "description": "Save slot 0 part 1 payload (0x3b8 bytes, protected by slot0_part1_xor16/sum16).",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 part 1 spans logical 0x0898..0x0c50 with 0x03b8 trailer sentinel at 0x0c54."
+    },
+    {
+      "name": "slot1_part1_data",
+      "offset": 3488,
+      "size": 952,
+      "type": "bytes",
+      "description": "Save slot 1 part 1 payload (0x3b8 bytes, protected by slot1_part1_xor16/sum16).",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 part 1 spans logical 0x0da0..0x1158 with 0x03b8 trailer sentinel at 0x115c."
+    },
+    {
+      "name": "slot0_part2_data",
+      "offset": 4776,
+      "size": 1392,
+      "type": "bytes",
+      "description": "Save slot 0 part 2 payload (0x570 bytes, protected by slot0_part2_xor16/sum16).",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 part 2 spans logical 0x12a8..0x1818 with 0x0570 trailer sentinel at 0x181c."
+    },
+    {
+      "name": "slot1_part2_data",
+      "offset": 6320,
+      "size": 1392,
+      "type": "bytes",
+      "description": "Save slot 1 part 2 payload (0x570 bytes, protected by slot1_part2_xor16/sum16).",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 part 2 spans logical 0x18b0..0x1e20 with 0x0570 trailer sentinel at 0x1e24."
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Konami Boktai 2 engine (routine 0x08244028/0x082442cc, max payload 0x1FF8) appending 8-byte [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer block after each save region. Fixed region layout verified via routines 0x082419c4, 0x08241a88, 0x08241b3c, 0x082418e8, 0x0824190c: global header at 0x0000 (0x28B) + 2 slots x 3 parts (part0 0x400B @ blk 0x11/0x92, part1 0x3b8B @ blk 0x113/0x1b4, part2 0x570B @ blk 0x255/0x316), each with 8B [xor16_le, sum16_le_words, size_u16, 0xFFFF] trailer."
 }

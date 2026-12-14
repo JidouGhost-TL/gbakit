@@ -7,6 +7,235 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "ascii",
+      "description": "Slot 0 2-byte ASCII magic 'EZ'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 verifies slot[0]=='E' && slot[1]=='Z'; FUN_08012e6c writes 0x45 0x5A",
+      "editable": false
+    },
+    {
+      "name": "slot0_body_checksum",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 8-bit checksum over body bytes +0x04..+0x7F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot + 4, 0x7C) at slot+0x02",
+      "editable": false
+    },
+    {
+      "name": "slot0_header_checksum",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 8-bit checksum over header bytes +0x00..+0x02",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot, 3) at slot+0x03",
+      "editable": false
+    },
+    {
+      "name": "slot0_packed_progress_bitstream",
+      "offset": 4,
+      "size": 98,
+      "type": "bytes",
+      "description": "Slot 0 bit-packed header flags and 64 x 12-bit level/collectible records (bits 0x20..0x32F)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs 4 header bitfields (bits 0x20..0x2D) and 64x12-bit level records (bits 0x2E..0x32D) via FUN_0802fd8c"
+    },
+    {
+      "name": "slot0_state_u16_66",
+      "offset": 102,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit state value packed at bits 0x330..0x33F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs *(u8*)(state+0x76) at bits 0x330..0x337 and *(u16*)(state+0x76)>>8 at bits 0x338..0x33F"
+    },
+    {
+      "name": "slot0_packed_tail_68",
+      "offset": 104,
+      "size": 24,
+      "type": "bytes",
+      "description": "Slot 0 trailing bit-packed progress/unlock bytes (bits 0x340..0x3FF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs remaining progress counters, 3-byte array, and flags starting at bit 0x340 via FUN_0802fd8c"
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 128,
+      "size": 2,
+      "type": "ascii",
+      "description": "Slot 1 2-byte ASCII magic 'EZ'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 verifies slot[0]=='E' && slot[1]=='Z'; FUN_08012e6c writes 0x45 0x5A",
+      "editable": false
+    },
+    {
+      "name": "slot1_body_checksum",
+      "offset": 130,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 8-bit checksum over body bytes +0x04..+0x7F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot + 4, 0x7C) at slot+0x02",
+      "editable": false
+    },
+    {
+      "name": "slot1_header_checksum",
+      "offset": 131,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 8-bit checksum over header bytes +0x00..+0x02",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot, 3) at slot+0x03",
+      "editable": false
+    },
+    {
+      "name": "slot1_packed_progress_bitstream",
+      "offset": 132,
+      "size": 98,
+      "type": "bytes",
+      "description": "Slot 1 bit-packed header flags and 64 x 12-bit level/collectible records (bits 0x20..0x32F)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs 4 header bitfields (bits 0x20..0x2D) and 64x12-bit level records (bits 0x2E..0x32D) via FUN_0802fd8c"
+    },
+    {
+      "name": "slot1_state_u16_66",
+      "offset": 230,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit state value packed at bits 0x330..0x33F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs *(u8*)(state+0x76) at bits 0x330..0x337 and *(u16*)(state+0x76)>>8 at bits 0x338..0x33F"
+    },
+    {
+      "name": "slot1_packed_tail_68",
+      "offset": 232,
+      "size": 24,
+      "type": "bytes",
+      "description": "Slot 1 trailing bit-packed progress/unlock bytes (bits 0x340..0x3FF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs remaining progress counters, 3-byte array, and flags starting at bit 0x340 via FUN_0802fd8c"
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 256,
+      "size": 2,
+      "type": "ascii",
+      "description": "Slot 2 2-byte ASCII magic 'EZ'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 verifies slot[0]=='E' && slot[1]=='Z'; FUN_08012e6c writes 0x45 0x5A",
+      "editable": false
+    },
+    {
+      "name": "slot2_body_checksum",
+      "offset": 258,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 8-bit checksum over body bytes +0x04..+0x7F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot + 4, 0x7C) at slot+0x02",
+      "editable": false
+    },
+    {
+      "name": "slot2_header_checksum",
+      "offset": 259,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 8-bit checksum over header bytes +0x00..+0x02",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot, 3) at slot+0x03",
+      "editable": false
+    },
+    {
+      "name": "slot2_packed_progress_bitstream",
+      "offset": 260,
+      "size": 98,
+      "type": "bytes",
+      "description": "Slot 2 bit-packed header flags and 64 x 12-bit level/collectible records (bits 0x20..0x32F)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs 4 header bitfields (bits 0x20..0x2D) and 64x12-bit level records (bits 0x2E..0x32D) via FUN_0802fd8c"
+    },
+    {
+      "name": "slot2_state_u16_66",
+      "offset": 358,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 16-bit state value packed at bits 0x330..0x33F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs *(u8*)(state+0x76) at bits 0x330..0x337 and *(u16*)(state+0x76)>>8 at bits 0x338..0x33F"
+    },
+    {
+      "name": "slot2_packed_tail_68",
+      "offset": 360,
+      "size": 24,
+      "type": "bytes",
+      "description": "Slot 2 trailing bit-packed progress/unlock bytes (bits 0x340..0x3FF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs remaining progress counters, 3-byte array, and flags starting at bit 0x340 via FUN_0802fd8c"
+    },
+    {
+      "name": "slot3_magic",
+      "offset": 384,
+      "size": 2,
+      "type": "ascii",
+      "description": "Slot 3 2-byte ASCII magic 'EZ'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 verifies slot[0]=='E' && slot[1]=='Z'; FUN_08012e6c writes 0x45 0x5A",
+      "editable": false
+    },
+    {
+      "name": "slot3_body_checksum",
+      "offset": 386,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 3 8-bit checksum over body bytes +0x04..+0x7F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot + 4, 0x7C) at slot+0x02",
+      "editable": false
+    },
+    {
+      "name": "slot3_header_checksum",
+      "offset": 387,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 3 8-bit checksum over header bytes +0x00..+0x02",
+      "confidence": "confirmed",
+      "evidence": "FUN_08013748 and FUN_08012e6c compute/verify FUN_0802fea8(slot, 3) at slot+0x03",
+      "editable": false
+    },
+    {
+      "name": "slot3_packed_progress_bitstream",
+      "offset": 388,
+      "size": 98,
+      "type": "bytes",
+      "description": "Slot 3 bit-packed header flags and 64 x 12-bit level/collectible records (bits 0x20..0x32F)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs 4 header bitfields (bits 0x20..0x2D) and 64x12-bit level records (bits 0x2E..0x32D) via FUN_0802fd8c"
+    },
+    {
+      "name": "slot3_state_u16_66",
+      "offset": 486,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 3 16-bit state value packed at bits 0x330..0x33F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs *(u8*)(state+0x76) at bits 0x330..0x337 and *(u16*)(state+0x76)>>8 at bits 0x338..0x33F"
+    },
+    {
+      "name": "slot3_packed_tail_68",
+      "offset": 488,
+      "size": 24,
+      "type": "bytes",
+      "description": "Slot 3 trailing bit-packed progress/unlock bytes (bits 0x340..0x3FF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012e6c packs remaining progress counters, 3-byte array, and flags starting at bit 0x340 via FUN_0802fd8c"
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; shares EA/Magic Pockets EEPROM engine with B27E and BGDE (cluster WAVE_C_EEPROM-68), routine 0x08007b58 performs verified block writes."
 }

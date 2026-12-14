@@ -25,6 +25,93 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "magic_header",
+      "offset": 0,
+      "size": 3,
+      "type": "ascii",
+      "description": "3-byte ASCII 'DAN' header magic",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 verifies 3 bytes against ROM 0x08753a44 ('DAN').",
+      "editable": false
+    },
+    {
+      "name": "format_version",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Format version tag (0x0072)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 checks *(u16*)(buf + 4) == 0x0072.",
+      "editable": false
+    },
+    {
+      "name": "suspend_save_valid",
+      "offset": 62,
+      "size": 1,
+      "type": "u8",
+      "description": "Mid-game suspend save present flag (1 = valid, 0 = none)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 checks *(u8*)(section0 + 0x3e) == 1 before loading suspend section and clears it on checksum mismatch."
+    },
+    {
+      "name": "suspend_game_mode",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Suspended game mode selector (0=0x34B, 1=0xd0B, 2=0x40B)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 reads *(u32*)(section0 + 0x40) to determine suspend payload size (0x34, 0xd0, or 0x40)."
+    },
+    {
+      "name": "suspend_payload_checksum",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Checksum of the suspend save payload section",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 verifies FUN_08009eec over section 2 against *(u16*)(section0 + 0x44).",
+      "editable": false
+    },
+    {
+      "name": "section0_checksum",
+      "offset": 88,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Checksum of header/main section 0 (0x00..0x5b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 zeroes +0x58, computes FUN_08009eec(section0, 0x5c), and compares against stored u16 at 0x58.",
+      "editable": false
+    },
+    {
+      "name": "records_payload",
+      "offset": 96,
+      "size": 200,
+      "type": "bytes",
+      "description": "Section 1 high-score / records payload (0x60..0x127)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 loads 8-byte-aligned 0xcc-byte section 1 starting at EEPROM 0x60 (align8(0x5c) = 0x60)."
+    },
+    {
+      "name": "section1_checksum",
+      "offset": 296,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Checksum of section 1 (0x60..0x12b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 zeroes section1+0xc8 (EEPROM 0x128), computes FUN_08009eec(section1, 0xcc), and compares.",
+      "editable": false
+    },
+    {
+      "name": "suspend_save_payload",
+      "offset": 304,
+      "size": 208,
+      "type": "bytes",
+      "description": "Section 2 suspend save payload (up to 0xd0 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080096a0 loads suspend payload starting at align8(0x5c)+align8(0xcc) = 0x130."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080096a0 validates 'DAN' header magic at 0x00 and 0x0072 version word at 0x04. Confirmed 512-byte EEPROM via headless emulator probe."
 }

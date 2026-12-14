@@ -7,6 +7,175 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 validity magic (0x1B5D) in EEPROM block 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080023cc(this, 0) checks *(u16*)(block0+0x00) == 0x1B5D (_DAT_080023ec)",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 validity magic (0x2014) in EEPROM block 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080023cc(this, 1) checks *(u16*)(block0+0x02) == 0x2014 (_DAT_080023f8)",
+      "editable": false
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 validity magic (0xF022) in EEPROM block 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080023cc(this, 2) checks *(u16*)(block0+0x04) == 0xF022 (DAT_0800240c)",
+      "editable": false
+    },
+    {
+      "name": "slot0_packed_name",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 5-bit-per-char packed 6-character player name (A-Z, Ä, Ö, Ü, space)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015e0 and FUN_08001ec8 unpack six 5-bit character codes from slot+0x00..0x03"
+    },
+    {
+      "name": "slot0_packed_flags_and_items",
+      "offset": 12,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 0 bit-packed 13 boolean flags and five 7-bit item/upgrade counters",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800274c unpacks 13 single-bit flags (bytes 0..1) and 5x7-bit values (bytes 1..5) via FUN_08099b50"
+    },
+    {
+      "name": "slot0_packed_stats_0a",
+      "offset": 18,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 mixed-radix packed gameplay stats word at slot+0x0A..0x0D",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029bc unpacks *(u32*)(slot+0x0A) via successive divisions into 4 gameplay stat fields"
+    },
+    {
+      "name": "slot0_progress_word_0e",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit progress/level word at slot+0x0E..0x0F",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029bc passes *(u16*)(slot+0x0E) to FUN_08002d3c"
+    },
+    {
+      "name": "slot1_packed_name",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 5-bit-per-char packed 6-character player name (A-Z, Ä, Ö, Ü, space)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015e0 and FUN_08001ec8 unpack six 5-bit character codes from slot+0x00..0x03"
+    },
+    {
+      "name": "slot1_packed_flags_and_items",
+      "offset": 28,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 1 bit-packed 13 boolean flags and five 7-bit item/upgrade counters",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800274c unpacks 13 single-bit flags (bytes 0..1) and 5x7-bit values (bytes 1..5) via FUN_08099b50"
+    },
+    {
+      "name": "slot1_packed_stats_0a",
+      "offset": 34,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 mixed-radix packed gameplay stats word at slot+0x0A..0x0D",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029bc unpacks *(u32*)(slot+0x0A) via successive divisions into 4 gameplay stat fields"
+    },
+    {
+      "name": "slot1_progress_word_0e",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit progress/level word at slot+0x0E..0x0F",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029bc passes *(u16*)(slot+0x0E) to FUN_08002d3c"
+    },
+    {
+      "name": "slot2_packed_name",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 5-bit-per-char packed 6-character player name (A-Z, Ä, Ö, Ü, space)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015e0 and FUN_08001ec8 unpack six 5-bit character codes from slot+0x00..0x03"
+    },
+    {
+      "name": "slot2_packed_flags_and_items",
+      "offset": 44,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 2 bit-packed 13 boolean flags and five 7-bit item/upgrade counters",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800274c unpacks 13 single-bit flags (bytes 0..1) and 5x7-bit values (bytes 1..5) via FUN_08099b50"
+    },
+    {
+      "name": "slot2_packed_stats_0a",
+      "offset": 50,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 mixed-radix packed gameplay stats word at slot+0x0A..0x0D",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029bc unpacks *(u32*)(slot+0x0A) via successive divisions into 4 gameplay stat fields"
+    },
+    {
+      "name": "slot2_progress_word_0e",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 16-bit progress/level word at slot+0x0E..0x0F",
+      "confidence": "confirmed",
+      "evidence": "FUN_080029bc passes *(u16*)(slot+0x0E) to FUN_08002d3c"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit checksum stored in EEPROM block 7",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bd8(this, 0) reads block 7 (0x38) and FUN_08001ec8/FUN_08002444 compare against FUN_08002ba0",
+      "editable": false
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 32-bit checksum stored in EEPROM block 8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bd8(this, 1) reads block 8 (0x40) and FUN_08001ec8/FUN_08002444 compare against FUN_08002ba0",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 72,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 32-bit checksum stored in EEPROM block 9",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002bd8(this, 2) reads block 9 (0x48) and FUN_08001ec8/FUN_08002444 compare against FUN_08002ba0",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; static ROM analysis confirms EEPROM_V124 at data 0x08a9d220 and live mGBA boot confirms 512B geometry."
 }

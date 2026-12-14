@@ -16,6 +16,205 @@
       "seed": 1263753539
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "state_byte_04",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "State byte copied from *0x03000b58 + 0x240.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) writes ldrh [*0x03000b58 + 0x240] as u8 to save_buf + 0x04."
+    },
+    {
+      "name": "state_byte_05",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "State byte copied from *0x03000b58 + 0x03.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) writes ldrb [*0x03000b58 + 0x03] to save_buf + 0x05."
+    },
+    {
+      "name": "state_byte_06",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "State byte copied from *0x03000b58 + 0x200.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) writes ldrb [*0x03000b58 + 0x200] to save_buf + 0x06."
+    },
+    {
+      "name": "setting_byte_07",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Setting byte returned by FUN_0803d56c().",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) calls FUN_0803d56c and stores r0 as u8 at save_buf + 0x07."
+    },
+    {
+      "name": "profile_block_08",
+      "offset": 8,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte profile block copied from *0x03000b58 + 0x1e4.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) memcpys 8 bytes from *0x03000b58 + 0x1e4 to save_buf + 0x08."
+    },
+    {
+      "name": "profile_block_10",
+      "offset": 16,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte profile block copied from *0x03000b58 + 0x1ec.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) memcpys 0x14 bytes from *0x03000b58 + 0x1ec to save_buf + 0x10."
+    },
+    {
+      "name": "progress_word_24",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Halfword copied from *0x03000b58 + 0x244.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) writes ldrh [*0x03000b58 + 0x244] to save_buf + 0x24."
+    },
+    {
+      "name": "progress_word_26",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Halfword copied from *0x03000b58 + 0x246.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) writes ldrh [*0x03000b58 + 0x246] to save_buf + 0x26."
+    },
+    {
+      "name": "scores_or_records_28",
+      "offset": 40,
+      "size": 56,
+      "type": "bytes",
+      "description": "14 u32_le words (56 bytes) copied from *0x03000b58 + 0x0c..+0x43.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) loops r2=0..13 storing 14 u32_le words to save_buf + 0x28..+0x5f."
+    },
+    {
+      "name": "skater_flags_60",
+      "offset": 96,
+      "size": 8,
+      "type": "bytes",
+      "description": "8 bytes copied from *0x03000b58 + 0x68..+0x6f.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) loops r2=0..7 copying 8 bytes to save_buf + 0x60..+0x67."
+    },
+    {
+      "name": "custom_byte_68",
+      "offset": 104,
+      "size": 1,
+      "type": "u8",
+      "description": "Byte copied from *0x03000b58 + 0x7c.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) copies *state + 0x7c to save_buf + 0x68."
+    },
+    {
+      "name": "custom_byte_69",
+      "offset": 105,
+      "size": 1,
+      "type": "u8",
+      "description": "Byte copied from *0x03000b58 + 0x7d.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) copies *state + 0x7d to save_buf + 0x69."
+    },
+    {
+      "name": "custom_byte_6a",
+      "offset": 106,
+      "size": 1,
+      "type": "u8",
+      "description": "Byte copied from *0x03000b58 + 0x7e.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) copies *state + 0x7e to save_buf + 0x6a."
+    },
+    {
+      "name": "custom_byte_6b",
+      "offset": 107,
+      "size": 1,
+      "type": "u8",
+      "description": "Byte copied from *0x03000b58 + 0x7f.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) copies *state + 0x7f to save_buf + 0x6b."
+    },
+    {
+      "name": "custom_byte_6c",
+      "offset": 108,
+      "size": 1,
+      "type": "u8",
+      "description": "Byte copied from *0x03000b58 + 0x80.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) copies *state + 0x80 to save_buf + 0x6c."
+    },
+    {
+      "name": "custom_byte_6d",
+      "offset": 109,
+      "size": 1,
+      "type": "u8",
+      "description": "Byte copied from *0x03000b58 + 0x81.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) copies *state + 0x81 to save_buf + 0x6d."
+    },
+    {
+      "name": "unlock_byte_6e",
+      "offset": 110,
+      "size": 1,
+      "type": "u8",
+      "description": "Low byte of u32 at *0x03000b58 + 0x1b8.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) stores low byte of [*state + 0x1b8] to save_buf + 0x6e."
+    },
+    {
+      "name": "unlock_byte_6f",
+      "offset": 111,
+      "size": 1,
+      "type": "u8",
+      "description": "Low byte of u32 at *0x03000b58 + 0x1bc.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) stores low byte of [*state + 0x1bc] to save_buf + 0x6f."
+    },
+    {
+      "name": "unlock_byte_70",
+      "offset": 112,
+      "size": 1,
+      "type": "u8",
+      "description": "Low byte of u32 at *0x03000b58 + 0x1c0.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) stores low byte of [*state + 0x1c0] to save_buf + 0x70."
+    },
+    {
+      "name": "unlock_byte_71",
+      "offset": 113,
+      "size": 1,
+      "type": "u8",
+      "description": "Low byte of u32 at *0x03000b58 + 0x1c4.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) stores low byte of [*state + 0x1c4] to save_buf + 0x71."
+    },
+    {
+      "name": "unlock_byte_72",
+      "offset": 114,
+      "size": 1,
+      "type": "u8",
+      "description": "Low byte of u32 at *0x03000b58 + 0x1c8.",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) stores low byte of [*state + 0x1c8] to save_buf + 0x72."
+    },
+    {
+      "name": "music_enabled_flag",
+      "offset": 116,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Music enabled flag from *0x03000b58 + 0x24e (checked == 1 by FUN_08033f04/FUN_08033f24).",
+      "confidence": "confirmed",
+      "evidence": "saveGameState (0x080340ac) stores ldrb [*0x03000b58 + 0x24e] as u16_le at save_buf + 0x74."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08033f42 initializes 4 Kbit EEPROM via routine 0x08051b4c(4) and reads/writes 8-byte blocks via routines 0x08033ff4/0x08033f58. Static ROM analysis of routine 0x08034080 confirms sum32_le over [0x004, 0x200) with seed 0x4B535943 ('CYSK') stored at 0x000."
 }

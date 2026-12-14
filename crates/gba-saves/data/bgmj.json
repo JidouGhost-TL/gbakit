@@ -28,6 +28,83 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot1_checksum",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Slot 1 32-bit integrity word persisted from EWRAM 0x0203b350.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 1 chunk 0 serializes 4 bytes from 0x0203b350 at logical 0x10."
+    },
+    {
+      "name": "system_flag_byte",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "1-byte system/options flag persisted from IWRAM 0x03001535 (Slot 1 chunk 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 1 chunk 1 serializes 1 byte from 0x03001535 at logical 0x18."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Slot 2 32-bit integrity word persisted from EWRAM 0x0203b350.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 2 chunk 0 serializes 4 bytes from 0x0203b350 at logical 0x20."
+    },
+    {
+      "name": "system_state_word_a",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system state word persisted from IWRAM 0x03002984 (Slot 2 chunk 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 2 chunk 1 serializes 4 bytes from 0x03002984 at logical 0x28."
+    },
+    {
+      "name": "slot3_checksum",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Slot 3 32-bit integrity word persisted from EWRAM 0x0203b350.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 3 chunk 0 serializes 4 bytes from 0x0203b350 at logical 0x30."
+    },
+    {
+      "name": "system_state_word_b",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system state word persisted from IWRAM 0x03000518 (Slot 3 chunk 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 3 chunk 1 serializes 4 bytes from 0x03000518 at logical 0x38."
+    },
+    {
+      "name": "slot4_checksum",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Slot 4 32-bit integrity word persisted from EWRAM 0x0203b350.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 4 chunk 0 serializes 4 bytes from 0x0203b350 at logical 0x40."
+    },
+    {
+      "name": "main_save_data_block",
+      "offset": 72,
+      "size": 240,
+      "type": "bytes",
+      "description": "240-byte main gameplay save struct persisted from EWRAM 0x0203b360 (Slot 4 chunk 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009b96 table 0x08111f4c Slot 4 chunk 1 serializes 240 bytes from 0x0203b360 at logical 0x48..0x137."
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x080098e8, routine 0x08009b98, and table data 0x08111f4c (EEPROM_V122) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'SAIYUKI_GBA 00' header at 0x00 and per-slot 32-bit byte-sum (+len+4) checksums on active save slots."
 }

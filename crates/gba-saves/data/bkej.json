@@ -7,6 +7,197 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "profile_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII signature 'GashBell' for main profile block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080529d0 reads 300 bytes at EEPROM offset 0x0000 and compares bytes 0..7 against ROM 0x080950e8 ('GashBell').",
+      "editable": false
+    },
+    {
+      "name": "profile_version",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Main profile format version (0x11; 0x10 migrated to 0x11).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080529d0 checks buf[8] == 0x10 (legacy migration) or 0x11.",
+      "editable": false
+    },
+    {
+      "name": "profile_sum8",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit additive checksum of decrypted profile payload (0x0c..0x12b).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08052780/FUN_080527c8 verify/store byte-sum of 0x0c..0x12b at offset 0x09.",
+      "editable": false
+    },
+    {
+      "name": "profile_xor8",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit XOR checksum of decrypted profile payload (0x0c..0x12b).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08052780/FUN_080527c8 verify/store byte-XOR of 0x0c..0x12b at offset 0x0a.",
+      "editable": false
+    },
+    {
+      "name": "profile_rng_salt",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Random salt byte forming the 32-bit LCG encryption seed with bytes 0x08..0x0a.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080527fc writes *(u8*)0x02000650 to offset 0x0b and seeds LCG (0x41c64e6d * s + 0x3039) from *(u32*)0x08.",
+      "editable": false
+    },
+    {
+      "name": "profile_encrypted_payload",
+      "offset": 12,
+      "size": 288,
+      "type": "bytes",
+      "description": "LCG-obfuscated main profile payload (0x11c bytes -> 0x02000440 + u32 -> 0x0202f654).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080529d0 decrypts 0x0c..0x12b via FUN_08052844 and copies 0x11c bytes to 0x02000440 and u32 at +0x128 to 0x0202f654.",
+      "editable": false
+    },
+    {
+      "name": "deck_entries_table",
+      "offset": 320,
+      "size": 1248,
+      "type": "bytes",
+      "description": "13 x 96-byte (0x60) deck slots (each: 1B active flag, sum8, xor8, rng_salt, 92B LCG-obfuscated deck).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080528d0 reads 0x4e0 bytes from EEPROM offset 0x0140 and decrypts/verifies up to 13 x 0x60 entries into 0x02034c6c (stride 0x5c).",
+      "editable": false
+    },
+    {
+      "name": "suspend_magic",
+      "offset": 1568,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII signature 'GashBell' for suspend/quick-save block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053a88 reads 0x268 bytes at EEPROM offset 0x0620 and compares bytes 0..7 against 'GashBell' (0x080950e8).",
+      "editable": false
+    },
+    {
+      "name": "suspend_version",
+      "offset": 1576,
+      "size": 1,
+      "type": "u8",
+      "description": "Suspend block format version (0x02).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053a88 validates buf[8] == 0x02.",
+      "editable": false
+    },
+    {
+      "name": "suspend_sum8",
+      "offset": 1577,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit additive checksum of decrypted suspend payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053a88 verifies via FUN_08052780(buf, 0x0c, 0x268).",
+      "editable": false
+    },
+    {
+      "name": "suspend_xor8",
+      "offset": 1578,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit XOR checksum of decrypted suspend payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053a88 verifies via FUN_08052780(buf, 0x0c, 0x268).",
+      "editable": false
+    },
+    {
+      "name": "suspend_rng_salt",
+      "offset": 1579,
+      "size": 1,
+      "type": "u8",
+      "description": "Random salt byte for suspend block LCG seed.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053a88 decrypts via FUN_08052844 seeded from *(u32*)(buf+8).",
+      "editable": false
+    },
+    {
+      "name": "suspend_encrypted_payload",
+      "offset": 1580,
+      "size": 604,
+      "type": "bytes",
+      "description": "LCG-obfuscated suspend state payload (0x1f0 bytes -> 0x0203c4a4, 0x5c bytes -> 0x0203c694).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053a88 decrypts 0x25c bytes via FUN_08052844 and copies to 0x0203c4a4 and 0x0203c694.",
+      "editable": false
+    },
+    {
+      "name": "story_magic",
+      "offset": 2208,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII signature 'GashBell' for story/campaign save block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053434 reads 0x1740 bytes at EEPROM offset 0x08a0 and compares bytes 0..7 against 'GashBell' (0x080950e8).",
+      "editable": false
+    },
+    {
+      "name": "story_version",
+      "offset": 2216,
+      "size": 1,
+      "type": "u8",
+      "description": "Story save block format version (0x07).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053434 validates buf[8] == 0x07.",
+      "editable": false
+    },
+    {
+      "name": "story_sum8",
+      "offset": 2217,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit additive checksum of decrypted story payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053434 verifies via FUN_08052780(buf, 0x0c, 0x1740).",
+      "editable": false
+    },
+    {
+      "name": "story_xor8",
+      "offset": 2218,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit XOR checksum of decrypted story payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053434 verifies via FUN_08052780(buf, 0x0c, 0x1740).",
+      "editable": false
+    },
+    {
+      "name": "story_rng_salt",
+      "offset": 2219,
+      "size": 1,
+      "type": "u8",
+      "description": "Random salt byte for story block LCG seed.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053434 decrypts via FUN_08052844 seeded from *(u32*)(buf+8).",
+      "editable": false
+    },
+    {
+      "name": "story_encrypted_payload",
+      "offset": 2220,
+      "size": 5940,
+      "type": "bytes",
+      "description": "LCG-obfuscated story/campaign save payload (deserialized to 0x0202e588..0x0203a560).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08053434 decrypts 0x1734 bytes via FUN_08052844 and unpacks game state.",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0800a2d4 and routine 0x080528d0 (EEPROM_V124; unused SRAM_V113 library string present in ROM) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true)."
 }

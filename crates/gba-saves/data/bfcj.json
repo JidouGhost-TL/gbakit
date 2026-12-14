@@ -337,6 +337,157 @@
       "stored_offset": 7180
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_pri_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "Slot 0 (primary) INTI header magic",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002200 verifies 4-byte 'INTI' (ROM 0x0804008c) at slot*0x400 + 0x00.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pri_checksum_sum32",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 (primary) sum32_le payload checksum",
+      "confidence": "confirmed",
+      "evidence": "INTI save engine stores sum32_le over payload [0x0010..0x03bc) at header +0x04.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pri_payload_len",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 (primary) payload length (0x03ac)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032a4c passes payload length 0x3ac for slots 0..2; verified by FUN_08002200 at header +0x08.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pri_checksum_xor8",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 (primary) xor8_desc_rol_mod8 checksum",
+      "confidence": "confirmed",
+      "evidence": "INTI save engine stores xor8_desc_rol_mod8 checksum at header +0x0c.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pri_marker",
+      "offset": 13,
+      "size": 1,
+      "type": "ascii",
+      "description": "Slot 0 (primary) 'R' format marker",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002200 verifies header byte +0x0d == 'R'.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pri_slot_id",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 (primary) header slot ID (0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002200 verifies (header[+0x0f] & 0x7f) == slot_index.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pri_index",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 (primary) payload slot index byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032a94 and FUN_08031228 write slot index (0..2) to payload +0x00 (RAM 0x0202e010 -> EEPROM 0x0010)."
+    },
+    {
+      "name": "slot0_pri_play_time_frames",
+      "offset": 944,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 (primary) play time in frames",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032b60 compares *(u32*)(0x0202dc64 + 0x3a0) (EEPROM 0x0010 + 0x3a0 = 0x03b0) against 0x0006977f (431999 frames = 2h)."
+    },
+    {
+      "name": "slot0_pri_clear_ranks_mask",
+      "offset": 952,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 (primary) achieved clear-rank bitmask",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032b60 ORs achieved rank bit (1/2/4) into active slot +0x3a8 (EEPROM 0x03b8) and mirrors into system slot +0x02."
+    },
+    {
+      "name": "slot0_pri_last_clear_rank",
+      "offset": 953,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 (primary) last clear rank (1, 2, or 4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032b60 writes clear rank byte (1/2/4) to active slot +0x3a9 (EEPROM 0x03b9)."
+    },
+    {
+      "name": "slot1_pri_play_time_frames",
+      "offset": 1968,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 (primary) play time in frames",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 payload starts at 0x0410 (RAM 0x0202e3bc); play_time_frames is at +0x3a0 (0x07b0)."
+    },
+    {
+      "name": "slot2_pri_play_time_frames",
+      "offset": 2992,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 (primary) play time in frames",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 payload starts at 0x0810 (RAM 0x0202e768); play_time_frames is at +0x3a0 (0x0bb0)."
+    },
+    {
+      "name": "slot3_pri_valid_slot_mask",
+      "offset": 3088,
+      "size": 1,
+      "type": "u8",
+      "description": "System slot (slot 3) valid save slot bitmask (bits 0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032a94 sets bit (1 << slot) at RAM 0x0202dc54 + 0x00 (slot 3 payload EEPROM 0x0c10)."
+    },
+    {
+      "name": "slot3_pri_corrupt_slot_mask",
+      "offset": 3089,
+      "size": 1,
+      "type": "u8",
+      "description": "System slot (slot 3) corrupt save slot bitmask (bits 0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08031228 / FUN_08032a94 update bit (1 << slot) at RAM 0x0202dc54 + 0x01 (EEPROM 0x0c11)."
+    },
+    {
+      "name": "slot3_pri_global_clear_ranks",
+      "offset": 3090,
+      "size": 1,
+      "type": "u8",
+      "description": "System slot (slot 3) global clear-rank flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032b60 ORs slot +0x3a8 into RAM 0x0202dc54 + 0x02 (EEPROM 0x0c12)."
+    },
+    {
+      "name": "slot3_pri_clear_count",
+      "offset": 3092,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System slot (slot 3) total game clear counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032b60 increments *(u32*)(0x0202dc54 + 0x04) (EEPROM 0x0c14) on game completion."
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08002200 and routine 0x08002538 (EEPROM_V124) plus libmgba probe confirm 8KB EEPROM (eeprom_rev8=true) with 4 primary 0x400-byte slots (0x000..0xFFF) and 4 mirrored 0x400-byte slots (0x1000..0x1FFF), each starting with 'INTI' magic and marker 'R' at +0x0D. 4 primary (0x0000..0x0fff) + 4 mirror (0x1000..0x1fff) slots (0x3acB payload for slots 0..2, 0x8B for slot 3 via routine 0x08032a4c), each protected by sum32_le at +0x04 and xor8_desc_rol_mod8 at +0x0c (routines 0x0800239c, 0x08002538)."
 }

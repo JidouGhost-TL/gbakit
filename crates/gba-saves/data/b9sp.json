@@ -16,6 +16,164 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 Fletcher-like u32 checksum (overlaps '7S' magic signature)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019e18 / FUN_0801a1ac verify and write FUN_08019df4(slot0, 0x74) at offset 0x00; 0x00005337 in live b9sp.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot0_flag_a",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 status flag A",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a264 initializes slot 0 +0x04 to 0."
+    },
+    {
+      "name": "slot0_flag_b",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 status flag B",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a264 initializes slot 0 +0x05 to 0."
+    },
+    {
+      "name": "slot0_status",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 status word",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a264 initializes slot 0 +0x06 to 0."
+    },
+    {
+      "name": "slot0_name",
+      "offset": 8,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 0 encoded player name (10 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019ed0 copies 10-byte encoded name from ROM 0x08052bd6 into slot +0x08; verified live in b9sp.sav."
+    },
+    {
+      "name": "slot0_flags",
+      "offset": 114,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 option/active flags byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019f90 toggles bit 2 (+4/-4) at slot +0x72; observed as 0x83 in live b9sp.sav."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 116,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 Fletcher-like u32 checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019e18 / FUN_0801a1ac verify and write FUN_08019df4(slot1, 0x74) at offset 0x74.",
+      "editable": false
+    },
+    {
+      "name": "slot1_name",
+      "offset": 124,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 1 encoded player name (10 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019ed0 copies 10-byte encoded name at slot 1 +0x08 (0x7c); verified live in b9sp.sav."
+    },
+    {
+      "name": "slot1_flags",
+      "offset": 230,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 option/active flags byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019f90 toggles bit 2 at slot 1 +0x72 (0xe6); observed as 0x83 in live b9sp.sav."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 232,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 Fletcher-like u32 checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019e18 / FUN_0801a1ac verify and write FUN_08019df4(slot2, 0x74) at offset 0xe8.",
+      "editable": false
+    },
+    {
+      "name": "slot2_name",
+      "offset": 240,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 2 encoded player name (10 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019ed0 copies 10-byte encoded name at slot 2 +0x08 (0xf0); verified live in b9sp.sav."
+    },
+    {
+      "name": "slot2_flags",
+      "offset": 346,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 option/active flags byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019f90 toggles bit 2 at slot 2 +0x72 (0x15a); observed as 0x83 in live b9sp.sav."
+    },
+    {
+      "name": "global_checksum",
+      "offset": 348,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global records block u32 checksum (over 0x160..0x1df)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019e18 / FUN_0801a1ac verify and write FUN_08019df4(buf+0x15c, 0x84) at offset 0x15c.",
+      "editable": false
+    },
+    {
+      "name": "track_best_times",
+      "offset": 352,
+      "size": 64,
+      "type": "bytes",
+      "description": "16 track best-time u32_le records (default 0x00257ffb)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a2bc initializes 16 u32 entries at 0x160..0x19f to 0x00257ffb; verified live in b9sp.sav."
+    },
+    {
+      "name": "track_records_a",
+      "offset": 416,
+      "size": 32,
+      "type": "bytes",
+      "description": "16 track u16_le record values A",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a2bc initializes 16 u16 entries at 0x1a0..0x1bf to 0."
+    },
+    {
+      "name": "track_records_b",
+      "offset": 448,
+      "size": 32,
+      "type": "bytes",
+      "description": "16 track u16_le record values B",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a2bc initializes 16 u16 entries at 0x1c0..0x1df to 0."
+    },
+    {
+      "name": "global_unlock_table",
+      "offset": 480,
+      "size": 32,
+      "type": "bytes",
+      "description": "32-byte global unlock/status table",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a2bc initializes 32 bytes at 0x1e0..0x1ff to 0."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x0801a104 initializes 4kbit EEPROM and writes '7S' header signature at 0x00. Verified live."
 }

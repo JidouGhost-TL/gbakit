@@ -63,6 +63,310 @@
       "seed": 17493
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_header_pad",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 header pad: upper half of second header u32 word, zero.",
+      "confidence": "confirmed",
+      "evidence": "8-byte slot header read/written by FUN_080b12c0/FUN_080b1468; bytes +6..+7 are zero pad.",
+      "editable": false
+    },
+    {
+      "name": "slot0_pickup_bitmap",
+      "offset": 8,
+      "size": 125,
+      "type": "bytes",
+      "description": "Slot 0 1000-bit Lum collectible bitmap (clear bit = collected).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 memsets save_struct+0x1c len 0x7d to 0xff; FUN_08000d80 counts clear bits; FUN_08000e08/FUN_08000e48 transfer 0x90 bytes at struct+0x1c."
+    },
+    {
+      "name": "slot0_cage_bitmap",
+      "offset": 133,
+      "size": 7,
+      "type": "bytes",
+      "description": "Slot 0 50-bit cage collectible bitmap (clear bit = collected).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 memsets save_struct+0x99 len 7 to 0xff; FUN_08000dc8 counts clear bits over 0x32 iterations; FUN_08001a9c checks == 0x32."
+    },
+    {
+      "name": "slot0_stage_current",
+      "offset": 140,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current stage/level index snapshot.",
+      "confidence": "likely",
+      "evidence": "FUN_08000238 initializes save_struct+0xa0 = 0; maps to slot_base + 8 + (0xa0 - 0x1c)."
+    },
+    {
+      "name": "slot0_stage_best",
+      "offset": 141,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 highest stage/level index reached.",
+      "confidence": "likely",
+      "evidence": "FUN_08000238 initializes save_struct+0xa1 = 0; maps to slot_base + 8 + (0xa1 - 0x1c).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 39
+      }
+    },
+    {
+      "name": "slot0_chances_left",
+      "offset": 142,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 remaining chances/lives counter (default 3; 0 marks slot empty).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 initializes save_struct+0xa2 = 3; FUN_08001a9c rejects slot if *(save+0xa2)==0 and caches it to runtime+0x44.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "slot0_unlock_flags_a",
+      "offset": 143,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 unlock/progress bitflags byte A (bits 0-1 drive runtime+0x85/+0x86 on load).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears all 8 bits of save_struct+0xa3; FUN_08001a9c tests bits 0 and 1 on slot load."
+    },
+    {
+      "name": "slot0_unlock_flags_b",
+      "offset": 144,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 unlock/progress bitflags byte B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears all 8 bits of save_struct+0xa4; maps to slot_base + 8 + (0xa4 - 0x1c)."
+    },
+    {
+      "name": "slot0_event_flag_c",
+      "offset": 145,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 0 event flag byte C (bit 0 cleared on init).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears bit 0 of save_struct+0xa5; maps to slot_base + 8 + (0xa5 - 0x1c)."
+    },
+    {
+      "name": "slot0_best_value",
+      "offset": 146,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 best/record byte at save_struct+0xa6 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 initializes save_struct+0xa6 = 0; maps to slot_base + 8 + (0xa6 - 0x1c)."
+    },
+    {
+      "name": "slot1_header_pad",
+      "offset": 158,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 header pad: upper half of second header u32 word, zero.",
+      "confidence": "confirmed",
+      "evidence": "8-byte slot header read/written by FUN_080b12c0/FUN_080b1468; bytes +6..+7 are zero pad.",
+      "editable": false
+    },
+    {
+      "name": "slot1_pickup_bitmap",
+      "offset": 160,
+      "size": 125,
+      "type": "bytes",
+      "description": "Slot 1 1000-bit Lum collectible bitmap (clear bit = collected).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 memsets save_struct+0x1c len 0x7d to 0xff; FUN_08000d80 counts clear bits; FUN_08000e08/FUN_08000e48 transfer 0x90 bytes at struct+0x1c."
+    },
+    {
+      "name": "slot1_cage_bitmap",
+      "offset": 285,
+      "size": 7,
+      "type": "bytes",
+      "description": "Slot 1 50-bit cage collectible bitmap (clear bit = collected).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 memsets save_struct+0x99 len 7 to 0xff; FUN_08000dc8 counts clear bits over 0x32 iterations; FUN_08001a9c checks == 0x32."
+    },
+    {
+      "name": "slot1_stage_current",
+      "offset": 292,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 current stage/level index snapshot.",
+      "confidence": "likely",
+      "evidence": "FUN_08000238 initializes save_struct+0xa0 = 0; maps to slot_base + 8 + (0xa0 - 0x1c)."
+    },
+    {
+      "name": "slot1_stage_best",
+      "offset": 293,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 highest stage/level index reached.",
+      "confidence": "likely",
+      "evidence": "FUN_08000238 initializes save_struct+0xa1 = 0; maps to slot_base + 8 + (0xa1 - 0x1c).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 39
+      }
+    },
+    {
+      "name": "slot1_chances_left",
+      "offset": 294,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 remaining chances/lives counter (default 3; 0 marks slot empty).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 initializes save_struct+0xa2 = 3; FUN_08001a9c rejects slot if *(save+0xa2)==0 and caches it to runtime+0x44.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "slot1_unlock_flags_a",
+      "offset": 295,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 1 unlock/progress bitflags byte A (bits 0-1 drive runtime+0x85/+0x86 on load).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears all 8 bits of save_struct+0xa3; FUN_08001a9c tests bits 0 and 1 on slot load."
+    },
+    {
+      "name": "slot1_unlock_flags_b",
+      "offset": 296,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 1 unlock/progress bitflags byte B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears all 8 bits of save_struct+0xa4; maps to slot_base + 8 + (0xa4 - 0x1c)."
+    },
+    {
+      "name": "slot1_event_flag_c",
+      "offset": 297,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 1 event flag byte C (bit 0 cleared on init).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears bit 0 of save_struct+0xa5; maps to slot_base + 8 + (0xa5 - 0x1c)."
+    },
+    {
+      "name": "slot1_best_value",
+      "offset": 298,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 best/record byte at save_struct+0xa6 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 initializes save_struct+0xa6 = 0; maps to slot_base + 8 + (0xa6 - 0x1c)."
+    },
+    {
+      "name": "slot2_header_pad",
+      "offset": 310,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 header pad: upper half of second header u32 word, zero.",
+      "confidence": "confirmed",
+      "evidence": "8-byte slot header read/written by FUN_080b12c0/FUN_080b1468; bytes +6..+7 are zero pad.",
+      "editable": false
+    },
+    {
+      "name": "slot2_pickup_bitmap",
+      "offset": 312,
+      "size": 125,
+      "type": "bytes",
+      "description": "Slot 2 1000-bit Lum collectible bitmap (clear bit = collected).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 memsets save_struct+0x1c len 0x7d to 0xff; FUN_08000d80 counts clear bits; FUN_08000e08/FUN_08000e48 transfer 0x90 bytes at struct+0x1c."
+    },
+    {
+      "name": "slot2_cage_bitmap",
+      "offset": 437,
+      "size": 7,
+      "type": "bytes",
+      "description": "Slot 2 50-bit cage collectible bitmap (clear bit = collected).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 memsets save_struct+0x99 len 7 to 0xff; FUN_08000dc8 counts clear bits over 0x32 iterations; FUN_08001a9c checks == 0x32."
+    },
+    {
+      "name": "slot2_stage_current",
+      "offset": 444,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 current stage/level index snapshot.",
+      "confidence": "likely",
+      "evidence": "FUN_08000238 initializes save_struct+0xa0 = 0; maps to slot_base + 8 + (0xa0 - 0x1c)."
+    },
+    {
+      "name": "slot2_stage_best",
+      "offset": 445,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 highest stage/level index reached.",
+      "confidence": "likely",
+      "evidence": "FUN_08000238 initializes save_struct+0xa1 = 0; maps to slot_base + 8 + (0xa1 - 0x1c).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 39
+      }
+    },
+    {
+      "name": "slot2_chances_left",
+      "offset": 446,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 remaining chances/lives counter (default 3; 0 marks slot empty).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 initializes save_struct+0xa2 = 3; FUN_08001a9c rejects slot if *(save+0xa2)==0 and caches it to runtime+0x44.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    {
+      "name": "slot2_unlock_flags_a",
+      "offset": 447,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 2 unlock/progress bitflags byte A (bits 0-1 drive runtime+0x85/+0x86 on load).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears all 8 bits of save_struct+0xa3; FUN_08001a9c tests bits 0 and 1 on slot load."
+    },
+    {
+      "name": "slot2_unlock_flags_b",
+      "offset": 448,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 2 unlock/progress bitflags byte B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears all 8 bits of save_struct+0xa4; maps to slot_base + 8 + (0xa4 - 0x1c)."
+    },
+    {
+      "name": "slot2_event_flag_c",
+      "offset": 449,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Slot 2 event flag byte C (bit 0 cleared on init).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 clears bit 0 of save_struct+0xa5; maps to slot_base + 8 + (0xa5 - 0x1c)."
+    },
+    {
+      "name": "slot2_best_value",
+      "offset": 450,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 best/record byte at save_struct+0xa6 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000238 initializes save_struct+0xa6 = 0; maps to slot_base + 8 + (0xa6 - 0x1c)."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Rayman 10th Anniversary 2-in-1, routine 0x080b41b2 uses 512B (0x40 blocks) EEPROM geometry. Static ROM analysis confirms only Rayman 3 uses EEPROM (single EEPROM_V driver at data 0x08265104); routine 0x080b1468 validates three 0x98-byte Ubisoft Montreal slots with 0x00224455 header and sum16_le_inv (seed 0x4455) over [+0x08, +0x98) at +0x04."
 }

@@ -18,6 +18,259 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "directory_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Directory header magic (0xFC21A34D)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804c6e4 verifies directory u32 +0x00 against 0xFC21A34D (ROM 0x08038538); verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot_count",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Number of physical slots in directory (8 = 4 primary + 4 backup)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 / FUN_0804c6e4 verify directory u32 +0x04 == 8; verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot0_size",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 (game 0 primary) payload size (0x0488)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 0 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot1_size",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 (game 1 primary) payload size (0x0488)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 1 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot2_size",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 (game 2 primary) payload size (0x0488)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 2 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot3_size",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 3 (config primary) payload size (0x0074)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 3 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot4_size",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 4 (game 0 backup) payload size (0x0488)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 4 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot5_size",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 5 (game 1 backup) payload size (0x0488)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 5 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot6_size",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 6 (game 2 backup) payload size (0x0488)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 6 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot7_size",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 7 (config backup) payload size (0x0074)",
+      "confidence": "confirmed",
+      "evidence": "Directory size table entry 7 verified live in bipj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot0_save_counter",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 (game 0 primary) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 0 (+0x00 at align8(0x28)=0x0028) against slot 4 to pick newer copy."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 1200,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x0028 + 0x0488 = 0x04b0.",
+      "editable": false
+    },
+    {
+      "name": "slot1_save_counter",
+      "offset": 1208,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 (game 1 primary) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 1 (0x04b8) against slot 5 to pick newer copy."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 2368,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x04b8 + 0x0488 = 0x0940.",
+      "editable": false
+    },
+    {
+      "name": "slot2_save_counter",
+      "offset": 2376,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 (game 2 primary) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 2 (0x0948) against slot 6 to pick newer copy."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 3536,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x0948 + 0x0488 = 0x0dd0.",
+      "editable": false
+    },
+    {
+      "name": "slot3_save_counter",
+      "offset": 3544,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 3 (config primary) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 3 (0x0dd8) against slot 7 to pick newer copy."
+    },
+    {
+      "name": "slot3_checksum",
+      "offset": 3660,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 3 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x0dd8 + 0x0074 = 0x0e4c.",
+      "editable": false
+    },
+    {
+      "name": "slot4_save_counter",
+      "offset": 3664,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 4 (game 0 backup) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 4 (0x0e50) against slot 0."
+    },
+    {
+      "name": "slot4_checksum",
+      "offset": 4824,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 4 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x0e50 + 0x0488 = 0x12d8.",
+      "editable": false
+    },
+    {
+      "name": "slot5_save_counter",
+      "offset": 4832,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 5 (game 1 backup) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 5 (0x12e0) against slot 1."
+    },
+    {
+      "name": "slot5_checksum",
+      "offset": 5992,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 5 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x12e0 + 0x0488 = 0x1768.",
+      "editable": false
+    },
+    {
+      "name": "slot6_save_counter",
+      "offset": 6000,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 6 (game 2 backup) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 6 (0x1770) against slot 2."
+    },
+    {
+      "name": "slot6_checksum",
+      "offset": 7160,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 6 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x1770 + 0x0488 = 0x1bf8.",
+      "editable": false
+    },
+    {
+      "name": "slot7_save_counter",
+      "offset": 7168,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 7 (config backup) generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804cbb8 compares slot 7 (0x1c00) against slot 3; observed as 1 in live bipj.sav."
+    },
+    {
+      "name": "slot7_checksum",
+      "offset": 7284,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 7 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ca7c verifies 4-byte trailer at 0x1c00 + 0x0074 = 0x1c74; observed as 0xfffffffe (~1) in live bipj.sav.",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0804d0ee, routine 0x0804d1de, and data 0x08038538 (EEPROM_V124) plus live libmgba boot capture confirm 8KB EEPROM (eeprom_rev8=true) with header signature 0xFC21A34D at 0x00 and an 8-entry slot directory."
 }

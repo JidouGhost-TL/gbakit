@@ -7,6 +7,230 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "save_header_checksum",
+      "offset": 0,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte save header/checksum block (table var 0xc1, RAM 0x0202be48).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize table var 0xc1 (16 bytes at ROM table 0x083217c4) at EEPROM offset 0x0000; validated by FUN_08019a98.",
+      "editable": false
+    },
+    {
+      "name": "config_flag_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global configuration flag 0 (var 0xc0 +0x00, RAM 0x0202be24 -> 0x0300588d).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8 loads var 0xc0 at EEPROM offset 0x0010 and copies word 0 to 0x0300588d; FUN_08019578 writes it back."
+    },
+    {
+      "name": "arcade_credits",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Arcade credits/tickets counter clamped to 0..999 (var 0xc0 +0x04, RAM 0x0202be28 -> 0x0300585e).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019578 clamps _DAT_0202be28 to 999 before writing var 0xc0 at EEPROM offset 0x0010.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 999
+      }
+    },
+    {
+      "name": "config_flag_1",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global configuration flag 1 (var 0xc0 +0x08, RAM 0x0202be2c -> 0x03005887).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8 loads word 2 of var 0xc0 to 0x03005887; FUN_08019578 saves it."
+    },
+    {
+      "name": "config_word_2",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global configuration word 2 (var 0xc0 +0x0c, RAM 0x0202be30 -> 0x03005840).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8 loads word 3 of var 0xc0 to 0x03005840; FUN_08019578 saves it."
+    },
+    {
+      "name": "music_volume",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Music volume clamped to 0..64, default 42 (var 0xc0 +0x10, RAM 0x0202be34 -> 0x0300584c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8 validates 0 <= word 4 <= 0x40 (default 0x2a) and stores to 0x0300584c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 64
+      }
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sound effects volume clamped to 0..64, default 64 (var 0xc0 +0x14, RAM 0x0202be38 -> 0x03005850).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8 validates 0 <= word 5 <= 0x40 (default 0x40) and stores to 0x03005850.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 64
+      }
+    },
+    {
+      "name": "config_tail_bytes",
+      "offset": 40,
+      "size": 12,
+      "type": "bytes",
+      "description": "Remaining 12 bytes of var 0xc0 (RAM 0x0202be3c..0x0202be47).",
+      "confidence": "confirmed",
+      "evidence": "ROM descriptor table 0x083217c4 gives var 0xc0 total size 36 bytes at EEPROM offset 0x0010..0x0034."
+    },
+    {
+      "name": "table_var_48_records",
+      "offset": 52,
+      "size": 960,
+      "type": "bytes",
+      "description": "Serialized table var 0x48: 120 records x 8 bytes (RAM 0x0200920c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x48 (960B per ROM table 0x083217c4) at EEPROM offset 0x0034."
+    },
+    {
+      "name": "table_var_4f_records",
+      "offset": 1012,
+      "size": 144,
+      "type": "bytes",
+      "description": "Serialized table var 0x4f: 12 records x 12 bytes (RAM 0x02009820).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x4f (144B per ROM table 0x083217c4) at EEPROM offset 0x03f4."
+    },
+    {
+      "name": "table_var_4d_records",
+      "offset": 1156,
+      "size": 528,
+      "type": "bytes",
+      "description": "Serialized table var 0x4d: 66 records x 8 bytes (RAM 0x02009610).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x4d (528B per ROM table 0x083217c4) at EEPROM offset 0x0484."
+    },
+    {
+      "name": "table_var_84_flags",
+      "offset": 1684,
+      "size": 40,
+      "type": "bytes",
+      "description": "Serialized table var 0x84: 40 bytes (RAM 0x0202ad28).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x84 (40B per ROM table 0x083217c4) at EEPROM offset 0x0694."
+    },
+    {
+      "name": "table_var_a3_block",
+      "offset": 1724,
+      "size": 12,
+      "type": "bytes",
+      "description": "Serialized table var 0xa3: 12 bytes (RAM 0x0202b804).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0xa3 (12B per ROM table 0x083217c4) at EEPROM offset 0x06bc."
+    },
+    {
+      "name": "table_var_bb_block",
+      "offset": 1736,
+      "size": 6,
+      "type": "bytes",
+      "description": "Serialized table var 0xbb: 6 bytes (RAM 0x0202bafc).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0xbb (6B per ROM table 0x083217c4) at EEPROM offset 0x06c8."
+    },
+    {
+      "name": "table_var_5f_block",
+      "offset": 1742,
+      "size": 12,
+      "type": "bytes",
+      "description": "Serialized table var 0x5f: 12 bytes (RAM 0x0202998c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x5f (12B per ROM table 0x083217c4) at EEPROM offset 0x06ce."
+    },
+    {
+      "name": "table_var_c6_words",
+      "offset": 1754,
+      "size": 24,
+      "type": "bytes",
+      "description": "Serialized table var 0xc6: 6 x u32_le words (RAM 0x0202c008).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0xc6 (24B per ROM table 0x083217c4) at EEPROM offset 0x06da."
+    },
+    {
+      "name": "table_var_72_block",
+      "offset": 1778,
+      "size": 84,
+      "type": "bytes",
+      "description": "Serialized table var 0x72: 84 bytes (RAM 0x02029d1c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x72 (84B per ROM table 0x083217c4) at EEPROM offset 0x06f2."
+    },
+    {
+      "name": "table_var_74_block",
+      "offset": 1862,
+      "size": 40,
+      "type": "bytes",
+      "description": "Serialized table var 0x74: 40 bytes (RAM 0x02029d78).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x74 (40B per ROM table 0x083217c4) at EEPROM offset 0x0746."
+    },
+    {
+      "name": "table_var_78_records",
+      "offset": 1902,
+      "size": 2400,
+      "type": "bytes",
+      "description": "Serialized table var 0x78: 50 records x 48 bytes (RAM 0x02029f44).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x78 (2400B per ROM table 0x083217c4) at EEPROM offset 0x076e."
+    },
+    {
+      "name": "table_var_77_records",
+      "offset": 4302,
+      "size": 36,
+      "type": "bytes",
+      "description": "Serialized table var 0x77: 3 records x 12 bytes (RAM 0x02029f20).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x77 (36B per ROM table 0x083217c4) at EEPROM offset 0x10ce."
+    },
+    {
+      "name": "table_var_7c_records",
+      "offset": 4338,
+      "size": 100,
+      "type": "bytes",
+      "description": "Serialized table var 0x7c: 5 records x 20 bytes (RAM 0x0202acb8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x7c (100B per ROM table 0x083217c4) at EEPROM offset 0x10f2."
+    },
+    {
+      "name": "table_var_7f_flags",
+      "offset": 4438,
+      "size": 10,
+      "type": "bytes",
+      "description": "Serialized table var 0x7f: 10 bytes (RAM 0x0202ad1c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x7f (10B per ROM table 0x083217c4) at EEPROM offset 0x1156."
+    },
+    {
+      "name": "table_var_7a_block",
+      "offset": 4448,
+      "size": 20,
+      "type": "bytes",
+      "description": "Serialized table var 0x7a: 20 bytes (RAM 0x0202a8a4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080191b8/FUN_08019578 serialize var 0x7a (20B per ROM table 0x083217c4) at EEPROM offset 0x1160."
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x080c93d4 initializes 64 Kbit EEPROM via routine 0x080caa38(0x40) and routine 0x080c5fb4 accesses 0x1400 bytes."
 }

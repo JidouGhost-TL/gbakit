@@ -7,6 +7,161 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_flags_a",
+      "offset": 0,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 0 96-bit gameplay flag bitfield A (bits 0x000..0x05F, unpacked to state+0x23C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x60 bits at bit offset 0x00 via FUN_08061850 into *DAT_08041914 + 0x23C"
+    },
+    {
+      "name": "slot0_flags_b",
+      "offset": 12,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 0 96-bit gameplay flag bitfield B (bits 0x060..0x0BF, unpacked to state+0x230)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x60 bits at bit offset 0x60 via FUN_08061850 into *DAT_08041914 + 0x230"
+    },
+    {
+      "name": "slot0_flags_c",
+      "offset": 24,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 0 256-bit collectible/shield flag bitfield C (bits 0x0C0..0x1BF, unpacked to state+0x248)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x100 bits at bit offset 0xC0 via FUN_08061850 into *DAT_08041914 + 0x248; FUN_080301e0 counts set bits"
+    },
+    {
+      "name": "slot0_chapter_and_progress",
+      "offset": 56,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 bit-packed chapter ID (bits 0x1C0..0x1C5), sub-progress (0x1C6..0x1C9), state word (0x1CA..0x1D9), and difficulty/stage (0x1DA..0x1DD)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828/FUN_08041b50 unpack/pack bit ranges 0x1C0..0x1C5, 0x1C6..0x1C9, 0x1CA..0x1D9, 0x1DA..0x1DD via FUN_08061850/FUN_080617d0"
+    },
+    {
+      "name": "slot0_counters_and_tail",
+      "offset": 64,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 trailing bit-packed counters (includes 32-bit values at bits 0x21D..0x23C and 0x23D..0x25C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks bit ranges 0x21D..0x23C and 0x23D..0x25C via FUN_08061850 into state+0x2A4 and state+0x2A8"
+    },
+    {
+      "name": "slot1_flags_a",
+      "offset": 80,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 1 96-bit gameplay flag bitfield A (bits 0x000..0x05F, unpacked to state+0x23C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x60 bits at bit offset 0x00 via FUN_08061850 into *DAT_08041914 + 0x23C"
+    },
+    {
+      "name": "slot1_flags_b",
+      "offset": 92,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 1 96-bit gameplay flag bitfield B (bits 0x060..0x0BF, unpacked to state+0x230)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x60 bits at bit offset 0x60 via FUN_08061850 into *DAT_08041914 + 0x230"
+    },
+    {
+      "name": "slot1_flags_c",
+      "offset": 104,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 1 256-bit collectible/shield flag bitfield C (bits 0x0C0..0x1BF, unpacked to state+0x248)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x100 bits at bit offset 0xC0 via FUN_08061850 into *DAT_08041914 + 0x248; FUN_080301e0 counts set bits"
+    },
+    {
+      "name": "slot1_chapter_and_progress",
+      "offset": 136,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 1 bit-packed chapter ID (bits 0x1C0..0x1C5), sub-progress (0x1C6..0x1C9), state word (0x1CA..0x1D9), and difficulty/stage (0x1DA..0x1DD)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828/FUN_08041b50 unpack/pack bit ranges 0x1C0..0x1C5, 0x1C6..0x1C9, 0x1CA..0x1D9, 0x1DA..0x1DD via FUN_08061850/FUN_080617d0"
+    },
+    {
+      "name": "slot1_counters_and_tail",
+      "offset": 144,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 1 trailing bit-packed counters (includes 32-bit values at bits 0x21D..0x23C and 0x23D..0x25C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks bit ranges 0x21D..0x23C and 0x23D..0x25C via FUN_08061850 into state+0x2A4 and state+0x2A8"
+    },
+    {
+      "name": "slot2_flags_a",
+      "offset": 160,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 2 96-bit gameplay flag bitfield A (bits 0x000..0x05F, unpacked to state+0x23C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x60 bits at bit offset 0x00 via FUN_08061850 into *DAT_08041914 + 0x23C"
+    },
+    {
+      "name": "slot2_flags_b",
+      "offset": 172,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 2 96-bit gameplay flag bitfield B (bits 0x060..0x0BF, unpacked to state+0x230)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x60 bits at bit offset 0x60 via FUN_08061850 into *DAT_08041914 + 0x230"
+    },
+    {
+      "name": "slot2_flags_c",
+      "offset": 184,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 2 256-bit collectible/shield flag bitfield C (bits 0x0C0..0x1BF, unpacked to state+0x248)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks 0x100 bits at bit offset 0xC0 via FUN_08061850 into *DAT_08041914 + 0x248; FUN_080301e0 counts set bits"
+    },
+    {
+      "name": "slot2_chapter_and_progress",
+      "offset": 216,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 2 bit-packed chapter ID (bits 0x1C0..0x1C5), sub-progress (0x1C6..0x1C9), state word (0x1CA..0x1D9), and difficulty/stage (0x1DA..0x1DD)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828/FUN_08041b50 unpack/pack bit ranges 0x1C0..0x1C5, 0x1C6..0x1C9, 0x1CA..0x1D9, 0x1DA..0x1DD via FUN_08061850/FUN_080617d0"
+    },
+    {
+      "name": "slot2_counters_and_tail",
+      "offset": 224,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 2 trailing bit-packed counters (includes 32-bit values at bits 0x21D..0x23C and 0x23D..0x25C)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08041828 unpacks bit ranges 0x21D..0x23C and 0x23D..0x25C via FUN_08061850 into state+0x2A4 and state+0x2A8"
+    },
+    {
+      "name": "global_language_setting",
+      "offset": 509,
+      "size": 1,
+      "type": "u8",
+      "description": "Global language index (0..7) at offset 0x1FD",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804169c checks *(u8*)(*0x03000184 + 0x1FD) < 8 and loads it into game state"
+    },
+    {
+      "name": "save_checksum",
+      "offset": 510,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit big-endian CRC/XOR checksum computed by FUN_08042020() at offset 0x1FE..0x1FF",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804169c compares FUN_08042020() against big-endian u16 at 0x1FE..0x1FF; 0x3C25 in live bh8e.sav",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0801718c, routine 0x0801721c, routine 0x0804169c, and routine 0x08042020 (EEPROM_V126) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) protected by a custom reverse-order dual-byte CRC-8 (poly=0xCD) stored BE at 0x1FE (live verified 0x3C25 on zero-initialized buffer)."
 }

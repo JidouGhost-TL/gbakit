@@ -92,6 +92,250 @@
       ]
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "magic_header",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "description": "ASCII 'SEED' header magic (raw EEPROM order)",
+      "confidence": "confirmed",
+      "evidence": "Verified in live b42j.sav at 0x00..0x03 and checked by block 0 header routine FUN_0802ad5c.",
+      "editable": false
+    },
+    {
+      "name": "format_version",
+      "offset": 4,
+      "size": 2,
+      "type": "bytes",
+      "description": "Header format/version tag (0x1023 in live save) (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "Covered by block 0 header checksum in FUN_0802ad5c; observed as 0x1023 in live b42j.sav.",
+      "editable": false
+    },
+    {
+      "name": "header_block_checksum",
+      "offset": 6,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for block 0 (0x00..0x05) (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ad5c verifies FUN_0802b8c4(buf+2, 3, 0) against block 0 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "block1_3_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for blocks 1..3 (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ae24 verifies accumulated FUN_0802b8c4 over blocks 2, 3, and 1 against block 1 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "story_progress_flags",
+      "offset": 12,
+      "size": 4,
+      "type": "bytes",
+      "description": "Story mode progress bitmask (u32_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ae24 copies block 1 RAM +0..+3 (raw 0x0c..0x0f) to 0x03007630 + 0x10."
+    },
+    {
+      "name": "progress_nibbles_a",
+      "offset": 16,
+      "size": 8,
+      "type": "bytes",
+      "description": "8 packed character/stage clear nibbles (block 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ae24 unpacks each byte of block 2 (& 0x0f) into 0x03007630 + 0x14..0x23."
+    },
+    {
+      "name": "progress_nibbles_b",
+      "offset": 26,
+      "size": 6,
+      "type": "bytes",
+      "description": "6 packed character/stage clear nibbles (block 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802ae24 unpacks block 3 RAM bytes 0..5 (& 0x0f, raw 0x1a..0x1f) into 0x03007630 + 0x24..0x2f."
+    },
+    {
+      "name": "unlock_flags_a",
+      "offset": 32,
+      "size": 16,
+      "type": "bytes",
+      "description": "Unlock flags region A (blocks 4..5)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b040 copies blocks 4 and 5 into 0x03007630 + 0x34..0x43."
+    },
+    {
+      "name": "block4_6_checksum",
+      "offset": 48,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for blocks 4..6 (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b040 verifies accumulated FUN_0802b8c4 over blocks 4..6 against block 6 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "config_flag_b",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "description": "Configuration flag B (block 6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b040 copies block 6 RAM +5 (raw 0x32) to 0x03007630 + 0x31."
+    },
+    {
+      "name": "config_flag_a",
+      "offset": 51,
+      "size": 1,
+      "type": "u8",
+      "description": "Configuration flag A (block 6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b040 copies block 6 RAM +4 (raw 0x33) to 0x03007630 + 0x30."
+    },
+    {
+      "name": "unlock_flags_b",
+      "offset": 52,
+      "size": 4,
+      "type": "bytes",
+      "description": "Unlock flags word B (block 6) (u32_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b040 copies block 6 RAM +0..+3 (raw 0x34..0x37) to 0x03007630 + 0x44."
+    },
+    {
+      "name": "block7_checksum",
+      "offset": 56,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for block 7 (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b15c verifies FUN_0802b8c4(block7, 3, 0) against block 7 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "option_2",
+      "offset": 61,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option byte 2 (block 7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b15c copies block 7 RAM +2 (raw 0x3d) to 0x03007630 + 0x32."
+    },
+    {
+      "name": "option_1",
+      "offset": 62,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option byte 1 (block 7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b15c copies block 7 RAM +1 (raw 0x3e) to 0x03007630 + 0x49."
+    },
+    {
+      "name": "option_0",
+      "offset": 63,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option byte 0 (block 7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b15c copies block 7 RAM +0 (raw 0x3f) to 0x03007630 + 0x48."
+    },
+    {
+      "name": "record_ranks",
+      "offset": 64,
+      "size": 56,
+      "type": "bytes",
+      "description": "28 record rank u16_be entries (blocks 8..14)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b608 loads blocks 8..14 into 0x030076ac; initialized to 0x0001 in live b42j.sav."
+    },
+    {
+      "name": "record_times",
+      "offset": 120,
+      "size": 112,
+      "type": "bytes",
+      "description": "28 record time u32_be entries (blocks 15..28)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b608 loads blocks 15..28 into 0x030076e8; initialized to 0x00057030 in live b42j.sav."
+    },
+    {
+      "name": "block8_1d_checksum",
+      "offset": 232,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for blocks 8..29 (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b608 verifies accumulated FUN_0802b8c4 over blocks 8..29 against block 29 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "record_extra_word",
+      "offset": 238,
+      "size": 2,
+      "type": "bytes",
+      "description": "Extra records u16 word (block 29) (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b608 copies block 29 RAM +0..+1 (raw 0xee..0xef) to 0x03007630 + 0xb4."
+    },
+    {
+      "name": "profile_data",
+      "offset": 240,
+      "size": 16,
+      "type": "bytes",
+      "description": "Player profile / name buffer (blocks 30..31)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b204 loads blocks 30..31 and scans '?' (0x3f) sentinel characters; verified live in b42j.sav."
+    },
+    {
+      "name": "block1e_21_checksum",
+      "offset": 264,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for blocks 30..33 (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b204 verifies accumulated FUN_0802b8c4 over blocks 30..33 against block 33 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "profile_flags",
+      "offset": 268,
+      "size": 4,
+      "type": "bytes",
+      "description": "Profile flags (block 33 RAM +0..+3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b204 unpacks block 33 RAM +0..+3 (raw 0x10c..0x10f) into 0x03007630+4, +0x4c, +0x4d, and +0x10."
+    },
+    {
+      "name": "collection_data",
+      "offset": 272,
+      "size": 24,
+      "type": "bytes",
+      "description": "Collection / gallery data (blocks 34..36)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b448 copies blocks 34..36 into 0x0300768b."
+    },
+    {
+      "name": "block22_25_checksum",
+      "offset": 296,
+      "size": 2,
+      "type": "bytes",
+      "description": "16-bit BE word sum checksum for blocks 34..37 (u16_be big-endian)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b448 verifies accumulated FUN_0802b8c4 over blocks 34..37 against block 37 checksum word.",
+      "editable": false
+    },
+    {
+      "name": "collection_tail",
+      "offset": 298,
+      "size": 6,
+      "type": "bytes",
+      "description": "Collection / gallery tail bytes (block 37)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b448 copies block 37 RAM +0..+5 (raw 0x12a..0x12f) to 0x03007630 + 0x73..0x78."
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=false; Dimps/Bandai layout with 'SEED' header magic at 0x00. Verified live against headless emulator capture. Static ROM analysis of routine 0x0802b8c4 and verify routines 0x0802ad5c-0x0802b608 confirms 7 16-bit word-sum checksums (sum16_be_words in raw EEPROM order, equivalent to sum16_le_words in rev8-logical order)."
 }

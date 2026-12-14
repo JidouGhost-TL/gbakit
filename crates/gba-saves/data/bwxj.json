@@ -29,6 +29,230 @@
       "stored_offset": 8044
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_header_byte",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 leading status/header byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026024(0) reads block 0 (offset 0x000) and returns byte 0."
+    },
+    {
+      "name": "slot0_state_bytes",
+      "offset": 1,
+      "size": 253,
+      "type": "bytes",
+      "description": "Slot 0 primary byte-indexed game state array (indices 0x01..0xfd; 0xed..0xfa mirrored to aux block).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080261b0/FUN_080261c4 read/write bytes in slot buffer *0x03001b1c (EEPROM 0x000..0x1ff)."
+    },
+    {
+      "name": "slot0_flag_fe",
+      "offset": 254,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 boolean flag at +0xfe (0 or 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080261f8 reads byte +0xfe; FUN_08026208 sets it to 1; FUN_08026218 clears it to 0."
+    },
+    {
+      "name": "slot0_flag_ff",
+      "offset": 255,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 boolean flag at +0xff (0 or 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080261d8 sets byte +0xff to 1; FUN_080261e8 clears it to 0."
+    },
+    {
+      "name": "slot0_table_100",
+      "offset": 256,
+      "size": 160,
+      "type": "bytes",
+      "description": "Slot 0 160-byte table at +0x100.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026180/FUN_08026198 read/write bytes at (*0x03001b1c)+0x100+idx."
+    },
+    {
+      "name": "slot0_table_1a0",
+      "offset": 416,
+      "size": 94,
+      "type": "bytes",
+      "description": "Slot 0 94-byte table at +0x1a0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026150/FUN_08026168 read/write bytes at (*0x03001b1c)+0x1a0+idx."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 510,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum for slot 0 (0x000..0x1fd).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025fc8/FUN_08025f2c verify/store sum16_le of 0x1fe bytes at slot+0x1fe (EEPROM 0x1fe).",
+      "editable": false
+    },
+    {
+      "name": "slot1_header_byte",
+      "offset": 512,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 leading status/header byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026024(1) reads block 64 (offset 0x200) and returns byte 0."
+    },
+    {
+      "name": "slot1_state_bytes",
+      "offset": 513,
+      "size": 253,
+      "type": "bytes",
+      "description": "Slot 1 primary byte-indexed game state array (indices 0x01..0xfd; 0xed..0xfa mirrored to aux block).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080261b0/FUN_080261c4 read/write bytes in slot buffer *0x03001b1c (EEPROM 0x200..0x3ff)."
+    },
+    {
+      "name": "slot1_flag_fe",
+      "offset": 766,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 boolean flag at +0xfe (0 or 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080261f8 reads byte +0xfe; FUN_08026208 sets it to 1; FUN_08026218 clears it to 0."
+    },
+    {
+      "name": "slot1_flag_ff",
+      "offset": 767,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 boolean flag at +0xff (0 or 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080261d8 sets byte +0xff to 1; FUN_080261e8 clears it to 0."
+    },
+    {
+      "name": "slot1_table_100",
+      "offset": 768,
+      "size": 160,
+      "type": "bytes",
+      "description": "Slot 1 160-byte table at +0x100.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026180/FUN_08026198 read/write bytes at (*0x03001b1c)+0x100+idx."
+    },
+    {
+      "name": "slot1_table_1a0",
+      "offset": 928,
+      "size": 94,
+      "type": "bytes",
+      "description": "Slot 1 94-byte table at +0x1a0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026150/FUN_08026168 read/write bytes at (*0x03001b1c)+0x1a0+idx."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 1022,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum for slot 1 (0x200..0x3fd).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025fc8/FUN_08025f2c verify/store sum16_le of 0x1fe bytes at slot+0x1fe (EEPROM 0x3fe).",
+      "editable": false
+    },
+    {
+      "name": "sound_block_magic",
+      "offset": 1024,
+      "size": 4,
+      "type": "bytes",
+      "description": "4-byte Shift-JIS signature 82 a8 82 c6 ('おと') for the 6400-byte sound/voice block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080305f8 loads block 0x80 (offset 0x400) to 0x03001ef8; FUN_08030640 compares 4 bytes against ROM 0x082b874c (82 a8 82 c6).",
+      "editable": false
+    },
+    {
+      "name": "sound_block_flags",
+      "offset": 1028,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit flags/metadata word in sound block header.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080305f8 loads block 0x80 (offset 0x400..0x407) to 0x03001ef8; lower 16 bits of word 1 at 0x0404."
+    },
+    {
+      "name": "sound_block_checksum",
+      "offset": 1030,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of the 6400-byte sound/voice payload (0x0408..0x1d07).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08030640 compares upper 16 bits of word 1 (EEPROM 0x0406) against FUN_08030694(0x02009a10).",
+      "editable": false
+    },
+    {
+      "name": "sound_block_payload",
+      "offset": 1032,
+      "size": 6400,
+      "type": "bytes",
+      "description": "6400-byte sound/voice recording payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080305f8 loads 0x1900 bytes from EEPROM block 0x81 (offset 0x0408) into 0x02009a10."
+    },
+    {
+      "name": "slot0_active_flag",
+      "offset": 8000,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 active/occupied flag (non-zero if slot 0 is in use).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002b54/FUN_08002bc4/FUN_08002c00/FUN_08002c2c read EEPROM block 1000 (offset 8000) to 0x03000f08."
+    },
+    {
+      "name": "slot0_active_flag_complement",
+      "offset": 8002,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise complement of slot0_active_flag (sum == 0xffff).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002b54 validates slot0_active_flag + slot0_active_flag_complement == 0xffff.",
+      "editable": false
+    },
+    {
+      "name": "slot1_active_flag",
+      "offset": 8004,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 active/occupied flag (non-zero if slot 1 is in use).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002b54/FUN_08002bc4/FUN_08002c00/FUN_08002c2c read word 2 of EEPROM block 1000 (offset 8004)."
+    },
+    {
+      "name": "slot1_active_flag_complement",
+      "offset": 8006,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise complement of slot1_active_flag (sum == 0xffff).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002b54 validates slot1_active_flag + slot1_active_flag_complement == 0xffff.",
+      "editable": false
+    },
+    {
+      "name": "aux_mirrored_entries",
+      "offset": 8016,
+      "size": 28,
+      "type": "bytes",
+      "description": "14 x u16_le entries mirroring slot bytes 0xed..0xfa.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a2d8/FUN_0800a340 read/write 0x20 bytes at EEPROM block 0x3ea (1002, offset 8016), mirroring FUN_080261b0(i - 0x13) for i=0..13."
+    },
+    {
+      "name": "aux_block_checksum",
+      "offset": 8044,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit word-sum checksum of aux_mirrored_entries (8016..8043).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800a2d8 sums the 14 u16_le entries and stores the result at 0x030011c8+0x1c (EEPROM 8044).",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x08002b54 reads/writes block 1000 (offset 0x1F40) with complementary u16 pairs (u16[0]+u16[1]==0xFFFF, u16[2]+u16[3]==0xFFFF). 2 main 0x200B slots at 0x0000 and 0x0200 with sum16_le over [+0x00..+0x1fe) stored at +0x1fe (routine 0x08025fc8), plus 0x20B aux record at block 0x3ea (0x1f50) with sum16_le_words over [0x1f50..0x1f6c) stored at 0x1f6c (routine 0x0800a38c)."
 }

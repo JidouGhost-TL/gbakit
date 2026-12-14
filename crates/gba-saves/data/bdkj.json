@@ -18,6 +18,85 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "directory_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Directory header magic (0xDC2BAC09)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806b0f8 verifies directory u32 +0x00 against 0xDC2BAC09 (ROM 0x0805558c); verified live in bdkj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot_count",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Number of save slots in directory (2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806b0f8 verifies directory u32 +0x04 == 2; verified live in bdkj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot0_size",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 payload size in bytes (0x0ed8 = 3800)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806b0f8 verifies slot 0 size table entry at +0x08 == 0x0ed8; verified live in bdkj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot1_size",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 payload size in bytes (0x0ed8 = 3800)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806b0f8 verifies slot 1 size table entry at +0x0c == 0x0ed8; verified live in bdkj.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot0_save_counter",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 save generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08055518 reads u32 at slot 0 +0x00 (EEPROM 0x0010, align8(0x10)) and compares against slot 1 to pick newest save."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 3816,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806b410 / FUN_0806b384 verify 4-byte trailer at 0x0010 + 0x0ed8 = 0x0ee8.",
+      "editable": false
+    },
+    {
+      "name": "slot1_save_counter",
+      "offset": 3824,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 save generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08055518 reads u32 at slot 1 +0x00 (EEPROM 0x0ef0, align8(0x0eec)) and compares against slot 0 to pick newest save."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 7624,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 32-bit integrity trailer",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806b410 / FUN_0806b384 verify 4-byte trailer at 0x0ef0 + 0x0ed8 = 0x1dc8.",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 8 KiB (EEPROM_V124; ROM also links unused SRAM_F_V103) with eeprom_rev8=true; verified live via headless emulator capture writing 8192-byte EEPROM image. No checksum in retail ROM; directory header signature 0xDC2BAC09 at logical 0x0000 verified against live libmgba capture."
 }

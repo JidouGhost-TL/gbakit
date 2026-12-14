@@ -7,6 +7,228 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "battle_save_payload",
+      "offset": 0,
+      "size": 6398,
+      "type": "bytes",
+      "description": "Main battle/suspend save payload (6398 bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061818 and FUN_08061aa4 read 0x1900 bytes from EEPROM offset 0x0000 and deserialize via FUN_08062348."
+    },
+    {
+      "name": "battle_save_checksum",
+      "offset": 6398,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum for the main battle/suspend save block (0x0000..0x18fd).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061818 verifies u16_le at 0x18fe against FUN_08002b04 over 0x0000..0x18fd.",
+      "editable": false
+    },
+    {
+      "name": "campaign_magic",
+      "offset": 6400,
+      "size": 2,
+      "type": "ascii",
+      "description": "2-byte ASCII campaign block signature 'SB'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc writes 'S' (0x53), 'B' (0x42) at campaign block +0x00 (EEPROM 0x1900).",
+      "editable": false
+    },
+    {
+      "name": "campaign_stage_or_state",
+      "offset": 6402,
+      "size": 1,
+      "type": "u8",
+      "description": "Campaign stage/state byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc stores *(u8*)0x03001780 at campaign+0x02 (EEPROM 0x1902)."
+    },
+    {
+      "name": "campaign_sub_state",
+      "offset": 6403,
+      "size": 1,
+      "type": "u8",
+      "description": "Campaign secondary state byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc stores *(u8*)0x0200d0b8 at campaign+0x03 (EEPROM 0x1903)."
+    },
+    {
+      "name": "campaign_play_time_or_counter",
+      "offset": 6404,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Campaign 32-bit timer/counter word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc serializes *(u32*)0x03004034 in little-endian at campaign+0x04..+0x07 (EEPROM 0x1904)."
+    },
+    {
+      "name": "campaign_block_08",
+      "offset": 6408,
+      "size": 256,
+      "type": "bytes",
+      "description": "256-byte campaign state table.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc copies 0x100 bytes from 0x02005fb0 to campaign+0x08 (EEPROM 0x1908)."
+    },
+    {
+      "name": "campaign_block_108",
+      "offset": 6664,
+      "size": 30,
+      "type": "bytes",
+      "description": "30-byte campaign data block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc copies 0x1e bytes from 0x02005f80 to campaign+0x108 (EEPROM 0x1a08)."
+    },
+    {
+      "name": "campaign_block_126",
+      "offset": 6694,
+      "size": 100,
+      "type": "bytes",
+      "description": "100-byte campaign flags/progress block (byte 0x1a27 bit 3 checked on load).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc copies 100 bytes from 0x0200d200 to campaign+0x126 (EEPROM 0x1a26); FUN_08061818 reads bit 3 of +0x127 (0x1a27) into 0x02005fa0."
+    },
+    {
+      "name": "campaign_squad_slots",
+      "offset": 6794,
+      "size": 18,
+      "type": "bytes",
+      "description": "3 x 6-byte packed squad/character entries.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc packs 3 entries of 6 bytes (stride 8) from 0x02002cb0 to campaign+0x18a (EEPROM 0x1a8a)."
+    },
+    {
+      "name": "campaign_block_19c",
+      "offset": 6812,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte campaign data block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc copies 0x40 bytes from 0x02005680 to campaign+0x19c (EEPROM 0x1a9c)."
+    },
+    {
+      "name": "campaign_unit_roster",
+      "offset": 6876,
+      "size": 720,
+      "type": "bytes",
+      "description": "80 x 9-byte packed unit/pilot roster entries.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc packs 80 entries of 9 bytes (u16, u8, u32, u16) from 0x020056c0+0x3c0 (stride 16) to campaign+0x1dc..+0x4ab (EEPROM 0x1adc)."
+    },
+    {
+      "name": "campaign_funds_or_score",
+      "offset": 7596,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit campaign funds/score value.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc serializes *(u32*)0x02005660 at campaign+0x4ac..+0x4af (EEPROM 0x1dac)."
+    },
+    {
+      "name": "campaign_flags_4b0",
+      "offset": 7600,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Campaign status bitflags (bit 4 reflects 0x0200d290/0x0200a560).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc writes *(u8*)0x0200d038 ORed with 0x10 if 0x0200d290 or 0x0200a560 is non-zero at campaign+0x4b0 (EEPROM 0x1db0)."
+    },
+    {
+      "name": "campaign_option_4b1",
+      "offset": 7601,
+      "size": 1,
+      "type": "u8",
+      "description": "Campaign option byte 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc writes *(u8*)0x02002cd4 at campaign+0x4b1 (EEPROM 0x1db1)."
+    },
+    {
+      "name": "campaign_option_4b2",
+      "offset": 7602,
+      "size": 1,
+      "type": "u8",
+      "description": "Campaign option byte 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc writes *(u8*)0x02002c70 at campaign+0x4b2 (EEPROM 0x1db2)."
+    },
+    {
+      "name": "campaign_block_4b3",
+      "offset": 7603,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte campaign tail data block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc copies 0x10 bytes from 0x02005670 to campaign+0x4b3 (EEPROM 0x1db3)."
+    },
+    {
+      "name": "campaign_save_checksum",
+      "offset": 7678,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum for the campaign save block (0x1900..0x1dfd).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080620bc computes FUN_08002b04(buf, 0x4fe) and stores it at campaign+0x4fe (EEPROM 0x1dfe); verified in FUN_08061818.",
+      "editable": false
+    },
+    {
+      "name": "system_magic",
+      "offset": 7680,
+      "size": 2,
+      "type": "ascii",
+      "description": "2-byte ASCII system/profile block signature 'GF'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080622d4 writes 'G' (0x47), 'F' (0x46) at system+0x00 (EEPROM 0x1e00); verified == 0x4647 in FUN_08062b94.",
+      "editable": false
+    },
+    {
+      "name": "system_profile_block_a",
+      "offset": 7682,
+      "size": 32,
+      "type": "bytes",
+      "description": "32-byte system/profile unlock block A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080622d4/FUN_08062b94 copy 0x20 bytes between 0x0200d2a0 and system+0x02 (EEPROM 0x1e02)."
+    },
+    {
+      "name": "system_profile_block_b",
+      "offset": 7714,
+      "size": 32,
+      "type": "bytes",
+      "description": "32-byte system/profile unlock block B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080622d4/FUN_08062b94 copy 0x20 bytes between 0x0200d270 and system+0x22 (EEPROM 0x1e22)."
+    },
+    {
+      "name": "system_gallery_or_flags",
+      "offset": 7746,
+      "size": 80,
+      "type": "bytes",
+      "description": "80-byte system gallery/completion flags block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080622d4/FUN_08062b94 copy 0x50 bytes between 0x0200a740 and system+0x42 (EEPROM 0x1e42)."
+    },
+    {
+      "name": "system_clear_flag",
+      "offset": 7826,
+      "size": 1,
+      "type": "u8",
+      "description": "System game-clear / unlock flag byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080622d4 writes *(u8*)0x02001750 to system+0x92 (EEPROM 0x1e92); FUN_08061818 loads it back into 0x02001750."
+    },
+    {
+      "name": "system_save_checksum",
+      "offset": 7838,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum for the system/profile block (0x1e00..0x1e9d).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080622d4 stores FUN_08002b04(buf, 0x9e) at system+0x9e (EEPROM 0x1e9e); verified in FUN_08062b94.",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08062c98 and routine 0x08062d74 (EEPROM_V124) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true)."
 }

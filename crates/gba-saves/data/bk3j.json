@@ -45,6 +45,128 @@
       "stored_offset": 94
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "current_stage",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current stage index",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009924 / FUN_0800994c copy 0x40 bytes between 0x02039f30 and save buffer 0x02000e20; FUN_08009580 reads *0x02039f30."
+    },
+    {
+      "name": "max_unlocked_stage",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Highest unlocked stage (clamped to 0..23)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800994c clamps *(u16*)(0x02039f30 + 2) to <= 0x17 (23) before copying to save buffer 0x02000e20."
+    },
+    {
+      "name": "unlock_flags_lo",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Unlock flags low 32 bits",
+      "confidence": "confirmed",
+      "evidence": "FUN_080095d8 sets *(u32*)(0x02039f30 + 4) = 0xffffffff; FUN_08009924 clears to 0."
+    },
+    {
+      "name": "unlock_flags_hi",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Unlock flags high 32 bits",
+      "confidence": "confirmed",
+      "evidence": "FUN_080095d8 sets *(u32*)(0x02039f30 + 8) = 0xffffffff; FUN_08009924 clears to 0."
+    },
+    {
+      "name": "high_score_1",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 1 (default 800)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004178 initializes 4 u16 scores at 0x02000e2c from ROM 0x08107c24 (800, 600, 400, 200); FUN_080041fc syncs 0x02037da0; verified live in bk3j.sav."
+    },
+    {
+      "name": "high_score_2",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 2 (default 600)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004178 / FUN_080041fc sync 0x02000e2e; verified live as 600 (0x0258) in bk3j.sav."
+    },
+    {
+      "name": "high_score_3",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 3 (default 400)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004178 / FUN_080041fc sync 0x02000e30; verified live as 400 (0x0190) in bk3j.sav."
+    },
+    {
+      "name": "high_score_4",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 4 (default 200)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004178 / FUN_080041fc sync 0x02000e32; verified live as 200 (0x00c8) in bk3j.sav."
+    },
+    {
+      "name": "save_count",
+      "offset": 64,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004178 sets +0x40 = 1; FUN_08002034(1) increments it; FUN_08002034(2) clears it; observed as 2 in live bk3j.sav."
+    },
+    {
+      "name": "format_id",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "description": "AFFECT format identifier (0x0039a194)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004178 writes 0x0039a194 to +0x44; verified live in bk3j.sav.",
+      "editable": false
+    },
+    {
+      "name": "magic_header",
+      "offset": 72,
+      "size": 16,
+      "type": "ascii",
+      "description": "16-byte ASCII 'AFFECT Ver0.80  ' signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002034 copies and verifies ROM 0x08107bb0 at +0x48..+0x57; verified live in bk3j.sav.",
+      "editable": false
+    },
+    {
+      "name": "checksum_primary",
+      "offset": 92,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Primary 16-bit LE word sum checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002034 stores and verifies FUN_0800224c(buf, 0, 0x2e) at +0x5c.",
+      "editable": false
+    },
+    {
+      "name": "checksum_secondary",
+      "offset": 94,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Secondary 16-bit odd-word-doubled checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002034 stores and verifies FUN_0800224c(buf, 1, 0x2e) at +0x5e.",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08002034, routine 0x0800224c, and data 0x08107bb0 (EEPROM_V124) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'AFFECT Ver0.80  ' at 0x48, sum16_le_words over 0x00..0x5C stored LE at 0x5C (live verified 0xD076), and a companion weighted word sum at 0x5E."
 }

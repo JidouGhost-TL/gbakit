@@ -36,6 +36,163 @@
       "seed": 29
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_format_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "editable": false,
+      "description": "MTO Block 0 encoding flag (1 = plain payload at +3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010312 checks *pcVar2 == 1 (plain) or 2 (compressed); table 0x08225630 Block 0 has compress=0."
+    },
+    {
+      "name": "block1_header",
+      "offset": 16,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 1 header (format flag + seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd0c sizes Block 0 to 16 bytes; Block 1 starts at logical 0x10."
+    },
+    {
+      "name": "system_config_word_a",
+      "offset": 19,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system/options state persisted from IWRAM 0x03002391 (Block 1 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 1 (compress=0) serializes 4 bytes from 0x03002391 at logical 0x13."
+    },
+    {
+      "name": "block2_header",
+      "offset": 24,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 2 header (format flag + seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd0c sizes Block 1 to 8 bytes; Block 2 starts at logical 0x18."
+    },
+    {
+      "name": "system_config_word_b",
+      "offset": 27,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system state persisted from IWRAM 0x03003664 (Block 2 chunk 0).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 2 (compress=0) chunk 0 serializes 4 bytes from 0x03003664 at logical 0x1b."
+    },
+    {
+      "name": "system_flag_byte",
+      "offset": 31,
+      "size": 1,
+      "type": "u8",
+      "description": "1-byte system flag persisted from IWRAM 0x03002390 (Block 2 chunk 1).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 2 (compress=0) chunk 1 serializes 1 byte from 0x03002390 at logical 0x1f."
+    },
+    {
+      "name": "block3_header",
+      "offset": 32,
+      "size": 3,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 3 header (format flag + seeded sum16_le checksum).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd0c sizes Block 2 to 8 bytes; Block 3 starts at logical 0x20."
+    },
+    {
+      "name": "system_config_word_c",
+      "offset": 35,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte system state persisted from IWRAM 0x0300133c (Block 3 payload).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 3 (compress=0) serializes 4 bytes from 0x0300133c at logical 0x23."
+    },
+    {
+      "name": "save_slot_0_record",
+      "offset": 40,
+      "size": 1192,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 4 save slot 0 record (3-byte MTO header + 1184-byte EWRAM 0x0203c480 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 4 (compress=1, pct=100) reserves 1192 bytes at logical 0x0028 for EWRAM 0x0203c480 (1184B)."
+    },
+    {
+      "name": "save_slot_1_record",
+      "offset": 1232,
+      "size": 1192,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 5 save slot 1 record (3-byte MTO header + 1184-byte EWRAM 0x0203c480 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 5 (compress=1, pct=100) reserves 1192 bytes at logical 0x04d0 for EWRAM 0x0203c480 (1184B)."
+    },
+    {
+      "name": "save_slot_2_record",
+      "offset": 2424,
+      "size": 1192,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 6 save slot 2 record (3-byte MTO header + 1184-byte EWRAM 0x0203c480 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 6 (compress=1, pct=100) reserves 1192 bytes at logical 0x0978 for EWRAM 0x0203c480 (1184B)."
+    },
+    {
+      "name": "save_slot_3_record",
+      "offset": 3616,
+      "size": 1192,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 7 save slot 3 record (3-byte MTO header + 1184-byte EWRAM 0x0203c480 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 7 (compress=1, pct=100) reserves 1192 bytes at logical 0x0e20 for EWRAM 0x0203c480 (1184B)."
+    },
+    {
+      "name": "save_slot_4_record",
+      "offset": 4808,
+      "size": 1192,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 8 save slot 4 record (3-byte MTO header + 1184-byte EWRAM 0x0203c480 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 8 (compress=1, pct=100) reserves 1192 bytes at logical 0x12c8 for EWRAM 0x0203c480 (1184B)."
+    },
+    {
+      "name": "save_slot_5_record",
+      "offset": 6000,
+      "size": 1192,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 9 save slot 5 record (3-byte MTO header + 1184-byte EWRAM 0x0203c480 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 9 (compress=1, pct=100) reserves 1192 bytes at logical 0x1770 for EWRAM 0x0203c480 (1184B)."
+    },
+    {
+      "name": "extra_slot_0_record",
+      "offset": 7192,
+      "size": 376,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 10 auxiliary slot 0 record (3-byte MTO header + 368-byte EWRAM 0x0203c920 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 10 (compress=1, pct=100) reserves 376 bytes at logical 0x1c18 for EWRAM 0x0203c920 (368B)."
+    },
+    {
+      "name": "extra_slot_1_record",
+      "offset": 7568,
+      "size": 376,
+      "type": "bytes",
+      "editable": false,
+      "description": "MTO Block 11 auxiliary slot 1 record (3-byte MTO header + 368-byte EWRAM 0x0203c920 payload, plain or compressed).",
+      "confidence": "confirmed",
+      "evidence": "MTO block table 0x08225630 Block 11 (compress=1, pct=100) reserves 376 bytes at logical 0x1d90 for EWRAM 0x0203c920 (368B)."
+    }
+  ],
   "notes": "EEPROM 8 KiB (EEPROM_V124) with eeprom_rev8=true; MTO header block with 'ANCOLLE2 1.0' magic at 0x03 and seeded sum16_le (seed=29) stored at 0x01. Verified live."
 }

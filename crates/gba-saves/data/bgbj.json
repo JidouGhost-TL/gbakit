@@ -90,6 +90,265 @@
       ]
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "active_slot_index",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Last active save slot index (0..2) read from EEPROM offset 0x00",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800147c reads *(u16*)buf into *0x03002e08 and clamps to 0 if > 2"
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 4,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 0 8-byte ASCII signature 'MUSHIKRS'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001594 verifies 8-byte signature 'MUSHIKRS'; FUN_08001620 DMA-copies 8 bytes from 0x08036fc8",
+      "editable": false
+    },
+    {
+      "name": "slot0_main_state_blob",
+      "offset": 12,
+      "size": 1724,
+      "type": "bytes",
+      "description": "Slot 0 main gameplay state blob (862 halfwords = 1724 bytes from 0x030032F0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 DMA-copies 0x35E halfwords (1724 bytes) from 0x030032f0 to slot+0x008"
+    },
+    {
+      "name": "slot0_state_word_lo",
+      "offset": 1736,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 saved state/timestamp word 0 at slot+0x6C4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies u32 from base+0x81C to slot + DAT_0800188c (0x6C4)"
+    },
+    {
+      "name": "slot0_state_word_hi",
+      "offset": 1740,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 saved state/timestamp word 1 at slot+0x6C8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies u32 from base+0x820 to slot + 0x6C8"
+    },
+    {
+      "name": "slot0_extra_table_6cc",
+      "offset": 1744,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 0 32-byte auxiliary table at slot+0x6CC copied from 0x030039C0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies 0x20 bytes from 0x030039c0 to slot + DAT_08001894 (0x6CC)"
+    },
+    {
+      "name": "slot0_map_state_6ec",
+      "offset": 1776,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 map/player state halfword at slot+0x6EC",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 stores *(u16*)(0x03002dc0 + 0x38) at slot + DAT_080018a0 (0x6EC)"
+    },
+    {
+      "name": "slot0_map_substate_6ee",
+      "offset": 1778,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Slot 0 map/player substate halfword at slot+0x6EE",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 stores (short)*(s8*)(0x03002dc0 + 0x3A) at slot + DAT_080018a8 (0x6EE)"
+    },
+    {
+      "name": "slot0_party_entities",
+      "offset": 1780,
+      "size": 40,
+      "type": "bytes",
+      "description": "Slot 0 5-entity state table (5 x 8 bytes) at slot+0x6F0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 packs 5 entities (4 u16s each) starting at slot+0x6F0"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 2712,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit little-endian byte-sum checksum at slot+0xA94",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001594 sums 0xA98 bytes (excluding slot+0xA94..0xA95) and compares to *(u16*)(slot+0xA94)",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 2716,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 8-byte ASCII signature 'MUSHIKRS'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001594 verifies 8-byte signature 'MUSHIKRS'; FUN_08001620 DMA-copies 8 bytes from 0x08036fc8",
+      "editable": false
+    },
+    {
+      "name": "slot1_main_state_blob",
+      "offset": 2724,
+      "size": 1724,
+      "type": "bytes",
+      "description": "Slot 1 main gameplay state blob (862 halfwords = 1724 bytes from 0x030032F0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 DMA-copies 0x35E halfwords (1724 bytes) from 0x030032f0 to slot+0x008"
+    },
+    {
+      "name": "slot1_state_word_lo",
+      "offset": 4448,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 saved state/timestamp word 0 at slot+0x6C4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies u32 from base+0x81C to slot + DAT_0800188c (0x6C4)"
+    },
+    {
+      "name": "slot1_state_word_hi",
+      "offset": 4452,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 saved state/timestamp word 1 at slot+0x6C8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies u32 from base+0x820 to slot + 0x6C8"
+    },
+    {
+      "name": "slot1_extra_table_6cc",
+      "offset": 4456,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 1 32-byte auxiliary table at slot+0x6CC copied from 0x030039C0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies 0x20 bytes from 0x030039c0 to slot + DAT_08001894 (0x6CC)"
+    },
+    {
+      "name": "slot1_map_state_6ec",
+      "offset": 4488,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 map/player state halfword at slot+0x6EC",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 stores *(u16*)(0x03002dc0 + 0x38) at slot + DAT_080018a0 (0x6EC)"
+    },
+    {
+      "name": "slot1_map_substate_6ee",
+      "offset": 4490,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Slot 1 map/player substate halfword at slot+0x6EE",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 stores (short)*(s8*)(0x03002dc0 + 0x3A) at slot + DAT_080018a8 (0x6EE)"
+    },
+    {
+      "name": "slot1_party_entities",
+      "offset": 4492,
+      "size": 40,
+      "type": "bytes",
+      "description": "Slot 1 5-entity state table (5 x 8 bytes) at slot+0x6F0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 packs 5 entities (4 u16s each) starting at slot+0x6F0"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 5424,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit little-endian byte-sum checksum at slot+0xA94",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001594 sums 0xA98 bytes (excluding slot+0xA94..0xA95) and compares to *(u16*)(slot+0xA94)",
+      "editable": false
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 5428,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 2 8-byte ASCII signature 'MUSHIKRS'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001594 verifies 8-byte signature 'MUSHIKRS'; FUN_08001620 DMA-copies 8 bytes from 0x08036fc8",
+      "editable": false
+    },
+    {
+      "name": "slot2_main_state_blob",
+      "offset": 5436,
+      "size": 1724,
+      "type": "bytes",
+      "description": "Slot 2 main gameplay state blob (862 halfwords = 1724 bytes from 0x030032F0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 DMA-copies 0x35E halfwords (1724 bytes) from 0x030032f0 to slot+0x008"
+    },
+    {
+      "name": "slot2_state_word_lo",
+      "offset": 7160,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 saved state/timestamp word 0 at slot+0x6C4",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies u32 from base+0x81C to slot + DAT_0800188c (0x6C4)"
+    },
+    {
+      "name": "slot2_state_word_hi",
+      "offset": 7164,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 saved state/timestamp word 1 at slot+0x6C8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies u32 from base+0x820 to slot + 0x6C8"
+    },
+    {
+      "name": "slot2_extra_table_6cc",
+      "offset": 7168,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 2 32-byte auxiliary table at slot+0x6CC copied from 0x030039C0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 copies 0x20 bytes from 0x030039c0 to slot + DAT_08001894 (0x6CC)"
+    },
+    {
+      "name": "slot2_map_state_6ec",
+      "offset": 7200,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 map/player state halfword at slot+0x6EC",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 stores *(u16*)(0x03002dc0 + 0x38) at slot + DAT_080018a0 (0x6EC)"
+    },
+    {
+      "name": "slot2_map_substate_6ee",
+      "offset": 7202,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Slot 2 map/player substate halfword at slot+0x6EE",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 stores (short)*(s8*)(0x03002dc0 + 0x3A) at slot + DAT_080018a8 (0x6EE)"
+    },
+    {
+      "name": "slot2_party_entities",
+      "offset": 7204,
+      "size": 40,
+      "type": "bytes",
+      "description": "Slot 2 5-entity state table (5 x 8 bytes) at slot+0x6F0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001620 packs 5 entities (4 u16s each) starting at slot+0x6F0"
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 8136,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 16-bit little-endian byte-sum checksum at slot+0xA94",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001594 sums 0xA98 bytes (excluding slot+0xA94..0xA95) and compares to *(u16*)(slot+0xA94)",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0800132a and routine 0x0800147c (allocating 0x2000-byte save buffer, EEPROM_V122) plus libmgba boot probe confirm 8KB EEPROM (eeprom_rev8=true). 3 slots at 0x0004/0x0a9c/0x1534 (stride 0xa98, routine 0x0800147a), each with \"MUSHIKRS\" magic at +0x00 and sum16_le over full 0xa98B slot excluding +0xa94..+0xa96 stored at +0xa94 (routine 0x08001594)."
 }

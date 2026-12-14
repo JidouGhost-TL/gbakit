@@ -7,6 +7,577 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "ring_slot_0_checksum",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 0 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 0 (EEPROM offset 0x000) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_0_magic",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_0_size",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_0_file_id",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 0 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_0_save_counter",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 0 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_0_payload",
+      "offset": 12,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_1_checksum",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 1 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 1 (EEPROM offset 0x030) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_1_magic",
+      "offset": 50,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_1_size",
+      "offset": 52,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_1_file_id",
+      "offset": 54,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 1 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_1_save_counter",
+      "offset": 56,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 1 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_1_payload",
+      "offset": 60,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_2_checksum",
+      "offset": 96,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 2 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 2 (EEPROM offset 0x060) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_2_magic",
+      "offset": 98,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_2_size",
+      "offset": 100,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_2_file_id",
+      "offset": 102,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 2 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_2_save_counter",
+      "offset": 104,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 2 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_2_payload",
+      "offset": 108,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_3_checksum",
+      "offset": 144,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 3 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 3 (EEPROM offset 0x090) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_3_magic",
+      "offset": 146,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_3_size",
+      "offset": 148,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_3_file_id",
+      "offset": 150,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 3 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_3_save_counter",
+      "offset": 152,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 3 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_3_payload",
+      "offset": 156,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_4_checksum",
+      "offset": 192,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 4 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 4 (EEPROM offset 0x0c0) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_4_magic",
+      "offset": 194,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_4_size",
+      "offset": 196,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_4_file_id",
+      "offset": 198,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 4 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_4_save_counter",
+      "offset": 200,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 4 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_4_payload",
+      "offset": 204,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_5_checksum",
+      "offset": 240,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 5 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 5 (EEPROM offset 0x0f0) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_5_magic",
+      "offset": 242,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 5.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_5_size",
+      "offset": 244,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 5.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_5_file_id",
+      "offset": 246,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 5 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_5_save_counter",
+      "offset": 248,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 5 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_5_payload",
+      "offset": 252,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 5.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_6_checksum",
+      "offset": 288,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 6 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 6 (EEPROM offset 0x120) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_6_magic",
+      "offset": 290,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 6.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_6_size",
+      "offset": 292,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 6.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_6_file_id",
+      "offset": 294,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 6 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_6_save_counter",
+      "offset": 296,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 6 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_6_payload",
+      "offset": 300,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 6.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_7_checksum",
+      "offset": 336,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 7 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 7 (EEPROM offset 0x150) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_7_magic",
+      "offset": 338,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 7.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_7_size",
+      "offset": 340,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 7.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_7_file_id",
+      "offset": 342,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 7 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_7_save_counter",
+      "offset": 344,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 7 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_7_payload",
+      "offset": 348,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 7.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_8_checksum",
+      "offset": 384,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 8 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 8 (EEPROM offset 0x180) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_8_magic",
+      "offset": 386,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 8.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_8_size",
+      "offset": 388,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 8.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_8_file_id",
+      "offset": 390,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 8 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_8_save_counter",
+      "offset": 392,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 8 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_8_payload",
+      "offset": 396,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 8.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    },
+    {
+      "name": "ring_slot_9_checksum",
+      "offset": 432,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of wear-leveling ring slot 9 bytes +0x02..+0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 and FUN_08000938 read 48-byte ring slot 9 (EEPROM offset 0x1b0) and verify u16_le at +0x00 against FUN_08000578(buf, 0x30).",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_9_magic",
+      "offset": 434,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit format magic 0xa040 for ring slot 9.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025168 initializes save manager via FUN_080009b4(0x24, 3, 0xa040); FUN_08000630/FUN_08000938 verify u16_le at +0x02 == 0xa040.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_9_size",
+      "offset": 436,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot byte size (0x0030 = 48) for ring slot 9.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009b4 sets slot size = 0x24 + 0x0c = 0x30; FUN_08000630/FUN_08000938 verify u16_le at +0x04 == 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "ring_slot_9_file_id",
+      "offset": 438,
+      "size": 1,
+      "type": "u8",
+      "description": "Logical save file ID for ring slot 9 (0..2 = player files, 0xff = global/system data).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 matches *(s8*)(buf+6) against requested file ID (0xff in FUN_0803a2a0, 0..2 in FUN_08039438)."
+    },
+    {
+      "name": "ring_slot_9_save_counter",
+      "offset": 440,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Monotonic write sequence counter for ring slot 9 (highest valid counter wins per file_id).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000938 and FUN_08000630 select the valid ring slot with the maximum u32_le counter at +0x08."
+    },
+    {
+      "name": "ring_slot_9_payload",
+      "offset": 444,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) save payload for ring slot 9.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000630 copies 0x24 bytes from ring slot +0x0c; unpacked by FUN_08021208 (global) or FUN_080211d0 (player slot)."
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Nintendo/Artoon wear-leveled rotating slot engine (routine 0x08000630/0x08000686) with per-record sequence counter and checksum (routine 0x08000578). Confirmed 8 KiB via live mGBA boot."
 }

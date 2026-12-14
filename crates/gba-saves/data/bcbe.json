@@ -22,6 +22,738 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII 'CBB00001' header magic",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 compares against 0x0804fa3c ('CBB00001'); verified in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "header_setting_08",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Header setting/option halfword at 0x08..0x09",
+      "confidence": "confirmed",
+      "evidence": "FUN_080103f0 unpacks *(u16*)(header + 8) to *DAT_08010418 + 1"
+    },
+    {
+      "name": "header_crc8",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "CRC-8/MAXIM (poly 0x8C) checksum over header bytes 0x00..0x0E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates 0x10-byte header with FUN_0800b4f8 (CRC-8 poly 0x8C); 0x8D in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 16,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 0 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot0_packed_stats_10",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 0 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot0_packed_stats_12",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 0 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot0_packed_stats_14",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 0 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot0_packed_attr_16",
+      "offset": 38,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 0 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot0_packed_attr_17",
+      "offset": 39,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 0 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot0_character_id",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 0 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot0_packed_stats_19",
+      "offset": 41,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 0 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot0_crc8",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 0 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot1_player_name",
+      "offset": 48,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 1 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot1_packed_stats_10",
+      "offset": 64,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 1 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot1_packed_stats_12",
+      "offset": 66,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 1 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot1_packed_stats_14",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 1 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot1_packed_attr_16",
+      "offset": 70,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 1 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot1_packed_attr_17",
+      "offset": 71,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 1 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot1_character_id",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 1 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot1_packed_stats_19",
+      "offset": 73,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 1 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot1_crc8",
+      "offset": 79,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 1 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot2_player_name",
+      "offset": 80,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 2 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot2_packed_stats_10",
+      "offset": 96,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 2 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot2_packed_stats_12",
+      "offset": 98,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 2 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot2_packed_stats_14",
+      "offset": 100,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 2 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot2_packed_attr_16",
+      "offset": 102,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 2 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot2_packed_attr_17",
+      "offset": 103,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 2 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot2_character_id",
+      "offset": 104,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 2 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot2_packed_stats_19",
+      "offset": 105,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 2 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot2_crc8",
+      "offset": 111,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 2 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot3_player_name",
+      "offset": 112,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 3 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot3_packed_stats_10",
+      "offset": 128,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 3 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot3_packed_stats_12",
+      "offset": 130,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 3 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot3_packed_stats_14",
+      "offset": 132,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 3 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot3_packed_attr_16",
+      "offset": 134,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 3 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot3_packed_attr_17",
+      "offset": 135,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 3 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot3_character_id",
+      "offset": 136,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 3 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot3_packed_stats_19",
+      "offset": 137,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 3 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot3_crc8",
+      "offset": 143,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 3 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot4_player_name",
+      "offset": 144,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 4 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot4_packed_stats_10",
+      "offset": 160,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 4 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot4_packed_stats_12",
+      "offset": 162,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 4 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot4_packed_stats_14",
+      "offset": 164,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 4 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot4_packed_attr_16",
+      "offset": 166,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 4 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot4_packed_attr_17",
+      "offset": 167,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 4 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot4_character_id",
+      "offset": 168,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 4 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot4_packed_stats_19",
+      "offset": 169,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 4 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot4_crc8",
+      "offset": 175,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 4 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot5_player_name",
+      "offset": 176,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 5 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot5_packed_stats_10",
+      "offset": 192,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 5 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot5_packed_stats_12",
+      "offset": 194,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 5 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot5_packed_stats_14",
+      "offset": 196,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 5 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot5_packed_attr_16",
+      "offset": 198,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 5 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot5_packed_attr_17",
+      "offset": 199,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 5 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot5_character_id",
+      "offset": 200,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 5 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot5_packed_stats_19",
+      "offset": 201,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 5 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot5_crc8",
+      "offset": 207,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 5 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot6_player_name",
+      "offset": 208,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 6 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot6_packed_stats_10",
+      "offset": 224,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 6 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot6_packed_stats_12",
+      "offset": 226,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 6 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot6_packed_stats_14",
+      "offset": 228,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 6 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot6_packed_attr_16",
+      "offset": 230,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 6 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot6_packed_attr_17",
+      "offset": 231,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 6 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot6_character_id",
+      "offset": 232,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 6 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot6_packed_stats_19",
+      "offset": 233,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 6 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot6_crc8",
+      "offset": 239,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 6 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "slot7_player_name",
+      "offset": 240,
+      "size": 16,
+      "type": "ascii",
+      "description": "Custom player slot 7 null-terminated ASCII name ('Empty' when unused)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac copies 4 u32s from slot+0x00..0x0F; live bcbe.sav contains 'Empty' at all 8 slots"
+    },
+    {
+      "name": "slot7_packed_stats_10",
+      "offset": 256,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 7 4x4-bit packed gameplay stats word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x10..0x11 to runtime player+0x26..0x29"
+    },
+    {
+      "name": "slot7_packed_stats_12",
+      "offset": 258,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 7 4x4-bit packed gameplay stats word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 4 nibbles from slot+0x12..0x13 to runtime player+0x2b..0x2e"
+    },
+    {
+      "name": "slot7_packed_stats_14",
+      "offset": 260,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Custom player slot 7 3x4-bit packed gameplay stats word 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 3 nibbles from slot+0x14..0x15 to runtime player+0x2a, +0x2f, +0x30"
+    },
+    {
+      "name": "slot7_packed_attr_16",
+      "offset": 262,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 7 packed 2x4-bit attributes at slot+0x16",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x16 to runtime player+0x16/+0x17"
+    },
+    {
+      "name": "slot7_packed_attr_17",
+      "offset": 263,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 7 packed 2x4-bit attributes at slot+0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks low/high nibbles of slot+0x17 to runtime player+0x19/+0x1b"
+    },
+    {
+      "name": "slot7_character_id",
+      "offset": 264,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 7 character/appearance ID at slot+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac passes slot+0x18 to FUN_08031bc4 and FUN_08031c5c and stores at runtime player+0x1a"
+    },
+    {
+      "name": "slot7_packed_stats_19",
+      "offset": 265,
+      "size": 4,
+      "type": "bytes",
+      "description": "Custom player slot 7 8x4-bit packed stat nibbles at slot+0x19..0x1C",
+      "confidence": "confirmed",
+      "evidence": "FUN_080104ac unpacks 8 nibbles from slot+0x19..0x1C to runtime player+0x1e..0x25"
+    },
+    {
+      "name": "slot7_crc8",
+      "offset": 271,
+      "size": 1,
+      "type": "u8",
+      "description": "Custom player slot 7 CRC-8/MAXIM checksum over slot bytes 0x00..0x1E",
+      "confidence": "confirmed",
+      "evidence": "FUN_080102e4 validates each 0x20-byte slot with FUN_0800b4f8; 0x6A in live bcbe.sav",
+      "editable": false
+    },
+    {
+      "name": "season_roster_ids",
+      "offset": 272,
+      "size": 40,
+      "type": "bytes",
+      "description": "20 x u16_le season roster/player IDs at 0x110..0x137",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010868 reads 20 u16 values from 0x030005e0 + 0x110 (save offset 0x110)"
+    },
+    {
+      "name": "season_stats_table",
+      "offset": 312,
+      "size": 120,
+      "type": "bytes",
+      "description": "120-byte (0x78) season stats block at 0x138..0x1AF",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010868 copies 0x78 bytes from block+0x28 (save offset 0x138) to *DAT_080109c8 + 0x33c"
+    },
+    {
+      "name": "season_standings_table",
+      "offset": 432,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte season standings/team table at 0x1B0..0x1B9",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010868 unpacks 10 bytes from block+0xA0 (save offset 0x1B0) to DAT_080109cc"
+    },
+    {
+      "name": "season_state_flags",
+      "offset": 496,
+      "size": 15,
+      "type": "bytes",
+      "description": "15 individual season/settings state bytes at 0x1F0..0x1FE",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010868 unpacks save offsets 0x1F0..0x1FE individually into *DAT_080109c8; FUN_080102e4 also reads 0x1FE"
+    },
+    {
+      "name": "season_crc8",
+      "offset": 511,
+      "size": 1,
+      "type": "u8",
+      "description": "CRC-8/MAXIM checksum over 0xF0-byte season block 0x110..0x1FE",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010838 stores FUN_0800b4f8(buf, 0xEF) at buf+0xEF (save offset 0x1FF); FUN_080102e4 validates 0xF0 bytes",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080102e2 verifies 16-byte header ('CBB00001'), eight 32-byte profile slots (0x10..0x110), and 240-byte global block (0x110..0x200), each protected by reflected CRC-8/MAXIM (poly 0x8C, routine 0x0800b4f8). Verified live."
 }

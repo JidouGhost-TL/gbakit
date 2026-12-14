@@ -7,6 +7,117 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 16,
+      "type": "ascii",
+      "description": "16-byte ASCII save signature 'STARFISH2003BTBT'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080197d2 compares 16 bytes at save+0x00 against ROM 0x08087218 ('STARFISH2003BTBT') via FUN_08081874; FUN_0801a000 initializes it.",
+      "editable": false
+    },
+    {
+      "name": "ranking_score_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "1st-place ranking score (default 50000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes save+0x10 to DAT_0801a080 (0x0000c350 = 50000) before copying 0x30 bytes to 0x03006aec."
+    },
+    {
+      "name": "ranking_score_2",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "2nd-place ranking score (default 30000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes save+0x14 to DAT_0801a084 (0x00007530 = 30000)."
+    },
+    {
+      "name": "ranking_score_3",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "3rd-place ranking score (default 15000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes save+0x18 to DAT_0801a088 (0x00003a98 = 15000)."
+    },
+    {
+      "name": "ranking_score_4",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4th-place ranking score (default 7500).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes save+0x1c to DAT_0801a08c (0x00001d4c = 7500)."
+    },
+    {
+      "name": "ranking_score_5",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "5th-place ranking score (default 5000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes save+0x20 to DAT_0801a090 (0x00001388 = 5000)."
+    },
+    {
+      "name": "progress_u32",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit save progress/counter word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes u32_le at save+0x24 to 0; loaded to 0x03006b10 by FUN_080197d2."
+    },
+    {
+      "name": "stat_0",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit save statistic/flag word 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes u16_le at save+0x28 to 0; loaded to 0x03006b14 by FUN_080197d2."
+    },
+    {
+      "name": "stat_1",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit save statistic/flag word 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes u16_le at save+0x2a to 0; loaded to 0x03006b16 by FUN_080197d2."
+    },
+    {
+      "name": "stat_2",
+      "offset": 44,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit save statistic/flag word 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes u16_le at save+0x2c to 0; loaded to 0x03006b18 and accessed in FUN_0800aec8."
+    },
+    {
+      "name": "stat_3",
+      "offset": 46,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit save statistic/flag word 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801a000 initializes u16_le at save+0x2e to 0; loaded to 0x03006b1a by FUN_080197d2."
+    },
+    {
+      "name": "header_xor_checksum",
+      "offset": 255,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit XOR checksum of bytes 0x00..0x2f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080197d2 verifies *(u8*)(buf+0xff) against FUN_080807e0(buf, 0x30) via FUN_08080800 after loading 0x100 bytes from EEPROM.",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; routine 0x08019f02 manages 0x100-byte EEPROM save buffer. Confirmed 512-byte EEPROM via headless emulator probe."
 }

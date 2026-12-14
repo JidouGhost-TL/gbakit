@@ -22,6 +22,65 @@
     }
   ],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII save header signature 'ZRRIYUEN'.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044bec reads EEPROM block 0 (offset 0x00) and compares 8 bytes against ROM 0x08084660 ('ZRRIYUEN').",
+      "editable": false
+    },
+    {
+      "name": "main_save_checksum",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum of the 2560-byte main save block (0x02000000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044d08 loads EEPROM block 1 to 0x03001ea8; FUN_08044d98 compares *(u16*)0x03001ea8 against FUN_08044d70(0x02000000).",
+      "editable": false
+    },
+    {
+      "name": "options_block_checksum",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of the 8-byte options block (0x03001e90).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044ef8 compares *(u16*)(0x03001ea8+2) against FUN_08044ed8(0x03001e90).",
+      "editable": false
+    },
+    {
+      "name": "aux_block_checksum",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum of the 48-byte auxiliary block (0x03001eb0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08045068 compares *(u16*)(0x03001ea8+4) against FUN_08045048(0x03001eb0).",
+      "editable": false
+    },
+    {
+      "name": "save_initialized_flag",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save-initialized flag (0 = empty/uninitialized, non-zero = valid save).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080451f8 checks *(s16*)(0x03001ea8+6) == 0 after loading and verifying all save blocks."
+    },
+    {
+      "name": "main_save_2bit_state_prefix",
+      "offset": 16,
+      "size": 496,
+      "type": "bytes",
+      "description": "First 496 bytes of the 2560-byte main save buffer (2-bit packed state array loaded at 0x02000000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044d98 loads 0x140 EEPROM blocks starting at offset 0x10 into 0x02000000; FUN_0800a2a4, FUN_0800a9e0, and FUN_08012fbc index 2-bit entries from 0x02000000."
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08044bec, routine 0x08044c58, and header data 0x08084660 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 8-byte 'ZRRIYUEN' header at 0x00."
 }

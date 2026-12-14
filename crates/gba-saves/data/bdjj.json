@@ -35,6 +35,199 @@
       "stored_offset": 252
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 6,
+      "type": "ascii",
+      "description": "6-byte ASCII 'DRGBA7' header identifier (followed by 2 zero bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e8ec compares 8 bytes against 0x080471b0 ('DRGBA7\\0\\0'); verified in live bdjj.sav",
+      "editable": false
+    },
+    {
+      "name": "header_setting_0c",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x0C (default 0x0F, unpacked to game+0x00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x0C <-> game+0x00; 0x0F in ROM template and bdjj.sav"
+    },
+    {
+      "name": "header_setting_0d",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x0D (default 0x08, unpacked to game+0x03)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x0D <-> game+0x03; 0x08 in ROM template and bdjj.sav"
+    },
+    {
+      "name": "header_setting_0e",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x0E (default 0x06, unpacked to game+0x02)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x0E <-> game+0x02; 0x06 in ROM template and bdjj.sav"
+    },
+    {
+      "name": "header_setting_0f",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x0F (default 0x01, unpacked to game+0x04)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x0F <-> game+0x04; 0x01 in ROM template and bdjj.sav"
+    },
+    {
+      "name": "header_setting_10",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x10 (default 0x01, unpacked to game+0x06)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x10 <-> game+0x06; 0x01 in ROM template and bdjj.sav"
+    },
+    {
+      "name": "header_setting_11",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Global boot/reset flag byte at 0x11 (checked == 1 in FUN_0802e400, unpacked to game+0x05)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e400 checks *(u8*)(0x03006df0+0x11)==1; FUN_08007f08/FUN_08007f64 copy <-> game+0x05"
+    },
+    {
+      "name": "header_setting_12",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x12 (unpacked to game+0x07)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x12 <-> game+0x07"
+    },
+    {
+      "name": "header_setting_13",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at 0x13 (unpacked to game+0x0B)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007f08/FUN_08007f64 copy header+0x13 <-> game+0x0B"
+    },
+    {
+      "name": "header_checksum",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Negated 16-bit little-endian sum checksum over header bytes 0x00..0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e7b0/FUN_0802e7f8/FUN_0802e8ec compute/verify 12-halfword sum == 0; 0x2B1E in live bdjj.sav",
+      "editable": false
+    },
+    {
+      "name": "track_record_table_0",
+      "offset": 24,
+      "size": 68,
+      "type": "bytes",
+      "description": "17 x 4-byte track record table 0 (profile+0x00..0x43)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 pack/unpack 17x4 bytes between profile+0x00 and game+0x28"
+    },
+    {
+      "name": "track_record_table_1",
+      "offset": 92,
+      "size": 68,
+      "type": "bytes",
+      "description": "17 x 4-byte track record table 1 (profile+0x44..0x87)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 pack/unpack 17x4 bytes between profile+0x44 and game+0x6C"
+    },
+    {
+      "name": "track_record_table_2",
+      "offset": 160,
+      "size": 68,
+      "type": "bytes",
+      "description": "17 x 4-byte track record table 2 (profile+0x88..0xCB)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 pack/unpack 17x4 bytes between profile+0x88 and game+0xB0"
+    },
+    {
+      "name": "track_best_rank_table",
+      "offset": 228,
+      "size": 17,
+      "type": "bytes",
+      "description": "17-byte per-track best rank table (profile+0xCC..0xDC)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 pack/unpack 17 bytes between profile+0xCC and game+0x10, preserving lowest nonzero rank"
+    },
+    {
+      "name": "profile_status_flag",
+      "offset": 245,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile active/empty sentinel at profile+0xDD (0x11 = empty, <0x11 = active)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e6d0 initializes 0x11; FUN_0802e770 validates <0x11; FUN_08007f64 writes 0 on save; 0x11 in blank bdjj.sav"
+    },
+    {
+      "name": "profile_progress_de",
+      "offset": 246,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile progress byte at profile+0xDE (unpacked to game+0x21)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 copy profile+0xDE <-> game+0x21"
+    },
+    {
+      "name": "profile_progress_df",
+      "offset": 247,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile progress byte at profile+0xDF (unpacked to game+0x22)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 copy profile+0xDF <-> game+0x22"
+    },
+    {
+      "name": "profile_progress_e0",
+      "offset": 248,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile progress byte at profile+0xE0 (unpacked to game+0x23)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 copy profile+0xE0 <-> game+0x23"
+    },
+    {
+      "name": "profile_progress_e1",
+      "offset": 249,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile progress byte at profile+0xE1 (unpacked to game+0x0F)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 copy profile+0xE1 <-> game+0x0F"
+    },
+    {
+      "name": "profile_progress_e2",
+      "offset": 250,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile progress byte at profile+0xE2 (unpacked to game+0x24)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e460/FUN_0802e540 copy profile+0xE2 <-> game+0x24"
+    },
+    {
+      "name": "profile_checksum",
+      "offset": 252,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Negated 16-bit little-endian sum checksum over profile bytes 0x18..0xFF",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802e6d0/FUN_0802e540/FUN_0802e770 compute/verify sum16_le_neg over 0xE8 bytes at profile+0xE4; 0x00EF in live bdjj.sav",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true sharing Digimon Racing (BDGE) layout; verified live against headless emulator capture."
 }

@@ -30,6 +30,108 @@
       "stored_offset": 14
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte reversed ASCII '0000EISA' ('ASIE0000') header identifier",
+      "confidence": "confirmed",
+      "evidence": "FUN_080380d4 8-byte compare against 0x0806b110 and FUN_08038014 first-u32 compare; both live b4pj.sav files start with 30 30 30 30 45 49 53 41",
+      "editable": false
+    },
+    {
+      "name": "header_setting_08",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio/option setting byte at header+0x08 (0x07 in baseline .sav)",
+      "confidence": "confirmed",
+      "evidence": "Static field-map on 0x03005d88: written in FUN_0804142c, read in FUN_0802fcb8, FUN_0803007c, FUN_0804113c, FUN_08041480; 0x07 in b4pj.sav"
+    },
+    {
+      "name": "header_setting_09",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Global audio/option setting byte at header+0x09 (0x96 in baseline .sav)",
+      "confidence": "confirmed",
+      "evidence": "Static field-map on 0x03005d89: written in FUN_08041448, read in FUN_0802fcb8, FUN_080412fc, FUN_080414d8; 0x96 in b4pj.sav"
+    },
+    {
+      "name": "header_setting_0a",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option/language byte at header+0x0A passed to FUN_08045100 on boot",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037d4c passes *(u8*)(0x03005d80 + 10) to FUN_08045100; written in FUN_08037d9c"
+    },
+    {
+      "name": "header_setting_0b",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at header+0x0B",
+      "confidence": "confirmed",
+      "evidence": "Static field-map on 0x03005d8b: written in FUN_08037d9c; 0x00 in b4pj.sav"
+    },
+    {
+      "name": "header_field_0c",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global header 16-bit state/flags word at header+0x0C",
+      "confidence": "confirmed",
+      "evidence": "Static field-map on 0x03005d8c..0x03005d8d: read/written in FUN_0801cd28, FUN_08026dd8, FUN_0802fcb8"
+    },
+    {
+      "name": "header_checksum",
+      "offset": 14,
+      "size": 2,
+      "type": "bytes",
+      "description": "Negated 16-bit big-endian sum checksum over header bytes 0x00..0x0F",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038014, FUN_08038094, FUN_080380d4 compute/verify 8-halfword sum == 0; 0xFF80 in b4pj.sav",
+      "editable": false
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 16,
+      "size": 2040,
+      "type": "bytes",
+      "description": "Save slot 0 raw payload (255 EEPROM blocks starting at block 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fdc(slot) reads slot*0xFF+2 for 0xFF blocks (2040 bytes); FUN_08037d4c formats 4 slots with stride 0xFF"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 2056,
+      "size": 2040,
+      "type": "bytes",
+      "description": "Save slot 1 raw payload (255 EEPROM blocks starting at block 257)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fdc(1) reads block 0x101 for 0xFF blocks (2040 bytes); FUN_08037d4c 4-slot loop"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 4096,
+      "size": 2040,
+      "type": "bytes",
+      "description": "Save slot 2 raw payload (255 EEPROM blocks starting at block 512)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fdc(2) reads block 0x200 for 0xFF blocks (2040 bytes); FUN_08037d4c 4-slot loop"
+    },
+    {
+      "name": "slot3_payload",
+      "offset": 6136,
+      "size": 2040,
+      "type": "bytes",
+      "description": "Save slot 3 raw payload (255 EEPROM blocks starting at block 767)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08037fdc(3) reads block 0x2FF for 0xFF blocks (2040 bytes); FUN_08037d4c 4-slot loop"
+    }
+  ],
   "notes": "EEPROM 8 KiB (EEPROM_V124) sharing The Sims: Bustin' Out (ASIE) save layout; verified live against headless emulator capture."
 }

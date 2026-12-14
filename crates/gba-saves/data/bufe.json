@@ -7,6 +7,255 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "dbgt_bank_selector",
+      "offset": 7168,
+      "size": 16,
+      "type": "bytes",
+      "description": "DBGT Transformation active-bank selector (4 x u32_le; all equal & non-zero selects bank 1 at 0x1e08, else bank 0 at 0x1c10).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08834a36 reads 0x400 bytes at EEPROM offset 0x1c00 via FUN_08834998 and tests whether all four u32_le words at +0x00..+0x0f are equal and non-zero.",
+      "editable": false
+    },
+    {
+      "name": "dbgt_bank0_magic",
+      "offset": 7184,
+      "size": 4,
+      "type": "ascii",
+      "description": "DBGT Transformation bank 0 4-byte ASCII magic header.",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc reads 0x170 bytes from bank 0 (offset 0x1c10) via FUN_08834b1a and verifies bytes +0..+3 against _DAT_088047c4+8..11.",
+      "editable": false
+    },
+    {
+      "name": "dbgt_bank0_flag_04",
+      "offset": 7188,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 0 option/status byte at +0x04 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[4] = 0 on fresh/invalid save."
+    },
+    {
+      "name": "dbgt_bank0_flag_05",
+      "offset": 7189,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 0 option/status byte at +0x05 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[5] = 0 on fresh/invalid save."
+    },
+    {
+      "name": "dbgt_bank0_music_volume",
+      "offset": 7190,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 0 music volume (default 8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[6] = 8 and passes it to audio routine FUN_08833222."
+    },
+    {
+      "name": "dbgt_bank0_sfx_volume",
+      "offset": 7191,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 0 sound effects volume (default 3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[7] = 3 and passes it to audio routine FUN_08833f84."
+    },
+    {
+      "name": "dbgt_bank0_flag_08",
+      "offset": 7192,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 0 setting byte at +0x08 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[8] = 0."
+    },
+    {
+      "name": "dbgt_bank0_setting_09",
+      "offset": 7193,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 0 setting byte at +0x09 (default 8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[9] = 8."
+    },
+    {
+      "name": "dbgt_bank0_word_0c",
+      "offset": 7196,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 0 u32_le field at +0x0c (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes u32_le at param_1+0x0c."
+    },
+    {
+      "name": "dbgt_bank0_word_10",
+      "offset": 7200,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 0 u32_le field at +0x10 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes u32_le at param_1+0x10."
+    },
+    {
+      "name": "dbgt_bank0_word_14",
+      "offset": 7204,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 0 u32_le field at +0x14 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes u32_le at param_1+0x14."
+    },
+    {
+      "name": "dbgt_bank0_flags_18",
+      "offset": 7208,
+      "size": 8,
+      "type": "bytes",
+      "description": "DBGT Transformation bank 0 8-byte flags block (+0x18..+0x1f, default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes param_1[0x18..0x1f]."
+    },
+    {
+      "name": "dbgt_bank0_progress_data",
+      "offset": 7216,
+      "size": 332,
+      "type": "bytes",
+      "description": "DBGT Transformation bank 0 332-byte progression/unlock data (+0x20..+0x16b).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes remaining 0x16c-byte payload via FUN_08803218..FUN_088035e6."
+    },
+    {
+      "name": "dbgt_bank0_checksum",
+      "offset": 7548,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 0 integrity word over +0x00..+0x16c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08804558/FUN_088045fc compute/verify u32_le at +0x16c via FUN_08834b6c(buf, 0x16c) + _DAT_088047b8.",
+      "editable": false
+    },
+    {
+      "name": "dbgt_bank1_magic",
+      "offset": 7688,
+      "size": 4,
+      "type": "ascii",
+      "description": "DBGT Transformation bank 1 4-byte ASCII magic header.",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc reads 0x170 bytes from bank 1 (offset 0x1e08) via FUN_08834b1a and verifies bytes +0..+3 against _DAT_088047c4+8..11.",
+      "editable": false
+    },
+    {
+      "name": "dbgt_bank1_flag_04",
+      "offset": 7692,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 1 option/status byte at +0x04 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[4] = 0 on fresh/invalid save."
+    },
+    {
+      "name": "dbgt_bank1_flag_05",
+      "offset": 7693,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 1 option/status byte at +0x05 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[5] = 0 on fresh/invalid save."
+    },
+    {
+      "name": "dbgt_bank1_music_volume",
+      "offset": 7694,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 1 music volume (default 8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[6] = 8 and passes it to audio routine FUN_08833222."
+    },
+    {
+      "name": "dbgt_bank1_sfx_volume",
+      "offset": 7695,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 1 sound effects volume (default 3).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[7] = 3 and passes it to audio routine FUN_08833f84."
+    },
+    {
+      "name": "dbgt_bank1_flag_08",
+      "offset": 7696,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 1 setting byte at +0x08 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[8] = 0."
+    },
+    {
+      "name": "dbgt_bank1_setting_09",
+      "offset": 7697,
+      "size": 1,
+      "type": "u8",
+      "description": "DBGT Transformation bank 1 setting byte at +0x09 (default 8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes param_1[9] = 8."
+    },
+    {
+      "name": "dbgt_bank1_word_0c",
+      "offset": 7700,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 1 u32_le field at +0x0c (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes u32_le at param_1+0x0c."
+    },
+    {
+      "name": "dbgt_bank1_word_10",
+      "offset": 7704,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 1 u32_le field at +0x10 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes u32_le at param_1+0x10."
+    },
+    {
+      "name": "dbgt_bank1_word_14",
+      "offset": 7708,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 1 u32_le field at +0x14 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes u32_le at param_1+0x14."
+    },
+    {
+      "name": "dbgt_bank1_flags_18",
+      "offset": 7712,
+      "size": 8,
+      "type": "bytes",
+      "description": "DBGT Transformation bank 1 8-byte flags block (+0x18..+0x1f, default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc zeroes param_1[0x18..0x1f]."
+    },
+    {
+      "name": "dbgt_bank1_progress_data",
+      "offset": 7720,
+      "size": 332,
+      "type": "bytes",
+      "description": "DBGT Transformation bank 1 332-byte progression/unlock data (+0x20..+0x16b).",
+      "confidence": "confirmed",
+      "evidence": "FUN_088045fc initializes remaining 0x16c-byte payload via FUN_08803218..FUN_088035e6."
+    },
+    {
+      "name": "dbgt_bank1_checksum",
+      "offset": 8052,
+      "size": 4,
+      "type": "u32_le",
+      "description": "DBGT Transformation bank 1 integrity word over +0x00..+0x16c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08804558/FUN_088045fc compute/verify u32_le at +0x16c via FUN_08834b6c(buf, 0x16c) + _DAT_088047b8.",
+      "editable": false
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; 2-in-1 compilation (DBZ: Buu's Fury + DBGT: Transformation), 8 KiB geometry confirmed by live mGBA boot."
 }

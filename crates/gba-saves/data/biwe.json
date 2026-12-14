@@ -7,6 +7,143 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "bookmark_count",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of saved Bible bookmarks (0..126).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 loads EEPROM block 0 into 0x030077b8, validates count <= 0x7e (126) and count == ~complement, and stores count at 0x03007700; FUN_08003f18 writes it."
+    },
+    {
+      "name": "bookmark_count_complement",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitwise NOT (~bookmark_count) integrity check for bookmark_count.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 checks puVar4[0] == (u16)~puVar4[1]; FUN_08003f18 writes ~count to block 0 +0x02.",
+      "editable": false
+    },
+    {
+      "name": "bookmark_0_book",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 0 Bible book number (1..66).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 loads bookmark array from EEPROM blocks 1..63 to 0x030010b0 (4 bytes/entry) and validates byte +0 in 1..66 (0x42) against book table 0x08045ab8; FUN_08003d48 appends entries."
+    },
+    {
+      "name": "bookmark_0_chapter",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 0 chapter number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +1 of bookmark 0 against *(s16*)(book*0xc + 0x08045ab8 + 4); FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_0_verse",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 0 verse number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +2 of bookmark 0 against verse-count table for book/chapter; FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_1_book",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 1 Bible book number (1..66).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 loads bookmark array from EEPROM blocks 1..63 to 0x030010b0 (4 bytes/entry) and validates byte +0 in 1..66 (0x42) against book table 0x08045ab8; FUN_08003d48 appends entries."
+    },
+    {
+      "name": "bookmark_1_chapter",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 1 chapter number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +1 of bookmark 1 against *(s16*)(book*0xc + 0x08045ab8 + 4); FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_1_verse",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 1 verse number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +2 of bookmark 1 against verse-count table for book/chapter; FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_2_book",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 2 Bible book number (1..66).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 loads bookmark array from EEPROM blocks 1..63 to 0x030010b0 (4 bytes/entry) and validates byte +0 in 1..66 (0x42) against book table 0x08045ab8; FUN_08003d48 appends entries."
+    },
+    {
+      "name": "bookmark_2_chapter",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 2 chapter number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +1 of bookmark 2 against *(s16*)(book*0xc + 0x08045ab8 + 4); FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_2_verse",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 2 verse number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +2 of bookmark 2 against verse-count table for book/chapter; FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_3_book",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 3 Bible book number (1..66).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 loads bookmark array from EEPROM blocks 1..63 to 0x030010b0 (4 bytes/entry) and validates byte +0 in 1..66 (0x42) against book table 0x08045ab8; FUN_08003d48 appends entries."
+    },
+    {
+      "name": "bookmark_3_chapter",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 3 chapter number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +1 of bookmark 3 against *(s16*)(book*0xc + 0x08045ab8 + 4); FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmark_3_verse",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Bookmark 3 verse number (1-based).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 validates byte +2 of bookmark 3 against verse-count table for book/chapter; FUN_08003d48 writes it."
+    },
+    {
+      "name": "bookmarks_remaining",
+      "offset": 24,
+      "size": 488,
+      "type": "bytes",
+      "description": "Remaining 122 bookmark entries (bookmarks 4..125, 4 bytes each: book, chapter, verse, pad).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003db8 and FUN_08003f18 read/write up to 126 (0x7e) 4-byte bookmark entries across EEPROM blocks 1..63 (offsets 0x08..0x1ff)."
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08003db8 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with complemented u16 header guard words at 0x00 and 0x02."
 }

@@ -7,6 +7,178 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 16-bit header magic (0xAD66)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027fe0 reads first 16 bits via FUN_08018198(16) and compares against DAT_080280b4 (0xAD66); FUN_080280f8 writes DAT_080281d0",
+      "editable": false
+    },
+    {
+      "name": "slot0_checksum_hi",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 upper 16 bits of 32-bit slot checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes FUN_08027dc8() >> 16 at bits 16..31; FUN_08027fe0 verifies against FUN_08027dc8()",
+      "editable": false
+    },
+    {
+      "name": "slot0_checksum_lo",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 lower 16 bits of 32-bit slot checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes FUN_08027dc8() & 0xFFFF at bits 32..47; FUN_08027fe0 verifies against FUN_08027dc8()",
+      "editable": false
+    },
+    {
+      "name": "slot0_stage_progress",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 stage/progress byte (bits 56..63, low byte of u16 word 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 packs *DAT_080281d4 (8 bits) at bits 56..63 via FUN_08018110 (low byte of u16_le word 3) and caches it in slot summary array DAT_08028208"
+    },
+    {
+      "name": "slot0_save_version",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 save format version byte (value 3; bits 48..55, high byte of u16 word 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes version=3 at bits 48..55 via FUN_08018110 (high byte of u16_le word 3); FUN_08027fe0 gates trailing fields on version > 1 and > 2"
+    },
+    {
+      "name": "slot0_packed_level_ratings",
+      "offset": 8,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 0 packed bitstream of ten 3-bit level ratings, 8-bit extra field, and 1-bit flag (bits 64..102)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8/FUN_08027fe0 pack/unpack 10x3-bit values + 8-bit byte + 1-bit flag into u16_le words 4..6 via FUN_08018110/FUN_08018198"
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 16-bit header magic (0xAD66)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027fe0 reads first 16 bits via FUN_08018198(16) and compares against DAT_080280b4 (0xAD66); FUN_080280f8 writes DAT_080281d0",
+      "editable": false
+    },
+    {
+      "name": "slot1_checksum_hi",
+      "offset": 170,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 upper 16 bits of 32-bit slot checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes FUN_08027dc8() >> 16 at bits 16..31; FUN_08027fe0 verifies against FUN_08027dc8()",
+      "editable": false
+    },
+    {
+      "name": "slot1_checksum_lo",
+      "offset": 172,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 lower 16 bits of 32-bit slot checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes FUN_08027dc8() & 0xFFFF at bits 32..47; FUN_08027fe0 verifies against FUN_08027dc8()",
+      "editable": false
+    },
+    {
+      "name": "slot1_stage_progress",
+      "offset": 174,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 stage/progress byte (bits 56..63, low byte of u16 word 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 packs *DAT_080281d4 (8 bits) at bits 56..63 via FUN_08018110 (low byte of u16_le word 3) and caches it in slot summary array DAT_08028208"
+    },
+    {
+      "name": "slot1_save_version",
+      "offset": 175,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 save format version byte (value 3; bits 48..55, high byte of u16 word 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes version=3 at bits 48..55 via FUN_08018110 (high byte of u16_le word 3); FUN_08027fe0 gates trailing fields on version > 1 and > 2"
+    },
+    {
+      "name": "slot1_packed_level_ratings",
+      "offset": 176,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 1 packed bitstream of ten 3-bit level ratings, 8-bit extra field, and 1-bit flag (bits 64..102)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8/FUN_08027fe0 pack/unpack 10x3-bit values + 8-bit byte + 1-bit flag into u16_le words 4..6 via FUN_08018110/FUN_08018198"
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 336,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 16-bit header magic (0xAD66)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027fe0 reads first 16 bits via FUN_08018198(16) and compares against DAT_080280b4 (0xAD66); FUN_080280f8 writes DAT_080281d0",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum_hi",
+      "offset": 338,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 upper 16 bits of 32-bit slot checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes FUN_08027dc8() >> 16 at bits 16..31; FUN_08027fe0 verifies against FUN_08027dc8()",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum_lo",
+      "offset": 340,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 lower 16 bits of 32-bit slot checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes FUN_08027dc8() & 0xFFFF at bits 32..47; FUN_08027fe0 verifies against FUN_08027dc8()",
+      "editable": false
+    },
+    {
+      "name": "slot2_stage_progress",
+      "offset": 342,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 stage/progress byte (bits 56..63, low byte of u16 word 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 packs *DAT_080281d4 (8 bits) at bits 56..63 via FUN_08018110 (low byte of u16_le word 3) and caches it in slot summary array DAT_08028208"
+    },
+    {
+      "name": "slot2_save_version",
+      "offset": 343,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 save format version byte (value 3; bits 48..55, high byte of u16 word 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8 writes version=3 at bits 48..55 via FUN_08018110 (high byte of u16_le word 3); FUN_08027fe0 gates trailing fields on version > 1 and > 2"
+    },
+    {
+      "name": "slot2_packed_level_ratings",
+      "offset": 344,
+      "size": 6,
+      "type": "bytes",
+      "description": "Slot 2 packed bitstream of ten 3-bit level ratings, 8-bit extra field, and 1-bit flag (bits 64..102)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080280f8/FUN_08027fe0 pack/unpack 10x3-bit values + 8-bit byte + 1-bit flag into u16_le words 4..6 via FUN_08018110/FUN_08018198"
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x080181f4 manages fixed-block EEPROM slots (cluster WAVE_C_EEPROM-12 alongside BQNE/BRHE/BTNE)."
 }

@@ -15,6 +15,302 @@
       "stored_offset": 0
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "header_crc32",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "IEEE CRC-32 checksum over header bytes 0x04..0xef.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092b4 and FUN_080097e8 compute CRC-32 over 0x0201ad4c+0x04 for 0xec bytes and verify/store it at offset 0x00.",
+      "editable": false
+    },
+    {
+      "name": "header_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit header signature 0xaffe010c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092b4 validates *(u32*)(0x0201ad4c+0x04) == 0xaffe010c (-0x5001fef4); FUN_080097e8 writes 0xaffe010c; confirmed in live bfrp.sav.",
+      "editable": false
+    },
+    {
+      "name": "slot_valid_mask",
+      "offset": 8,
+      "size": 4,
+      "type": "bitflags",
+      "description": "Bitmask of occupied save slots (bits 0..4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009058 tests bits 0..4 of *(u32*)(0x0201ad4c+0x08); FUN_0800963c sets bit (1 << slot) on save."
+    },
+    {
+      "name": "slot_0_crc32",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32 of save slot 0 payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores CRC-32 of slot 0 0x5c0-byte buffer at header+0x0c; FUN_08009058 verifies it.",
+      "editable": false
+    },
+    {
+      "name": "slot_0_state_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 summary/state word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores FUN_0807237c() result at header+0x10."
+    },
+    {
+      "name": "slot_0_name",
+      "offset": 20,
+      "size": 17,
+      "type": "ascii",
+      "description": "NUL-terminated ASCII name for save slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c copies slot 0 name string via FUN_0808bc94 (strcpy) to header+0x14 (17 bytes before +0x25)."
+    },
+    {
+      "name": "slot_0_progress_value",
+      "offset": 37,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progress/counter value for save slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u32*)0x02020d38 across header+0x25..+0x28 (unaligned LE)."
+    },
+    {
+      "name": "slot_0_sub_value",
+      "offset": 41,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit secondary value for save slot 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u16*)0x02020d40 at header+0x29..+0x2a."
+    },
+    {
+      "name": "slot_1_crc32",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32 of save slot 1 payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores CRC-32 of slot 1 0x5c0-byte buffer at header+0x2c; FUN_08009058 verifies it.",
+      "editable": false
+    },
+    {
+      "name": "slot_1_state_word",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 summary/state word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores FUN_0807237c() result at header+0x30."
+    },
+    {
+      "name": "slot_1_name",
+      "offset": 52,
+      "size": 17,
+      "type": "ascii",
+      "description": "NUL-terminated ASCII name for save slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c copies slot 1 name string via FUN_0808bc94 (strcpy) to header+0x34 (17 bytes before +0x45)."
+    },
+    {
+      "name": "slot_1_progress_value",
+      "offset": 69,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progress/counter value for save slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u32*)0x02020d38 across header+0x45..+0x48 (unaligned LE)."
+    },
+    {
+      "name": "slot_1_sub_value",
+      "offset": 73,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit secondary value for save slot 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u16*)0x02020d40 at header+0x49..+0x4a."
+    },
+    {
+      "name": "slot_2_crc32",
+      "offset": 76,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32 of save slot 2 payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores CRC-32 of slot 2 0x5c0-byte buffer at header+0x4c; FUN_08009058 verifies it.",
+      "editable": false
+    },
+    {
+      "name": "slot_2_state_word",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 summary/state word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores FUN_0807237c() result at header+0x50."
+    },
+    {
+      "name": "slot_2_name",
+      "offset": 84,
+      "size": 17,
+      "type": "ascii",
+      "description": "NUL-terminated ASCII name for save slot 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c copies slot 2 name string via FUN_0808bc94 (strcpy) to header+0x54 (17 bytes before +0x65)."
+    },
+    {
+      "name": "slot_2_progress_value",
+      "offset": 101,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progress/counter value for save slot 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u32*)0x02020d38 across header+0x65..+0x68 (unaligned LE)."
+    },
+    {
+      "name": "slot_2_sub_value",
+      "offset": 105,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit secondary value for save slot 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u16*)0x02020d40 at header+0x69..+0x6a."
+    },
+    {
+      "name": "slot_3_crc32",
+      "offset": 108,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32 of save slot 3 payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores CRC-32 of slot 3 0x5c0-byte buffer at header+0x6c; FUN_08009058 verifies it.",
+      "editable": false
+    },
+    {
+      "name": "slot_3_state_word",
+      "offset": 112,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 3 summary/state word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores FUN_0807237c() result at header+0x70."
+    },
+    {
+      "name": "slot_3_name",
+      "offset": 116,
+      "size": 17,
+      "type": "ascii",
+      "description": "NUL-terminated ASCII name for save slot 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c copies slot 3 name string via FUN_0808bc94 (strcpy) to header+0x74 (17 bytes before +0x85)."
+    },
+    {
+      "name": "slot_3_progress_value",
+      "offset": 133,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progress/counter value for save slot 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u32*)0x02020d38 across header+0x85..+0x88 (unaligned LE)."
+    },
+    {
+      "name": "slot_3_sub_value",
+      "offset": 137,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit secondary value for save slot 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u16*)0x02020d40 at header+0x89..+0x8a."
+    },
+    {
+      "name": "slot_4_crc32",
+      "offset": 140,
+      "size": 4,
+      "type": "u32_le",
+      "description": "CRC-32 of save slot 4 payload.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores CRC-32 of slot 4 0x5c0-byte buffer at header+0x8c; FUN_08009058 verifies it.",
+      "editable": false
+    },
+    {
+      "name": "slot_4_state_word",
+      "offset": 144,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 4 summary/state word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c stores FUN_0807237c() result at header+0x90."
+    },
+    {
+      "name": "slot_4_name",
+      "offset": 148,
+      "size": 17,
+      "type": "ascii",
+      "description": "NUL-terminated ASCII name for save slot 4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c copies slot 4 name string via FUN_0808bc94 (strcpy) to header+0x94 (17 bytes before +0xa5)."
+    },
+    {
+      "name": "slot_4_progress_value",
+      "offset": 165,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progress/counter value for save slot 4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u32*)0x02020d38 across header+0xa5..+0xa8 (unaligned LE)."
+    },
+    {
+      "name": "slot_4_sub_value",
+      "offset": 169,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit secondary value for save slot 4.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800963c packs *(u16*)0x02020d40 at header+0xa9..+0xaa."
+    },
+    {
+      "name": "global_settings_block",
+      "offset": 172,
+      "size": 60,
+      "type": "bytes",
+      "description": "60-byte (15 x u32) global settings/unlock block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092b4, FUN_0800963c, and FUN_080097e8 copy 15 u32 words between 0x0203c0b4 and header+0xac..+0xe7."
+    },
+    {
+      "name": "global_config_word",
+      "offset": 232,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global configuration word (default 5).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092b4 initializes header+0xe8 to 5 and writes FUN_08013c80() (*(u32*)0x0201ec44); observed 0x05 in live bfrp.sav."
+    },
+    {
+      "name": "global_flags_u16",
+      "offset": 236,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global 16-bit system/option flags.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092b4 and FUN_080097e8 store FUN_08071a3c() at header+0xec; observed 0x00b3 in live bfrp.sav."
+    },
+    {
+      "name": "global_option_byte",
+      "offset": 238,
+      "size": 1,
+      "type": "u8",
+      "description": "Global 8-bit option byte.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080092b4 and FUN_080097e8 store *(u8*)(0x0202132c+0x0a) at header+0xee."
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0808837a (EEPROM_V126) plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with standard CRC-32/IEEE over 0x004..0x0F0 stored LE at 0x000 (live verified 0x89544D82)."
 }

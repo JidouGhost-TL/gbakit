@@ -7,6 +7,395 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "options_byte_0",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Global options byte 0 (validated < 9, default 4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8 loads 8 bytes from EEPROM offset 0 via FUN_0803fc3a and validates bStack_1c < 9 (default 4).",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      }
+    },
+    {
+      "name": "options_music_volume",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Music volume setting (validated < 9, default 6).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8 loads offset 1 (default 6, validated < 9) and passes param_1[1] to audio routine FUN_0803e42a.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      }
+    },
+    {
+      "name": "options_sfx_volume",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound effects volume setting (validated < 9, default 4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8 loads offset 2 (default 4, validated < 9) and passes param_1[2] to audio routine FUN_0803f18c.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 8
+      }
+    },
+    {
+      "name": "options_byte_3",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Global options byte 3 (default 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8/FUN_08006b5e read/write byte at offset 3 (default 0)."
+    },
+    {
+      "name": "options_checksum",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global options integrity word computed by FUN_0803fc4e(buf, 4) + DAT_08006b9c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8 verifies iStack_18 at offset 4 against FUN_0803fc4e + _DAT_08006b9c; FUN_08006b5e writes it.",
+      "editable": false
+    },
+    {
+      "name": "slot0_world_state",
+      "offset": 16,
+      "size": 1272,
+      "type": "bytes",
+      "description": "Save slot 0 world/quest/inventory state block (0x4f8 bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0/FUN_0800491a transfer 0x8b0 bytes at EEPROM offset 0x10 + 0*0x8b0; FUN_080502bc copies 0x4f8 bytes at slot+0x000."
+    },
+    {
+      "name": "slot0_char0_hp_current",
+      "offset": 1310,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 character 0 current HP.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0 initializes 9 character structs (stride 0x68) at slot+0x4f8 via FUN_0801339c, setting +0x16 (current HP)."
+    },
+    {
+      "name": "slot0_char0_hp_max",
+      "offset": 1312,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 character 0 max HP.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x18 (max HP) alongside +0x16."
+    },
+    {
+      "name": "slot0_char0_ep_current",
+      "offset": 1314,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 character 0 current EP/Ki.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x1a (current EP)."
+    },
+    {
+      "name": "slot0_char0_ep_max",
+      "offset": 1316,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 0 character 0 max EP/Ki.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x1c (max EP) alongside +0x1a."
+    },
+    {
+      "name": "slot0_char0_stat_strength",
+      "offset": 1328,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 character 0 stat byte 0 (Strength).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x28 from base stats table param_2[6]."
+    },
+    {
+      "name": "slot0_char0_stat_power",
+      "offset": 1329,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 character 0 stat byte 1 (Power).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x29 from base stats table param_2[7]."
+    },
+    {
+      "name": "slot0_char0_stat_endurance",
+      "offset": 1330,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 character 0 stat byte 2 (Endurance).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x2a from base stats table param_2[8]."
+    },
+    {
+      "name": "slot0_char0_stat_speed",
+      "offset": 1331,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 character 0 stat byte 3 (Speed).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x2b from base stats table param_2[9]."
+    },
+    {
+      "name": "slot0_footer_word_0",
+      "offset": 2224,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 footer word 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080502bc copies u32_le at slot+0x8a0 after the 9 character structs."
+    },
+    {
+      "name": "slot0_footer_word_1",
+      "offset": 2228,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 footer word 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080502bc copies u32_le at slot+0x8a4."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 2236,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 integrity word computed over slot+0x000..+0x8ac.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0/FUN_0800491a verify/write u32_le checksum at slot+0x8ac via FUN_0803fc4e(slot, 0x8ac).",
+      "editable": false
+    },
+    {
+      "name": "slot1_world_state",
+      "offset": 2240,
+      "size": 1272,
+      "type": "bytes",
+      "description": "Save slot 1 world/quest/inventory state block (0x4f8 bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0/FUN_0800491a transfer 0x8b0 bytes at EEPROM offset 0x10 + 1*0x8b0; FUN_080502bc copies 0x4f8 bytes at slot+0x000."
+    },
+    {
+      "name": "slot1_char0_hp_current",
+      "offset": 3534,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 character 0 current HP.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0 initializes 9 character structs (stride 0x68) at slot+0x4f8 via FUN_0801339c, setting +0x16 (current HP)."
+    },
+    {
+      "name": "slot1_char0_hp_max",
+      "offset": 3536,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 character 0 max HP.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x18 (max HP) alongside +0x16."
+    },
+    {
+      "name": "slot1_char0_ep_current",
+      "offset": 3538,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 character 0 current EP/Ki.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x1a (current EP)."
+    },
+    {
+      "name": "slot1_char0_ep_max",
+      "offset": 3540,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 1 character 0 max EP/Ki.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x1c (max EP) alongside +0x1a."
+    },
+    {
+      "name": "slot1_char0_stat_strength",
+      "offset": 3552,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 character 0 stat byte 0 (Strength).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x28 from base stats table param_2[6]."
+    },
+    {
+      "name": "slot1_char0_stat_power",
+      "offset": 3553,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 character 0 stat byte 1 (Power).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x29 from base stats table param_2[7]."
+    },
+    {
+      "name": "slot1_char0_stat_endurance",
+      "offset": 3554,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 character 0 stat byte 2 (Endurance).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x2a from base stats table param_2[8]."
+    },
+    {
+      "name": "slot1_char0_stat_speed",
+      "offset": 3555,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 character 0 stat byte 3 (Speed).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x2b from base stats table param_2[9]."
+    },
+    {
+      "name": "slot1_footer_word_0",
+      "offset": 4448,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 footer word 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080502bc copies u32_le at slot+0x8a0 after the 9 character structs."
+    },
+    {
+      "name": "slot1_footer_word_1",
+      "offset": 4452,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 footer word 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080502bc copies u32_le at slot+0x8a4."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 4460,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 integrity word computed over slot+0x000..+0x8ac.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0/FUN_0800491a verify/write u32_le checksum at slot+0x8ac via FUN_0803fc4e(slot, 0x8ac).",
+      "editable": false
+    },
+    {
+      "name": "slot2_world_state",
+      "offset": 4464,
+      "size": 1272,
+      "type": "bytes",
+      "description": "Save slot 2 world/quest/inventory state block (0x4f8 bytes).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0/FUN_0800491a transfer 0x8b0 bytes at EEPROM offset 0x10 + 2*0x8b0; FUN_080502bc copies 0x4f8 bytes at slot+0x000."
+    },
+    {
+      "name": "slot2_char0_hp_current",
+      "offset": 5758,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 character 0 current HP.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0 initializes 9 character structs (stride 0x68) at slot+0x4f8 via FUN_0801339c, setting +0x16 (current HP)."
+    },
+    {
+      "name": "slot2_char0_hp_max",
+      "offset": 5760,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 character 0 max HP.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x18 (max HP) alongside +0x16."
+    },
+    {
+      "name": "slot2_char0_ep_current",
+      "offset": 5762,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 character 0 current EP/Ki.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x1a (current EP)."
+    },
+    {
+      "name": "slot2_char0_ep_max",
+      "offset": 5764,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save slot 2 character 0 max EP/Ki.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x1c (max EP) alongside +0x1a."
+    },
+    {
+      "name": "slot2_char0_stat_strength",
+      "offset": 5776,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 character 0 stat byte 0 (Strength).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x28 from base stats table param_2[6]."
+    },
+    {
+      "name": "slot2_char0_stat_power",
+      "offset": 5777,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 character 0 stat byte 1 (Power).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x29 from base stats table param_2[7]."
+    },
+    {
+      "name": "slot2_char0_stat_endurance",
+      "offset": 5778,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 character 0 stat byte 2 (Endurance).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x2a from base stats table param_2[8]."
+    },
+    {
+      "name": "slot2_char0_stat_speed",
+      "offset": 5779,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 character 0 stat byte 3 (Speed).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801339c initializes character struct +0x2b from base stats table param_2[9]."
+    },
+    {
+      "name": "slot2_footer_word_0",
+      "offset": 6672,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 footer word 0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080502bc copies u32_le at slot+0x8a0 after the 9 character structs."
+    },
+    {
+      "name": "slot2_footer_word_1",
+      "offset": 6676,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 footer word 1.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080502bc copies u32_le at slot+0x8a4."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 6684,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 integrity word computed over slot+0x000..+0x8ac.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080048a0/FUN_0800491a verify/write u32_le checksum at slot+0x8ac via FUN_0803fc4e(slot, 0x8ac).",
+      "editable": false
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x0803d7aa and routine 0x0803fb7c (calling 64-kbit EEPROM configuration routine 0x080407a0(0x40) and loading 0x2000 bytes, EEPROM_V124) plus libmgba probe confirm 8KB EEPROM (eeprom_rev8=true)."
 }
