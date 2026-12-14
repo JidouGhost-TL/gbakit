@@ -8,13 +8,112 @@
   "checksums": [],
   "fields": [
     {
-      "name": "sram_partition_base",
-      "offset": 0,
-      "size": 32768,
-      "type": "bytes",
-      "description": "4-in-1 compilation SRAM region addressed from 0x0e000000 by sub-ROM save drivers (routine 0x08c048f4 initializes SRAM descriptor base at 0x0e000000)",
+      "name": "state_flags_0x0090",
+      "offset": 144,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0090 accessed in Ghidra",
       "confidence": "confirmed",
-      "evidence": "routine 0x08c048f4 sets SRAM base pointer puVar1[2] = 0x0e000000"
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03000ae8 (save +0x0090) u8 (W: FUN_08c04afc, FUN_08c04b38, FUN_08c05004, FUN_08c05028; R: FUN_08c04a34, FUN_08c04a98, FUN_08c04afc, FUN_08c04b38)"
+    },
+    {
+      "name": "save_byte_0x0092",
+      "offset": 146,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0092 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03000aea (save +0x0092) u8 (W: FUN_08c04afc, FUN_08c04b38, FUN_08c04b7c, FUN_08c05004; R: FUN_08c04b38, FUN_08c05140)"
+    },
+    {
+      "name": "state_flags_0x0093",
+      "offset": 147,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0093 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03000aeb (save +0x0093) u8 (W: FUN_08c04afc, FUN_08c04b38; R: FUN_08c04b38, FUN_08c04b60, FUN_08c04b7c, FUN_08c04c58)"
+    },
+    {
+      "name": "stat_word_0x017a",
+      "offset": 378,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x017a accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03000bd2 (save +0x017a) u16_le (W: FUN_08409bb2, FUN_08409bb4, FUN_08409bd2, FUN_08409c46; R: FUN_08409bb2, FUN_08409bb4, FUN_08409bd2, FUN_08409c46)"
+    },
+    {
+      "name": "stat_word_0x017e",
+      "offset": 382,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x017e accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03000bd6 (save +0x017e) u16_le (W: FUN_084090e6, FUN_084090e8, FUN_0840910e, FUN_0840914c; R: FUN_084090e6, FUN_084090e8, FUN_0840910e, FUN_0840914c)"
+    },
+    {
+      "name": "stat_dword_0x07bc",
+      "offset": 1980,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save u32_le field at +0x07bc accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03001214 (save +0x07bc) u32_le (W: FUN_0840914c, FUN_08409186, FUN_08409188; R: FUN_08409186, FUN_08409188, FUN_084093c6, FUN_084093c8)"
+    },
+    {
+      "name": "stat_dword_0x07c0",
+      "offset": 1984,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save u32_le field at +0x07c0 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03001218 (save +0x07c0) u32_le (W: FUN_084090e6, FUN_084090e8, FUN_0840910e, FUN_0840914c; R: FUN_08409186, FUN_08409188)"
+    },
+    {
+      "name": "state_flags_0x09fc",
+      "offset": 2556,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x09fc accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x03001454 (save +0x09fc) u8 (W: FUN_0800070e, FUN_08000710, FUN_08000726, FUN_08000738; R: FUN_0800070e, FUN_08000710, FUN_08000726, FUN_08000738)"
+    },
+    {
+      "name": "state_flags_0x0a48",
+      "offset": 2632,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0a48 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x030014a0 (save +0x0a48) u8 (W: FUN_08001cee, FUN_08001cf0; R: FUN_08001cee, FUN_08001cf0, FUN_08001f8e, FUN_0800208e)"
+    },
+    {
+      "name": "stat_dword_0x0a54",
+      "offset": 2644,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save u32_le field at +0x0a54 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x030014ac (save +0x0a54) u32_le (W: FUN_08001f8e, FUN_0800208e, FUN_080020b2, FUN_080020ea; R: FUN_08001f8e, FUN_0800208e, FUN_080020b2, FUN_080020ea)"
+    },
+    {
+      "name": "state_flags_0x0a70",
+      "offset": 2672,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0a70 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x030014c8 (save +0x0a70) u8 (W: FUN_08001d2e, FUN_08001d30; R: FUN_0800070e, FUN_08000710, FUN_08000726, FUN_08000738)"
+    },
+    {
+      "name": "state_flags_0x0d5c",
+      "offset": 3420,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0d5c accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BI4E (hop1 save-loop buffer 0x03000a58 in FUN_08c048f4); RAM 0x030017b4 (save +0x0d5c) u8 (W: FUN_08c1c034, FUN_08c1c628; R: FUN_08c1c118, FUN_08c1c2e8, FUN_08c1c574, FUN_08c1c628)"
     }
   ]
 }

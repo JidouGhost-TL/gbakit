@@ -30,10 +30,112 @@
       "evidence": "Matches saves/cap-00-future-0.sav first 8 bytes."
     },
     {
-      "name": "game_progress_and_records",
-      "offset": 8,
-      "size": 504,
-      "type": "bytes"
+      "name": "state_flags_0x0009",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0009 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024c9 (save +0x0009) u8 (W: FUN_0801b88e; R: FUN_0801d0c2, FUN_0801fd76, FUN_0801fe6c, FUN_0801fe9a)"
+    },
+    {
+      "name": "stat_word_0x000a",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save u16_le field at +0x000a accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024ca (save +0x000a) u16_le (W: FUN_0801b88e; R: FUN_0801fd76, FUN_08021198, FUN_08021630, FUN_08022008)"
+    },
+    {
+      "name": "state_flags_0x000c",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x000c accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024cc (save +0x000c) u8 (R: FUN_0801fd76, FUN_08021198, FUN_08021630, FUN_08022008)"
+    },
+    {
+      "name": "state_flags_0x000d",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x000d accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024cd (save +0x000d) u8 (R: FUN_0801fd76, FUN_0801fe6c, FUN_0801fe9a, FUN_08021198)"
+    },
+    {
+      "name": "state_flags_0x000e",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x000e accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024ce (save +0x000e) u8 (R: FUN_0801fd76, FUN_0801fe6c, FUN_0801fe9a, FUN_0801ff12)"
+    },
+    {
+      "name": "save_byte_0x0014",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0014 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024d4 (save +0x0014) u8 (W: FUN_0801fa78; R: FUN_0801fa78)"
+    },
+    {
+      "name": "save_byte_0x0015",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0015 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024d5 (save +0x0015) u8 (W: FUN_0801fa78; R: FUN_0801fa78)"
+    },
+    {
+      "name": "record_table_0x0017",
+      "offset": 23,
+      "size": 7,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x0017 (7 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024d7 (save +0x0017, 7B) Rule T1 base 0x030024d7 via FUN_08026074(ptr-deref) FUN_08026e38(ptr-deref) FUN_08027020(ptr-deref)"
+    },
+    {
+      "name": "state_flags_0x001e",
+      "offset": 30,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x001e accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024de (save +0x001e) u8 (R: FUN_0801fd76, FUN_08021198, FUN_08021630, FUN_08022008)"
+    },
+    {
+      "name": "state_flags_0x001f",
+      "offset": 31,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x001f accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024df (save +0x001f) u8 (R: FUN_0801fd76, FUN_0801fe6c, FUN_0801fe9a, FUN_08021198)"
+    },
+    {
+      "name": "state_flags_0x0020",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0020 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024e0 (save +0x0020) u8 (R: FUN_0801fd76, FUN_0801fe6c, FUN_0801fe9a, FUN_0801ff12)"
+    },
+    {
+      "name": "record_table_0x0035",
+      "offset": 53,
+      "size": 11,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x0035 (11 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AAOE (direct IO arg 0x030024c0 passed from FUN_0801c78e->FUN_080338b8); RAM 0x030024f5 (save +0x0035, 11B) Rule T1 base 0x030024f5 via FUN_08026e38(ptr-deref)"
     }
   ]
 }

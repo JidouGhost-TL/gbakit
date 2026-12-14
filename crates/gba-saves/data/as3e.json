@@ -51,6 +51,15 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "routine 0x080183ec sums 127 u32_le words [0x04..0x200) and requires sum == 0xFFFFFFFF"
+    },
+    {
+      "name": "record_table_0x000c",
+      "offset": 12,
+      "size": 500,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x000c (500 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra AS3E (hop1 save-loop buffer 0x02009920 in FUN_080184be); RAM 0x0200992c (save +0x000c, 500B) Rule T1 base 0x0200992c via FUN_0801830c(ptr-arg:FUN_08018290) FUN_080183ea(ptr-arg:FUN_080182cc) FUN_080183ec(ptr-arg:FUN_080182cc) FUN_08018406(ptr-arg:FUN_080182cc)"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08017cfe, routine 0x080183ec, and routine 0x0801851a plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'KSS\\r' magic at 0x04 and one's-complement sum32_le_words over [0x04..0x200) stored at 0x08."

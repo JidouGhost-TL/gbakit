@@ -29,6 +29,61 @@
       "stored_offset": 4094
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "save_byte_0x0007",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0007 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BG8J (direct IO arg 0x02012000 passed from FUN_0800633c->FUN_08006360); RAM 0x02012007 (save +0x0007) u8 (W: FUN_08006278; R: FUN_080062e0)"
+    },
+    {
+      "name": "save_byte_0x0008",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0008 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BG8J (direct IO arg 0x02012000 passed from FUN_0800633c->FUN_08006360); RAM 0x02012008 (save +0x0008) u8 (W: FUN_08006278)"
+    },
+    {
+      "name": "save_byte_0x0559",
+      "offset": 1369,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0559 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BG8J (direct IO arg 0x02012000 passed from FUN_0800633c->FUN_08006360); RAM 0x02012559 (save +0x0559) u8 (W: FUN_082bbec4; R: FUN_082bbec4)"
+    },
+    {
+      "name": "save_byte_0x0898",
+      "offset": 2200,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0898 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BG8J (direct IO arg 0x02012000 passed from FUN_0800633c->FUN_08006360); RAM 0x02012898 (save +0x0898) u8 (W: FUN_082bbdec; R: FUN_082bbdec)"
+    },
+    {
+      "name": "save_byte_0x0c6d",
+      "offset": 3181,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0c6d accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BG8J (direct IO arg 0x02012000 passed from FUN_0800633c->FUN_08006360); RAM 0x02012c6d (save +0x0c6d) u8 (W: FUN_082830f8; R: FUN_082830f8)"
+    },
+    {
+      "name": "save_byte_0x0fac",
+      "offset": 4012,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0fac accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BG8J (direct IO arg 0x02012000 passed from FUN_0800633c->FUN_08006360); RAM 0x02012fac (save +0x0fac) u8 (W: FUN_08283020; R: FUN_08283020)"
+    }
+  ],
   "notes": "Static ROM analysis of routine 0x08006360 and routine 0x08014c50 (EEPROM_V124; unused SRAM_F_V103 string present in ROM) confirms 8KB EEPROM (eeprom_rev8=true) with 0x1000-byte save block, magic 'TAM\\xA5TAM' at 0x000, and sum16_le over 0x000..0xFFE stored LE at 0xFFE."
 }

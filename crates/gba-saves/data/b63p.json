@@ -3,15 +3,6 @@
   "fields": [
     {
       "confidence": "confirmed",
-      "description": "EEPROM blocks 0..62 (file bytes 0..503). Each block is 8 bytes; all bytes are 0xFF (erased EEPROM state) in the live-captured baseline, i.e. no game data has been written to these blocks yet.",
-      "evidence": "FUN_08040008 writes exactly one EEPROM block (4 halfwords = 8 bytes from param_2 source) per call; FUN_0803ff44 reads one block (4 halfwords via FUN_0803fec4 DMA len 0x44) into its param_2 buffer; 512-byte media = 64 blocks x 8 bytes, so offsets 0..503 are blocks 0..62. tools/bin_peek.py confirms every byte in 0x000..0x1F8 is 0xFF in samples/baseline.sav.",
-      "name": "eeprom_data_blocks_00_62",
-      "offset": 0,
-      "size": 504,
-      "type": "bytes"
-    },
-    {
-      "confidence": "confirmed",
       "constraint": {
         "allowed": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
         "kind": "ascii-charset",
@@ -37,6 +28,87 @@
       "offset": 508,
       "size": 4,
       "type": "ascii"
+    },
+    {
+      "name": "save_state_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary save state / slot validity flag",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001c40 (save +0x00) u8 R/W by FUN_0802f578, FUN_0802f63a, FUN_0802f7ae"
+    },
+    {
+      "name": "active_profile_index",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Active profile/slot selector byte",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001c42 (save +0x02) u8 R/W by FUN_0802f84e and read by 15+ save/load routines"
+    },
+    {
+      "name": "game_config_flags",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Game configuration / mode flags",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001c43 (save +0x03) u8 written by FUN_0802f63a, read by FUN_0802f84e..FUN_0802fa32"
+    },
+    {
+      "name": "career_status_byte",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Career progress / truck state byte",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001c50 (save +0x10) u8 R/W by FUN_08031b22 and read by 12 gameplay routines"
+    },
+    {
+      "name": "career_stat_0x001c",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career 16-bit counter/metric",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001c5c (save +0x1C) u16_le R/W by FUN_083fc004"
+    },
+    {
+      "name": "truck_state_0x009c",
+      "offset": 156,
+      "size": 1,
+      "type": "u8",
+      "description": "Truck/cargo state byte read across driving routines",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001cdc (save +0x9C) u8 R/W by FUN_08031f82, read by FUN_0803271e..FUN_0803338c"
+    },
+    {
+      "name": "cash_or_score_0x00a8",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career 16-bit value updated in progression routines",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001ce8 (save +0xA8) u16_le R/W by FUN_08031fde, FUN_0803200e, FUN_083f3708"
+    },
+    {
+      "name": "unlock_progress_0x00ae",
+      "offset": 174,
+      "size": 1,
+      "type": "u8",
+      "description": "Stage/upgrade progress byte",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001cee (save +0xAE) u8 R/W by FUN_08032320..FUN_080323ca, FUN_083f32d8"
+    },
+    {
+      "name": "records_array_0x00b4",
+      "offset": 180,
+      "size": 16,
+      "type": "bytes",
+      "description": "4x u32_le career/race record array",
+      "confidence": "confirmed",
+      "evidence": "Ghidra B63E 0x02001cf4 (save +0xB4) u32_le[4] R/W by FUN_083f32d8"
     }
   ],
   "game_code": "B63P",

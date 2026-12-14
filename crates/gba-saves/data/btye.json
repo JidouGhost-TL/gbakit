@@ -7,6 +7,115 @@
   "eeprom_rev8": true,
   "magic_signatures": [],
   "checksums": [],
-  "fields": [],
+  "fields": [
+    {
+      "name": "state_flags_0x0000",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0000 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001840 (save +0x0000) u8 (W: FUN_08004e52, FUN_08004e54, FUN_0800ae5a, FUN_0800aeca; R: FUN_080001ca, FUN_080001cc, FUN_080002f6, FUN_08004e52)"
+    },
+    {
+      "name": "save_byte_0x0002",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0002 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001842 (save +0x0002) u8 (W: FUN_080024ce, FUN_08004e52, FUN_08004e54; R: FUN_08004f22, FUN_08004f24)"
+    },
+    {
+      "name": "save_byte_0x0003",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0003 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001843 (save +0x0003) u8 (W: FUN_080024ce; R: FUN_08004f22, FUN_08004f24)"
+    },
+    {
+      "name": "data_block_0x0004",
+      "offset": 4,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save bytes field at +0x0004 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001844 (save +0x0004) u32_le[2] (W: FUN_08004e52, FUN_08004e54, FUN_08004ece, FUN_08004ed0; R: FUN_080001ca, FUN_080001cc, FUN_080002f6, FUN_08004f22)"
+    },
+    {
+      "name": "state_flags_0x0100",
+      "offset": 256,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0100 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001940 (save +0x0100) u8 (W: FUN_08002a56, FUN_08002ba6; R: FUN_08002a56, FUN_08002ba6, FUN_08005d70, FUN_08005ece)"
+    },
+    {
+      "name": "state_flags_0x0104",
+      "offset": 260,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0104 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001944 (save +0x0104) u8 (R: FUN_080049d4, FUN_08004ace, FUN_08004ad0, FUN_08005a96)"
+    },
+    {
+      "name": "state_flags_0x0110",
+      "offset": 272,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0110 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001950 (save +0x0110) u8 (W: FUN_0800123a, FUN_0800123c, FUN_0800199e, FUN_0800696a; R: FUN_0800123a, FUN_0800123c, FUN_08001336, FUN_08002d0a)"
+    },
+    {
+      "name": "data_block_0x0111",
+      "offset": 273,
+      "size": 3,
+      "type": "bytes",
+      "description": "Save bytes field at +0x0111 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001951 (save +0x0111) bytes[3] (W: FUN_0800123a, FUN_0800123c, FUN_08010e2e, FUN_08010e30; R: FUN_0800123a, FUN_0800123c, FUN_08001336, FUN_08010fdc)"
+    },
+    {
+      "name": "data_block_0x0114",
+      "offset": 276,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save bytes field at +0x0114 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001954 (save +0x0114) u32_le[2] (W: FUN_08010e2e, FUN_08010e30; R: FUN_0800123a, FUN_0800123c, FUN_08001336)"
+    },
+    {
+      "name": "record_table_0x011c",
+      "offset": 284,
+      "size": 6,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x011c (6 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x0200195c (save +0x011c, 6B) Rule T1 base 0x0200195c via FUN_08010e2e(ptr-arg:FUN_080b9d3c) FUN_08010e30(ptr-arg:FUN_080b9d3c)"
+    },
+    {
+      "name": "save_byte_0x0122",
+      "offset": 290,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x0122 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x02001962 (save +0x0122) u8 (R: FUN_0800123a, FUN_0800123c)"
+    },
+    {
+      "name": "record_table_0x097c",
+      "offset": 2428,
+      "size": 4228,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x097c (4228 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BTYE (direct IO arg 0x02001840 passed from FUN_08004f24->FUN_080b55f4); RAM 0x020021bc (save +0x097c, 4228B) Rule T1 base 0x020021bc via FUN_08010e2e(ptr-arg:FUN_080b9d3c) FUN_08010e30(ptr-arg:FUN_080b9d3c)"
+    }
+  ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Krome Studios Ty 2 save engine (routine 0x080b5648) writing 8 KiB EEPROM with 32-bit block integrity tag at 0x198C. Verified live."
 }

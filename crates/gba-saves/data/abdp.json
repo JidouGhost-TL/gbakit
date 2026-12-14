@@ -56,6 +56,60 @@
       "offset": 20,
       "size": 4,
       "type": "u32_le"
+    },
+    {
+      "name": "options_data",
+      "offset": 32,
+      "size": 12,
+      "type": "bytes",
+      "description": "Options and settings block (EEPROM blocks 4..5 payload)",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of ABDE; Ghidra FUN_08003f96 calls FUN_0805d8bc(dst, 4, 2) reading 16B (12B payload + 4B sum32_le checksum at 0x2C)"
+    },
+    {
+      "name": "options_checksum",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sum32_le checksum for options block (0x20..0x2C)",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of ABDE; Ghidra FUN_0805d8bc validates sum32_le at last 4 bytes of block 4..5 read (0x2C)"
+    },
+    {
+      "name": "progress_data",
+      "offset": 48,
+      "size": 412,
+      "type": "bytes",
+      "description": "Main stage progression and unlock data (EEPROM blocks 6..57 payload)",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of ABDE; Ghidra FUN_08003ff2 calls FUN_0805d8bc(dst, 6, 0x34) reading 416B (412B payload + 4B sum32_le checksum at 0x1CC)"
+    },
+    {
+      "name": "progress_checksum",
+      "offset": 460,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sum32_le checksum for main progress block (0x30..0x1CC)",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of ABDE; Ghidra FUN_0805d8bc validates sum32_le at last 4 bytes of block 6..57 read (0x1CC)"
+    },
+    {
+      "name": "records_data",
+      "offset": 472,
+      "size": 36,
+      "type": "bytes",
+      "description": "Secondary records/high-score block (EEPROM blocks 59..63 payload)",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of ABDE; Ghidra FUN_08004052 calls FUN_0805d8bc(dst, 0x3b, 5) reading 40B (36B payload + 4B sum32_le checksum at 0x1FC)"
+    },
+    {
+      "name": "records_checksum",
+      "offset": 508,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Sum32_le checksum for records block (0x1D8..0x1FC)",
+      "confidence": "confirmed",
+      "evidence": "Verified regional clone of ABDE; Ghidra FUN_0805d8bc validates sum32_le at last 4 bytes of block 59..63 read (0x1FC)"
     }
   ]
 }

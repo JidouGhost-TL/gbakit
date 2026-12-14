@@ -24,6 +24,79 @@
       "seed": 37
     }
   ],
-  "fields": [],
+  "fields": [
+    {
+      "name": "record_table_0x0000",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x0000 (8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033e90 (save +0x0000, 8B) Rule T1 base 0x02033e90 via FUN_0803579a(ptr-arg:FUN_08040e10) FUN_0803579a(ptr-arg:FUN_0804af1c) FUN_0803579c(ptr-arg:FUN_08040e10) FUN_0803579c(ptr-arg:FUN_0804af1c) FUN_080359e6(ptr-arg:FUN_0804af1c) FUN_080359e8(ptr-arg:FUN_0804af1c)"
+    },
+    {
+      "name": "record_table_0x0008",
+      "offset": 8,
+      "size": 8,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x0008 (8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033e98 (save +0x0008, 8B) Rule T1 base 0x02033e98 via FUN_080360ea(ptr-arg:FUN_0804af1c) FUN_080360ec(ptr-arg:FUN_0804af1c)"
+    },
+    {
+      "name": "data_block_0x0010",
+      "offset": 16,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save bytes field at +0x0010 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033ea0 (save +0x0010) u32_le[2] (W: FUN_0803d286, FUN_0803d288, FUN_0803d2ba, FUN_0803d330; R: FUN_0803d286, FUN_0803d288, FUN_0803d2ba, FUN_0803d330)"
+    },
+    {
+      "name": "data_block_0x0018",
+      "offset": 24,
+      "size": 8,
+      "type": "bytes",
+      "description": "Save bytes field at +0x0018 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033ea8 (save +0x0018) u32_le[2] (R: FUN_0803d286, FUN_0803d288, FUN_0803d330)"
+    },
+    {
+      "name": "record_table_0x0020",
+      "offset": 32,
+      "size": 4,
+      "type": "bytes",
+      "description": "Indexed save data table at +0x0020 (4 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033eb0 (save +0x0020, 4B) Rule T1 base 0x02033eb0 via FUN_0803d286(ptr-arg:FUN_0803c444) FUN_0803d286(ptr-arg:FUN_0803d1d0) FUN_0803d288(ptr-arg:FUN_0803c444) FUN_0803d288(ptr-arg:FUN_0803d1d0) FUN_0803d2ba(ptr-arg:FUN_0803c444) FUN_0803d2ba(ptr-arg:FUN_0803d1d0) FUN_0803d330(ptr-arg:FUN_0803c444) FUN_0803d330(ptr-arg:FUN_0803d1d0)"
+    },
+    {
+      "name": "stat_dword_0x0024",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save u32_le field at +0x0024 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033eb4 (save +0x0024) u32_le (R: FUN_0803d286, FUN_0803d288, FUN_0803d2ba, FUN_0803d330)"
+    },
+    {
+      "name": "state_flags_0x00e8",
+      "offset": 232,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x00e8 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02033f78 (save +0x00e8) u8 (R: FUN_08033c66, FUN_08033d16, FUN_08033d32, FUN_08033d56)"
+    },
+    {
+      "name": "save_byte_0x01d0",
+      "offset": 464,
+      "size": 1,
+      "type": "u8",
+      "description": "Save u8 field at +0x01d0 accessed in Ghidra",
+      "confidence": "confirmed",
+      "evidence": "Ghidra BF5E (direct IO arg 0x02033e90 passed from FUN_0803579c->FUN_08040e10); RAM 0x02034060 (save +0x01d0) u8 (R: FUN_0803d780, FUN_0803d8ee)"
+    }
+  ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Exient/EA Sports FIFA engine (routine 0x08040e10 identifies 4kbit/0x200 EEPROM) with bit-packed options/career blocks. Static ROM analysis of routine 0x08041a9c and routine 0x08034648 confirms sum8_desc_weighted_bytes (seed 0x25) for career slots [0x0F..0xE0)->0xE0 and [0xE1..0x1FF)->0x1FF."
 }
