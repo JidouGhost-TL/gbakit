@@ -43,6 +43,70 @@
       "description": "Save u8 field at +0x01ff accessed in Ghidra",
       "confidence": "confirmed",
       "evidence": "Ghidra BF6E (direct IO arg 0x0202eb10 passed from FUN_0805b916->FUN_08062490); RAM 0x0202ed0f (save +0x01ff) u8 (W: FUN_08059aec; R: FUN_08059aec, FUN_0805b830)"
+    },
+    {
+      "name": "game_options_bitfield",
+      "offset": 0,
+      "size": 3,
+      "type": "bytes",
+      "description": "Packed gameplay/audio/display options bitfield",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805af14 packs 0x02004680[0..16] into 0x0202ed20[0..2] -> 0x0202eb10[0..2]"
+    },
+    {
+      "name": "profile_stats_bitfield",
+      "offset": 3,
+      "size": 7,
+      "type": "bytes",
+      "description": "Packed profile statistics and settings bitfield",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805af14 packs 0x02004680[8,17], 0x0200008e, 0x020184a4, 0x020184a8[0..1] into 0x0202eb10[3..9]"
+    },
+    {
+      "name": "unlock_flags_lo",
+      "offset": 10,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Lower 32 bits of unlock/reward flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805af14 copies *(u32 *)0x02003268 to 0x0202eb10+0x0a..0x0d"
+    },
+    {
+      "name": "unlock_flags_hi",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Upper 16 bits of unlock/reward flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805af14 copies *(u16 *)0x0200326c to 0x0202eb10+0x0e..0x0f"
+    },
+    {
+      "name": "options_checksum",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Options header 5-bit checksum (low 5 bits)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805af14 computes sum over 0x02004680[0..17] + 0x13 + 0x17 into low 5 bits of 0x0202eb10+0x10",
+      "editable": false
+    },
+    {
+      "name": "career_slot0_data",
+      "offset": 17,
+      "size": 204,
+      "type": "bytes",
+      "description": "Career mode slot 0 payload (covered by career_slot0_checksum at 0xdd)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08059aec / FUN_0805b830 validate FUN_08063060(0x0202eb21, 0xcc) against 0x0202ebed"
+    },
+    {
+      "name": "career_slot1_data",
+      "offset": 222,
+      "size": 289,
+      "type": "bytes",
+      "description": "Tournament / Career slot 1 payload (covered by checksum at 0x1ff)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08059aec / FUN_0805b830 validate FUN_08063060(0x0202ebee, 0x121) against 0x0202ed0f"
     }
   ],
   "notes": "Static ROM analysis of routine 0x080623b0 and routine 0x08069f78 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true); EA Sports FIFA 06 save layout. Static ROM analysis of routine 0x08063060 and routine 0x08059aec confirms sum8_desc_weighted_bytes (seed 0x13) for career slot 0 [0x11..0xDD)->0xDD."

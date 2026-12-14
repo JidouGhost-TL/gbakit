@@ -46,6 +46,96 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "routine 0x0802708e zeros u16 at 0x0E and stores -sum16_le_words([0x00..0x18)) from routine 0x08027554 (live value 0x0807)"
+    },
+    {
+      "name": "music_volume",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Music/audio option byte 0 (RAM 0x03006918)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801915c/FUN_0802ead4 write and FUN_0802e924/FUN_0802eb38 read 0x03006918"
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "SFX/audio option byte 1 (RAM 0x03006919)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801915c/FUN_0802eaf8 write and FUN_0802e99c/FUN_0802ebc8 read 0x03006919"
+    },
+    {
+      "name": "header_opt_a",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Header config/language byte A (RAM 0x0300691a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801915c writes and FUN_0801910c/FUN_08027158 read 0x0300691a"
+    },
+    {
+      "name": "header_opt_b",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Header config byte B (RAM 0x0300691b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801915c writes and FUN_0801ead4 reads 0x0300691b"
+    },
+    {
+      "name": "header_opt_d",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Header config byte D (RAM 0x0300691d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801915c writes and FUN_08012a7c/FUN_0801910c read 0x0300691d"
+    },
+    {
+      "name": "header_opt_13",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Header config byte at +0x13 (RAM 0x03006923)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801915c writes and FUN_0801910c reads 0x03006923"
+    },
+    {
+      "name": "slot_0_data",
+      "offset": 24,
+      "size": 120,
+      "type": "bytes",
+      "description": "Save slot 0 nibble-packed game progress stream (0x78 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802750c/FUN_08027530 read/write 0x78 bytes at (0*0xf+3)*8 = 0x18; unpacked via FUN_0802727c"
+    },
+    {
+      "name": "slot_1_data",
+      "offset": 144,
+      "size": 120,
+      "type": "bytes",
+      "description": "Save slot 1 nibble-packed game progress stream (0x78 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802750c/FUN_08027530 read/write 0x78 bytes at (1*0xf+3)*8 = 0x90"
+    },
+    {
+      "name": "slot_2_data",
+      "offset": 264,
+      "size": 120,
+      "type": "bytes",
+      "description": "Save slot 2 nibble-packed game progress stream (0x78 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802750c/FUN_08027530 read/write 0x78 bytes at (2*0xf+3)*8 = 0x108"
+    },
+    {
+      "name": "slot_3_data",
+      "offset": 384,
+      "size": 120,
+      "type": "bytes",
+      "description": "Save slot 3 nibble-packed game progress stream (0x78 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802750c/FUN_08027530 read/write 0x78 bytes at (3*0xf+3)*8 = 0x180"
     }
   ],
   "notes": "Static ROM analysis of routine 0x0802708e and routine 0x08027554 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'NGBA0015' header at 0x00 and sum16_le_neg over [0x00..0x18) stored at 0x0E."

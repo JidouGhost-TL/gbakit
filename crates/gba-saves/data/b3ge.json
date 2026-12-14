@@ -37,6 +37,42 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x0800e996 reads block 0x3F (0x1F8..0x200) and routine 0x0800ea0a verifies each of the 3 slots against routine 0x08009e84 (sum16_le_words)"
+    },
+    {
+      "name": "slot_0_bitstream",
+      "offset": 0,
+      "size": 168,
+      "type": "bytes",
+      "description": "Save slot 0 bit-packed game state (21 EEPROM blocks, covered by slot_0_sum16_words)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009bb0 reads 21 blocks into 0x02002db0; bit-packed by FUN_0800ecc8/FUN_0800ec9c"
+    },
+    {
+      "name": "slot_1_bitstream",
+      "offset": 168,
+      "size": 168,
+      "type": "bytes",
+      "description": "Save slot 1 bit-packed game state (21 EEPROM blocks, covered by slot_1_sum16_words)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009bb0 slot 1 at block 21 (0x0a8), size 168B"
+    },
+    {
+      "name": "slot_2_bitstream",
+      "offset": 336,
+      "size": 168,
+      "type": "bytes",
+      "description": "Save slot 2 bit-packed game state (21 EEPROM blocks, covered by slot_2_sum16_words)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009bb0 slot 2 at block 42 (0x150), size 168B"
+    },
+    {
+      "name": "footer_slot_flags",
+      "offset": 510,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot occupied bitmask (bits 0..2) combined with 0x0170 header signature",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e998 validates (val & 0x7fff8)==0x170; FUN_0800ea0a tests/clears bit (1<<slot)"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08009bb0, routine 0x08009e84, routine 0x0800e996, and routine 0x0800ea0a plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with three 168-byte slots (0x000, 0x0A8, 0x150) whose sum16_le_words checksums are stored in block 0x3F at 0x1F8, 0x1FA, and 0x1FC."

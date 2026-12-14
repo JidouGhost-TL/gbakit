@@ -38,6 +38,118 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0802106e reads 0x1a8 bytes from 4Kbit EEPROM (routine 0x0800ede0(4)); live boot writes 16-byte 'THEPOLAREXPRESS' magic at +0x00 with no checksum; live-verified."
+    },
+    {
+      "name": "header_flags",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte header word between magic and slot 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 starts slot 0 at param_2+0x14 after 16B magic"
+    },
+    {
+      "name": "slot0_data",
+      "offset": 20,
+      "size": 124,
+      "type": "bytes",
+      "description": "Save slot 0 payload (0x7c bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 checksums 0x7c bytes at +0x14"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 144,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 checksum from FUN_0800eec8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 stores checksum at +0x14+0x7c (+0x90)",
+      "editable": false
+    },
+    {
+      "name": "slot1_data",
+      "offset": 148,
+      "size": 124,
+      "type": "bytes",
+      "description": "Save slot 1 payload (0x7c bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 checksums 0x7c bytes at +0x94"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 272,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 1 checksum from FUN_0800eec8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 stores checksum at +0x94+0x7c (+0x110)",
+      "editable": false
+    },
+    {
+      "name": "slot2_data",
+      "offset": 276,
+      "size": 124,
+      "type": "bytes",
+      "description": "Save slot 2 payload (0x7c bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 checksums 0x7c bytes at +0x114"
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 400,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 2 checksum from FUN_0800eec8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 stores checksum at +0x114+0x7c (+0x190)",
+      "editable": false
+    },
+    {
+      "name": "options_field_0",
+      "offset": 404,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global options word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 checksums 0x10-byte options block at +0x194"
+    },
+    {
+      "name": "audio_setting_a",
+      "offset": 408,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/volume setting A passed to FUN_08021280",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802106e passes *(u32*)(param_2+0x198) to FUN_08021280"
+    },
+    {
+      "name": "audio_setting_b",
+      "offset": 412,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/volume setting B passed to FUN_08021264",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802106e passes *(u32*)(param_2+0x19c) to FUN_08021264"
+    },
+    {
+      "name": "options_field_3",
+      "offset": 416,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global options word 3",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 includes +0x1a0..+0x1a3 in options checksum"
+    },
+    {
+      "name": "options_checksum",
+      "offset": 420,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global options checksum from FUN_0800eec8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021000 stores checksum at +0x1a4",
+      "editable": false
     }
   ]
 }

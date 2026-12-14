@@ -112,6 +112,141 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "routine 0x080106c4 sums 0x50F u16_le words [0x000..0xA1E) and stores at +0xA1E"
+    },
+    {
+      "name": "slot0_machine_id",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 active pachislot machine ID (RAM 0x02004940)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803d568 writes 0x02004940; FUN_080106c4 copies 0x02004940 to slot+0x10"
+    },
+    {
+      "name": "slot0_summary_flag",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 summary/machine sub-flag copied from +0x9fa (RAM 0x02004941)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010490 copies *(0x02004940+0x9fa) to *(0x02004940+1)"
+    },
+    {
+      "name": "slot0_game_count",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 current spin/game counter (RAM 0x02004942)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803d2e8/FUN_0803d326/FUN_08001640 read/write u16 at 0x02004942"
+    },
+    {
+      "name": "slot0_medal_count",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 medal/credit total (RAM 0x02004944)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080250be/FUN_0803c238/FUN_0803c5bc/FUN_08001640 read/write u32 at 0x02004944"
+    },
+    {
+      "name": "slot0_setting_a",
+      "offset": 28,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 machine setting/mode byte A (RAM 0x0200494c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800634c/FUN_0800672c/FUN_08012d14 read/write u8 at 0x0200494c"
+    },
+    {
+      "name": "slot0_setting_b",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 machine setting/mode byte B (RAM 0x0200494d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800634c/FUN_08012d14/FUN_080138a8 read/write u8 at 0x0200494d"
+    },
+    {
+      "name": "slot0_bonus_count",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 bonus counter (RAM 0x02004952)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012b10/FUN_08012d14/FUN_080138a8 read u16 at 0x02004952"
+    },
+    {
+      "name": "slot0_total_plays",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 cumulative plays/stats word (RAM 0x02004954)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800634c reads u32 at 0x02004954"
+    },
+    {
+      "name": "slot0_reel_state",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 reel/round state word (RAM 0x02004958)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026f80/FUN_0803ae84 write u16 at 0x02004958"
+    },
+    {
+      "name": "slot0_mode_flag",
+      "offset": 42,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 bonus/play mode flag (RAM 0x0200495a)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026f80/FUN_08027de0/FUN_0803c238 read/write u8 at 0x0200495a"
+    },
+    {
+      "name": "slot0_payout_state",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 payout/flag state byte (RAM 0x0200495f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08025aa4/FUN_08036c34/FUN_0803d568 read/write u8 at 0x0200495f"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 2608,
+      "size": 2560,
+      "type": "bytes",
+      "description": "Save slot 1 full pachislot state payload (0xA00 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080106c4 writes slot 1 at block 0x144 (0x0a20), payload at +0x10..+0xa0f"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 5200,
+      "size": 2560,
+      "type": "bytes",
+      "description": "Save slot 2 full pachislot state payload (0xA00 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080106c4 writes slot 2 at block 0x288 (0x1440), payload at +0x10..+0xa0f"
+    },
+    {
+      "name": "summary_slot0_data",
+      "offset": 7952,
+      "size": 24,
+      "type": "bytes",
+      "description": "Summary slot 0 header preview (24 bytes from 0x02004940)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010490 writes 8 blocks at block 0x3e0 (0x1f00), 0x18-byte payload at +0x10"
+    },
+    {
+      "name": "summary_slot1_data",
+      "offset": 8016,
+      "size": 24,
+      "type": "bytes",
+      "description": "Summary slot 1 header preview (24 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010490 writes summary slot 1 at block 0x3e8 (0x1f40), 0x18-byte payload at +0x10"
     }
   ],
   "notes": "Static ROM analysis of routine 0x080106c4 confirms 8 KiB EEPROM (eeprom_rev8=true) with three 0xA20-byte slots (0x0000, 0x0A20, 0x1440), each prefixed by 'SLOT!PRO  PLAY  ' and protected by sum16_le_words over [+0x000..+0xA1E) stored at +0xA1E."

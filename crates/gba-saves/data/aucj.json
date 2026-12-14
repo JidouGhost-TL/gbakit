@@ -26,6 +26,107 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "routine 0x0800515e checks 'CHOV' at block 0 (0x0000) and manages dual mirrored banks at blocks 0x001 and 0x201"
+    },
+    {
+      "name": "format_status",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "EEPROM format status word (0x00000000 unformatted, 0xff000000 formatted)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005160 checks/writes uStack_10 = 0xff000000 at EEPROM offset 0x0004 alongside 'CHOV'"
+    },
+    {
+      "name": "bank_0_payload_size",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 payload byte length",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005390 reads 8-byte block 1 (0x0008) into {local_18=size, local_14=checksum}"
+    },
+    {
+      "name": "bank_0_checksum",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 32-bit abs(word-sum) checksum over bank 0 payload",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005390 compares FUN_08004ff4 return checksum against local_14 at EEPROM 0x000c",
+      "editable": false
+    },
+    {
+      "name": "bank_0_payload_header",
+      "offset": 16,
+      "size": 40,
+      "type": "bytes",
+      "description": "Bank 0 save payload header (0x28 bytes before sub-module stream)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005590 loads payload via FUN_08005390 (from block 2 = 0x0010) and advances local_10 += 0x28 before unpacking"
+    },
+    {
+      "name": "bank_0_serialized_state",
+      "offset": 56,
+      "size": 4040,
+      "type": "bytes",
+      "description": "Bank 0 serialized game state unpacked by 5 subsystem deserializers",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005590 unpacks buf+0x28 via FUN_08023e54, FUN_080445cc, FUN_08043ef4, FUN_08044700, FUN_0801ff80"
+    },
+    {
+      "name": "bank_0_save_counter",
+      "offset": 4096,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 generation counter (compared with bank_1_save_counter to select active bank)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005160 reads block 0x200 (0x1000) into 0x03003040..0x03003044; FUN_08005390 compares counters"
+    },
+    {
+      "name": "bank_1_save_counter",
+      "offset": 4100,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 1 generation counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005160 reads block 0x200+4 (0x1004) into 0x03003044; FUN_08005390 selects block 0x201 if bank1 >= bank0"
+    },
+    {
+      "name": "bank_1_payload_size",
+      "offset": 4104,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 1 payload byte length",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005390 reads block 0x201 (0x1008) for bank 1 size and checksum"
+    },
+    {
+      "name": "bank_1_checksum",
+      "offset": 4108,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 1 32-bit abs(word-sum) checksum over bank 1 payload",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005390 verifies bank 1 checksum at EEPROM 0x100c",
+      "editable": false
+    },
+    {
+      "name": "bank_1_payload_header",
+      "offset": 4112,
+      "size": 40,
+      "type": "bytes",
+      "description": "Bank 1 save payload header (0x28 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005390/FUN_08005590 read bank 1 payload starting at block 0x202 (0x1010)"
+    },
+    {
+      "name": "bank_1_serialized_state",
+      "offset": 4152,
+      "size": 4040,
+      "type": "bytes",
+      "description": "Bank 1 serialized game state",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005390/FUN_08005590 read bank 1 serialized payload at 0x1038..0x1fff"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08005080, routine 0x0800515e, and routine 0x08005390 plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) with ASCII 'CHOV' header magic at 0x0000. Dual mirrored save banks at 0x0008 and 0x1008 store dynamic-length payloads validated by abs(signed sum32_le_words) in routine 0x08005080."

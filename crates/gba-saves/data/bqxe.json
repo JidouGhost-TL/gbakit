@@ -26,6 +26,70 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x0801f894 reads 0x78 bytes from 4Kbit EEPROM (routine 0x0803722c(4)), validates magic 0x00d1cead at +0x00, and checks a custom table-driven hash (routine 0x0801df70 using table at data 0x085b6828 with zero-skip state) at +0x04 over +0x08..+0x78."
+    },
+    {
+      "name": "crc32_checksum",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Custom table-driven 32-bit checksum over bytes 0x08..0x77",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 verifies FUN_0801df70(0x03003978, 0x70) == *(u32*)0x03003974",
+      "editable": false
+    },
+    {
+      "name": "progress_flag_08",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary progress/unlock byte (initialized to 0xFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 sets *(byte*)0x03003978=0xff; written by FUN_0801db4c/FUN_0801ee1c"
+    },
+    {
+      "name": "progress_flag_09",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Progress/stage status byte (initialized to 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 zeroes *(byte*)0x03003979; read in FUN_0801b3be/FUN_0801b99a"
+    },
+    {
+      "name": "default_initials",
+      "offset": 10,
+      "size": 3,
+      "type": "ascii",
+      "description": "Last/default 3-char player initials (default 'A  ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 copies 3 bytes from 0x085b6ea4 ('A  ') to 0x0300397a"
+    },
+    {
+      "name": "language_id",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Language/settings byte loaded to *0x03003950",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 loads *(byte*)0x0300397d to *0x03003950; FUN_08020218 saves back"
+    },
+    {
+      "name": "high_scores",
+      "offset": 18,
+      "size": 40,
+      "type": "bytes",
+      "description": "20 x u16_le high score values (initialized to 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 loops 0..19 zeroing *(u16*)(0x03003970 + i*2 + 0x12)"
+    },
+    {
+      "name": "high_score_initials",
+      "offset": 58,
+      "size": 60,
+      "type": "ascii",
+      "description": "20 x 3-byte ASCII high score initials (default '...')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801f894 loops 0..19 copying 3 bytes from 0x085b6ea8 ('...') to 0x03003970 + 0x3a + i*3"
     }
   ]
 }

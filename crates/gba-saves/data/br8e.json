@@ -26,6 +26,61 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08029624 reads 0x40 blocks (512 bytes) from 4Kbit EEPROM, checks 'FRED' at +0x1f0, and validates CRC-16/ARC (poly 0xa001, routine 0x0802feec) over +0x00..+0x1f0 stored big-endian at +0x1f4; live-verified (0x8493)."
+    },
+    {
+      "name": "slot0_bitpacked_data",
+      "offset": 0,
+      "size": 128,
+      "type": "bytes",
+      "description": "Save slot 0 bit-packed progress data (0x80 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029894/FUN_080299b4 pack/unpack slot*0x80 via FUN_0802fa04"
+    },
+    {
+      "name": "slot1_bitpacked_data",
+      "offset": 128,
+      "size": 128,
+      "type": "bytes",
+      "description": "Save slot 1 bit-packed progress data (0x80 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029894/FUN_080299b4 slot 1 at 0x080"
+    },
+    {
+      "name": "slot2_bitpacked_data",
+      "offset": 256,
+      "size": 128,
+      "type": "bytes",
+      "description": "Save slot 2 bit-packed progress data (0x80 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029894/FUN_080299b4 slot 2 at 0x100"
+    },
+    {
+      "name": "trailer_crc16_be",
+      "offset": 500,
+      "size": 2,
+      "type": "bytes",
+      "description": "Big-endian 16-bit checksum over 0x000..0x1ef from FUN_0802feec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029624 checks (buf[0x1f4]<<8)|buf[0x1f5] == FUN_0802feec(buf,0x1f0)",
+      "editable": false
+    },
+    {
+      "name": "format_version",
+      "offset": 502,
+      "size": 1,
+      "type": "u8",
+      "description": "Save format version byte (checked == 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029624 checks buf[0x1f6]==2; FUN_080297b2 writes 2"
+    },
+    {
+      "name": "language_setting",
+      "offset": 503,
+      "size": 1,
+      "type": "u8",
+      "description": "Global language/region setting byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08029624 loads buf[0x1f7]; FUN_080297b2 writes *_DAT_08029890"
     }
   ]
 }

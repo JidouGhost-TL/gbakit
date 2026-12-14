@@ -15,6 +15,148 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "libmgba boot probe confirms 8 KiB EEPROM (14-bit addressing); ROM shares SNCSS Craft Sword engine with BSKJ"
+    },
+    {
+      "name": "header_magic",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII header magic 'SNCSS3_2'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092312 reads 0x10 bytes at 0x0000; FUN_080927a8 compares buf+0x08..0x0f with 'SNCSS3_2' (0x080c0000)",
+      "editable": false
+    },
+    {
+      "name": "slot_directory_header",
+      "offset": 16,
+      "size": 68,
+      "type": "bytes",
+      "description": "Save slot directory header (first 0x44 bytes of system block)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0809240a reads 0x88 bytes from EEPROM 0x0010..0x0097"
+    },
+    {
+      "name": "system_block_checksum",
+      "offset": 84,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit checksum over system block bytes 0x0056..0x0097",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092802 compares *(short *)(buf+0x54) with FUN_080018d8(buf+0x56, 0x42)",
+      "editable": false
+    },
+    {
+      "name": "system_flag_56",
+      "offset": 86,
+      "size": 1,
+      "type": "u8",
+      "description": "System status byte (first byte covered by system_block_checksum)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092802 checksums 0x42 bytes starting at buf+0x56"
+    },
+    {
+      "name": "clear_count",
+      "offset": 87,
+      "size": 1,
+      "type": "u8",
+      "description": "Game clear / New Game+ cycle counter (checked > 1 and == 99)",
+      "confidence": "confirmed",
+      "evidence": "thunk_FUN_08092802 tests *(byte *)(buf+0x57) > 1 and == 99 to set unlock flags"
+    },
+    {
+      "name": "format_version_id",
+      "offset": 88,
+      "size": 1,
+      "type": "u8",
+      "description": "Save format version constant (must equal 0x12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092802 rejects system block with error 3 if *(char *)(buf+0x58) != 0x12",
+      "editable": false
+    },
+    {
+      "name": "system_progress_data",
+      "offset": 89,
+      "size": 63,
+      "type": "bytes",
+      "description": "System-wide progress, unlocks, and gallery data (0x0059..0x0097)",
+      "confidence": "confirmed",
+      "evidence": "Covered by FUN_080018d8(buf+0x56, 0x42) in FUN_08092802"
+    },
+    {
+      "name": "save_slot_0_checksum",
+      "offset": 152,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 0 16-bit checksum over 0x009a..0x0faf (0xf16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092904/FUN_08092d4c compute FUN_080018d8(slot+2, 0xf16) and store/verify at slot+0",
+      "editable": false
+    },
+    {
+      "name": "save_slot_0_payload",
+      "offset": 154,
+      "size": 3862,
+      "type": "bytes",
+      "description": "Save Slot 0 full RPG save payload (0xf16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 spans 0x0098..0x0faf (0xf18 bytes); checksummed in FUN_08092904/FUN_08092d4c"
+    },
+    {
+      "name": "save_slot_1_checksum",
+      "offset": 4016,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Save Slot 1 16-bit checksum over 0x0fb2..0x1ec7 (0xf16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 spans 0x0fb0..0x1ec7 (0xf18 bytes); checksummed by FUN_080018d8(slot+2, 0xf16)",
+      "editable": false
+    },
+    {
+      "name": "save_slot_1_payload",
+      "offset": 4018,
+      "size": 3862,
+      "type": "bytes",
+      "description": "Save Slot 1 full RPG save payload (0xf16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 spans 0x0fb0..0x1ec7 immediately before clear-data block at 0x1ec8"
+    },
+    {
+      "name": "clear_data_checksum",
+      "offset": 7880,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Clear-data block 16-bit checksum over 0x1eca..0x1eef (0x26 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092616 reads 0x28 bytes at 0x1ec8; FUN_08092802 verifies *psVar2 == FUN_080018d8(psVar2+1, 0x26)",
+      "editable": false
+    },
+    {
+      "name": "clear_data_magic",
+      "offset": 7888,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII clear-data magic 'SNCSS3_C'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092802 compares buf+0x1ed0..0x1ed7 with 'SNCSS3_C' (0x080c0018)",
+      "editable": false
+    },
+    {
+      "name": "clear_data_flags",
+      "offset": 7896,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Clear-data unlock flags bitmask",
+      "confidence": "confirmed",
+      "evidence": "FUN_08092802/FUN_08092868 OR *(uint *)(buf+0x1ed8) & mask into global unlock flags"
+    },
+    {
+      "name": "clear_data_payload",
+      "offset": 7900,
+      "size": 20,
+      "type": "bytes",
+      "description": "Remaining clear-data block payload (0x1edc..0x1eef)",
+      "confidence": "confirmed",
+      "evidence": "Covered by 0x28-byte read in FUN_08092616 and 0x26-byte checksum in FUN_08092802"
     }
   ],
   "notes": "Static ROM analysis (SNCSS Craft Sword engine family) plus libmgba boot probe confirm 8 KiB EEPROM (eeprom_rev8=true)."

@@ -26,6 +26,87 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "live libmgba boot capture writes 0x00012345 at logical offset 0x1000 and initializes config block [0x1008..0x1058)"
+    },
+    {
+      "name": "option_setting_0",
+      "offset": 4104,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte 0 at settings+0x08",
+      "confidence": "confirmed",
+      "evidence": "0x02004318 (save+0x1008) written by FUN_0807342c and read by FUN_08073438"
+    },
+    {
+      "name": "option_setting_1",
+      "offset": 4112,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte 1 at settings+0x10",
+      "confidence": "confirmed",
+      "evidence": "0x02004320 (save+0x1010) written by FUN_08073444 and read by FUN_08073450"
+    },
+    {
+      "name": "option_setting_2",
+      "offset": 4120,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit global option word at settings+0x18 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "0x02004328 (save+0x1018) defaulted to 0 in FUN_08068d40->FUN_08074e68; read by FUN_08074e74"
+    },
+    {
+      "name": "match_option_0",
+      "offset": 4124,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option 0 at settings+0x1c (default 0)",
+      "confidence": "confirmed",
+      "evidence": "0x0200432c (save+0x101c) defaulted to 0 in FUN_08068d40->FUN_08073df4; read in FUN_08064e68, FUN_08073e50"
+    },
+    {
+      "name": "match_option_1",
+      "offset": 4132,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option 1 at settings+0x24 (default 2)",
+      "confidence": "confirmed",
+      "evidence": "0x02004334 (save+0x1024) defaulted to 2 in FUN_08068d40->FUN_08073e74; read in FUN_08064e68, FUN_08073e80"
+    },
+    {
+      "name": "match_option_2",
+      "offset": 4140,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option 2 at settings+0x2c (default 2)",
+      "confidence": "confirmed",
+      "evidence": "0x0200433c (save+0x102c) defaulted to 2 in FUN_08068d40->FUN_08073eb4; read in FUN_08064e68, FUN_08073ec0"
+    },
+    {
+      "name": "match_option_3",
+      "offset": 4148,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option 3 at settings+0x34 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "0x02004344 (save+0x1034) defaulted to 0 in FUN_08068d40->FUN_08073eec; read in FUN_08064e68, FUN_08073f50"
+    },
+    {
+      "name": "match_option_4",
+      "offset": 4156,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option 4 at settings+0x3c (default 0)",
+      "confidence": "confirmed",
+      "evidence": "0x0200434c (save+0x103c) defaulted to 0 in FUN_08068d40->FUN_08073f78; read in FUN_08064e68, FUN_08073ff0"
+    },
+    {
+      "name": "match_flags_bitfield",
+      "offset": 4164,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Packed 32-bit match rule flags at settings+0x44 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "0x02004354 (save+0x1044) initialized by FUN_08074078/FUN_08074048/FUN_08074018; read in FUN_08064e68, FUN_08074030/08074060/080740a8"
     }
   ],
   "notes": "Static ROM analysis of routine 0x080001a8 (8 KiB EEPROM init with 0x40) plus live libmgba boot capture confirm 8 KiB EEPROM (eeprom_rev8=true) with sentinel 0x00012345 at logical offset 0x1000 and settings block [0x1008..0x1058)."

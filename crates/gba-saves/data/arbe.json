@@ -55,6 +55,89 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x08019674 checks 0x12345678 at block 0; routine 0x0801975a writes 4 x 120-byte (0x78) slots at blocks 1, 16, 31, 46 with sum16_le via routine 0x0801b104 stored at slot +0x74; all 4 slots live boot verified."
+    },
+    {
+      "name": "global_options_flags",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Global options / language nibble (low 4 bits)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019672 reads/writes *(0x02009128+0x04) & 0x0f -> *(0x03003974)+0x45f"
+    },
+    {
+      "name": "slot0_start_marker",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 start sentinel 0xEEFF",
+      "confidence": "confirmed",
+      "evidence": "FUN_080188a8 sets *(u16 *)(slot+0x00) = 0xeeff",
+      "editable": false
+    },
+    {
+      "name": "slot0_progress_flags",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 campaign progress and unlock flags",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x02009134 (save+0x0c) written by FUN_08019c5e, FUN_08019c60, FUN_08019ffa, FUN_0801a128; bitfield high bits initialized in FUN_080188a8"
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 16,
+      "size": 9,
+      "type": "ascii",
+      "description": "Slot 0 ASCII pilot/profile name (space-padded, NUL at +0x11)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080188a8 fills slot+0x08..0x17 with 0x20 and sets slot+0x11 = 0; accessed in FUN_08019c60, FUN_08019d66"
+    },
+    {
+      "name": "slot0_mission_records",
+      "offset": 32,
+      "size": 88,
+      "type": "bytes",
+      "description": "Slot 0 eleven 8-byte mission/pilot records",
+      "confidence": "confirmed",
+      "evidence": "FUN_080188a8 initializes 11 entries of 8 bytes at slot+0x18..0x6f (byte +7 |= 0x18)"
+    },
+    {
+      "name": "slot0_end_marker",
+      "offset": 126,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 end sentinel 0xFFEE",
+      "confidence": "confirmed",
+      "evidence": "FUN_080188a8 sets *(u16 *)(slot+0x76) = 0xffee",
+      "editable": false
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 128,
+      "size": 116,
+      "type": "bytes",
+      "description": "Slot 1 data (same layout as slot 0; checksum at 0xf4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019672 indexes slot 1 at 0x02009130 + 1*0x78 (EEPROM 0x80..0xf3)"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 248,
+      "size": 116,
+      "type": "bytes",
+      "description": "Slot 2 data (same layout as slot 0; checksum at 0x16c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019672 indexes slot 2 at 0x02009130 + 2*0x78 (EEPROM 0xf8..0x16b)"
+    },
+    {
+      "name": "slot3_payload",
+      "offset": 368,
+      "size": 116,
+      "type": "bytes",
+      "description": "Slot 3 data (same layout as slot 0; checksum at 0x1e4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019672 indexes slot 3 at 0x02009130 + 3*0x78 (EEPROM 0x170..0x1e3)"
     }
   ]
 }

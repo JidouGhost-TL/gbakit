@@ -72,6 +72,118 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "64Kbit EEPROM with 3x 0x880-byte save slots (+0x0000/+0x0880/+0x1100) and options at +0x1980, each starting with 'avatar0' and storing a custom Jenkins lookup2 32-bit hash (routine 0x08095b88) at +0x0c; live-verified."
+    },
+    {
+      "name": "slot0_payload_hash",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Jenkins lookup2 32-bit hash over slot 0 payload (0x0080..0x087f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e848 computes FUN_08095b88(0x02000e50, 0x800) and stores at header+0x0c (EEPROM 0x000c)",
+      "editable": false
+    },
+    {
+      "name": "slot0_header_version",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 header version/format word",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e848 writes *(u32*)(header+0x10) = 0"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 128,
+      "size": 2048,
+      "type": "bytes",
+      "description": "Save slot 0 full game state payload (2048 bytes, RAM 0x02000e50)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e3e0/FUN_0806e848 read/write 0x800 bytes at EEPROM 0x0080 <-> RAM 0x02000e50"
+    },
+    {
+      "name": "slot1_payload_hash",
+      "offset": 2188,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Jenkins lookup2 32-bit hash over slot 1 payload (0x0900..0x10ff)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e848(1, ...) stores FUN_08095b88 hash at EEPROM 0x088c",
+      "editable": false
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 2304,
+      "size": 2048,
+      "type": "bytes",
+      "description": "Save slot 1 full game state payload (2048 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e3e0(1, ...)/FUN_0806e848(1, ...) read/write 0x800 bytes at EEPROM 0x0900"
+    },
+    {
+      "name": "slot2_payload_hash",
+      "offset": 4364,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Jenkins lookup2 32-bit hash over slot 2 payload (0x1180..0x197f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e848(2, ...) stores FUN_08095b88 hash at EEPROM 0x110c",
+      "editable": false
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 4480,
+      "size": 2048,
+      "type": "bytes",
+      "description": "Save slot 2 full game state payload (2048 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e3e0(2, ...)/FUN_0806e848(2, ...) read/write 0x800 bytes at EEPROM 0x1180"
+    },
+    {
+      "name": "options_payload_hash",
+      "offset": 6540,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Jenkins lookup2 32-bit hash over 8-byte options payload (0x1a00..0x1a07)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806ea58 computes FUN_08095b88(0x02000490, 8) and stores at 0x198c; FUN_0806e1d4 verifies it",
+      "editable": false
+    },
+    {
+      "name": "options_header_version",
+      "offset": 6544,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Options header version word (1, checked < 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806ea58 writes 1 to 0x1990; FUN_0806e1d4 validates *(u32*)(param_1+0x10) < 2"
+    },
+    {
+      "name": "options_mode_setting",
+      "offset": 6656,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global option/difficulty setting (0..3, RAM 0x02000490)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806e1d4 loads 0x1a00 into 0x02000490 and clamps s16 to 0..3"
+    },
+    {
+      "name": "options_sound_setting",
+      "offset": 6658,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound/audio setting byte (RAM 0x02000492)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0806ea58/FUN_0806e1d4 sync 0x02000492 (save+0x1a02) with *(u8*)(0x02001e50+0x31)"
+    },
+    {
+      "name": "options_flag_3",
+      "offset": 6659,
+      "size": 1,
+      "type": "u8",
+      "description": "Additional options flag byte (RAM 0x02000493)",
+      "confidence": "confirmed",
+      "evidence": "0x02000493 (save+0x1a03) read/written in FUN_0806e15c, FUN_0806e1d4, FUN_0806ea20, FUN_08061744"
     }
   ]
 }

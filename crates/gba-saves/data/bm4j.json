@@ -45,6 +45,96 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08029af0 configures 4Kbit EEPROM via routine 0x08030088(4); routine 0x08029c54 reads 0x3a blocks (464 bytes), checks 'Magical030609a' against data 0x080b7618, and validates RFC 1071 one's-complement checksum (routine 0x08029d28) over 0x00..0x1d0 at +0x10; live-verified."
+    },
+    {
+      "name": "header_flags",
+      "offset": 18,
+      "size": 4,
+      "type": "bytes",
+      "description": "4-byte header flags/metadata after checksum",
+      "confidence": "confirmed",
+      "evidence": "0x020047ba..0x020047bd (save+0x12) accessed via FUN_08029d74 and FUN_08029dec"
+    },
+    {
+      "name": "default_setting_0",
+      "offset": 22,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit global setting 0 at +0x16",
+      "confidence": "confirmed",
+      "evidence": "0x020047be (save+0x16) accessed as u16_le in FUN_08029b1c"
+    },
+    {
+      "name": "default_setting_1",
+      "offset": 24,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit global setting 1 at +0x18",
+      "confidence": "confirmed",
+      "evidence": "0x020047c0 (save+0x18) accessed as u16_le in FUN_08029b1c"
+    },
+    {
+      "name": "profile_header_block",
+      "offset": 26,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte profile/summary data block (save+0x1a..0x59)",
+      "confidence": "confirmed",
+      "evidence": "0x020047c2..0x02004801 checksummed in FUN_08029bf4/FUN_08029d28"
+    },
+    {
+      "name": "progress_param_0",
+      "offset": 90,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit progression parameter at +0x5a",
+      "confidence": "confirmed",
+      "evidence": "0x02004802 (save+0x5a) written in FUN_08029e64 and read in FUN_08029e70"
+    },
+    {
+      "name": "progress_param_1",
+      "offset": 92,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progression/score parameter at +0x5c",
+      "confidence": "confirmed",
+      "evidence": "0x02004804 (save+0x5c) written in FUN_08029b94/FUN_08029f5c and read in FUN_08029efc"
+    },
+    {
+      "name": "progress_param_2",
+      "offset": 96,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit progression/score parameter at +0x60",
+      "confidence": "confirmed",
+      "evidence": "0x02004808 (save+0x60) written in FUN_08029b94 and read in FUN_08029e7c"
+    },
+    {
+      "name": "game_state_payload",
+      "offset": 100,
+      "size": 356,
+      "type": "bytes",
+      "description": "356-byte main game/resort state payload (save+0x64..0x1c7)",
+      "confidence": "confirmed",
+      "evidence": "0x0200480c..0x0200496f bulk-copied (356 bytes) by FUN_08029efc->FUN_08032610"
+    },
+    {
+      "name": "footer_param_0",
+      "offset": 456,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit trailing state value at +0x1c8",
+      "confidence": "confirmed",
+      "evidence": "0x02004970 (save+0x1c8) accessed as u16_le in FUN_08029b94"
+    },
+    {
+      "name": "footer_param_1",
+      "offset": 460,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit trailing state value at +0x1cc",
+      "confidence": "confirmed",
+      "evidence": "0x02004974 (save+0x1cc) written in FUN_08029b94 and read in FUN_08029efc"
     }
   ]
 }

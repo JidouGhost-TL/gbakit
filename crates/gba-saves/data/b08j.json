@@ -124,6 +124,141 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "live libmgba boot capture writes 'opgb.sre' at raw offset 0x198"
+    },
+    {
+      "name": "sec1_progress_flag_0",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Section 1 progress/unlock flag 0 (RAM 0x03006248)",
+      "confidence": "confirmed",
+      "evidence": "0x03006248 (save+0x18) written in FUN_080099cc and read in FUN_08009e08"
+    },
+    {
+      "name": "sec1_progress_flag_1",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Section 1 progress/unlock flag 1 (RAM 0x03006249)",
+      "confidence": "confirmed",
+      "evidence": "0x03006249 (save+0x19) written in FUN_080099cc"
+    },
+    {
+      "name": "sec1_stat_word_1c",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit stat/counter at +0x1c",
+      "confidence": "confirmed",
+      "evidence": "0x0300624c (save+0x1c) written in FUN_0802d5ec; read in FUN_080099cc, FUN_08009b1c, FUN_0802d5b0"
+    },
+    {
+      "name": "sec1_stat_word_1e",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit stat/counter at +0x1e",
+      "confidence": "confirmed",
+      "evidence": "0x0300624e (save+0x1e) written in FUN_0802d5ec; read in FUN_0802d5b0"
+    },
+    {
+      "name": "sec1_stat_array_20",
+      "offset": 32,
+      "size": 6,
+      "type": "bytes",
+      "description": "Section 1 3 x u16_le stat/record counters at +0x20",
+      "confidence": "confirmed",
+      "evidence": "0x03006250..0x03006255 (save+0x20) written in FUN_0802d5ec; read in FUN_0802d5b0, FUN_08033c20"
+    },
+    {
+      "name": "sec1_stat_word_26",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit stat/counter at +0x26",
+      "confidence": "confirmed",
+      "evidence": "0x03006256 (save+0x26) written in FUN_0802d5ec; read in FUN_0802d5b0"
+    },
+    {
+      "name": "sec1_unlock_mask_28",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit character/mode unlock bitmask at +0x28",
+      "confidence": "confirmed",
+      "evidence": "0x03006258 (save+0x28) read across 10 functions FUN_0802957a..FUN_080298aa"
+    },
+    {
+      "name": "sec1_record_dword_2c",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Section 1 32-bit record/score value at +0x2c",
+      "confidence": "confirmed",
+      "evidence": "0x0300625c (save+0x2c) read as u32_le in FUN_08033c20"
+    },
+    {
+      "name": "sec1_record_word_68",
+      "offset": 104,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit record value at +0x68",
+      "confidence": "confirmed",
+      "evidence": "0x03006298 (save+0x68) written in FUN_0800913c, FUN_08024ac4"
+    },
+    {
+      "name": "sec1_record_word_6e",
+      "offset": 110,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit record value at +0x6e",
+      "confidence": "confirmed",
+      "evidence": "0x0300629e (save+0x6e) read/written in FUN_080255c4, FUN_08025844"
+    },
+    {
+      "name": "sec2_option_0",
+      "offset": 152,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 0 (RAM 0x030062d8)",
+      "confidence": "confirmed",
+      "evidence": "0x030062d8..0x030062d9 (save+0x98) read in FUN_0802d450, FUN_0802d516, FUN_08030354, FUN_0803cbec"
+    },
+    {
+      "name": "sec2_option_1",
+      "offset": 154,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 1 (RAM 0x030062da)",
+      "confidence": "confirmed",
+      "evidence": "0x030062da..0x030062db (save+0x9a) read in FUN_08011ff8, FUN_0801b008, FUN_0803cbec"
+    },
+    {
+      "name": "sec2_option_2",
+      "offset": 156,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 2 (RAM 0x030062dc)",
+      "confidence": "confirmed",
+      "evidence": "0x030062dc..0x030062dd (save+0x9c) read in FUN_08016a3c, FUN_0803cbec, FUN_0803cca4"
+    },
+    {
+      "name": "sec2_option_3",
+      "offset": 158,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 3 (RAM 0x030062de)",
+      "confidence": "confirmed",
+      "evidence": "0x030062de (save+0x9e) read as u16_le in FUN_0802d2bc"
+    },
+    {
+      "name": "sec3_records_payload",
+      "offset": 184,
+      "size": 224,
+      "type": "bytes",
+      "description": "Section 3 baseball records/stats payload between opgb.srs (0xb0) and opgb.sre (0x198)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ab70 loads 0x1e blocks from block 0x16 into 0x03006150; payload spans 0x03006158..0x03006237 (save+0xb8..0x197)"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08006b06 plus live libmgba boot capture confirm 512-byte EEPROM with eeprom_rev8=false (game pre-swaps 8-byte blocks), header 'one-p:gb\\0savedatopgb.sds' at 0x00, and footer 'opgb.sre' at 0x198. Static ROM analysis of routine 0x08006cf8, routine 0x0800aa50, routine 0x0800aae8, and routine 0x0800ab70 confirms no checksum; all sections are validated strictly by paired 8-byte ASCII boundary tags."

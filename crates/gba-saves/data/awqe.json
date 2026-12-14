@@ -15,6 +15,43 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x080025d4 reads/writes two 0xE0-byte pilot slots at 0x000 and 0x100 in 512-byte EEPROM (IdentifyEeprom(4))"
+    },
+    {
+      "name": "slot_0_pilot_count",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 active pilot count (followed by variable-length 20-byte pilot records and bit-packed mission/medal stream)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025d4 reads byte 0 of slot 0 (0x000) into *0x03002094 and loops *pbVar12 times reading 0x14-byte records"
+    },
+    {
+      "name": "slot_1",
+      "offset": 256,
+      "size": 224,
+      "type": "bytes",
+      "description": "Slot 1 full variable-length packed save buffer (0x100..0x1df)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025d4 selects EEPROM range 0x100..0x1df when param_1 != 0 via FUN_080205c0(1, 0x100, 0x1df)"
+    },
+    {
+      "name": "slot_1_pilot_count",
+      "offset": 256,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 active pilot count (first byte of slot 1 stream)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080025d4 reads byte 0 of slot 1 (0x100) into *(0x03002094 + 0xcc)"
+    },
+    {
+      "name": "init_sentinel",
+      "offset": 511,
+      "size": 1,
+      "type": "u8",
+      "description": "EEPROM initialization sentinel byte (0xFA)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020440 writes 0xfa to buf[0x1ff]; FUN_080204c0 reads block 0x3f and checks byte 7 == 0xfa (-6)",
+      "editable": false
     }
   ],
   "notes": "Static ROM analysis of routine 0x080025d4 and routine 0x0802043e confirms 512-byte EEPROM (eeprom_rev8=true) with two 0xE0-byte pilot campaign slots at 0x000 and 0x100."

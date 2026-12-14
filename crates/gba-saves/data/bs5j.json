@@ -38,6 +38,145 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0803932c configures 64Kbit EEPROM via routine 0x0804cdec(0x40); routine 0x08039388 sets slot length to 0x5f4 (1524 bytes, data 0x080318cc); routine 0x08039270 verifies 'SYLVANIA' at +0x08 and u32_le byte sum over +0x10..+0x5f4 at +0x00."
+    },
+    {
+      "name": "slot0_header_val_14",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x14",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x14)"
+    },
+    {
+      "name": "slot0_header_val_26",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x26",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x26)"
+    },
+    {
+      "name": "slot0_header_val_28",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x28",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x28)"
+    },
+    {
+      "name": "slot0_calendar_a",
+      "offset": 72,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/time u16 A at +0x48",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x48)"
+    },
+    {
+      "name": "slot0_calendar_b",
+      "offset": 74,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/time u16 B at +0x4a",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x4a)"
+    },
+    {
+      "name": "slot0_calendar_c",
+      "offset": 76,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/time u16 C at +0x4c",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x4c)"
+    },
+    {
+      "name": "slot0_header_val_4e",
+      "offset": 78,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x4e",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u16*)(0x02000000+0x4e)"
+    },
+    {
+      "name": "slot0_header_val_50",
+      "offset": 80,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x50",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *puVar2 (0x02000000+0x50)"
+    },
+    {
+      "name": "slot0_progress_u32",
+      "offset": 236,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 progress/score u32 at +0xec",
+      "confidence": "confirmed",
+      "evidence": "FUN_080317f0 reads *(u32*)(0x02000000+0xec)"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 2728,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 sum32_le checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039270 slot 1 at 341*8 = 0x0aa8",
+      "editable": false
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 2736,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 1 ASCII magic 'SYLVANIA'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039270 verifies 'SYLVANIA' at slot1+0x08",
+      "editable": false
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 2744,
+      "size": 1508,
+      "type": "bytes",
+      "description": "Slot 1 save payload (0x0ab8..0x109b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039270/FUN_080317f0 slot 1 payload"
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 5456,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 sum32_le checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039270 slot 2 at 682*8 = 0x1550",
+      "editable": false
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 5464,
+      "size": 8,
+      "type": "ascii",
+      "description": "Slot 2 ASCII magic 'SYLVANIA'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039270 verifies 'SYLVANIA' at slot2+0x08",
+      "editable": false
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 5472,
+      "size": 1508,
+      "type": "bytes",
+      "description": "Slot 2 save payload (0x1560..0x1b43)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039270/FUN_080317f0 slot 2 payload"
     }
   ]
 }

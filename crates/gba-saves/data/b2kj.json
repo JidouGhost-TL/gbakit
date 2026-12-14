@@ -38,6 +38,98 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x080004b2 initializes 8 KiB EEPROM (IdentifyEeprom(0x40)); routine 0x0800868e manages save slots"
+    },
+    {
+      "name": "header_magic",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "8-byte ASCII header magic 'KISSKISS'",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802101c compares buf+0x00..0x07 against 'KISSKISS'",
+      "editable": false
+    },
+    {
+      "name": "game_option_08",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option/status byte unpacked to 0x030020b7",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 copies *(u8 *)(buf + 8) to 0x030020b7"
+    },
+    {
+      "name": "game_option_09",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Game option/status byte unpacked to 0x030020b8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 copies *(u8 *)(buf + 9) to 0x030020b8"
+    },
+    {
+      "name": "progress_and_flags_block",
+      "offset": 12,
+      "size": 256,
+      "type": "bytes",
+      "description": "Story progress and unlock flags block (DMA to 0x03000be0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 DMAs 0x100 bytes from buf+0x00c to 0x03000be0"
+    },
+    {
+      "name": "character_and_stage_block",
+      "offset": 268,
+      "size": 200,
+      "type": "bytes",
+      "description": "Character and stage data block (DMA to 0x030030f0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 DMAs 0xc8 bytes from buf+0x10c to 0x030030f0"
+    },
+    {
+      "name": "collection_block_a",
+      "offset": 468,
+      "size": 1104,
+      "type": "bytes",
+      "description": "Collection / gallery data block A (DMA to 0x03003af0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 DMAs 0x450 bytes from buf+0x1d4 to 0x03003af0"
+    },
+    {
+      "name": "collection_block_b",
+      "offset": 1572,
+      "size": 1104,
+      "type": "bytes",
+      "description": "Collection / gallery data block B (DMA to 0x03002370)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 DMAs 0x450 bytes from buf+0x624 to 0x03002370"
+    },
+    {
+      "name": "player_stats_block",
+      "offset": 2676,
+      "size": 24,
+      "type": "bytes",
+      "description": "Player statistics block (DMA to 0x03002810)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 DMAs 0x18 bytes from buf+0xa74 to 0x03002810"
+    },
+    {
+      "name": "settings_block",
+      "offset": 2700,
+      "size": 8,
+      "type": "bytes",
+      "description": "Settings / timer block (DMA to 0x03003ad8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08021234 DMAs 0x08 bytes from buf+0xa8c to 0x03003ad8"
+    },
+    {
+      "name": "checksum",
+      "offset": 2708,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit byte-sum checksum over 0x0000..0x0a97 (with 0x0a94 zeroed)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802101c sums bytes 0x0000..0x0a97 and compares against *(u16 *)(buf+0xa94)",
+      "editable": false
     }
   ],
   "notes": "Static ROM analysis of routine 0x08020f4c, routine 0x0802101c, and routine 0x080211d0 confirms 8 KiB EEPROM (eeprom_rev8=true) with ASCII 'KISSKISS' magic at 0x000 and sum16_le over 0x000..0xA98 stored at 0xA94 (checksum field zeroed during computation)."

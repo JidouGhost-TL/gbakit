@@ -30,6 +30,114 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08029d84 verifies 8-byte '-*AERO*-' magic at block 0 and reads remaining blocks with no checksum."
+    },
+    {
+      "name": "current_world_index",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Current/unlocked world index (RAM 0x030024b0)",
+      "confidence": "confirmed",
+      "evidence": "0x030024b0 (save+0x08) written in FUN_0801a7ca, FUN_0801aa32, FUN_0801ce04, FUN_0801f4d0; read in 24 functions"
+    },
+    {
+      "name": "current_act_index",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Current/unlocked act/stage index (RAM 0x030024b1)",
+      "confidence": "confirmed",
+      "evidence": "0x030024b1 (save+0x09) written in FUN_0801f4d0; read in 25 functions"
+    },
+    {
+      "name": "game_mode_or_difficulty",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Game mode/difficulty setting (RAM 0x030024b2)",
+      "confidence": "confirmed",
+      "evidence": "0x030024b2 (save+0x0a) written in FUN_0801f4d0; read in FUN_08016216..FUN_0801c2cc"
+    },
+    {
+      "name": "option_flag_0b",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option/status byte (RAM 0x030024b3)",
+      "confidence": "confirmed",
+      "evidence": "0x030024b3 (save+0x0b) read in FUN_080174de..FUN_0801b9d8"
+    },
+    {
+      "name": "level_unlock_flags",
+      "offset": 12,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte level/stage unlock flags array (RAM 0x030024b4..0x030024bb)",
+      "confidence": "confirmed",
+      "evidence": "0x030024b4..0x030024bb (save+0x0c..0x13) initialized in FUN_08016216; read in FUN_0801986e..FUN_0801b9d8"
+    },
+    {
+      "name": "option_setting_14",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Option/config byte at +0x14 (RAM 0x030024bc)",
+      "confidence": "confirmed",
+      "evidence": "0x030024bc (save+0x14) read in FUN_0801986e, FUN_08019950, FUN_0801ab8c, FUN_0801b018, FUN_0801b9d8"
+    },
+    {
+      "name": "option_setting_15",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Option/config byte at +0x15 (RAM 0x030024bd)",
+      "confidence": "confirmed",
+      "evidence": "0x030024bd (save+0x15) read in FUN_0801986e..FUN_0801b9d8"
+    },
+    {
+      "name": "option_setting_16",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Option/config byte at +0x16 (RAM 0x030024be)",
+      "confidence": "confirmed",
+      "evidence": "0x030024be (save+0x16) read in FUN_0801986e..FUN_0801b9d8"
+    },
+    {
+      "name": "progress_state_2c",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Progression state byte at +0x2c (RAM 0x030024d4)",
+      "confidence": "confirmed",
+      "evidence": "0x030024d4 (save+0x2c) written in FUN_08019644, FUN_08019d30"
+    },
+    {
+      "name": "progress_state_36",
+      "offset": 54,
+      "size": 1,
+      "type": "u8",
+      "description": "Progression state byte at +0x36 (RAM 0x030024de)",
+      "confidence": "confirmed",
+      "evidence": "0x030024de (save+0x36) written in FUN_08018830"
+    },
+    {
+      "name": "high_scores_table",
+      "offset": 72,
+      "size": 12,
+      "type": "bytes",
+      "description": "High score/record values (3 x u32_le, RAM 0x030024f0..0x030024fb)",
+      "confidence": "confirmed",
+      "evidence": "0x030024f0..0x030024fb (save+0x48..0x53) read/written as u32_le[3] in FUN_0801a7a6"
+    },
+    {
+      "name": "save_tail_flag",
+      "offset": 511,
+      "size": 1,
+      "type": "u8",
+      "description": "Trailing save status flag byte at +0x1ff (RAM 0x030026a7)",
+      "confidence": "confirmed",
+      "evidence": "0x030026a7 (save+0x1ff) read in FUN_0801e040"
     }
   ],
   "notes": "EEPROM 512B (EEPROM_V122) with eeprom_rev8=true; Aero the Acro-Bat Beta 2 save with '-*AERO*-' header at 0x00 and no checksum. Verified live."

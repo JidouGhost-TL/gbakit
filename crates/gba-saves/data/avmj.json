@@ -23,6 +23,132 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x080b85fe reads/writes 512-byte EEPROM (IdentifyEeprom(4)) and routine 0x080b9bf4 writes block 0x3F sentinel"
+    },
+    {
+      "name": "card_inventory_nibbles",
+      "offset": 0,
+      "size": 200,
+      "type": "bytes",
+      "description": "4-bit owned count nibbles for 400 cards (0x00..0x2f master cards, 0x30..0xc7 regular cards)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 unpacks 0x0c*4 and 0x32*4 bytes of 4-bit nibbles from *0x03000258+0x000..0x0c7"
+    },
+    {
+      "name": "deck_master_cards",
+      "offset": 200,
+      "size": 30,
+      "type": "bytes",
+      "description": "3 decks x 5 u16_le master card IDs",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 reads *(u16 *)(*0x03000258 + 200 + i*2 + deck*10) for deck 0..2, i 0..4"
+    },
+    {
+      "name": "deck_card_bitmaps",
+      "offset": 230,
+      "size": 120,
+      "type": "bytes",
+      "description": "3 decks x 40-byte card inclusion bitmaps",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 tests bits at *0x03000258 + 0xe6 + (card>>3) + deck*0x28"
+    },
+    {
+      "name": "battle_records_packed",
+      "offset": 352,
+      "size": 8,
+      "type": "bytes",
+      "description": "Packed 4-bit/5-bit battle record counters",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 unpacks bitfields from *0x03000258+0x160..0x167"
+    },
+    {
+      "name": "player_name_encoded",
+      "offset": 360,
+      "size": 8,
+      "type": "bytes",
+      "description": "Encoded player name (initialized to 0xff)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b71e0 fills *0x03000258+0x168..0x16f with 0xff; FUN_080b89a6 unpacks 16 nibbles"
+    },
+    {
+      "name": "deck_names_encoded",
+      "offset": 368,
+      "size": 24,
+      "type": "bytes",
+      "description": "3 x 8-byte encoded deck names (initialized to 0xff)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b71e0 fills *0x03000258+0x170..0x187 with 0xff; FUN_080b89a6 unpacks 3x8 bytes"
+    },
+    {
+      "name": "campaign_stats_packed",
+      "offset": 392,
+      "size": 8,
+      "type": "bytes",
+      "description": "Packed campaign/rank statistics bitfields",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 unpacks *0x03000258+0x188..0x18f into *0x03001eb8+0x954..0x95e and *0x030015c4+0x1099"
+    },
+    {
+      "name": "play_time_and_flags",
+      "offset": 400,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Play time (low 21 bits) and upper option flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 unpacks *(u32 *)(*0x03000258+0x190) & 0x1fffff -> *0x03001eb8+0x960 and upper flag bits"
+    },
+    {
+      "name": "progress_and_seed",
+      "offset": 404,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Progress bitfield and extra-state index",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 / FUN_080b9c78 read/mask *(u32 *)(*0x03000258+0x194)"
+    },
+    {
+      "name": "deck0_active_flags",
+      "offset": 408,
+      "size": 1,
+      "type": "u8",
+      "description": "Deck 0 / story flags byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 unpacks low 7 bits to *0x03001eb8+1 and bit 7 to *0x03001eb8+0x73e"
+    },
+    {
+      "name": "deck_slot_flags",
+      "offset": 409,
+      "size": 1,
+      "type": "u8",
+      "description": "Deck 1-2 active and state flags byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 / FUN_080b9c78 read/clear bits in *0x03000258+0x199"
+    },
+    {
+      "name": "deck_config_entries",
+      "offset": 412,
+      "size": 12,
+      "type": "bytes",
+      "description": "3 decks x 4-byte packed deck configuration",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 unpacks 3 entries at *0x03000258+0x19c + deck*4"
+    },
+    {
+      "name": "special_card_count",
+      "offset": 424,
+      "size": 1,
+      "type": "u8",
+      "description": "Special card count (0..9)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 checks *(*0x03000258+0x1a8) < 10 and writes to *0x03001eb8+0x174"
+    },
+    {
+      "name": "extra_state_data",
+      "offset": 428,
+      "size": 82,
+      "type": "bytes",
+      "description": "Extra serialized state block up to checksum at 0x1fe",
+      "confidence": "confirmed",
+      "evidence": "FUN_080b89a6 / FUN_080b9c78 pass *0x03000258+0x1ac to FUN_080bd3c0"
     }
   ],
   "notes": "Static ROM analysis of routine 0x080b85fe, routine 0x080b881e, and routine 0x080b9bf4 confirms 512-byte EEPROM (eeprom_rev8=true) protected by a sum16_le byte sum over logical offsets 0x000..0x1FE stored at 0x1FE."

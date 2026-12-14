@@ -38,6 +38,80 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08007120 configures 4Kbit EEPROM via routine 0x08025b80(4); routine 0x08006e94 validates 0x40-byte slots (table at data 0x080b30f4) checking '_Sp0917b' at +0x00 and u16_le byte sum (routine 0x08006cf4) over +0x10..+0x40 at +0x0c."
+    },
+    {
+      "name": "slot0_save_counter",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 header write counter (must match footer at 0x3c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006e94 compares *(u32 *)(slot+0x08) == *(u32 *)(slot+0x3c)",
+      "editable": false
+    },
+    {
+      "name": "slot0_valid_flag",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 active/valid flag (0 = empty, non-zero = occupied)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006e94 checks *(u16 *)(slot+0x0e) == 0 -> empty"
+    },
+    {
+      "name": "slot0_stage_data",
+      "offset": 16,
+      "size": 18,
+      "type": "bytes",
+      "description": "Slot 0 primary save data (RAM 0x02030b20..0x02030b31)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010f9a copies 0x20 bytes from slot+0x10 to 0x02030b20"
+    },
+    {
+      "name": "slot0_flags_a",
+      "offset": 34,
+      "size": 5,
+      "type": "bytes",
+      "description": "Slot 0 5-byte progress/item flags (RAM 0x02030b32..0x02030b36)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x02030b32..0x02030b36 (save+0x22..0x26) written by FUN_0801bbde, FUN_0801bbe0"
+    },
+    {
+      "name": "slot0_flags_b",
+      "offset": 41,
+      "size": 3,
+      "type": "bytes",
+      "description": "Slot 0 3-byte status flags (RAM 0x02030b39..0x02030b3b)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x02030b39..0x02030b3b (save+0x29..0x2b) written by FUN_0801bbde, FUN_0801bbe0"
+    },
+    {
+      "name": "slot0_footer_counter",
+      "offset": 60,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 footer write counter mirror (matches 0x08)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006e94 compares *(u32 *)(slot+0x08) == *(u32 *)(slot+0x3c)",
+      "editable": false
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 80,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 1 32-byte payload (RAM 0x02030b40..0x02030b5f)",
+      "confidence": "confirmed",
+      "evidence": "ROM table 0x080b30f4 slot 1 at 0x40; payload at 0x40+0x10=0x50"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 144,
+      "size": 32,
+      "type": "bytes",
+      "description": "Slot 2 32-byte payload (RAM 0x02030b60..0x02030b7f)",
+      "confidence": "confirmed",
+      "evidence": "ROM table 0x080b30f4 slot 2 at 0x80; payload at 0x80+0x10=0x90"
     }
   ]
 }

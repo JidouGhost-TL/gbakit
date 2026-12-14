@@ -71,6 +71,83 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "2-in-1 compilation (Winnie the Pooh's Rumbly Tumbly Adventure & Rayman 3); live boot initializes 512B EEPROM with Ubisoft header 55 44 22 00 at 0x00 (followed by slot 0 checksum at 0x04)."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Rayman 3 Slot 0 inverted 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0b68 verifies (sum16 + *(u16 *)(header+4)) & 0xffff == 0xffff for slot 0",
+      "editable": false
+    },
+    {
+      "name": "slot_0_payload",
+      "offset": 8,
+      "size": 144,
+      "type": "bytes",
+      "description": "Rayman 3 Slot 0 save payload (0x90 bytes loaded to *0x03000dc0 + 0x1c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08800e00 calls FUN_088b0b68(0x90, slot, *0x03000dc0 + 0x1c)"
+    },
+    {
+      "name": "slot_1_header_magic",
+      "offset": 152,
+      "size": 4,
+      "type": "bytes",
+      "description": "Rayman 3 Slot 1 Ubisoft Montreal header magic (0x00224455)",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0820/FUN_088b0b68 place slot 1 at block 19 (0x098) with 4-byte magic",
+      "editable": false
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 156,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Rayman 3 Slot 1 inverted 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0b68 verifies inverted sum16 at slot1+0x04 (0x09c)",
+      "editable": false
+    },
+    {
+      "name": "slot_1_payload",
+      "offset": 160,
+      "size": 144,
+      "type": "bytes",
+      "description": "Rayman 3 Slot 1 save payload (0x90 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0b68 reads 18 blocks (0x90 bytes) starting at block 20 (0x0a0)"
+    },
+    {
+      "name": "slot_2_header_magic",
+      "offset": 304,
+      "size": 4,
+      "type": "bytes",
+      "description": "Rayman 3 Slot 2 Ubisoft Montreal header magic (0x00224455)",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0820/FUN_088b0b68 place slot 2 at block 38 (0x130) with 4-byte magic",
+      "editable": false
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 308,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Rayman 3 Slot 2 inverted 16-bit checksum",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0b68 verifies inverted sum16 at slot2+0x04 (0x134)",
+      "editable": false
+    },
+    {
+      "name": "slot_2_payload",
+      "offset": 312,
+      "size": 144,
+      "type": "bytes",
+      "description": "Rayman 3 Slot 2 save payload (0x90 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_088b0b68 reads 18 blocks (0x90 bytes) starting at block 39 (0x138)"
     }
   ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; Ubisoft 2-in-1 compilation with 55 44 22 00 AA BB header at 0x00. Verified live. Static ROM analysis confirms only Rayman 3 uses EEPROM (single EEPROM_V driver at data 0x08a0d85c); routine 0x088b0b68 validates three 0x98-byte Ubisoft Montreal slots with sum16_le_inv (seed 0x4455) over [+0x08, +0x98) at +0x04."

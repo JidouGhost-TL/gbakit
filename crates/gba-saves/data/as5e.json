@@ -15,6 +15,162 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "routine 0x08023dc6 stores 32-bit ROR-1 XOR hash from routine 0x080242c0 (seed 0xDEADBEEF) at +0x54 of each 0x58-byte slot"
+    },
+    {
+      "name": "slot_0_player_name",
+      "offset": 0,
+      "size": 9,
+      "type": "ascii",
+      "description": "Slot 0 player profile name (null-terminated ASCII)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007db0 checks slot[0] != 0 and passes slot+0x00 to text renderer FUN_08002614; slot+0x09 written in FUN_08006ef8"
+    },
+    {
+      "name": "slot_0_country_id",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 selected country/team ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ef8 writes param_3 to param_1+0x25 (slot base param_1+0x1c, offset +0x09) before FUN_08023dc8 save"
+    },
+    {
+      "name": "slot_0_best_stage",
+      "offset": 61,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 highest reached event/career stage",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007648 (mode 1) updates *(byte *)(param_1+0x59) = slot+0x3d when sVar3 > current value"
+    },
+    {
+      "name": "slot_0_medal_records",
+      "offset": 62,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 0 Olympic medal records (5 x u16_le bitfields, 2 bits per event)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007648 (mode 0) updates 2-bit medal field at *(ushort *)(param_1+0x5a+iVar5*2) = slot+0x3e"
+    },
+    {
+      "name": "slot_0_event_unlock_flags",
+      "offset": 72,
+      "size": 12,
+      "type": "bytes",
+      "description": "Slot 0 event completion/unlock bitmask bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_08007648 (mode 2) sets bit (1 << event) at *(byte *)(param_1+0x64+sVar3) = slot+0x48"
+    },
+    {
+      "name": "slot_1_player_name",
+      "offset": 88,
+      "size": 9,
+      "type": "ascii",
+      "description": "Slot 1 player profile name (null-terminated ASCII)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023f30 reads 11 EEPROM blocks (0x58 bytes) for slot 1 at offset 0x058; FUN_08007db0 renders slot+0x00"
+    },
+    {
+      "name": "slot_1_country_id",
+      "offset": 97,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 selected country/team ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ef8 writes country ID at slot+0x09 (offset 0x061 for slot 1)"
+    },
+    {
+      "name": "slot_1_records_data",
+      "offset": 98,
+      "size": 74,
+      "type": "bytes",
+      "description": "Slot 1 career progress, medals, and event unlock records",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023dc6/FUN_08023f30 store 0x54 bytes of payload + 4-byte checksum per 0x58-byte slot"
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 172,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 32-bit rolling XOR-rotate checksum over bytes 0x00..0x53",
+      "confidence": "confirmed",
+      "evidence": "FUN_080242c0 computes 21-word XOR/ROR checksum stored at slot+0x54 (offset 0x0ac)",
+      "editable": false
+    },
+    {
+      "name": "slot_2_player_name",
+      "offset": 176,
+      "size": 9,
+      "type": "ascii",
+      "description": "Slot 2 player profile name (null-terminated ASCII)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023f30 reads 11 EEPROM blocks (0x58 bytes) for slot 2 at offset 0x0b0; FUN_08007db0 renders slot+0x00"
+    },
+    {
+      "name": "slot_2_country_id",
+      "offset": 185,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 selected country/team ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ef8 writes country ID at slot+0x09 (offset 0x0b9 for slot 2)"
+    },
+    {
+      "name": "slot_2_records_data",
+      "offset": 186,
+      "size": 74,
+      "type": "bytes",
+      "description": "Slot 2 career progress, medals, and event unlock records",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023dc6/FUN_08023f30 store 0x54 bytes of payload + 4-byte checksum per 0x58-byte slot"
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 260,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 32-bit rolling XOR-rotate checksum over bytes 0x00..0x53",
+      "confidence": "confirmed",
+      "evidence": "FUN_080242c0 computes 21-word XOR/ROR checksum stored at slot+0x54 (offset 0x104)",
+      "editable": false
+    },
+    {
+      "name": "slot_3_player_name",
+      "offset": 264,
+      "size": 9,
+      "type": "ascii",
+      "description": "Slot 3 player profile name (null-terminated ASCII)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023f30 reads 11 EEPROM blocks (0x58 bytes) for slot 3 at offset 0x108; FUN_08007db0 renders slot+0x00"
+    },
+    {
+      "name": "slot_3_country_id",
+      "offset": 273,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 3 selected country/team ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ef8 writes country ID at slot+0x09 (offset 0x111 for slot 3)"
+    },
+    {
+      "name": "slot_3_records_data",
+      "offset": 274,
+      "size": 74,
+      "type": "bytes",
+      "description": "Slot 3 career progress, medals, and event unlock records",
+      "confidence": "confirmed",
+      "evidence": "FUN_08023dc6/FUN_08023f30 store 0x54 bytes of payload + 4-byte checksum per 0x58-byte slot"
+    },
+    {
+      "name": "slot_3_checksum",
+      "offset": 348,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 3 32-bit rolling XOR-rotate checksum over bytes 0x00..0x53",
+      "confidence": "confirmed",
+      "evidence": "FUN_080242c0 computes 21-word XOR/ROR checksum stored at slot+0x54 (offset 0x15c)",
+      "editable": false
     }
   ],
   "notes": "Static ROM analysis of routine 0x08023dc6, routine 0x08023f2e, and routine 0x080242c0 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with five 0x58-byte slots (0x00, 0x58, 0xB0, 0x108, 0x160). Each slot is protected by a custom 32-bit ROR-1-XOR hash seeded with 0xDEADBEEF over 21 u32_le words stored at +0x54 (not yet a native checksum algorithm)."

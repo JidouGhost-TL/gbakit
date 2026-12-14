@@ -42,6 +42,186 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "routine 0x0803fbcc sums 0xDC u16_le words [0x000..0x1B8) and routine 0x0803fc30 compares against 0x1C4"
+    },
+    {
+      "name": "slot0_profile_name",
+      "offset": 0,
+      "size": 9,
+      "type": "bytes",
+      "description": "Profile 0 encoded 8-char name + terminator (default 8x 0x0A + 0x00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 fills param_1+0..7 with 10 and +8 with 0; FUN_0803fe90 copies slot 0 to 0x030022c0"
+    },
+    {
+      "name": "slot0_profile_active",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile 0 active/initialized flag",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(byte*)(param_1+9)"
+    },
+    {
+      "name": "slot0_unlock_flags_0",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile 0 unlock bitmask 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u32*)(param_1+0x0c); read in FUN_08043bc0/FUN_0806290c"
+    },
+    {
+      "name": "slot0_unlock_flags_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile 0 unlock bitmask 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u32*)(param_1+0x10); read in FUN_08043bc0"
+    },
+    {
+      "name": "slot0_unlock_flags_2",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile 0 unlock bitmask 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u32*)(param_1+0x14)"
+    },
+    {
+      "name": "slot0_koins",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile 0 currency/koins counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u32*)(param_1+0x18)"
+    },
+    {
+      "name": "slot0_wins",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Profile 0 match wins counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u16*)(param_1+0x1c)"
+    },
+    {
+      "name": "slot0_losses",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Profile 0 match losses counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u16*)(param_1+0x1e)"
+    },
+    {
+      "name": "slot0_stat_20",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Profile 0 tournament/streak counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u16*)(param_1+0x20)"
+    },
+    {
+      "name": "slot0_fighter_stats_a",
+      "offset": 34,
+      "size": 30,
+      "type": "bytes",
+      "description": "Profile 0 per-fighter stat array A (15 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 loops 0..14 zeroing *(u16*)(param_1+0x22+i*2)"
+    },
+    {
+      "name": "slot0_fighter_stats_b",
+      "offset": 64,
+      "size": 30,
+      "type": "bytes",
+      "description": "Profile 0 per-fighter stat array B (15 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 loops 0..14 zeroing *(u16*)(param_1+0x40+i*2)"
+    },
+    {
+      "name": "slot0_fighter_stats_c",
+      "offset": 94,
+      "size": 30,
+      "type": "bytes",
+      "description": "Profile 0 per-fighter stat array C (15 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 loops 0..14 zeroing *(u16*)(param_1+0x5e+i*2)"
+    },
+    {
+      "name": "slot0_fighter_stats_d",
+      "offset": 124,
+      "size": 30,
+      "type": "bytes",
+      "description": "Profile 0 per-fighter stat array D (15 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 loops 0..14 zeroing *(u16*)(param_1+0x7c+i*2)"
+    },
+    {
+      "name": "slot0_fighter_flags",
+      "offset": 154,
+      "size": 15,
+      "type": "bytes",
+      "description": "Profile 0 per-fighter unlock/status flags (15 x u8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 loops 0..14 zeroing *(byte*)(param_1+0x9a+i)"
+    },
+    {
+      "name": "slot0_options_word",
+      "offset": 184,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Profile 0 gameplay options bitfield (default 0x0232)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 sets *(short*)(param_1+0xb8) = 0x232"
+    },
+    {
+      "name": "slot0_sfx_volume",
+      "offset": 186,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Profile 0 SFX volume (default 0x0100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 sets *(u16*)(param_1+0xba) = 0x100"
+    },
+    {
+      "name": "slot0_music_volume",
+      "offset": 188,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Profile 0 music volume (default 0x0100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 sets *(u16*)(param_1+0xbc) = 0x100"
+    },
+    {
+      "name": "slot0_krypt_flags",
+      "offset": 192,
+      "size": 6,
+      "type": "bytes",
+      "description": "Profile 0 Krypt/coffin unlock flags (u32 + u16)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061ac8 zeroes *(u32*)(param_1+0xc0) and *(u16*)(param_1+0xc4)"
+    },
+    {
+      "name": "slot1_profile_data",
+      "offset": 216,
+      "size": 216,
+      "type": "bytes",
+      "description": "Profile 1 full 216-byte struct (identical layout to Profile 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fe90 copies 0xd8 bytes from save+0xd8 to 0x03002398"
+    },
+    {
+      "name": "language_code",
+      "offset": 436,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Language code (0x10..0x14, validated with 0xBEAD tag at +0x1b6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fe90 reads *(ushort*)(param_2+0x1b4), subtracts 0x10 into *0x03001ec8"
     }
   ],
   "notes": "Static ROM analysis of routine 0x0803fbcc and routine 0x0803fc30 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'KMAD' signature at 0x1B0 and sum32_le_of_u16_le over [0x000..0x1B8) stored at 0x1C4."

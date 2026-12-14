@@ -42,6 +42,150 @@
       "type": "u8",
       "confidence": "confirmed",
       "evidence": "routine 0x080340d8 sums (~byte) over 388 bytes [0x04..0x188) == -(sum + 132) mod 256, verified at 0x03 by routine 0x080340b8"
+    },
+    {
+      "name": "game_mode_setting",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary game mode / difficulty setting",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 packs *(u8 *)(0x03003e60 + 3) into param_1[4]"
+    },
+    {
+      "name": "wrestler_stats_table",
+      "offset": 5,
+      "size": 96,
+      "type": "bytes",
+      "description": "16 wrestler stat/profile records (6 bytes each)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 loops 16 times copying 6 bytes per wrestler into param_1 + 5 + i*6"
+    },
+    {
+      "name": "wrestler_matchup_records",
+      "offset": 101,
+      "size": 120,
+      "type": "bytes",
+      "description": "Upper-triangular 16x16 wrestler head-to-head matchup matrix (120 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 packs 15+14+...+1 = 120 bytes into param_1 + 0x65..0xdc"
+    },
+    {
+      "name": "wrestler_championship_flags",
+      "offset": 221,
+      "size": 16,
+      "type": "bytes",
+      "description": "Per-wrestler championship/status bytes (16 wrestlers)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 packs (char)psVar17[0x91] into param_1[0xdd + i] for i=0..15"
+    },
+    {
+      "name": "wrestler_extra_flags",
+      "offset": 237,
+      "size": 16,
+      "type": "bytes",
+      "description": "Per-wrestler extra status bytes (16 wrestlers)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 packs *(u8 *)(psVar17 + 0x13b) into param_1[0xed + i] for i=0..15"
+    },
+    {
+      "name": "active_session_state",
+      "offset": 253,
+      "size": 4,
+      "type": "bytes",
+      "description": "Active career/session 4-byte state from 0x03006c50[0..3]",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 copies 0x03006c50[0..3] to param_1[0xfd..0x100]"
+    },
+    {
+      "name": "career_score_or_timer",
+      "offset": 260,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Career score / timer 32-bit value from 0x03006c54",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 writes *(u32 *)(0x03006c50 + 4) to param_1 + 0x104"
+    },
+    {
+      "name": "title_belt_holder_id",
+      "offset": 264,
+      "size": 1,
+      "type": "u8",
+      "description": "Current title belt holder / state byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 writes (char)0x03003e60[0x1a0] to param_1[0x108]"
+    },
+    {
+      "name": "wrestler_unlock_bitmasks",
+      "offset": 266,
+      "size": 20,
+      "type": "bytes",
+      "description": "10 x u16_le bitmasks encoding per-wrestler unlock/title flags across 16 wrestlers",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 sets bits (1 << wrestler_idx) into u16_le words at param_1 + 0x10a..0x11d"
+    },
+    {
+      "name": "tournament_nibble_records",
+      "offset": 290,
+      "size": 30,
+      "type": "bytes",
+      "description": "Nibble-packed tournament/championship round records",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 packs 4 rounds + extra nibbles into param_1 + 0x122..0x13f"
+    },
+    {
+      "name": "match_record_nibbles",
+      "offset": 320,
+      "size": 5,
+      "type": "bytes",
+      "description": "9 nibble-packed match records (5 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 loops 9 times packing nibbles into param_1 + 0x140..0x144"
+    },
+    {
+      "name": "career_stage_flags",
+      "offset": 325,
+      "size": 9,
+      "type": "bytes",
+      "description": "9 career stage completion/flag bytes",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 copies 9 bytes from 0x03003e60+0x325 into param_1 + 0x145..0x14d"
+    },
+    {
+      "name": "career_stage_scores",
+      "offset": 334,
+      "size": 18,
+      "type": "bytes",
+      "description": "9 career stage scores (9 x u16_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 widens 9 bytes from 0x03003e60+0x32e into u16_le array at param_1 + 0x14e..0x15f"
+    },
+    {
+      "name": "player_profile_block_a",
+      "offset": 352,
+      "size": 16,
+      "type": "bytes",
+      "description": "Player profile / settings block A (16 bytes from 0x030041a2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 calls memcpy(param_1 + 0x160, 0x030041a2, 0x10)"
+    },
+    {
+      "name": "player_profile_block_b",
+      "offset": 368,
+      "size": 16,
+      "type": "bytes",
+      "description": "Player profile / settings block B (16 bytes from 0x030041b2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 calls memcpy(param_1 + 0x170, 0x030041b2, 0x10)"
+    },
+    {
+      "name": "options_bitfield",
+      "offset": 384,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed options bitfield (bits 0-1 + 5 boolean toggles from 0x030041c4..0x030041c9)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080345f0 packs 6 option flags from 0x030041a2+0x22..0x27 into param_1[0x180]"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08034094, routine 0x080340b8, and routine 0x080340d8 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 3-byte magic 0C 22 38 at 0x00 and sum8_neg(seed=132) over [0x04..0x188) stored at 0x03."

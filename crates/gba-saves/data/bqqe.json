@@ -44,6 +44,60 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x0800b224 configures 4Kbit EEPROM via routine 0x080338d4(4); routine 0x080288c6 validates 0xABCD at +0x00, 0x566CFC64 at +0x04 with byte-sum/inv at +0x02..+0x04, and u16_le word sum over +0x00..+0x24 (excluding +0x02..+0x04) at +0x24."
+    },
+    {
+      "name": "progress_word_0",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "First u16 game progress/unlock word",
+      "confidence": "confirmed",
+      "evidence": "FUN_080288c6 reads 2B into *DAT_08028a90 at +0x08"
+    },
+    {
+      "name": "progress_word_1",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Second u16 game progress/unlock word",
+      "confidence": "confirmed",
+      "evidence": "FUN_080288c6 reads 2B into *DAT_08028a94 at +0x0a"
+    },
+    {
+      "name": "progress_word_2",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Third u16 game progress/unlock word",
+      "confidence": "confirmed",
+      "evidence": "FUN_080288c6 reads 2B into *DAT_08028a98 at +0x0c"
+    },
+    {
+      "name": "minigame_records_table",
+      "offset": 14,
+      "size": 18,
+      "type": "bytes",
+      "description": "9 x u16_le minigame/episode scores or unlock flags",
+      "confidence": "confirmed",
+      "evidence": "FUN_080288c6 loops 9 times reading 2B into DAT_08028a9c[0..8] (+0x0e..+0x1f)"
+    },
+    {
+      "name": "setting_word_0",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global setting/record u16 A",
+      "confidence": "confirmed",
+      "evidence": "FUN_080288c6 reads 2B into *DAT_08028aa0 at +0x20"
+    },
+    {
+      "name": "setting_word_1",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global setting/record u16 B",
+      "confidence": "confirmed",
+      "evidence": "FUN_080288c6 reads 2B into *DAT_08028aa4 at +0x22"
     }
   ]
 }

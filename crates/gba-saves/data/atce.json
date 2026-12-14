@@ -94,6 +94,87 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "16-byte ASCII header GT-CHAMP Ver1.00 checked at boot in blocks 0-1."
+    },
+    {
+      "name": "settings_block",
+      "offset": 24,
+      "size": 8,
+      "type": "bytes",
+      "description": "Global game settings block (block 3, 8 bytes; covered by settings_sum32 at 0x20)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803a978 packs settings via FUN_0803ad48(1) and writes 1 block at block 3 (offset 0x18) via FUN_0803a630(3,1); FUN_0803a9e8 loads it"
+    },
+    {
+      "name": "profile_block",
+      "offset": 40,
+      "size": 16,
+      "type": "bytes",
+      "description": "Player profile and unlock state block (blocks 5..6, 16 bytes; covered by profile_sum32 at 0x38)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803aa1c packs profile via FUN_0803ba64(1) and writes 2 blocks at block 5 (offset 0x28) via FUN_0803a630(5,2); FUN_0803aa58 loads it"
+    },
+    {
+      "name": "championship_record_0",
+      "offset": 64,
+      "size": 64,
+      "type": "bytes",
+      "description": "Championship/track record slot 0 (blocks 8..15, 64 bytes; covered by record_0_sum32 at 0x80)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803aa78 packs slot 0 via FUN_0803b3b0(1,0) and writes 8 blocks at block 8 (offset 0x40) via FUN_0803a630(8,8)"
+    },
+    {
+      "name": "championship_record_1",
+      "offset": 136,
+      "size": 64,
+      "type": "bytes",
+      "description": "Championship/track record slot 1 (blocks 17..24, 64 bytes; covered by record_1_sum32 at 0xc8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803aa78 packs slot 1 via FUN_0803b3b0(1,1) and writes 8 blocks at block 17 (offset 0x88) via FUN_0803a630(17,8)"
+    },
+    {
+      "name": "championship_record_2",
+      "offset": 208,
+      "size": 64,
+      "type": "bytes",
+      "description": "Championship/track record slot 2 (blocks 26..33, 64 bytes; covered by record_2_sum32 at 0x110)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803aa78 packs slot 2 via FUN_0803b3b0(1,2) and writes 8 blocks at block 26 (offset 0xd0) via FUN_0803a630(26,8)"
+    },
+    {
+      "name": "time_trial_slot_0",
+      "offset": 280,
+      "size": 72,
+      "type": "bytes",
+      "description": "Time trial / ghost record slot 0 (blocks 35..43, 72 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ab28(0) packs via FUN_0803b178(1,0) and writes 9 blocks at block 35 (offset 0x118) via FUN_0803a630(0x23,9)"
+    },
+    {
+      "name": "time_trial_slot_1",
+      "offset": 360,
+      "size": 72,
+      "type": "bytes",
+      "description": "Time trial / ghost record slot 1 (blocks 45..53, 72 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ab28(1) packs via FUN_0803b178(1,1) and writes 9 blocks at block 45 (offset 0x168) via FUN_0803a630(0x2d,9)"
+    },
+    {
+      "name": "extra_record_0",
+      "offset": 440,
+      "size": 16,
+      "type": "bytes",
+      "description": "Extra summary record 0 (blocks 55..56, 16 bytes; covered by extra_0_sum32 at 0x1c8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ab28(0) packs via FUN_0803b0c4(1,0) and writes 2 blocks at block 55 (offset 0x1b8) via FUN_0803a630(0x37,2)"
+    },
+    {
+      "name": "extra_record_1",
+      "offset": 464,
+      "size": 16,
+      "type": "bytes",
+      "description": "Extra summary record 1 (blocks 58..59, 16 bytes; covered by extra_1_sum32 at 0x1e0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ab28(1) packs via FUN_0803b0c4(1,1) and writes 2 blocks at block 58 (offset 0x1d0) via FUN_0803a630(0x3a,2)"
     }
   ]
 }

@@ -23,6 +23,150 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x08038744 computes u32_le byte sum over 0x1044 bytes (+0x0004..+0x1048) stored at +0x0000 in 8 KiB EEPROM."
+    },
+    {
+      "name": "config_setting_0",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global option/config value 0 unpacked to game_state+0x1700",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks piVar16[1] to *(short*)(*0x030016d0 + 0x1700)"
+    },
+    {
+      "name": "config_setting_1",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global option/config value 1 unpacked to game_state+0x1702",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks piVar16[2] to *(short*)(*0x030016d0 + 0x1702)"
+    },
+    {
+      "name": "global_unlock_flags",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global unlock bitmask unpacked to game_state+0x1704",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks piVar16[3] to *(int*)(*0x030016d0 + 0x1704)"
+    },
+    {
+      "name": "audio_setting_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/options word unpacked to game_state+0x04",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks piVar16[4] to *(short*)(*0x030016d0 + 4)"
+    },
+    {
+      "name": "audio_setting_1",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/options byte 1 unpacked to game_state+0x02",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks piVar16[5] to *(char*)(*0x030016d0 + 2)"
+    },
+    {
+      "name": "audio_setting_2",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/options byte 2 unpacked to game_state+0x03",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks piVar16[6] to *(char*)(*0x030016d0 + 3)"
+    },
+    {
+      "name": "rider_0_progress",
+      "offset": 28,
+      "size": 110,
+      "type": "bytes",
+      "description": "Rider 0 challenge/objective completion array (0x6e bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 copies 0x6e bytes per rider (10 riders) from piVar16 + rider*0x6e + 0x1c"
+    },
+    {
+      "name": "riders_1_to_9_progress",
+      "offset": 138,
+      "size": 990,
+      "type": "bytes",
+      "description": "Riders 1-9 challenge/objective completion arrays (9 x 110 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 loops 10 riders copying 0x6e bytes each from offset 0x1c..0x467"
+    },
+    {
+      "name": "rider_0_stat_a",
+      "offset": 1128,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Rider 0 career stat/score A unpacked to rider_state+0x0c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 reads piVar16[rider*4 + 0x11a] (offset 0x468)"
+    },
+    {
+      "name": "rider_0_stat_b",
+      "offset": 1132,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Rider 0 career stat/score B unpacked to rider_state+0x10",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 reads *(u32*)(piVar16 + rider*0x10 + 0x46c)"
+    },
+    {
+      "name": "rider_0_stat_c",
+      "offset": 1136,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Rider 0 career value C unpacked to rider_state+0x08",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 reads *(u16*)(piVar22 + 0x11c) (offset 0x470)"
+    },
+    {
+      "name": "rider_0_stat_d",
+      "offset": 1138,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Rider 0 career value D unpacked to rider_state+0x18",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 reads *(u16*)(piVar22 + 0x472)"
+    },
+    {
+      "name": "riders_1_to_9_stats",
+      "offset": 1144,
+      "size": 144,
+      "type": "bytes",
+      "description": "Riders 1-9 stat blocks (9 x 16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 loops 10 riders at stride 0x10 from 0x468..0x507"
+    },
+    {
+      "name": "rider_bike_attributes",
+      "offset": 1288,
+      "size": 40,
+      "type": "bytes",
+      "description": "10 riders x 4 bytes of packed 4-bit bike/rider attribute nibbles",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks 6 nibbles from +0x508/+0x509/+0x50a per rider (stride 4)"
+    },
+    {
+      "name": "rider_level_records",
+      "offset": 1328,
+      "size": 2640,
+      "type": "bytes",
+      "description": "10 riders x 11 levels x 24-byte high-score and trick records",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks 11 records of 0x18 bytes per rider (stride 0x108) from 0x530..0xf7f"
+    },
+    {
+      "name": "park_records",
+      "offset": 3968,
+      "size": 200,
+      "type": "bytes",
+      "description": "5 custom/park slots x 40 bytes (10B + 3x8B + 4B each)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08038c64 unpacks 5 entries of 0x28 bytes from 0xf80..0x1047"
     }
   ]
 }

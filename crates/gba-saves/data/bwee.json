@@ -48,6 +48,96 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x0802bee8 reads 0x9C bytes and verifies 4 seeded sum32_le checksums (seed 0xDEADBEEF from data 0x0802c118) via routine 0x0800f080."
+    },
+    {
+      "name": "high_score_0_name",
+      "offset": 0,
+      "size": 8,
+      "type": "ascii",
+      "description": "Top high-score entry player name (8-char ASCII)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c08e copies 8 bytes from param_1+0xe8 (save+0x00) via FUN_08027cf4; FUN_0802c3e8 writes name there"
+    },
+    {
+      "name": "high_score_0_score",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Top high-score entry score value",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802c08e reads *(u32*)(param_1+0xf4) (save+0x0c); FUN_0802c3e8 writes score there"
+    },
+    {
+      "name": "high_score_entries_1_to_4",
+      "offset": 16,
+      "size": 64,
+      "type": "bytes",
+      "description": "Remaining 4 high-score entries (4 x 16 bytes) in the 80-byte global section",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8 checksums 0x50 (80) bytes at param_1+0xe8 (save+0x00..0x4f)"
+    },
+    {
+      "name": "slot0_word_0",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 32-bit state word 0 (param_1+0x13c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8/FUN_0802c08e/FUN_0802c3e8 read/write *(u32*)(param_1+0x13c) (save+0x54)"
+    },
+    {
+      "name": "slot0_word_1",
+      "offset": 88,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 32-bit state word 1 (param_1+0x140)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8/FUN_0802c08e/FUN_0802c3e8 read/write *(u32*)(param_1+0x140) (save+0x58)"
+    },
+    {
+      "name": "slot0_word_2",
+      "offset": 92,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 32-bit state word 2 (param_1+0x144)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8/FUN_0802c08e/FUN_0802c3e8 read/write *(u32*)(param_1+0x144) (save+0x5c)"
+    },
+    {
+      "name": "slot0_word_3",
+      "offset": 96,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 32-bit state word 3 (param_1+0x148)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8 initializes *(u32*)(param_1+0x148) (save+0x60)"
+    },
+    {
+      "name": "slot0_word_4",
+      "offset": 100,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 32-bit state word 4 (param_1+0x14c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8 initializes *(u32*)(param_1+0x14c) (save+0x64)"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 108,
+      "size": 20,
+      "type": "bytes",
+      "description": "Save slot 1 20-byte state block (5 x u32_le; covered by slot1_sum32_le at 0x80)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8 loop iVar2=1 verifies 0x14 bytes at save+0x6c with checksum at save+0x80"
+    },
+    {
+      "name": "slot2_data",
+      "offset": 132,
+      "size": 20,
+      "type": "bytes",
+      "description": "Save slot 2 20-byte state block (5 x u32_le; covered by slot2_sum32_le at 0x98)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bee8 loop iVar2=2 verifies 0x14 bytes at save+0x84 with checksum at save+0x98"
     }
   ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x0802bee8 validates global block (0x00..0x50 @ 0x50) and three 0x18-byte slots (0x54/0x6C/0x84) using sum32_le with seed 0xDEADBEEF."

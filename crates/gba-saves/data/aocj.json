@@ -66,6 +66,51 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0803ca68 computes IEEE CRC-32 (table at data 0x0809f054) over the 80-byte header (+0x00..+0x4c -> +0x4c) and 4 x 96-byte slots (+0x50, +0xb0, +0x110, +0x170); all 5 CRC-32s live boot verified."
+    },
+    {
+      "name": "header_payload",
+      "offset": 8,
+      "size": 68,
+      "type": "bytes",
+      "description": "Global header/system settings payload (covered by header_crc32)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019766/FUN_0803ca68 CRC32 covers 0x00..0x4b; 0x00..0x07 is 'chobits\\0'"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 80,
+      "size": 92,
+      "type": "bytes",
+      "description": "Save slot 0 payload (covered by slot0_crc32 at 0xac)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019766/FUN_0803ca68 CRC32 covers 0x50..0xab"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 176,
+      "size": 92,
+      "type": "bytes",
+      "description": "Save slot 1 payload (covered by slot1_crc32 at 0x10c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019766/FUN_0803ca68 CRC32 covers 0xb0..0x10b"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 272,
+      "size": 92,
+      "type": "bytes",
+      "description": "Save slot 2 payload (covered by slot2_crc32 at 0x16c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019766/FUN_0803ca68 CRC32 covers 0x110..0x16b"
+    },
+    {
+      "name": "slot3_payload",
+      "offset": 368,
+      "size": 92,
+      "type": "bytes",
+      "description": "Save slot 3 payload (covered by slot3_crc32 at 0x1cc)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08019766/FUN_0803ca68 CRC32 covers 0x170..0x1cb"
     }
   ]
 }

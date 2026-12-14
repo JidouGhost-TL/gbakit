@@ -47,6 +47,98 @@
       "description": "Save u8 field at +0x0000 accessed in Ghidra",
       "confidence": "confirmed",
       "evidence": "Ghidra BKTP (direct IO arg 0x02007c50 passed from FUN_08039292->FUN_08042930); RAM 0x02007c50 (save +0x0000) u8 (R: FUN_080392e0)"
+    },
+    {
+      "name": "rank_1_score",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "1st place high score (default 100000 = 0x186a0)",
+      "confidence": "confirmed",
+      "evidence": "ROM default table at 0x08044b54 (copied in FUN_08003a20) has 10 x 16-byte score entries; 0x02003180 read in FUN_080359a4"
+    },
+    {
+      "name": "rank_1_stage",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "1st place stage/aircraft value (default 1)",
+      "confidence": "confirmed",
+      "evidence": "ROM default table at 0x08044b54 stores 0x00000001 at +0x04 of each 16-byte entry"
+    },
+    {
+      "name": "rank_1_name",
+      "offset": 8,
+      "size": 8,
+      "type": "ascii",
+      "description": "1st place player initials (null-terminated ASCII, default 'HaB')",
+      "confidence": "confirmed",
+      "evidence": "ROM default table at 0x08044b54 stores 'HaB\\0' at +0x08 of entry 0"
+    },
+    {
+      "name": "high_score_entries_2_to_10",
+      "offset": 16,
+      "size": 144,
+      "type": "bytes",
+      "description": "2nd to 10th place high score entries (9 x 16-byte records: u32_le score, u32_le stage, 8-byte ASCII initials)",
+      "confidence": "confirmed",
+      "evidence": "ROM default table at 0x08044b54 initializes 10 entries (100000..10000, 'HaB'..'SaF') across 0x00..0x9f"
+    },
+    {
+      "name": "difficulty",
+      "offset": 168,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Game difficulty setting (default 1)",
+      "confidence": "confirmed",
+      "evidence": "0x02003228 (save+0xa8) read by 15+ gameplay functions (FUN_080043bc, FUN_0801057c, FUN_08030318, FUN_080359a4)"
+    },
+    {
+      "name": "starting_lives",
+      "offset": 170,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Configured starting lives (default 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003a20 copies *(ushort *)0x0200322a (save+0xaa) to active lives 0x02003148"
+    },
+    {
+      "name": "control_or_sound_option",
+      "offset": 172,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Control / audio option setting (default 0)",
+      "confidence": "confirmed",
+      "evidence": "0x0200322c (save+0xac) read in FUN_08003e00 and FUN_080043bc"
+    },
+    {
+      "name": "starting_bombs",
+      "offset": 174,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Configured starting bombs / continues (default 3)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003a20 copies *(short *)0x0200322e (save+0xae) to active state 0x02003144"
+    },
+    {
+      "name": "header_magic",
+      "offset": 180,
+      "size": 16,
+      "type": "ascii",
+      "description": "16-byte ASCII signature 'KOTETSUTEIKOKUAD'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039300 verifies 'KOTETSUTEIKOKUAD' at 0x02007d04 (save+0xb4)",
+      "editable": false
+    },
+    {
+      "name": "checksum",
+      "offset": 200,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte-sum checksum over bytes 0x00..0xc7",
+      "confidence": "confirmed",
+      "evidence": "FUN_080392e0 sums 200 bytes from 0x02007c50; FUN_08039318 compares with *(int *)(0x02007c50+200)",
+      "editable": false
     }
   ],
   "notes": "Static ROM analysis of routine 0x08039220, routine 0x080392e0, routine 0x08039300, routine 0x08039318, and data 0x08069378 (EEPROM_V124) plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) with 27-block (216-byte) save payload, 'KOTETSUTEIKOKUAD' signature at 0x0B4, and sum32_le over 0x000..0x0C8 stored LE at 0x0C8."

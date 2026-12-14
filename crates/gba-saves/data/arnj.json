@@ -54,6 +54,70 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x0800c9ac/0x0800c9f8 checks 32-byte Shift-JIS header at +0x00 in 8 KiB EEPROM (0x2000 bytes initialized via routine 0x08056248)."
+    },
+    {
+      "name": "system_data_checksum",
+      "offset": 128,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit byte-sum checksum over system/directory block (0x0084..0x017f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c6ec/FUN_0800c6c0/FUN_0800c69c sum 0xfc bytes at 0x0203e084 and compare with *(u32 *)0x0203e080",
+      "editable": false
+    },
+    {
+      "name": "active_slots_bitmask",
+      "offset": 142,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bitmask of occupied save slots (bit N = slot N active)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ab70 checks ((*(ushort *)(0x0203e080 + 0x0e) >> param_1) & 1) != 0"
+    },
+    {
+      "name": "slot_0_first_name",
+      "offset": 148,
+      "size": 7,
+      "type": "bytes",
+      "description": "Slot 0 protagonist first name in save directory summary",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ab70 formats string at puVar6 + 1 (0x0203e080 + 0x10 + 0x04 = EEPROM 0x0094)"
+    },
+    {
+      "name": "slot_0_last_name",
+      "offset": 155,
+      "size": 7,
+      "type": "bytes",
+      "description": "Slot 0 protagonist last name in save directory summary",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ab70 formats string at puVar6 + 0x0b (0x0203e080 + 0x10 + 0x0b = EEPROM 0x009b)"
+    },
+    {
+      "name": "slot_0_chapter_or_date_id",
+      "offset": 164,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 chapter/location/date ID in save directory summary",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ab70 passes *(u8 *)(puVar6 + 5) (0x0203e080 + 0x10 + 0x14 = EEPROM 0x00a4) to FUN_0804f60c/FUN_0805031c"
+    },
+    {
+      "name": "slot_1_to_7_directory_summaries",
+      "offset": 168,
+      "size": 168,
+      "type": "bytes",
+      "description": "Save directory summary entries for slots 1..7 (7 x 24-byte records)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ab70 indexes directory entry at 0x0203e080 + 0x10 + slot*0x18 up to 0x0203e150"
+    },
+    {
+      "name": "album_and_system_flags",
+      "offset": 336,
+      "size": 45,
+      "type": "bytes",
+      "description": "Unlocked CG album, endings, and system settings (0x2d bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c834 copies 0x2d bytes from 0x03003150 to 0x0203e080 + 0xd0 (EEPROM 0x0150)"
     }
   ]
 }

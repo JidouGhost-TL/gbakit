@@ -38,6 +38,108 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08001276 configures 64Kbit EEPROM via routine 0x0800e8fc(0x40); routine 0x08006d18 writes 0xDEAD/0xABAC header at +0x00 and u16_le word sum (routine 0x08007bc0) over 0x234-byte slot 0 (+0x10..+0x244) at +0x0a."
+    },
+    {
+      "name": "section0_valid",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Section 0 valid/present flag (RAM 0x020092e8[0])",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 sets *0x020092e8=1 and writes 4-byte header at block 1 (0x0008)"
+    },
+    {
+      "name": "section0_data",
+      "offset": 16,
+      "size": 564,
+      "type": "bytes",
+      "description": "Section 0 save payload (0x234 bytes, RAM 0x02008aa0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 0x234 bytes from 0x02008aa0 at blocks 2..72 (0x0010..0x0243)"
+    },
+    {
+      "name": "section1_valid",
+      "offset": 584,
+      "size": 1,
+      "type": "u8",
+      "description": "Section 1 valid/present flag (RAM 0x020092ec[0])",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 4-byte header 0x020092ec at block 73 (0x0248)"
+    },
+    {
+      "name": "section1_checksum",
+      "offset": 586,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 sum16_le_words checksum (RAM 0x020092ec+2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 computes FUN_08007bc0(0x234, 0x020090b0) into 0x020092ee -> offset 0x024a",
+      "editable": false
+    },
+    {
+      "name": "section1_data",
+      "offset": 592,
+      "size": 564,
+      "type": "bytes",
+      "description": "Section 1 save payload (0x234 bytes, RAM 0x020090b0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 0x234 bytes from 0x020090b0 at blocks 74..144 (0x0250..0x0483)"
+    },
+    {
+      "name": "section2_valid",
+      "offset": 1160,
+      "size": 1,
+      "type": "u8",
+      "description": "Section 2 valid/present flag (RAM 0x020092e4[0])",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 4-byte header 0x020092e4 at block 145 (0x0488)"
+    },
+    {
+      "name": "section2_checksum",
+      "offset": 1162,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 sum16_le_words checksum (RAM 0x020092e4+2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 computes FUN_08007bc0(0x1bc, 0x020088e0) into 0x020092e6 -> offset 0x048a",
+      "editable": false
+    },
+    {
+      "name": "section2_data",
+      "offset": 1168,
+      "size": 444,
+      "type": "bytes",
+      "description": "Section 2 save payload (0x1BC bytes, RAM 0x020088e0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 0x1bc bytes from 0x020088e0 at blocks 146..201 (0x0490..0x064b)"
+    },
+    {
+      "name": "section3_valid",
+      "offset": 1616,
+      "size": 1,
+      "type": "u8",
+      "description": "Section 3 valid/present flag (RAM 0x020088d8[0])",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 4-byte header 0x020088d8 at block 202 (0x0650)"
+    },
+    {
+      "name": "section3_checksum",
+      "offset": 1618,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 sum16_le_words checksum (RAM 0x020088d8+2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 computes FUN_08007bc0(0x3cc, 0x02008ce0) into 0x020088da -> offset 0x0652",
+      "editable": false
+    },
+    {
+      "name": "section3_data",
+      "offset": 1624,
+      "size": 972,
+      "type": "bytes",
+      "description": "Section 3 save payload (0x3CC bytes, RAM 0x02008ce0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006d18 writes 0x3cc bytes from 0x02008ce0 at blocks 203..324 (0x0658..0x0a23)"
     }
   ]
 }

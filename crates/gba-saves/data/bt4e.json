@@ -36,6 +36,99 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x080347c2 initializes 64 Kbit (8 KiB) EEPROM via routine 0x08035060(0x40); live boot writes 'GTTR' at 0x10 and 'SSD\\xFF' at 0x34."
+    },
+    {
+      "name": "bank_select_word_0",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active bank selector word copy 0 (replicated 4x)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080347c2 checks 4 u32s at 0x00..0x0f equal and non-zero"
+    },
+    {
+      "name": "bank_select_word_1",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active bank selector word copy 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080347c2 checks iStack_24 == iStack_20"
+    },
+    {
+      "name": "bank_select_word_2",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active bank selector word copy 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080347c2 checks iStack_24 == iStack_1c"
+    },
+    {
+      "name": "bank_select_word_3",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active bank selector word copy 3",
+      "confidence": "confirmed",
+      "evidence": "FUN_080347c2 checks iStack_24 == iStack_18"
+    },
+    {
+      "name": "bank0_header_data",
+      "offset": 20,
+      "size": 32,
+      "type": "bytes",
+      "description": "Bank 0 header metadata between 'GTTR' and 'SSD\\xFF'",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004570 writes 0x170B at 0x0010; magics at 0x10 and 0x34"
+    },
+    {
+      "name": "bank0_save_payload",
+      "offset": 56,
+      "size": 324,
+      "type": "bytes",
+      "description": "Bank 0 game save payload (0x0038..0x017b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004570/FUN_08004614 Adler-32 covers 0x16c bytes from 0x0010"
+    },
+    {
+      "name": "bank0_adler32",
+      "offset": 380,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 0 Adler-32 checksum over 0x0010..0x017b",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004570/FUN_08034920 computes Adler-32 over 0x16c bytes",
+      "editable": false
+    },
+    {
+      "name": "bank1_magic",
+      "offset": 4104,
+      "size": 4,
+      "type": "ascii",
+      "description": "Bank 1 mirror ASCII magic 'GTTR'",
+      "confidence": "confirmed",
+      "evidence": "FUN_080348b8 bank 1 starts at 0x10 + 0xff8 = 0x1008",
+      "editable": false
+    },
+    {
+      "name": "bank1_save_data",
+      "offset": 4108,
+      "size": 360,
+      "type": "bytes",
+      "description": "Bank 1 mirror save data (0x100c..0x1173)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080348b8/FUN_08004570 bank 1 mirror of 0x170B record"
+    },
+    {
+      "name": "bank1_adler32",
+      "offset": 4468,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Bank 1 mirror Adler-32 checksum over 0x1008..0x1173",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004570/FUN_08034920 bank 1 checksum at 0x1008+0x16c",
+      "editable": false
     }
   ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Dragon Ball GT Transformation save with 'GTTR' header at 0x10. Verified live."

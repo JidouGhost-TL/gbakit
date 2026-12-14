@@ -24,6 +24,60 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "routine 0x0804a8e0 computes sum32_le_words with seed 0x42524738 ('8GRB') over [0x000..0x1E0); routine 0x0804a982/0x0804a9d4 verify/store at 0x1E0"
+    },
+    {
+      "name": "campaign_mode_flag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Primary campaign/game state byte at +0x00",
+      "confidence": "confirmed",
+      "evidence": "0x02000000 (save+0x00) read in FUN_08051d98..FUN_08051f0e, FUN_0805267e, FUN_0805cc00"
+    },
+    {
+      "name": "campaign_records_table",
+      "offset": 4,
+      "size": 60,
+      "type": "bytes",
+      "description": "60-byte campaign/level records table (0x02000004..0x0200003f)",
+      "confidence": "confirmed",
+      "evidence": "0x02000004..0x0200003f accessed as structured table via FUN_08048bb4 and FUN_08048cb6"
+    },
+    {
+      "name": "mission_unlock_state",
+      "offset": 69,
+      "size": 1,
+      "type": "u8",
+      "description": "Mission/campaign unlock state byte at +0x45",
+      "confidence": "confirmed",
+      "evidence": "0x02000045 (save+0x45) read in FUN_0806184c, FUN_0806192a, FUN_08061956, FUN_08061a56"
+    },
+    {
+      "name": "option_flag_1da",
+      "offset": 474,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option flag (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804a914 initializes *(u8*)(0x02000000+0x1da)=0; read in FUN_08040b5a, FUN_0806184c, FUN_08064932"
+    },
+    {
+      "name": "sfx_volume",
+      "offset": 475,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound effects volume level (default 9)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804a914 initializes *(u8*)(0x02000000+0x1db)=9; read/written in FUN_0806192a, FUN_08061956, FUN_08064b66"
+    },
+    {
+      "name": "music_volume",
+      "offset": 476,
+      "size": 1,
+      "type": "u8",
+      "description": "Music volume level (default 9)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804a914 initializes *(u8*)(0x02000000+0x1dc)=9; read/written in FUN_0806184c, FUN_0806192a, FUN_08061956, FUN_08064b46"
     }
   ],
   "notes": "Static ROM analysis of routine 0x0804a8e0, routine 0x0804a982, and routine 0x0804a9d4 confirms 512-byte EEPROM (eeprom_rev8=true) with a 0x1E8-byte save image protected by sum32_le_words (seed 0x42524738) over [0x000..0x1E0) stored at 0x1E0."

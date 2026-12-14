@@ -47,6 +47,96 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08009284 configures 4Kbit EEPROM via routine 0x08014fa0(4), checks 'STRAWS VER 0020' against data 0x0801bc04, and validates (sum16_le_words(0..0x1fe) ^ 0x5959) via routine 0x08009144 at +0x1fe; live-verified."
+    },
+    {
+      "name": "highscore_entry0",
+      "offset": 16,
+      "size": 40,
+      "type": "bytes",
+      "description": "High-score / ranking table entry 0 (40 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009284 copies 0x10..0xd7 (200B) to *0x030052c0; FUN_08012ddc indexes 5 x 0x28 entries"
+    },
+    {
+      "name": "highscore_entry1",
+      "offset": 56,
+      "size": 40,
+      "type": "bytes",
+      "description": "High-score / ranking table entry 1 (40 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012ddc entry 1 at *0x030052c0 + 1*0x28 (EEPROM 0x38)"
+    },
+    {
+      "name": "highscore_entry2",
+      "offset": 96,
+      "size": 40,
+      "type": "bytes",
+      "description": "High-score / ranking table entry 2 (40 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012ddc entry 2 at *0x030052c0 + 2*0x28 (EEPROM 0x60)"
+    },
+    {
+      "name": "highscore_entry3",
+      "offset": 136,
+      "size": 40,
+      "type": "bytes",
+      "description": "High-score / ranking table entry 3 (40 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012ddc entry 3 at *0x030052c0 + 3*0x28 (EEPROM 0x88)"
+    },
+    {
+      "name": "highscore_entry4",
+      "offset": 176,
+      "size": 40,
+      "type": "bytes",
+      "description": "High-score / ranking table entry 4 (40 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08012ddc entry 4 at *0x030052c0 + 4*0x28 (EEPROM 0xb0)"
+    },
+    {
+      "name": "options_mode_flag",
+      "offset": 216,
+      "size": 1,
+      "type": "u8",
+      "description": "Game options / mode flag byte (RAM 0x03000650)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03000650 (save+0xd8) read/written by FUN_080034d0, FUN_08003500, FUN_080036e0"
+    },
+    {
+      "name": "puzzle_stage_scores",
+      "offset": 218,
+      "size": 20,
+      "type": "bytes",
+      "description": "10 x u16_le puzzle stage scores/records (RAM 0x03000652..0x03000665)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03000652 (save+0xda) accessed as u16_le[10] by FUN_080036e0 and FUN_08003500"
+    },
+    {
+      "name": "puzzle_clear_flags",
+      "offset": 240,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte puzzle clear/unlock flags (RAM 0x03000668..0x03000671)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03000668 (save+0xf0) read/written by FUN_080036e0 and FUN_08003500"
+    },
+    {
+      "name": "sound_or_display_setting",
+      "offset": 352,
+      "size": 1,
+      "type": "u8",
+      "description": "Sound / display setting byte (RAM 0x030006d8)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x030006d8 (save+0x160) read by 13 functions incl. FUN_080039b4, FUN_08005798, FUN_08007b6e"
+    },
+    {
+      "name": "extra_setting_flag",
+      "offset": 360,
+      "size": 1,
+      "type": "u8",
+      "description": "Extra setting flag byte (RAM 0x030006e0)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x030006e0 (save+0x168) read by FUN_08005796, FUN_08005798"
     }
   ]
 }

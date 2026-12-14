@@ -15,6 +15,114 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x0805d7e0 reads/writes 0x18 blocks (192 bytes) of 512-byte EEPROM (IdentifyEeprom(4)) and checks four 20-byte signature entries"
+    },
+    {
+      "name": "entry_0_name",
+      "offset": 0,
+      "size": 10,
+      "type": "ascii",
+      "description": "High score rank 1 player name (10-char space-padded ASCII, default 'andre     ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d7e0 loads 0x18 blocks to 0x020010c0; ROM default at 0x0805d970; FUN_08000550 swaps 12-byte name+score"
+    },
+    {
+      "name": "entry_0_score_bcd",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 1 4-digit BCD score (default 0x0250 = 250)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000550 loads *(ushort*)0x020010ca as packed 4-digit BCD score"
+    },
+    {
+      "name": "entry_1_name",
+      "offset": 32,
+      "size": 10,
+      "type": "ascii",
+      "description": "High score rank 2 player name (10-char space-padded ASCII, default 'alexander ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d7e0/FUN_08000550 entry stride 0x20; ROM default at 0x0805d990"
+    },
+    {
+      "name": "entry_1_score_bcd",
+      "offset": 42,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 2 4-digit BCD score (default 0x0200 = 200)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000550 loads *(ushort*)0x020010ea as packed 4-digit BCD score"
+    },
+    {
+      "name": "entry_2_name",
+      "offset": 64,
+      "size": 10,
+      "type": "ascii",
+      "description": "High score rank 3 player name (10-char space-padded ASCII, default 'alexandra ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d7e0/FUN_08000550 entry stride 0x20; ROM default at 0x0805d9b0"
+    },
+    {
+      "name": "entry_2_score_bcd",
+      "offset": 74,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 3 4-digit BCD score (default 0x0150 = 150)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000550 loads *(ushort*)0x0200110a as packed 4-digit BCD score"
+    },
+    {
+      "name": "entry_3_name",
+      "offset": 96,
+      "size": 10,
+      "type": "ascii",
+      "description": "High score rank 4 player name (10-char space-padded ASCII, default 'tobias    ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d7e0/FUN_08000550 entry stride 0x20; ROM default at 0x0805d9d0"
+    },
+    {
+      "name": "entry_3_score_bcd",
+      "offset": 106,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 4 4-digit BCD score (default 0x0100 = 100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000550 loads *(ushort*)0x0200112a as packed 4-digit BCD score"
+    },
+    {
+      "name": "entry_4_name",
+      "offset": 128,
+      "size": 10,
+      "type": "ascii",
+      "description": "High score rank 5 player name (10-char space-padded ASCII, default 'manfred   ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d7e0/FUN_08000550 entry stride 0x20; ROM default at 0x0805d9f0"
+    },
+    {
+      "name": "entry_4_score_bcd",
+      "offset": 138,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 5 4-digit BCD score (default 0x0050 = 50)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000550 loads *(ushort*)0x0200114a as packed 4-digit BCD score"
+    },
+    {
+      "name": "entry_5_name",
+      "offset": 160,
+      "size": 10,
+      "type": "ascii",
+      "description": "High score rank 6 player name (10-char space-padded ASCII, default 'andreas   ')",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d7e0/FUN_08000550 entry stride 0x20; ROM default at 0x0805da10"
+    },
+    {
+      "name": "entry_5_score_bcd",
+      "offset": 170,
+      "size": 2,
+      "type": "u16_le",
+      "description": "High score rank 6 4-digit BCD score (default 0x0025 = 25)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000550 loads *(ushort*)0x0200116a as packed 4-digit BCD score"
     }
   ],
   "notes": "Static ROM analysis of routine 0x0805d7e0 confirms 512-byte EEPROM (eeprom_rev8=true) using 0x18 blocks (192 bytes) for high-score tables with no checksum."

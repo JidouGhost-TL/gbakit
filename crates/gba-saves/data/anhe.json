@@ -26,6 +26,132 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08016bf8 checks u16_le[0]==0xA482 and u16_le[1]==0x7674 at block 0; routine 0x08016658 writes settings/season data at 0x08..0x10 and 0x40..0x130; live boot verified."
+    },
+    {
+      "name": "career_active_flag",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career save active flag (set to 1 when career is saved)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 sets *0x0202f04a = 1; FUN_08016634 checks it"
+    },
+    {
+      "name": "settings_block_a",
+      "offset": 16,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte game settings/options block A",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016888/FUN_0801692c copy 10B at 0x0202f050 (+0x10)"
+    },
+    {
+      "name": "settings_block_b",
+      "offset": 26,
+      "size": 4,
+      "type": "bytes",
+      "description": "4-byte game settings/options block B",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016888/FUN_0801692c copy 4B at +0x1a"
+    },
+    {
+      "name": "settings_block_c",
+      "offset": 30,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte game settings/options block C",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016888/FUN_0801692c copy 16B at +0x1e"
+    },
+    {
+      "name": "settings_block_d",
+      "offset": 46,
+      "size": 18,
+      "type": "bytes",
+      "description": "Remaining 18 bytes of 0x30-byte settings block (0x10..0x3f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016888/FUN_0801692c read/write 0x30 bytes at 0x10"
+    },
+    {
+      "name": "career_field_0",
+      "offset": 64,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career state u16 from RAM 0x0202f020",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 writes puVar1[0x1b] at 0x0202f080 (+0x40)"
+    },
+    {
+      "name": "career_field_1_lo",
+      "offset": 66,
+      "size": 1,
+      "type": "u8",
+      "description": "Career state byte from RAM 0x0202eec8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 packs *0x0202eec8 into low byte of puVar1[0x1c] (+0x42)"
+    },
+    {
+      "name": "career_field_1_hi",
+      "offset": 67,
+      "size": 1,
+      "type": "u8",
+      "description": "Career state byte from RAM 0x0202f024",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 packs *0x0202f024 into high byte of puVar1[0x1c] (+0x43)"
+    },
+    {
+      "name": "career_field_2",
+      "offset": 68,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career state u16 from RAM 0x0202f034",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 writes puVar1[0x1d] at +0x44"
+    },
+    {
+      "name": "career_field_3",
+      "offset": 70,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career state u16 from RAM 0x0202edd8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 writes puVar1[0x1e] at +0x46"
+    },
+    {
+      "name": "driver_standings_table",
+      "offset": 72,
+      "size": 192,
+      "type": "bytes",
+      "description": "24 NASCAR driver career records (24 x 8B: u16 + u16 + split u32)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 loops 0x18 times from 0x0202a550 stride 400 into +0x48"
+    },
+    {
+      "name": "track_progress_table",
+      "offset": 264,
+      "size": 34,
+      "type": "bytes",
+      "description": "17 track completion/progress u16 entries from RAM 0x0202ef20",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 loops 0x11 times writing u16s at +0x108"
+    },
+    {
+      "name": "career_tail_flag",
+      "offset": 298,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career tail state u16 from RAM 0x0202ef10",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016658 writes *puVar5 = *0x0202ef10 at +0x12a"
+    },
+    {
+      "name": "lap_records_table",
+      "offset": 304,
+      "size": 72,
+      "type": "bytes",
+      "description": "12 track lap-record entries (12 x 3 u16_le = 72 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080167e0/FUN_08016834 read/write 0x48 bytes at 0x130"
     }
   ]
 }

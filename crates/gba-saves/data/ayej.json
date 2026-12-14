@@ -15,6 +15,141 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x0803904e reads 0x110 bytes via routine 0x08038f20 (512B EEPROM) into EWRAM without a magic header or checksum"
+    },
+    {
+      "name": "global_unlock_flags",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Global unlock/settings byte loaded into RAM 0x03000394",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803904e copies auStack_148[0] (offset 0x00) to *0x03000394"
+    },
+    {
+      "name": "slot0_mode_flag",
+      "offset": 272,
+      "size": 1,
+      "type": "u8",
+      "description": "Career slot 0 active/mode byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 loads offset 0x110 into *(iVar1+0x2fc)"
+    },
+    {
+      "name": "slot0_driver_name",
+      "offset": 273,
+      "size": 8,
+      "type": "ascii",
+      "description": "Career slot 0 8-byte ASCII driver name",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039ccc reads 8 chars at slot*0x50 + 0x110 + 1"
+    },
+    {
+      "name": "slot0_stat_a",
+      "offset": 281,
+      "size": 1,
+      "type": "u8",
+      "description": "Career slot 0 stat/setting byte A",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks bStack_7f at slot0+0x09"
+    },
+    {
+      "name": "slot0_stat_b",
+      "offset": 282,
+      "size": 1,
+      "type": "u8",
+      "description": "Career slot 0 stat/setting byte B",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks bStack_7e at slot0+0x0a"
+    },
+    {
+      "name": "slot0_stat_c",
+      "offset": 283,
+      "size": 1,
+      "type": "u8",
+      "description": "Career slot 0 stat/setting byte C",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks bStack_7d at slot0+0x0b"
+    },
+    {
+      "name": "slot0_season_progress",
+      "offset": 284,
+      "size": 35,
+      "type": "bytes",
+      "description": "Career slot 0 35-byte season/rally progress array",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks abStack_7c[35] at slot0+0x0c"
+    },
+    {
+      "name": "slot0_tail_flags",
+      "offset": 319,
+      "size": 4,
+      "type": "bytes",
+      "description": "Career slot 0 4-byte flags/counters (bStack_59..bStack_56)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks 4 bytes at slot0+0x2f..0x32"
+    },
+    {
+      "name": "slot0_packed_times",
+      "offset": 323,
+      "size": 18,
+      "type": "bytes",
+      "description": "Career slot 0 6 x 3-byte packed time records",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks auStack_55[6] (18B) at slot0+0x33"
+    },
+    {
+      "name": "slot0_tail_byte_a",
+      "offset": 341,
+      "size": 1,
+      "type": "u8",
+      "description": "Career slot 0 tail byte A (uStack_3d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks uStack_3d at slot0+0x45"
+    },
+    {
+      "name": "slot0_tail_byte_b",
+      "offset": 342,
+      "size": 1,
+      "type": "u8",
+      "description": "Career slot 0 tail byte B (bStack_3c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039318 unpacks bStack_3c at slot0+0x46"
+    },
+    {
+      "name": "slot1_driver_name",
+      "offset": 353,
+      "size": 8,
+      "type": "ascii",
+      "description": "Career slot 1 8-byte ASCII driver name",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039ccc reads 8 chars at 1*0x50 + 0x110 + 1"
+    },
+    {
+      "name": "slot1_career_payload",
+      "offset": 361,
+      "size": 71,
+      "type": "bytes",
+      "description": "Career slot 1 remaining career data (0x169..0x1af)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039b04/FUN_08039318 slot 1 is 0x50 bytes at 0x160"
+    },
+    {
+      "name": "slot2_driver_name",
+      "offset": 433,
+      "size": 8,
+      "type": "ascii",
+      "description": "Career slot 2 8-byte ASCII driver name",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039ccc reads 8 chars at 2*0x50 + 0x110 + 1"
+    },
+    {
+      "name": "slot2_career_payload",
+      "offset": 441,
+      "size": 71,
+      "type": "bytes",
+      "description": "Career slot 2 remaining career data (0x1b9..0x1ff)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08039b04/FUN_08039318 slot 2 is 0x50 bytes at 0x1b0"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08038ede, routine 0x08038f20, and routine 0x0803904e plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) matching the BTGP Top Gear Rally engine with packed 0x110-byte records and no magic header or checksum."

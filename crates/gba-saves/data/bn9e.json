@@ -24,6 +24,52 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x080426a4 identifies 4Kbit EEPROM via routine 0x08056b60(4) and checks 0xDE 0xED at +0x00; routine 0x08042560 validates a custom 7-iteration reflected CRC-8 (poly 0x8c, routine 0x08042328) at +0x02 over +0x04..end."
+    },
+    {
+      "name": "crc8",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "CRC-8 (poly 0x8C reflected) over bytes 0x04..end",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804255e/FUN_08042560 verify FUN_08042360(buf+4, size-4) == *(char*)(buf+2)",
+      "editable": false
+    },
+    {
+      "name": "language_setting",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Language/region configuration byte loaded to *0x02000830",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804edd8 and FUN_0804ee84 copy *(byte*)(0x03000240+10) (save+0x0a) to *0x02000830"
+    },
+    {
+      "name": "save_present_flag",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot present/status flag loaded to *0x02000838",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804edd8 copies *(byte*)(0x03000240+11) (save+0x0b) to *0x02000838"
+    },
+    {
+      "name": "payload_length",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Byte length of the serialized save payload starting at +0x0E",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ee84 passes *(short*)(0x03000240+0x0c) (save+0x0c) to FUN_08063ca8 and FUN_080514b8"
+    },
+    {
+      "name": "save_payload",
+      "offset": 14,
+      "size": 498,
+      "type": "bytes",
+      "description": "Serialized game progress payload copied via memcpy in FUN_0804ee84",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ee84 calls FUN_080514b8(dst, 0x03000262, payload_length) where 0x03000262 = save+0x0e"
     }
   ]
 }

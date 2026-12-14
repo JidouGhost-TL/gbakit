@@ -116,6 +116,123 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routines 0x0800b54c/0x0800b5e4/0x0800b66c validate 8-byte start/end ASCII tags per section with no checksum; live boot confirms 512-byte EEPROM in raw byte order (eeprom_rev8=false)."
+    },
+    {
+      "name": "sec1_unlock_mask_28",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit character/mode unlock bitmask at +0x28",
+      "confidence": "confirmed",
+      "evidence": "0x03005a48 (save+0x28) read across 10 functions FUN_0802ec16..FUN_0802ef46"
+    },
+    {
+      "name": "sec1_record_dword_2c",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Section 1 32-bit record/score value at +0x2c",
+      "confidence": "confirmed",
+      "evidence": "0x03005a4c (save+0x2c) read/written as u32_le in FUN_08031eb4, FUN_08031f62, FUN_08031f96, FUN_0803241c"
+    },
+    {
+      "name": "sec1_record_word_68",
+      "offset": 104,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit record value at +0x68",
+      "confidence": "confirmed",
+      "evidence": "0x03005a88 (save+0x68) written as u16_le in FUN_08009b64"
+    },
+    {
+      "name": "sec1_record_word_6e",
+      "offset": 110,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 1 16-bit record value at +0x6e",
+      "confidence": "confirmed",
+      "evidence": "0x03005a8e (save+0x6e) read as u16_le in FUN_0802aa18"
+    },
+    {
+      "name": "sec2_option_0",
+      "offset": 152,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 0 (RAM 0x03005ac8)",
+      "confidence": "confirmed",
+      "evidence": "0x03005ac8 (save+0x98) read as u16_le in FUN_08033b44, FUN_08033c06, FUN_08036cf4"
+    },
+    {
+      "name": "sec2_option_1",
+      "offset": 154,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 1 (RAM 0x03005aca)",
+      "confidence": "confirmed",
+      "evidence": "0x03005aca (save+0x9a) read as u16_le in FUN_0801a4c4"
+    },
+    {
+      "name": "sec2_option_2",
+      "offset": 156,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 2 options setting 2 (RAM 0x03005acc)",
+      "confidence": "confirmed",
+      "evidence": "0x03005acc (save+0x9c) read as u16_le in FUN_08016378"
+    },
+    {
+      "name": "sec3_stats_header",
+      "offset": 184,
+      "size": 18,
+      "type": "bytes",
+      "description": "Section 3 baseball stats header counters (9 x u16_le, RAM 0x03005918..0x03005929)",
+      "confidence": "confirmed",
+      "evidence": "0x03005918..0x03005929 (save+0xb8..0xc9) written in FUN_08009e5a and read in FUN_0800abb0"
+    },
+    {
+      "name": "sec3_stat_word_d0",
+      "offset": 208,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 16-bit baseball stat counter at +0xd0",
+      "confidence": "confirmed",
+      "evidence": "0x03005930 (save+0xd0) written in FUN_08009e5a and read in FUN_0800abb0"
+    },
+    {
+      "name": "sec3_player_records_table",
+      "offset": 216,
+      "size": 192,
+      "type": "bytes",
+      "description": "Section 3 baseball team/player 32-bit record table (48 x u32_le, save+0xd8..0x197)",
+      "confidence": "confirmed",
+      "evidence": "0x03005938..0x030059f7 (save+0xd8..0x197) written as u32_le entries in FUN_08009e5a"
+    },
+    {
+      "name": "sec3_tail_scores_19c",
+      "offset": 412,
+      "size": 32,
+      "type": "bytes",
+      "description": "Section 3 trailing 16-bit score/stat arrays (16 x u16_le, save+0x19c..0x1bb)",
+      "confidence": "confirmed",
+      "evidence": "0x030059fc..0x03005a1b (save+0x19c..0x1bb) written as u16_le[8]+u16_le[8] in FUN_08009e5a"
+    },
+    {
+      "name": "sec3_tail_word_1bc",
+      "offset": 444,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 trailing 16-bit record at +0x1bc",
+      "confidence": "confirmed",
+      "evidence": "0x03005a1c (save+0x1bc) written in FUN_08009e5a and read in FUN_0800abb0"
+    },
+    {
+      "name": "sec3_tail_word_1be",
+      "offset": 446,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Section 3 trailing 16-bit record at +0x1be (immediately before opgb.sre at 0x1c0)",
+      "confidence": "confirmed",
+      "evidence": "0x03005a1e (save+0x1be) written as u16_le in FUN_08009e5a"
     }
   ],
   "notes": "Static ROM analysis of routine 0x0800b54c, routine 0x0800b5e4, and routine 0x0800b66c confirms no checksum and five additional 8-byte section boundary magics (opgb.sde/sos/soe/srs/sre); live-verified."

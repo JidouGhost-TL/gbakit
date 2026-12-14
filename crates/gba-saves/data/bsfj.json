@@ -80,6 +80,123 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0802d834 writes 'SYLVANIA' at slot+0x08 and a u32_le byte sum of payload bytes at slot+0x00 across 3 slots on 8 KiB EEPROM."
+    },
+    {
+      "name": "slot0_header_val_14",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x14",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x14)"
+    },
+    {
+      "name": "slot0_header_val_26",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x26",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x26)"
+    },
+    {
+      "name": "slot0_header_val_28",
+      "offset": 40,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x28",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x28)"
+    },
+    {
+      "name": "slot0_calendar_a",
+      "offset": 72,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/time u16 A at +0x48",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x48)"
+    },
+    {
+      "name": "slot0_calendar_b",
+      "offset": 74,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/time u16 B at +0x4a",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x4a)"
+    },
+    {
+      "name": "slot0_calendar_c",
+      "offset": 76,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 calendar/time u16 C at +0x4c",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x4c)"
+    },
+    {
+      "name": "slot0_header_val_4e",
+      "offset": 78,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x4e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u16*)(0x02000000+0x4e)"
+    },
+    {
+      "name": "slot0_header_val_50",
+      "offset": 80,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 summary u16 field at +0x50",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *puVar2 (0x02000000+0x50)"
+    },
+    {
+      "name": "slot0_progress_u32",
+      "offset": 236,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 progress/score u32 at +0xec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80 reads *(u32*)(0x02000000+0xec)"
+    },
+    {
+      "name": "slot1_calendar_a",
+      "offset": 2800,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 calendar/time u16 A at 0x0aa8+0x48",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80/FUN_0802d98c slot 1 at 0x0aa8"
+    },
+    {
+      "name": "slot1_progress_u32",
+      "offset": 2964,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 progress/score u32 at 0x0aa8+0xec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80/FUN_0802d98c slot 1 at 0x0aa8"
+    },
+    {
+      "name": "slot2_calendar_a",
+      "offset": 5528,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 calendar/time u16 A at 0x1550+0x48",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80/FUN_0802d98c slot 2 at 0x1550"
+    },
+    {
+      "name": "slot2_progress_u32",
+      "offset": 5692,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 progress/score u32 at 0x1550+0xec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08024f80/FUN_0802d98c slot 2 at 0x1550"
     }
   ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; routine 0x0802d834 writes 3 slots with 'SYLVANIA' magic at +0x08 and u32_le byte sum at +0x00. 3 slots at 0x0000/0x0aa8/0x1550 (stride 0x155 blocks, 0x728B active via routine 0x0802da98): each has \"SYLVANIA\" magic at +0x08 and sum32_le over [+0x10..+0x728) stored at +0x00 (routines 0x0802d834, 0x0802d98c)."

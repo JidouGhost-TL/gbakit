@@ -30,6 +30,150 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "routine 0x08005a26 reads block 0x1D (offset 0xE8) and checks 'INITEDOK'"
+    },
+    {
+      "name": "highscore_0_score",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score rank 1 value (default 0x100)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 sets *0x03003eb8=0x100; FUN_08005b7c loads block 0"
+    },
+    {
+      "name": "highscore_0_name",
+      "offset": 4,
+      "size": 4,
+      "type": "ascii",
+      "description": "High score rank 1 3-char initials (default 'PNK\\0')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 copies 'PNK\\0' from 0x08026e28 to 0x03003ebc"
+    },
+    {
+      "name": "highscore_1_score",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score rank 2 value (default 0x90)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 sets 0x03003ec0=0x90; FUN_08005b7c loads block 1"
+    },
+    {
+      "name": "highscore_1_name",
+      "offset": 12,
+      "size": 4,
+      "type": "ascii",
+      "description": "High score rank 2 3-char initials (default 'RLF\\0')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 copies 'RLF\\0' from 0x08026e2c to 0x03003ec4"
+    },
+    {
+      "name": "highscore_2_score",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score rank 3 value (default 0x80)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 sets 0x03003ec8=0x80; FUN_08005b7c loads block 2"
+    },
+    {
+      "name": "highscore_2_name",
+      "offset": 20,
+      "size": 4,
+      "type": "ascii",
+      "description": "High score rank 3 3-char initials (default 'ESA\\0')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 copies 'ESA\\0' from 0x08026e30 to 0x03003ecc"
+    },
+    {
+      "name": "highscore_3_score",
+      "offset": 24,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score rank 4 value (default 0x70)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 sets 0x03003ed0=0x70; FUN_08005b7c loads block 3"
+    },
+    {
+      "name": "highscore_3_name",
+      "offset": 28,
+      "size": 4,
+      "type": "ascii",
+      "description": "High score rank 4 3-char initials (default 'LPN\\0')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 copies 'LPN\\0' from 0x08026e34 to 0x03003ed4"
+    },
+    {
+      "name": "highscore_4_score",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "High score rank 5 value (default 0x30)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 sets 0x03003ed8=0x30; FUN_08005b7c loads block 4"
+    },
+    {
+      "name": "highscore_4_name",
+      "offset": 36,
+      "size": 4,
+      "type": "ascii",
+      "description": "High score rank 5 3-char initials (default 'DAF\\0')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005a88 copies 'DAF\\0' from 0x08026e38 to 0x03003edc"
+    },
+    {
+      "name": "slot_0_data",
+      "offset": 40,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 0 struct (8 x u32_le: flags, progress, level, lives, stats)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c34 loads 4 blocks at block 5 (0x28); FUN_08005a88 initializes 6 x 32B slots"
+    },
+    {
+      "name": "slot_1_data",
+      "offset": 72,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 1 struct (8 x u32_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c34 loads 4 blocks at block 9 (0x48)"
+    },
+    {
+      "name": "slot_2_data",
+      "offset": 104,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 2 struct (8 x u32_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c34 loads 4 blocks at block 13 (0x68)"
+    },
+    {
+      "name": "slot_3_data",
+      "offset": 136,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 3 struct (8 x u32_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c34 loads 4 blocks at block 17 (0x88)"
+    },
+    {
+      "name": "slot_4_data",
+      "offset": 168,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 4 struct (8 x u32_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c34 loads 4 blocks at block 21 (0xa8)"
+    },
+    {
+      "name": "slot_5_data",
+      "offset": 200,
+      "size": 32,
+      "type": "bytes",
+      "description": "Save slot 5 struct (8 x u32_le)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c34 loads 4 blocks at block 25 (0xc8)"
     }
   ],
   "notes": "Static ROM analysis of routine 0x080041e4 and routine 0x08005a26 plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with 'INITEDOK' sentinel at logical offset 0xE8 (block 0x1D) and no checksum."

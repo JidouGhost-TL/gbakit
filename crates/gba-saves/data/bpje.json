@@ -23,6 +23,51 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x080069e8 configures 4Kbit EEPROM via routine 0x0800a5c8(4); routine 0x08006ae8 reads 0x100 bytes and validates CRC-16/XMODEM (routine 0x08006954) over +0x04..+0x100 against +0x00."
+    },
+    {
+      "name": "format_version",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save format version word (initialized to 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8 initializes puVar1[1] = 2 at +0x04"
+    },
+    {
+      "name": "reserved_header_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Reserved header word (initialized to 0x0000FFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8 initializes puVar1[2] = 0xffff at +0x08"
+    },
+    {
+      "name": "recent_topic_0",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Most recently viewed Kwik Note topic ID (0xFFFF = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006b48 inserts new topic ID at puVar2[3] (+0x0c); read in FUN_08006be4"
+    },
+    {
+      "name": "recent_topic_1",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Second most recently viewed Kwik Note topic ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006b48 shifts MRU history array starting at puVar2[3..0x3f]"
+    },
+    {
+      "name": "recent_topics_history",
+      "offset": 20,
+      "size": 236,
+      "type": "bytes",
+      "description": "Remaining 59 MRU Kwik Note topic IDs (59 x u32_le, 0xFFFF = empty)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006ae8/FUN_08006b48/FUN_08006be4 iterate indices 3..0x3f"
     }
   ],
   "notes": "Static ROM analysis (routine 0x08006ae8) confirms that on erased 0xFF EEPROM the boot initializer writes the stale crc16_xmodem([0xFF]*0xFC) = 0x0202 at +0x00 before populating the default payload at +0x04..+0x100 without recomputing the CRC (an unsealed boot default); real saves seal crc16_xmodem over +0x04..+0x100 at +0x00."

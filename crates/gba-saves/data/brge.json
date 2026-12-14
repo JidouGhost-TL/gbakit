@@ -30,6 +30,123 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08029184 configures 64Kbit EEPROM via routine 0x0803592c(0x40); routine 0x080268c4 reads 3x 0x2a-block slots and validates 0x00000f0f repeated at +0x00..+0x08."
+    },
+    {
+      "name": "slot0_play_time",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 play time / slot counter (RAM 0x03001b38, block 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080268c4 reads block uVar1|1 into *param_2; FUN_080266d2 zeroes *(u32*)0x03001b38"
+    },
+    {
+      "name": "slot0_chapter_id",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 current chapter/battle index (RAM 0x03001b40, block 2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080268c4 reads block uVar1+2 byte 0; FUN_08026d6c/FUN_080270e4 read *(ushort*)0x03001b40"
+    },
+    {
+      "name": "slot0_mode_id",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 mode/completion status word (RAM 0x03001b42, block 2+2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080268c4 reads local_22 at block uVar1+2 offset 2; FUN_08029182 checks == 3"
+    },
+    {
+      "name": "slot0_party_roster",
+      "offset": 20,
+      "size": 200,
+      "type": "bytes",
+      "description": "Slot 0 party roster (10 characters x 20 bytes, RAM 0x03001b44..0x03001c0b)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 initializes 10 x 0x14-byte character structs at 0x03001b30+0x14"
+    },
+    {
+      "name": "slot0_inventory",
+      "offset": 220,
+      "size": 50,
+      "type": "bytes",
+      "description": "Slot 0 item/equipment inventory array (50 bytes, RAM 0x03001c0c..0x03001c3d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 zeroes 0x32 bytes backwards from 0x03001c3d"
+    },
+    {
+      "name": "slot0_progress_flags",
+      "offset": 272,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 chapter completion bitmask (RAM 0x03001c40)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08026d6c tests bits of *(byte*)0x03001c40; FUN_080266d2 zeroes it"
+    },
+    {
+      "name": "slot0_stage_clear_masks",
+      "offset": 274,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 per-chapter battle clear bitmasks (8 x u16_le, RAM 0x03001c42..0x03001c51)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 zeroes 8 u16s at +0x112..+0x120; FUN_080270e4 sets bits via chapter index"
+    },
+    {
+      "name": "slot0_config_word",
+      "offset": 290,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 options/unlock word (initialized to 0x0083, RAM 0x03001c52)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 sets *(u16*)(0x03001b30+0x122) = 0x83"
+    },
+    {
+      "name": "slot0_points",
+      "offset": 292,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 spirit points/currency word (RAM 0x03001c54)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 zeroes *(u16*)(0x03001b30+0x124)"
+    },
+    {
+      "name": "slot0_sub_stage",
+      "offset": 294,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current sub-battle index (RAM 0x03001c56)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 zeroes *(byte*)(0x03001b30+0x126); FUN_080270e4 uses it as bit index"
+    },
+    {
+      "name": "slot0_extra_flag",
+      "offset": 295,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 status/unlock flag byte (RAM 0x03001c57)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080266d2 zeroes *(byte*)(0x03001b30+0x127)"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 336,
+      "size": 336,
+      "type": "bytes",
+      "description": "Save slot 1 full 336-byte (0x2A blocks) record",
+      "confidence": "confirmed",
+      "evidence": "FUN_080268c4/FUN_08026b58 address slot param_1 * 0x2a (0x150); FUN_08029182 loops 3 slots"
+    },
+    {
+      "name": "slot2_data",
+      "offset": 672,
+      "size": 336,
+      "type": "bytes",
+      "description": "Save slot 2 full 336-byte (0x2A blocks) record",
+      "confidence": "confirmed",
+      "evidence": "FUN_080268c4/FUN_08026b58 address slot param_1 * 0x2a (0x2a0); FUN_08029182 loops 3 slots"
     }
   ]
 }

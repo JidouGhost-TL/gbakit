@@ -61,6 +61,143 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0802b8cc/0x0802bb68 reads 3 primary + 3 backup slots (424 bytes each at blocks 0x00, 0x40, 0x80, 0xc0, 0x100, 0x140), checking 24-byte magic and complementary u16_le word sum (+0x1a0) and negated sum (+0x1a2)."
+    },
+    {
+      "name": "slot0_completion_bitmasks",
+      "offset": 56,
+      "size": 18,
+      "type": "bytes",
+      "description": "Slot 0 completion/stamp bitmasks (9 x u16_le bitfields)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bec4 tests bits across *(ushort *)(slot + 0x38 + uVar9*2) for slot summary display"
+    },
+    {
+      "name": "slot0_special_flags",
+      "offset": 74,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 main completion flags (bits 0..4 checked == 0x1f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bec4 checks (*(byte *)(slot + 0x4a) & 0x1f) == 0x1f"
+    },
+    {
+      "name": "slot0_character_id",
+      "offset": 258,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 selected character/rank ID (0..4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bec4 checks *(ushort *)(slot + 0x102) < 5 and dispatches via jump table PTR_PTR_0802c3a8"
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 296,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 encoded player name (16 bytes rendered on save select)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bec4 calls FUN_080257bc(0, 0, 0, slot + 0x128, 0x10, ...)"
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 512,
+      "size": 24,
+      "type": "ascii",
+      "description": "Slot 1 24-byte ASCII header magic",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b8cc loads block 64 (0x200) into 0x02038200; FUN_0802bb68 validates 24-byte magic at +0x00",
+      "editable": false
+    },
+    {
+      "name": "slot1_special_flags",
+      "offset": 586,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 main completion flags (bits 0..4)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 at EEPROM 0x200 (0x02038200) uses same struct layout as slot 0 in FUN_0802bec4"
+    },
+    {
+      "name": "slot1_character_id",
+      "offset": 770,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 1 selected character/rank ID (0..4)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 at EEPROM 0x200 (0x02038200) uses same struct layout as slot 0 in FUN_0802bec4"
+    },
+    {
+      "name": "slot1_player_name",
+      "offset": 808,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 1 encoded player name (16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 at EEPROM 0x200 (0x02038200) renders slot+0x128 in FUN_0802bec4"
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 1024,
+      "size": 24,
+      "type": "ascii",
+      "description": "Slot 2 24-byte ASCII header magic",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802b8cc loads block 128 (0x400) into 0x02038400; FUN_0802bb68 validates 24-byte magic at +0x00",
+      "editable": false
+    },
+    {
+      "name": "slot2_special_flags",
+      "offset": 1098,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 main completion flags (bits 0..4)",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 at EEPROM 0x400 (0x02038400) uses same struct layout as slot 0 in FUN_0802bec4"
+    },
+    {
+      "name": "slot2_character_id",
+      "offset": 1282,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 2 selected character/rank ID (0..4)",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 at EEPROM 0x400 (0x02038400) uses same struct layout as slot 0 in FUN_0802bec4"
+    },
+    {
+      "name": "slot2_player_name",
+      "offset": 1320,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 2 encoded player name (16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 at EEPROM 0x400 (0x02038400) renders slot+0x128 in FUN_0802bec4"
+    },
+    {
+      "name": "backup_slot0",
+      "offset": 1536,
+      "size": 424,
+      "type": "bytes",
+      "description": "Backup mirror of Slot 0 (53 blocks = 424 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bc98 falls back to block table index slot+3 (block 192 = 0x600) when primary fails validation"
+    },
+    {
+      "name": "backup_slot1",
+      "offset": 2048,
+      "size": 424,
+      "type": "bytes",
+      "description": "Backup mirror of Slot 1 (53 blocks = 424 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bc98 falls back to block table index slot+3 (block 256 = 0x800)"
+    },
+    {
+      "name": "backup_slot2",
+      "offset": 2560,
+      "size": 424,
+      "type": "bytes",
+      "description": "Backup mirror of Slot 2 (53 blocks = 424 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802bc98 falls back to block table index slot+3 (block 320 = 0xa00)"
     }
   ]
 }

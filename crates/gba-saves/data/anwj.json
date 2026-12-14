@@ -35,6 +35,132 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0800357c checks 'CAVE' at +0x00 and u32_le byte sum over +0x08..+0x30 plus 0x28 at +0x04; live boot verified."
+    },
+    {
+      "name": "global_config_word",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global configuration flags word at start of options block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003380 reads *(u32*)(buf+0x08) and FUN_0800344c writes it; cleared to 0 in FUN_080033d4"
+    },
+    {
+      "name": "button_config_0",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping 0 (default 0x0002 = B button)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 and FUN_08003380 default *(u16*)(buf+0x0c) = 2"
+    },
+    {
+      "name": "button_config_1",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping 1 (default 0x0001 = A button)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 and FUN_08003380 default *(u16*)(buf+0x0e) = 1"
+    },
+    {
+      "name": "button_config_2",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping 2 (default 0x0200 = L button)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 and FUN_08003380 default *(u16*)(buf+0x10) = 0x200"
+    },
+    {
+      "name": "button_config_3",
+      "offset": 18,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Key mapping 3 (default 0x0100 = R button)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 and FUN_08003380 default *(u16*)(buf+0x12) = 0x100"
+    },
+    {
+      "name": "option_flags",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Additional options flag halfword (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 and FUN_08003380 initialize *(u16*)(buf+0x14) = 0"
+    },
+    {
+      "name": "mode0_stage_bitmasks",
+      "offset": 24,
+      "size": 8,
+      "type": "bytes",
+      "description": "Mode 0 (Old/New slot 0) 4 x u16_le stage/item unlock bitmasks",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003468 copies 12 bytes from buf+0x18; FUN_08005630 tests 8 bits of each of the first 4 u16_le words"
+    },
+    {
+      "name": "mode0_status_flags",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Mode 0 completion/status flags (bit 0 checked on title/menu)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004ba0 loads slot 0 via FUN_08003468 and tests bit 0 of byte +8 (EEPROM offset 0x20)"
+    },
+    {
+      "name": "mode0_param_a",
+      "offset": 34,
+      "size": 1,
+      "type": "u8",
+      "description": "Mode 0 setting byte A (default 8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 initializes *(u8*)(buf+0x22) = 8"
+    },
+    {
+      "name": "mode0_param_b",
+      "offset": 35,
+      "size": 1,
+      "type": "u8",
+      "description": "Mode 0 setting byte B (default 4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 initializes *(u8*)(buf+0x23) = 4"
+    },
+    {
+      "name": "mode1_stage_bitmasks",
+      "offset": 36,
+      "size": 8,
+      "type": "bytes",
+      "description": "Mode 1 (slot 1) 4 x u16_le stage/item unlock bitmasks",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003468(1, dst) copies 12 bytes from buf+0x24; FUN_08005630 tests bits of the first 4 u16_le words"
+    },
+    {
+      "name": "mode1_status_flags",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Mode 1 completion/status flags (bit 0 checked on title/menu)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004ba0 loads slot 1 via FUN_08003468 and tests bit 0 of byte +8 (EEPROM offset 0x2c)"
+    },
+    {
+      "name": "mode1_param_a",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "description": "Mode 1 setting byte A (default 8)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 initializes *(u8*)(buf+0x2e) = 8"
+    },
+    {
+      "name": "mode1_param_b",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Mode 1 setting byte B (default 4)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080033d4 initializes *(u8*)(buf+0x2f) = 4"
     }
   ]
 }

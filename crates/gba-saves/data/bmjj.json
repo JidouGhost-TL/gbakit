@@ -82,6 +82,60 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08005f5a validates each 8-byte-aligned slot from descriptor table at data 0x080e137c using routine 0x08005eb0 (u16_le byte sum + slot length); live-verified on slots 0..4."
+    },
+    {
+      "name": "global_options_bytes",
+      "offset": 26,
+      "size": 3,
+      "type": "bytes",
+      "description": "Slot 1 global options bytes (RAM 0x03000d70..0x03000d72)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table 0x080e131c maps EEPROM 0x1a..0x1d (4B) to RAM 0x03000d70..0x03000d73"
+    },
+    {
+      "name": "global_mode_flag",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 global mode/rule flag byte (RAM 0x03000d73)",
+      "confidence": "confirmed",
+      "evidence": "0x03000d73 (save+0x1d) read/written in FUN_080044e8..FUN_0800465a"
+    },
+    {
+      "name": "game_rules_config",
+      "offset": 34,
+      "size": 3,
+      "type": "bytes",
+      "description": "Slot 2 mahjong rules configuration (3 bytes, RAM 0x03000d30..0x03000d32)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table 0x080e132c maps EEPROM 0x22..0x24 (3B) to RAM 0x03000d30 (copied in FUN_08002080, FUN_0800618c)"
+    },
+    {
+      "name": "save_slot_0_data",
+      "offset": 42,
+      "size": 18,
+      "type": "bytes",
+      "description": "Save slot 0 player progress/records (18 bytes, RAM 0x03000d90..0x03000da1)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table 0x080e133c maps EEPROM 0x2a..0x3b (18B) to RAM 0x03000d90 (covered by slot3_sum16_le at 0x28)"
+    },
+    {
+      "name": "save_slot_1_data",
+      "offset": 66,
+      "size": 18,
+      "type": "bytes",
+      "description": "Save slot 1 player progress/records (18 bytes, RAM 0x03000d90..0x03000da1)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table 0x080e134c maps EEPROM 0x42..0x53 (18B) to RAM 0x03000d90 (covered by slot4_sum16_le at 0x40)"
+    },
+    {
+      "name": "save_slot_2_data",
+      "offset": 90,
+      "size": 18,
+      "type": "bytes",
+      "description": "Save slot 2 player progress/records (18 bytes, RAM 0x03000d90..0x03000da1)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table 0x080e135c maps EEPROM 0x5a..0x6b (18B) to RAM 0x03000d90 (preceded by 2B checksum at 0x58)"
     }
   ]
 }

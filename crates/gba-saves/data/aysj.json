@@ -15,6 +15,133 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "ROM links EEPROM_V122; static 0x0E000000 hits in routine 0x08021a24 and routine 0x08021cd4 are tile-coordinate shift arithmetic (idx * 14 << 24 >> 24), not SRAM bus access"
+    },
+    {
+      "name": "header_magic_sjis",
+      "offset": 0,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte Shift-JIS title signature from 0x08119af4 (RAM 0x0200c58c)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 0 at ROM 0x086b45b0 (0x0200c58c, len 0x14) verified by 0x0803e828",
+      "editable": false
+    },
+    {
+      "name": "meta_flag_a",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Descriptor 1 state flag A (RAM 0x02001e9c)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 1 +0x00 (0x02001e9c) read/written by FUN_08035b14, FUN_0801f078, FUN_08029fc8"
+    },
+    {
+      "name": "meta_flag_b",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Descriptor 1 state flag B (RAM 0x02001e9d)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 1 +0x01 (0x02001e9d) read by FUN_0801f078, FUN_0801f18c, FUN_0802acd0"
+    },
+    {
+      "name": "meta_counter",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Descriptor 1 u16 counter (RAM 0x02001eaa)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 1 +0x0e (0x02001eaa) read by FUN_080209f4, FUN_0803b944"
+    },
+    {
+      "name": "meta_word",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Descriptor 1 u32 state word (RAM 0x02001eb0)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 1 +0x14 (0x02001eb0) read/written by FUN_0801ff20, FUN_08020010"
+    },
+    {
+      "name": "chapter_or_day",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Core save chapter / phase byte (RAM 0x02001ec4)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x00 (0x02001ec4) read/written by FUN_0800bf60, FUN_08021644, FUN_08035b14, FUN_0803f6a8"
+    },
+    {
+      "name": "progress_word",
+      "offset": 48,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Core save 32-bit progress flags (RAM 0x02001ec8)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x04 (0x02001ec8) read/written by FUN_0800bf60, FUN_08021688, FUN_08035b14"
+    },
+    {
+      "name": "points_or_currency",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Core save u16 points / currency (RAM 0x02001ed4)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x10 (0x02001ed4) displayed in FUN_08021cd4 and written in FUN_08035b14"
+    },
+    {
+      "name": "unlock_bitmask",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Core save 32-bit unlock / item bitmask (RAM 0x02001ed8)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x14 (0x02001ed8) bit-tested in FUN_08021a24, FUN_08021cd4, FUN_080223d4"
+    },
+    {
+      "name": "state_flag_18",
+      "offset": 68,
+      "size": 1,
+      "type": "u8",
+      "description": "Core save state byte +0x18 (RAM 0x02001edc)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x18 (0x02001edc) read/written by FUN_0802161c, FUN_08035b14, FUN_0803f6a8"
+    },
+    {
+      "name": "character_or_rank",
+      "offset": 69,
+      "size": 1,
+      "type": "u8",
+      "description": "Core save status/rank byte +0x19 (RAM 0x02001edd)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x19 (0x02001edd) read by FUN_080067f4, FUN_08021a24, FUN_0803882c"
+    },
+    {
+      "name": "script_flags_word",
+      "offset": 72,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Core save 32-bit script/event flags (RAM 0x02001ee0)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 2 +0x1c (0x02001ee0) read/written by FUN_0800e3a4..FUN_0800e98a"
+    },
+    {
+      "name": "collection_header",
+      "offset": 144,
+      "size": 6,
+      "type": "bytes",
+      "description": "Descriptor 3 collection header bytes (RAM 0x02001f28)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 3 +0x00 (0x02001f28) read/written by FUN_0801f2ee, FUN_0801f2f0"
+    },
+    {
+      "name": "collection_word",
+      "offset": 154,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Descriptor 3 u32 collection field (RAM 0x02001f32)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 3 +0x0a (0x02001f32) written by FUN_0801f2ee, FUN_0801f2f0"
     }
   ],
   "notes": "Static ROM analysis resolves the triage bus-mismatch flag: routine 0x08021a24 and routine 0x08021cd4 perform fixed-point arithmetic (* 0x0E000000 >> 24) rather than SRAM bus I/O, confirming genuine EEPROM_V122 media (512-byte EEPROM, eeprom_rev8=true)."

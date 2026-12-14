@@ -32,6 +32,133 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x0803df58 configures 64Kbit EEPROM via routine 0x080d3354(0x40); routine 0x0803df74 validates 16-byte header with dual sum8(seed=0x78) at +0x0e and xor8(seed=0x56) at +0x0f computed by routine 0x0803dd54(buf, 0x0e, 0x5678)."
+    },
+    {
+      "name": "header_active_slot",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header active slot index (-1 during commit, 0..1 when valid)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803dfb0 / FUN_0803e0b0 read/write iStack_3c at EEPROM 0x0000"
+    },
+    {
+      "name": "header_data_size",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header expected slot data size (0x09d0 = 2512 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803dfb0 validates iStack_38 == 0x9d0 at EEPROM 0x0004",
+      "editable": false
+    },
+    {
+      "name": "slot0_state_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 header state word (RAM 0x03002d5c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080aa588 / FUN_080aa5dc copy *0x03002d5c <-> slot+0x000 (EEPROM 0x0010)"
+    },
+    {
+      "name": "slot0_core_data",
+      "offset": 20,
+      "size": 1360,
+      "type": "bytes",
+      "description": "Slot 0 primary save data block (slot+0x004..0x553)",
+      "confidence": "confirmed",
+      "evidence": "Slot 0 region preceding 0x03004660 block at slot+0x554"
+    },
+    {
+      "name": "slot0_sub1_stat_a",
+      "offset": 1384,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 subsystem 1 u16 field A (RAM 0x03004664)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03004664 (save+0x0568) read by FUN_08049638"
+    },
+    {
+      "name": "slot0_sub1_stat_b",
+      "offset": 1396,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 subsystem 1 u16 field B (RAM 0x03004670)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03004670 (save+0x0574) written by FUN_0804a8a4"
+    },
+    {
+      "name": "slot0_sub1_flag_a",
+      "offset": 1398,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 subsystem 1 flag A (RAM 0x03004672)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03004672 (save+0x0576) written by FUN_08042104, FUN_0804a8a4"
+    },
+    {
+      "name": "slot0_sub1_stat_c",
+      "offset": 1408,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 subsystem 1 u16 field C (RAM 0x0300467c)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0300467c (save+0x0580) written by FUN_0804a8a4"
+    },
+    {
+      "name": "slot0_sub1_stat_d",
+      "offset": 1422,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 subsystem 1 u16 field D (RAM 0x0300468a)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0300468a (save+0x058e) read/written by FUN_0804a8a4"
+    },
+    {
+      "name": "slot0_sub2_progress_a",
+      "offset": 1952,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 subsystem 2 primary u16 progress/chapter (RAM 0x03003ea0)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03003ea0 (save+0x07a0) read by 11 functions incl. FUN_08005d34, FUN_0802a304, FUN_0804e5d8"
+    },
+    {
+      "name": "slot0_sub2_progress_b",
+      "offset": 1966,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 subsystem 2 u16 event/score field (RAM 0x03003eae)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03003eae (save+0x07ae) written by 9 functions incl. FUN_08059778, FUN_08060c48, FUN_0807d304"
+    },
+    {
+      "name": "slot0_sub2_flags_word",
+      "offset": 1972,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 subsystem 2 u32 flags word (RAM 0x03003eb4)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x03003eb4 (save+0x07b4) read by FUN_0804e5d8"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 2544,
+      "size": 2512,
+      "type": "bytes",
+      "description": "Save slot 1 full 2512-byte (0x9d0) payload (same layout as slot 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803dfb0 indexes slot 1 at 0x10 + 1*0x9e0 = 0x09f0"
+    },
+    {
+      "name": "backup_slot_data",
+      "offset": 5072,
+      "size": 2512,
+      "type": "bytes",
+      "description": "Atomic commit backup slot (2512 bytes, same layout as slot 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803e0b0 writes backup slot at 0x10 + 2*0x9e0 = 0x13d0 before updating active slot"
     }
   ]
 }

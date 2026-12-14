@@ -46,6 +46,105 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x0805dfd0 zeroes u16_le at +0x0ff4 and sums bytes 0x0000..0x1cbb inclusive."
+    },
+    {
+      "name": "money",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player money (yen/credits, validated <= 99999)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dfd0 checks *(uint *)(buf + 0x10) <= 0x1869f; FUN_0805ddb0/FUN_0805dea8 copy buf+0x10 <-> 0x03002b70"
+    },
+    {
+      "name": "player_name",
+      "offset": 20,
+      "size": 16,
+      "type": "bytes",
+      "description": "Encoded player name (0xFE-terminated, 0x00-padded, 16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dfd0 validates 0xFE/0x00 name bytes at buf+0x14..0x23; FUN_0805ddb0/FUN_0805dea8 copy <-> 0x03002b74"
+    },
+    {
+      "name": "robattle_total",
+      "offset": 36,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Total Robattles fought (validated <= 9999)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dfd0 checks *(ushort *)(buf + 0x24) <= 0x270f; FUN_0805ddb0/FUN_0805dea8 copy <-> 0x03002b84"
+    },
+    {
+      "name": "robattle_wins",
+      "offset": 38,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Total Robattles won (validated <= robattle_total)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dfd0 checks *(ushort *)(buf + 0x26) <= *(ushort *)(buf + 0x24); FUN_0805ddb0/FUN_0805dea8 copy <-> 0x03002b86"
+    },
+    {
+      "name": "play_time_frames",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Total play time in 60 Hz frames (validated <= 21599999 = 99:59:59.99)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dfd0 checks *(uint *)(buf + 0x28) <= 0x14996ff; FUN_0805ddb0/FUN_0805dea8 copy <-> 0x03002b88"
+    },
+    {
+      "name": "medal_data_table",
+      "offset": 44,
+      "size": 1920,
+      "type": "bytes",
+      "description": "30 Medal records (64 bytes each)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805ddb0/FUN_0805dea8 loop 30 times copying 0x40 bytes between buf+0x2c and 0x03000be0"
+    },
+    {
+      "name": "parts_inventory_table",
+      "offset": 1964,
+      "size": 1920,
+      "type": "bytes",
+      "description": "Medaparts inventory counts (960 u16_le entries widened from 960 bytes at 0x03004c40)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805ddb0/FUN_0805dea8 loop 0x3c0 times converting buf+0x7ac (u16_le) <-> 0x03004c40 (u8)"
+    },
+    {
+      "name": "medabot_team_slots",
+      "offset": 3884,
+      "size": 72,
+      "type": "bytes",
+      "description": "9 Medabot party/team configuration slots (8 bytes each)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805ddb0/FUN_0805dea8 loop 9 times copying 8 bytes between buf+0xf2c and 0x030017a0"
+    },
+    {
+      "name": "item_and_key_flag_block",
+      "offset": 3956,
+      "size": 128,
+      "type": "bytes",
+      "description": "Items and key flags block (0x40 halfwords copied to/from 0x03002ba0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805ddb0/FUN_0805dea8 call CpuSet(0x40 halfwords) between buf+0xf74 and 0x03002ba0"
+    },
+    {
+      "name": "world_and_event_state",
+      "offset": 4088,
+      "size": 3264,
+      "type": "bytes",
+      "description": "Story progress, event flags, and map state (0x660 halfwords copied to/from 0x030057e0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805ddb0/FUN_0805dea8 call CpuSet(0x660 halfwords) between buf+0xff8 and 0x030057e0"
+    },
+    {
+      "name": "options_flags",
+      "offset": 7352,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed game options bitfield (bits 0-1 -> 0x03001788, bit 2 -> 0x03001360, bits 3-4 -> 0x03000b94, bit 5 -> 0x03001784)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805dfd0 validates (buf[0x1cb8]&3)<3 and ((buf[0x1cb8]>>3)&3)<3; FUN_0805ddb0/FUN_0805dea8 pack/unpack individual bits"
     }
   ]
 }

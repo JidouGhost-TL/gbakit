@@ -47,6 +47,100 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x0801bf90 loads 0x838-byte slots, checks 'HiganBanaBackup\\0' at +0x00 and bitwise-inverted u32_le byte sum over +0x18..+0x838 stored at +0x10."
+    },
+    {
+      "name": "slot0_header_reserved",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 reserved header word (written 0 on save)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c060 sets puVar1[5] = 0 at slot+0x14"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 24,
+      "size": 2080,
+      "type": "bytes",
+      "description": "Slot 0 game state payload (0x820 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 / FUN_0801c060 copy 0x820 bytes at slot+0x18"
+    },
+    {
+      "name": "slot1_magic",
+      "offset": 2104,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 1 ASCII magic 'HiganBanaBackup\\0'",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 checks 16B magic at slot_idx*0x838",
+      "editable": false
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 2120,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 bitwise-inverted sum32_le checksum over slot1_payload",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 checks *(uint*)(slot+0x10) == ~sum",
+      "editable": false
+    },
+    {
+      "name": "slot1_header_reserved",
+      "offset": 2124,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 reserved header word (written 0 on save)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c060 sets puVar1[5] = 0 at slot+0x14"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 2128,
+      "size": 2080,
+      "type": "bytes",
+      "description": "Slot 1 game state payload (0x820 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 / FUN_0801c060 copy 0x820 bytes at 0x0838+0x18"
+    },
+    {
+      "name": "slot2_magic",
+      "offset": 4208,
+      "size": 16,
+      "type": "ascii",
+      "description": "Slot 2 ASCII magic 'HiganBanaBackup\\0'",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 checks 16B magic at 2*0x838",
+      "editable": false
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 4224,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 bitwise-inverted sum32_le checksum over slot2_payload",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 checks *(uint*)(slot+0x10) == ~sum",
+      "editable": false
+    },
+    {
+      "name": "slot2_header_reserved",
+      "offset": 4228,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 reserved header word (written 0 on save)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801c060 sets puVar1[5] = 0 at slot+0x14"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 4232,
+      "size": 2080,
+      "type": "bytes",
+      "description": "Slot 2 game state payload (0x820 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801bf90 / FUN_0801c060 copy 0x820 bytes at 0x1070+0x18"
     }
   ]
 }

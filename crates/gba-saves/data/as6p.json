@@ -15,6 +15,69 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "routine 0x080134b8 zeros u16 at 0x1FE and verifies routine 0x08013480/0x08013438 (MSB-first CRC-16 poly 0xA001 over all 512 bytes including two trailing zero bytes)"
+    },
+    {
+      "name": "save_format_tag",
+      "offset": 0,
+      "size": 1,
+      "type": "u8",
+      "description": "Save state tag (0x13 = active league/career save, 0x14 = options-only save)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080134e4 checks (byte)(buf[0] - 0x13) < 2; FUN_08013750 requires buf[0] == 0x13; FUN_080135d8 defaults buf[0] = 0x14"
+    },
+    {
+      "name": "language_setting",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected language ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_080134e4 passes buf[1] to FUN_08017754; FUN_080135d8 writes FUN_08017760() into buf[1]"
+    },
+    {
+      "name": "career_save_payload",
+      "offset": 2,
+      "size": 472,
+      "type": "bytes",
+      "description": "Career/league team and tournament state preserved across options saves when tag is 0x13",
+      "confidence": "confirmed",
+      "evidence": "FUN_080135d8 calls FUN_08013750 to preserve bytes 0x02..0x1d9 when saving options on top of an active 0x13 career save"
+    },
+    {
+      "name": "game_option_flag",
+      "offset": 474,
+      "size": 1,
+      "type": "u8",
+      "description": "Global game option byte (RAM 0x0200033c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080134e4 loads buf[0x1da] into *0x0200033c; FUN_080135d8 stores *0x0200033c to buf[0x1da]"
+    },
+    {
+      "name": "unlock_param_1",
+      "offset": 504,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit options/unlock parameter 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_080134e4 reads *(u16*)(buf+0x1f8) into *param_1; FUN_080135d8 writes param_1 to buf+0x1f8"
+    },
+    {
+      "name": "unlock_param_2",
+      "offset": 506,
+      "size": 1,
+      "type": "u8",
+      "description": "8-bit options/unlock parameter 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_080134e4 reads buf[0x1fa] into *param_2; FUN_080135d8 writes param_2 to buf+0x1fa"
+    },
+    {
+      "name": "audio_volume_packed",
+      "offset": 508,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Packed audio volume levels (3 nibbles x10 -> RAM 0x02001ab0, 0x02001280, 0x0200127c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080134e4 unpacks *(u16*)(buf+0x1fc) nibbles (*10); FUN_080135d8 packs values/10 into buf+0x1fc"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08013438, routine 0x08013480, routine 0x080134b8, and routine 0x080134e2 confirms 512-byte EEPROM (eeprom_rev8=true) with MSB-first CRC-16 (poly 0xA001) computed over [0x000..0x200) with bytes [0x1FE..0x200) zeroed and stored at 0x1FE."

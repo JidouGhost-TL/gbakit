@@ -15,6 +15,133 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x0804488e reads 0x30-byte header at 0x000 and 3 save slots from 8 KiB EEPROM (IdentifyEeprom(0x40))"
+    },
+    {
+      "name": "slot0_payload",
+      "offset": 48,
+      "size": 1992,
+      "type": "bytes",
+      "description": "Slot 0 (quick/system) save payload between 48B header and 8B footer mirror",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 reads 48B header at 0x0000 and 8B footer mirror at 0x07f8 (compared via FUN_0804f5d0)"
+    },
+    {
+      "name": "slot0_footer_mirror",
+      "offset": 2040,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 8-byte footer mirror of header bytes 0x0000..0x0007",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 reads 8 bytes at 0x07f8 and compares with 0x0000..0x0007 via FUN_0804f5d0",
+      "editable": false
+    },
+    {
+      "name": "slot1_header_meta",
+      "offset": 2048,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 1 48-byte header metadata",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 loop uVar8=0 reads 0x30 bytes at 0x0800 via FUN_08044750"
+    },
+    {
+      "name": "slot1_payload",
+      "offset": 2096,
+      "size": 968,
+      "type": "bytes",
+      "description": "Save slot 1 tactical RPG save payload",
+      "confidence": "confirmed",
+      "evidence": "Slot 1 body between header (0x0800..0x082f) and footer mirror (0x0bf8..0x0bff)"
+    },
+    {
+      "name": "slot2_header_meta",
+      "offset": 3072,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 2 48-byte header metadata",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 loop uVar8=1 reads 0x30 bytes at 0x0c00 via FUN_08044750"
+    },
+    {
+      "name": "slot2_payload",
+      "offset": 3120,
+      "size": 968,
+      "type": "bytes",
+      "description": "Save slot 2 tactical RPG save payload",
+      "confidence": "confirmed",
+      "evidence": "Slot 2 body between header (0x0c00..0x0c2f) and footer mirror (0x0ff8..0x0fff)"
+    },
+    {
+      "name": "slot3_header_meta",
+      "offset": 4096,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 3 48-byte header metadata",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 loop uVar8=2 reads 0x30 bytes at 0x1000 via FUN_08044750"
+    },
+    {
+      "name": "slot3_payload",
+      "offset": 4144,
+      "size": 968,
+      "type": "bytes",
+      "description": "Save slot 3 tactical RPG save payload",
+      "confidence": "confirmed",
+      "evidence": "Slot 3 body between header (0x1000..0x102f) and footer mirror (0x13f8..0x13ff)"
+    },
+    {
+      "name": "slot4_header_meta",
+      "offset": 5120,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 4 48-byte header metadata",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 loop uVar8=3 reads 0x30 bytes at 0x1400 via FUN_08044750"
+    },
+    {
+      "name": "slot4_payload",
+      "offset": 5168,
+      "size": 968,
+      "type": "bytes",
+      "description": "Save slot 4 tactical RPG save payload",
+      "confidence": "confirmed",
+      "evidence": "Slot 4 body between header (0x1400..0x142f) and footer mirror (0x17f8..0x17ff)"
+    },
+    {
+      "name": "slot5_header_meta",
+      "offset": 6144,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 5 48-byte header metadata",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 loop uVar8=4 reads 0x30 bytes at 0x1800 via FUN_08044750"
+    },
+    {
+      "name": "slot5_payload",
+      "offset": 6192,
+      "size": 968,
+      "type": "bytes",
+      "description": "Save slot 5 tactical RPG save payload",
+      "confidence": "confirmed",
+      "evidence": "Slot 5 body between header (0x1800..0x182f) and footer mirror (0x1bf8..0x1bff)"
+    },
+    {
+      "name": "slot6_header_meta",
+      "offset": 7168,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 6 48-byte header metadata",
+      "confidence": "confirmed",
+      "evidence": "FUN_08044890 loop uVar8=5 reads 0x30 bytes at 0x1c00 via FUN_08044750"
+    },
+    {
+      "name": "slot6_payload",
+      "offset": 7216,
+      "size": 968,
+      "type": "bytes",
+      "description": "Save slot 6 tactical RPG save payload",
+      "confidence": "confirmed",
+      "evidence": "Slot 6 body between header (0x1c00..0x1c2f) and footer mirror (0x1ff8..0x1fff)"
     }
   ],
   "notes": "Static ROM analysis of routine 0x0802be46, routine 0x0804468a, and routine 0x0804488e plus libmgba boot probe confirm 8 KiB EEPROM (eeprom_rev8=true) with 3 tactical RPG save slots."

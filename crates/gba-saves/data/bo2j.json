@@ -51,6 +51,141 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08003440 validates slot 0 (13-byte payload at +0x03..+0x10 with u16_le byte sum at +0x01 and flag 0x01 at +0x00) against data 0x082596e4; live-verified."
+    },
+    {
+      "name": "system_option_byte",
+      "offset": 19,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 1 system option byte (RAM 0x03001672)",
+      "confidence": "confirmed",
+      "evidence": "MTO table 0x08259764 Rec 1 (0x03001672, len 1) at EEPROM 0x0013"
+    },
+    {
+      "name": "system_state_word_a",
+      "offset": 27,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 2 system state word A (RAM 0x03002944)",
+      "confidence": "confirmed",
+      "evidence": "MTO table 0x08259764 Rec 2 (0x03002944, len 4) at EEPROM 0x001b"
+    },
+    {
+      "name": "system_state_word_b",
+      "offset": 35,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 3 system state word B (RAM 0x0300061c)",
+      "confidence": "confirmed",
+      "evidence": "MTO table 0x08259764 Rec 3 (0x0300061c, len 4) at EEPROM 0x0023"
+    },
+    {
+      "name": "rec4_stat_a",
+      "offset": 43,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Record 4 profile u16 field A (RAM 0x0203c4c4)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c4c4 (save+0x002b) read/written by FUN_080575c4, FUN_08012c84"
+    },
+    {
+      "name": "rec4_stat_b",
+      "offset": 45,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Record 4 profile u16 field B (RAM 0x0203c4c6)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c4c6 (save+0x002d) read/written by FUN_080575c4, FUN_08012c84, FUN_08036b58"
+    },
+    {
+      "name": "rec4_player_name_a",
+      "offset": 47,
+      "size": 10,
+      "type": "bytes",
+      "description": "Record 4 10-byte name/profile string A (RAM 0x0203c4c8)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c4c8 (save+0x002f) written by FUN_080575c4"
+    },
+    {
+      "name": "rec4_progress_word",
+      "offset": 63,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 4 u32 progress word (RAM 0x0203c4d8)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c4d8 (save+0x003f) written by FUN_08012c84, FUN_080575c4"
+    },
+    {
+      "name": "rec4_unlock_word",
+      "offset": 107,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 4 u32 unlock/flags word (RAM 0x0203c504)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c504 (save+0x006b) read/written by FUN_080575c4, FUN_08019b6c"
+    },
+    {
+      "name": "rec4_flag_0",
+      "offset": 111,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 4 game state flag 0 (RAM 0x0203c508)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c508 (save+0x006f) read/written by FUN_08011638, FUN_08012584, FUN_08012654, FUN_08019b6c"
+    },
+    {
+      "name": "rec4_flag_1",
+      "offset": 112,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 4 game state flag 1 (RAM 0x0203c509)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c509 (save+0x0070) written by FUN_08011638, FUN_080575c4 and read by 10 functions"
+    },
+    {
+      "name": "rec4_flag_2",
+      "offset": 113,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 4 game state flag 2 (RAM 0x0203c50a)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c50a (save+0x0071) read/written by FUN_08011638, FUN_08012584, FUN_0804ec0a"
+    },
+    {
+      "name": "rec4_flag_3",
+      "offset": 114,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 4 game state flag 3 (RAM 0x0203c50b)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c50b (save+0x0072) written by FUN_08011638, FUN_080575c4 and read by 15 functions"
+    },
+    {
+      "name": "rec5_header_word",
+      "offset": 163,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 5 island state header word (RAM 0x0203c608)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203c608 (save+0x00a3) read/written by FUN_08012cc4, FUN_08012cf8"
+    },
+    {
+      "name": "rec5_island_data",
+      "offset": 167,
+      "size": 1840,
+      "type": "bytes",
+      "description": "Record 5 island/adventure world state body (RAM 0x0203c60c..0x0203cd3b)",
+      "confidence": "confirmed",
+      "evidence": "MTO table 0x08259764 Rec 5 (0x0203c608, len 1844) at EEPROM 0x00a3..0x07d6"
+    },
+    {
+      "name": "rec6_extra_state",
+      "offset": 2011,
+      "size": 244,
+      "type": "bytes",
+      "description": "Record 6 extra/minigame state payload (RAM 0x0203cd3c)",
+      "confidence": "confirmed",
+      "evidence": "MTO table 0x08259764 Rec 6 (0x0203cd3c, len 244) at EEPROM 0x07db..0x08ce"
     }
   ]
 }

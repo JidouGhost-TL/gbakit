@@ -24,6 +24,97 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "routine 0x08006fc0 and routine 0x0800702a read/write 512-byte EEPROM (IdentifyEeprom(4))"
+    },
+    {
+      "name": "save_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit checksum (0x524b + sum of u16_le words at +0x04..+0x57)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080004ac/FUN_08000554 sum 0x2a halfwords from 0x030063b4 + 0x524b and store/compare at 0x030063b0",
+      "editable": false
+    },
+    {
+      "name": "game_mode_progress",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Game mode / progression state word",
+      "confidence": "confirmed",
+      "evidence": "Static field map shows 0x030063b4 (save+0x04) written in FUN_080011dc and covered by checksum in FUN_080004ac"
+    },
+    {
+      "name": "sound_option",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "BGM / sound toggle flag (checked == 1 before audio init)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002c20 checks *(char *)0x030063b8 == 1 before setting audio state *0x03006394"
+    },
+    {
+      "name": "option_flag_09",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Configuration flag byte at 0x030063b9",
+      "confidence": "confirmed",
+      "evidence": "Static field map shows 0x030063b9 (save+0x09) read in FUN_080011dc"
+    },
+    {
+      "name": "stage_group_unlock_flags",
+      "offset": 11,
+      "size": 5,
+      "type": "bytes",
+      "description": "5 stage-group unlock/clear flags (covering stages 0..8, 9..17, 18..26, 27..35, 36..44)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080036c0 tests 0x030063bb[0..4] != 0 for 9-stage groups"
+    },
+    {
+      "name": "rank_1_time_frames",
+      "offset": 20,
+      "size": 2,
+      "type": "u16_le",
+      "description": "1st place best clear time in frames (default 18000 = 5:00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000504 initializes 5 stride-8 records at 0x030063c4 (save+0x14) with 0x4650 + i*0xe10"
+    },
+    {
+      "name": "rank_1_initials",
+      "offset": 22,
+      "size": 4,
+      "type": "ascii",
+      "description": "1st place 3-character initials + NUL (default 'aaa')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000504 writes 'aaa\\0' at 0x030063c6 (save+0x16)"
+    },
+    {
+      "name": "rank_2_time_frames",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "2nd place best clear time in frames (default 21600 = 6:00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000504 initializes record 1 at 0x030063cc (save+0x1c)"
+    },
+    {
+      "name": "rank_2_initials",
+      "offset": 30,
+      "size": 4,
+      "type": "ascii",
+      "description": "2nd place 3-character initials + NUL (default 'bbb')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000504 writes 'bbb\\0' at 0x030063ce (save+0x1e)"
+    },
+    {
+      "name": "rank_3_to_5_records",
+      "offset": 36,
+      "size": 24,
+      "type": "bytes",
+      "description": "3rd to 5th place time records (3 x 8-byte entries: u16_le time + 4-byte ASCII initials + 2-byte pad)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000504 initializes records 2..4 at 0x030063d4..0x030063eb (save+0x24..0x3b)"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08006fc0 and routine 0x0800702a plus libmgba boot probe confirm 512-byte EEPROM (eeprom_rev8=true) using standard 8-byte block transfers with no dedicated checksum."

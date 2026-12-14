@@ -23,6 +23,60 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x08019ca8 initializes 4 Kbit EEPROM via routine 0x0801dd44(4), reads 0x19 blocks, and verifies u16_le word sum over 0x00..0x30 against u16_le at 0x30."
+    },
+    {
+      "name": "hero_stat_table_0",
+      "offset": 0,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-hero stat/upgrade array 0 (1 byte per hero 0..7, RAM 0x03002e30)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015da checks/updates *(char*)(hero+0x03002e30) in 8-hero loop; FUN_08019ca6 loads 0x30 bytes to 0x03002e30"
+    },
+    {
+      "name": "hero_stat_table_1",
+      "offset": 8,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-hero stat/upgrade array 1 (1 byte per hero 0..7, RAM 0x03002e38)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800605e indexes *(byte*)(0x03002e30+0x08+hero) for hero < 8"
+    },
+    {
+      "name": "hero_stat_table_2",
+      "offset": 16,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-hero stat/upgrade array 2 (1 byte per hero 0..7, RAM 0x03002e40)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800605e indexes *(byte*)(0x03002e30+0x10+hero) for hero < 8"
+    },
+    {
+      "name": "hero_stat_table_3",
+      "offset": 24,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-hero stat/upgrade array 3 (1 byte per hero 0..7, RAM 0x03002e48)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800605e indexes *(byte*)(0x03002e30+0x18+hero) for hero < 8"
+    },
+    {
+      "name": "hero_stat_table_4",
+      "offset": 32,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-hero stat/upgrade array 4 (1 byte per hero 0..7, RAM 0x03002e50)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800605e indexes *(byte*)(0x03002e30+0x20+hero) for hero < 8"
+    },
+    {
+      "name": "hero_unlock_flags",
+      "offset": 40,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-hero unlock flags (1 byte per hero 0..7, RAM 0x03002e58)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080015da and FUN_08019c58 test *(char*)(hero+0x03002e58) == 0"
     }
   ],
   "notes": "EEPROM 512B (EEPROM_V122/V124) with eeprom_rev8=true; routine 0x08019ca8 verifies sum16_le_words over 0x00..0x30 stored at 0x30."

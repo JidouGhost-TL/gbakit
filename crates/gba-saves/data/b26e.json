@@ -70,6 +70,150 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "routine 0x08010834 computes CRC-16/KERMIT (poly 0x8408, init 0x0000) over [0x0000..0x0A86) stored at 0x0A86"
+    },
+    {
+      "name": "global_flags_0",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global game/career flags copied to *0x03003988",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 copies *(u32*)(0x03002ef0+0x10) to *0x03003988"
+    },
+    {
+      "name": "option_14",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Global config byte at +0x14",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800f03a writes *(byte*)0x03002f04"
+    },
+    {
+      "name": "sfx_enabled",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "SFX audio enable flag (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 sets *(byte*)(0x03002ef0+0x15)=1; read in FUN_080079c4..0x08007b04"
+    },
+    {
+      "name": "music_enabled",
+      "offset": 22,
+      "size": 1,
+      "type": "u8",
+      "description": "Music audio enable flag (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 sets *(byte*)(0x03002ef0+0x16)=1; read in FUN_08007922/0x08007944"
+    },
+    {
+      "name": "option_17",
+      "offset": 23,
+      "size": 1,
+      "type": "u8",
+      "description": "Global option byte at +0x17",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015378/FUN_0801a2ac read *(byte*)0x03002f07"
+    },
+    {
+      "name": "hint_enabled",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Gameplay hint/display toggle (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 sets *(byte*)(0x03002ef0+0x18)=1; read/written in FUN_08015378"
+    },
+    {
+      "name": "option_19",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Gameplay option byte at +0x19 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 sets *(byte*)(0x03002ef0+0x19)=0; read in FUN_08009fba/FUN_0800a1c8"
+    },
+    {
+      "name": "option_1a",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global option/setting word at +0x1a",
+      "confidence": "confirmed",
+      "evidence": "FUN_08015378 writes *(u16*)0x03002f0a"
+    },
+    {
+      "name": "active_profile_idx",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Currently selected player profile index",
+      "confidence": "confirmed",
+      "evidence": "FUN_08009254/FUN_0800c8f2/FUN_0800cd04/FUN_08016e5c read *(byte*)0x03002f10"
+    },
+    {
+      "name": "option_21",
+      "offset": 33,
+      "size": 1,
+      "type": "u8",
+      "description": "Profile/UI state byte at +0x21",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ed26 writes and FUN_0800ebaa reads *(byte*)0x03002f11"
+    },
+    {
+      "name": "profile_a_0",
+      "offset": 36,
+      "size": 216,
+      "type": "bytes",
+      "description": "Player profile slot 0 (group A, 0xD8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 initializes 6 x 0xD8 profiles from 0x03002ef0+0x24..0x533"
+    },
+    {
+      "name": "profile_a_1",
+      "offset": 252,
+      "size": 216,
+      "type": "bytes",
+      "description": "Player profile slot 1 (group A, 0xD8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 initializes 6 x 0xD8 profiles from 0x03002ef0+0x24..0x533"
+    },
+    {
+      "name": "profile_a_2",
+      "offset": 468,
+      "size": 216,
+      "type": "bytes",
+      "description": "Player profile slot 2 (group A, 0xD8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 initializes 6 x 0xD8 profiles from 0x03002ef0+0x24..0x533"
+    },
+    {
+      "name": "profile_group_a_tail",
+      "offset": 684,
+      "size": 648,
+      "type": "bytes",
+      "description": "Player profile slots 3-5 (group A, 3 x 0xD8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 initializes 6 x 0xD8 profiles from 0x03002ef0+0x24..0x533"
+    },
+    {
+      "name": "profile_group_b",
+      "offset": 1332,
+      "size": 1296,
+      "type": "bytes",
+      "description": "Backup/opponent profile slots group B (6 x 0xD8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 initializes 6 x 0xD8 profiles from 0x03003424 (+0x534)..+0xa43"
+    },
+    {
+      "name": "career_table",
+      "offset": 2628,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte career/leaderboard table copied to 0x03002e64",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010962 copies 0x40 bytes from 0x03002ef0+0xa44 to 0x03002e64"
     }
   ],
   "notes": "Static ROM analysis of routine 0x08010834, routine 0x08010910, and routine 0x08010962 confirms 8 KiB EEPROM (eeprom_rev8=true) with 16-byte build timestamp at 0x0000, size 0x0A90 at 0x0A84, and crc16_kermit over [0x0000..0x0A86) stored at 0x0A86."

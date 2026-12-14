@@ -37,6 +37,70 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08000de4 validates each 8-byte EEPROM block (primary 0..31, backup 32..63) by checking sum(bytes[0..8]) == 0xFF (sum8_inv at byte 7). Live boot writes blocks 0, 4, 5."
+    },
+    {
+      "name": "tilt_cal_y",
+      "offset": 0,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Tilt sensor Y-axis calibration offset",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 writes *(short*)*param_1 = param_3 at block 0 +0x00"
+    },
+    {
+      "name": "tilt_cal_x",
+      "offset": 2,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Tilt sensor X-axis calibration offset",
+      "confidence": "confirmed",
+      "evidence": "FUN_080010e8 writes *(short*)(*param_1+2) = param_2 at block 0 +0x02"
+    },
+    {
+      "name": "block1_flags",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "System/progress flags byte (bit 6 set in FUN_08000f40, bit 7 toggled in FUN_08001040)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000f40/FUN_08001040 modify *(byte*)(base+0x0e)"
+    },
+    {
+      "name": "block1_checksum",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Block 1 inverted sum8 checksum over 0x08..0x0e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000f40 computes 0xff - sum(0x08..0x0e) into +0x0f",
+      "editable": false
+    },
+    {
+      "name": "block4_payload",
+      "offset": 32,
+      "size": 7,
+      "type": "bytes",
+      "description": "Block 4 7-byte save payload (covered by block4_sum8_inv at 0x27)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000de4 verifies 8-byte block 4 checksum at 0x27"
+    },
+    {
+      "name": "block5_setting_byte",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "description": "Block 5 setting/progress byte (covered by block5_sum8_inv at 0x2f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001170 writes *(char*)(base+0x2e) and updates checksum at 0x2f"
+    },
+    {
+      "name": "mirror_blocks_backup",
+      "offset": 256,
+      "size": 256,
+      "type": "bytes",
+      "description": "Mirrored backup copy of blocks 0..31 (blocks 32..63)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d86/FUN_08000de4 read/sync block uVar3+0x20"
     }
   ],
   "notes": "EEPROM 8K (EEPROM_V122) with eeprom_rev8=true; per-8-byte-block sum8_inv (sum == 0xFF) verified by routine 0x08000de4. Blocks 0, 4, and 5 verified live."

@@ -44,6 +44,97 @@
       "type": "ascii",
       "confidence": "confirmed",
       "evidence": "Routine 0x08003044 verifies 'AGBNUSHI5' at +0x00 and 0x1F21 at +0x0c; routine 0x080031a4 validates full-save sum16_le over 0x0000..0x1ff8 + 0x52ed stored at 0x1ff8 once a save slot is written; live boot verified."
+    },
+    {
+      "name": "slot_active_bitmask",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Bitmask of initialized save slots in the 20-byte header",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004010 initializes header+0x10 to 0; FUN_08003340 sets bit (1 << slot) and writes 0x14-byte header to EEPROM offset 0x00"
+    },
+    {
+      "name": "slot0_header_word",
+      "offset": 20,
+      "size": 4,
+      "type": "u32_le",
+      "description": "4-byte header/metadata word at start of save slot 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003340 opens stream at offset 0x14 (FUN_0800bbe4) and writes 4 bytes from param_1+0x58 via FUN_0800b678"
+    },
+    {
+      "name": "player_core_stats",
+      "offset": 24,
+      "size": 100,
+      "type": "bytes",
+      "description": "Core player state and stats block (100 bytes)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003340 calls FUN_0800d814(param_1+0x5c, stream) which copies 100 bytes from param_1+0x5c to stream offset 0x18"
+    },
+    {
+      "name": "inventory_list_0",
+      "offset": 124,
+      "size": 80,
+      "type": "bytes",
+      "description": "First player inventory/item list (20 x 4-byte entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d814 serializes up to 0x14 4-byte entries from vector param_1+0x64..0x68 at local offset +100 (EEPROM 0x7c)"
+    },
+    {
+      "name": "inventory_list_1",
+      "offset": 204,
+      "size": 80,
+      "type": "bytes",
+      "description": "Second player inventory/item list (20 x 4-byte entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d814 serializes up to 0x14 4-byte entries from vector param_1+0x70..0x74 at EEPROM 0xcc"
+    },
+    {
+      "name": "inventory_list_2",
+      "offset": 284,
+      "size": 80,
+      "type": "bytes",
+      "description": "Third player inventory/item list (20 x 4-byte entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d814 serializes up to 0x14 4-byte entries from vector param_1+0x7c..0x80 at EEPROM 0x11c"
+    },
+    {
+      "name": "inventory_list_3",
+      "offset": 364,
+      "size": 80,
+      "type": "bytes",
+      "description": "Fourth player inventory/item list (20 x 4-byte entries)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800d814 serializes up to 0x14 4-byte entries from vector param_1+0x88..0x8c at EEPROM 0x16c"
+    },
+    {
+      "name": "world_flags_block",
+      "offset": 644,
+      "size": 32,
+      "type": "bytes",
+      "description": "32-byte world/event flags block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003340 calls FUN_0800d334(param_1+0x10c, stream) which writes 0x20 bytes immediately after the 0x26c-byte FUN_0800d814 block (0x18+0x26c=0x284)"
+    },
+    {
+      "name": "fish_encyclopedia_progress",
+      "offset": 676,
+      "size": 1176,
+      "type": "bytes",
+      "description": "1176-byte (0x498) fishing records and encyclopedia progress block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08003340 calls FUN_0800d380(param_1+0x12c, stream) which writes 0x498 bytes at EEPROM 0x2a4"
+    },
+    {
+      "name": "eeprom_checksum_sum16",
+      "offset": 8184,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-byte-sum checksum over EEPROM bytes 0x0000..0x1ff7",
+      "confidence": "confirmed",
+      "evidence": "FUN_080031a4 reads 2 bytes at EEPROM 0x1ff8 and verifies against byte sum over 0x0000..0x1ff7; FUN_08003270 writes it",
+      "editable": false
     }
   ]
 }

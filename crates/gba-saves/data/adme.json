@@ -24,6 +24,186 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x0801d5dc/0x0801d854 stores 4 x 128-byte (16-block) slots at blocks 0, 16, 32, 48 with u16_le header (0x1234 | slot_index) and no checksum."
+    },
+    {
+      "name": "slot0_options_flags",
+      "offset": 2,
+      "size": 1,
+      "type": "u8",
+      "description": "Packed Doom options bitfield (sound/controls/brightness flags)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc packs 0x03006e38, 0x03006e5c, 0x03006e0c, 0x03006e2c, 0x03006ddc, 0x03006e98 into 0x03007040+0x02"
+    },
+    {
+      "name": "slot0_skill_level",
+      "offset": 3,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 difficulty / skill level",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000918) to 0x03007040+0x03"
+    },
+    {
+      "name": "slot0_episode",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current episode number",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x030002a0) to 0x03007040+0x04"
+    },
+    {
+      "name": "slot0_map_number",
+      "offset": 5,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 current map number",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000924) to 0x03007040+0x05"
+    },
+    {
+      "name": "slot0_player_class_or_mode",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 game mode / player state byte",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x030002e0) to 0x03007040+0x06"
+    },
+    {
+      "name": "slot0_health",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player health points",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x24) to 0x03007040+0x08"
+    },
+    {
+      "name": "slot0_armor_points",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player armor points",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x28) to 0x03007040+0x0a"
+    },
+    {
+      "name": "slot0_armor_type",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 player armor type (0=none, 1=green, 2=blue)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x2c) to 0x03007040+0x0c"
+    },
+    {
+      "name": "slot0_backpack",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 backpack owned flag",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x58) to 0x03007040+0x0e"
+    },
+    {
+      "name": "slot0_ready_weapon",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 currently equipped weapon ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x64) to 0x03007040+0x10"
+    },
+    {
+      "name": "slot0_pending_weapon",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 pending weapon ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x68) to 0x03007040+0x11"
+    },
+    {
+      "name": "slot0_weapons_owned",
+      "offset": 18,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 owned weapons flags (8 weapon slots)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc copies 8 weapon flags from 0x03000490+0x6c..0x88 to 0x03007040+0x12..0x19"
+    },
+    {
+      "name": "slot0_ammo_bullets",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 bullets ammo count",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x8c) to 0x03007040+0x1a"
+    },
+    {
+      "name": "slot0_ammo_shells",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 shotgun shells ammo count",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x90) to 0x03007040+0x1c"
+    },
+    {
+      "name": "slot0_ammo_cells",
+      "offset": 30,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 plasma/BFG cells ammo count",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x94) to 0x03007040+0x1e"
+    },
+    {
+      "name": "slot0_ammo_rockets",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 rockets ammo count",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes *(0x03000490+0x98) to 0x03007040+0x20"
+    },
+    {
+      "name": "slot0_max_ammo",
+      "offset": 34,
+      "size": 8,
+      "type": "bytes",
+      "description": "Slot 0 maximum ammo caps (4 x u16_le: bullets, shells, cells, rockets)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc writes 4 u16 max-ammo values from 0x03000490+0x9c..0xa8 to 0x03007040+0x22..0x29"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 128,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 1 full 48-byte record (same layout as slot 0, magic 0x1235)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc / FUN_0801d854 index slot 1 at block 0x10 (offset 0x80)"
+    },
+    {
+      "name": "slot2_data",
+      "offset": 256,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 2 full 48-byte record (same layout as slot 0, magic 0x1236)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc / FUN_0801d854 index slot 2 at block 0x20 (offset 0x100)"
+    },
+    {
+      "name": "slot3_data",
+      "offset": 384,
+      "size": 48,
+      "type": "bytes",
+      "description": "Save slot 3 full 48-byte record (same layout as slot 0, magic 0x1237)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801d5dc / FUN_0801d854 index slot 3 at block 0x30 (offset 0x180)"
     }
   ]
 }

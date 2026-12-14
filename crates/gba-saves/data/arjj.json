@@ -30,6 +30,108 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08010d60 writes 64-bit magic (0x17FC43DA, 0x3C0A5DE2 LE) at 0x1ff0 (block 0x3fe); live boot verified."
+    },
+    {
+      "name": "slot0_status",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 state flag (0=empty, 1=corrupt, 2=valid, 3=error)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d88 checks *(int*)(slot+0)==2 and writes 1/3 on error"
+    },
+    {
+      "name": "slot0_version_or_checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 version/checksum verified against FUN_080108a4()",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d88 compares ((int*)(slot))[2] == FUN_080108a4()",
+      "editable": false
+    },
+    {
+      "name": "slot0_section0_data",
+      "offset": 12,
+      "size": 532,
+      "type": "bytes",
+      "description": "Slot 0 section 0 remaining data (0x000c..0x021f)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc/FUN_08010848 section 0 at +0x000, size 0x220"
+    },
+    {
+      "name": "slot0_section1_data",
+      "offset": 544,
+      "size": 2584,
+      "type": "bytes",
+      "description": "Slot 0 section 1 data (0x0220..0x0c37, size 0xa18)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc/FUN_08010848 section 1 at +0x220, size 0xa18"
+    },
+    {
+      "name": "slot0_section2_data",
+      "offset": 3128,
+      "size": 736,
+      "type": "bytes",
+      "description": "Slot 0 section 2 data (0x0c38..0x0f17, size 0x2e0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc/FUN_08010848 section 2 at +0xc38, size 0x2e0"
+    },
+    {
+      "name": "slot1_status",
+      "offset": 3864,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 state flag (0=empty, 1=corrupt, 2=valid, 3=error)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc slot 1 base = 0x0f18; checked in FUN_08010d88"
+    },
+    {
+      "name": "slot1_version_or_checksum",
+      "offset": 3872,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 version/checksum verified against FUN_080108a4()",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010d88 compares ((int*)(slot1))[2] == FUN_080108a4()",
+      "editable": false
+    },
+    {
+      "name": "slot1_section0_data",
+      "offset": 3876,
+      "size": 532,
+      "type": "bytes",
+      "description": "Slot 1 section 0 remaining data (0x0f24..0x1137)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc/FUN_08010848 slot 1 section 0 size 0x220"
+    },
+    {
+      "name": "slot1_section1_data",
+      "offset": 4408,
+      "size": 2584,
+      "type": "bytes",
+      "description": "Slot 1 section 1 data (0x1138..0x1b4f, size 0xa18)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc/FUN_08010848 slot 1 section 1 size 0xa18"
+    },
+    {
+      "name": "slot1_section2_data",
+      "offset": 6992,
+      "size": 736,
+      "type": "bytes",
+      "description": "Slot 1 section 2 data (0x1b50..0x1e2f, size 0x2e0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080107dc/FUN_08010848 slot 1 section 2 size 0x2e0"
+    },
+    {
+      "name": "global_init_signature",
+      "offset": 8168,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Global EEPROM init signature 0x74E38D14",
+      "confidence": "confirmed",
+      "evidence": "FUN_08010dec checks FUN_080107ac(0x1fe8) == 0x74e38d14",
+      "editable": false
     }
   ]
 }

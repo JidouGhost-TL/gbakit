@@ -23,6 +23,159 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x08017080 reads 0x10-block (128-byte) slots from 4Kbit EEPROM; routine 0x080170c4 validates non-zero u16_le byte sum over +0x00..+0x36 stored at +0x36."
+    },
+    {
+      "name": "slot0_stage_id",
+      "offset": 0,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 current stage/world ID",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 loads *0x03004b20 and checks *puVar3 - 6 < 0xd"
+    },
+    {
+      "name": "slot0_field_02",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 u16 progress value copied to state+0xd0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads puVar3[1] (+0x02)"
+    },
+    {
+      "name": "slot0_field_04",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 u16 value copied to struct+0x1e",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads puVar3[2] (+0x04)"
+    },
+    {
+      "name": "slot0_field_06",
+      "offset": 6,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 u16 value copied to state+0xea",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads puVar3[3] (+0x06)"
+    },
+    {
+      "name": "slot0_field_08",
+      "offset": 8,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 u16 value copied to state+0xe8",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads puVar3[4] (+0x08)"
+    },
+    {
+      "name": "slot0_field_0a",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to state+0xd2",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads (char)puVar3[5] (+0x0a)"
+    },
+    {
+      "name": "slot0_field_0b",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to state+0xcf and state+0xf0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads *(puVar3+0xb)"
+    },
+    {
+      "name": "slot0_field_0c",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to state+0xdc",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads (char)puVar3[6] (+0x0c)"
+    },
+    {
+      "name": "slot0_field_0d",
+      "offset": 13,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to struct+0x20",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads *(puVar3+0xd)"
+    },
+    {
+      "name": "slot0_field_0e",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to state+0xdd",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads (char)puVar3[7] (+0x0e)"
+    },
+    {
+      "name": "slot0_field_0f",
+      "offset": 15,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to state+0xee",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads *(puVar3+0xf)"
+    },
+    {
+      "name": "slot0_field_10",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to struct+0x56",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads (char)puVar3[8] (+0x10)"
+    },
+    {
+      "name": "slot0_field_11",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 byte copied to state+0xef",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016808 reads *(puVar3+0x11)"
+    },
+    {
+      "name": "slot0_save_sequence",
+      "offset": 52,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 save sequence counter compared across slots",
+      "confidence": "confirmed",
+      "evidence": "FUN_08016234 compares *(short*)(0x03004b20+0x34)"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 128,
+      "size": 128,
+      "type": "bytes",
+      "description": "Save slot 1 (16 EEPROM blocks, same layout as slot 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017080 reads 16 blocks at slot*0x10"
+    },
+    {
+      "name": "slot2_data",
+      "offset": 256,
+      "size": 128,
+      "type": "bytes",
+      "description": "Save slot 2 (16 EEPROM blocks, same layout as slot 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017080 reads 16 blocks at slot*0x10"
+    },
+    {
+      "name": "slot3_data",
+      "offset": 384,
+      "size": 128,
+      "type": "bytes",
+      "description": "Save slot 3 (16 EEPROM blocks, same layout as slot 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017080 reads 16 blocks at slot*0x10"
     }
   ]
 }

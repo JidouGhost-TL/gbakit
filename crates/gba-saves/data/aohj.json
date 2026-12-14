@@ -46,6 +46,123 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x0800a360 writes 64 EEPROM blocks (512 bytes); routine 0x0800a4bc unpacks 10 descriptor-driven regions with trailing sum8 byte and 16-byte Shift-JIS title tag from data 0x0805c290."
+    },
+    {
+      "name": "alarm_slot0",
+      "offset": 0,
+      "size": 16,
+      "type": "bytes",
+      "description": "Descriptor 0: 16-byte record 0 (RAM 0x02001b48)",
+      "confidence": "confirmed",
+      "evidence": "ROM descriptor table 0x0874cf80 entry 0 (0x02001b48, len 16) serialized by FUN_0800a3e8"
+    },
+    {
+      "name": "alarm_slot1",
+      "offset": 16,
+      "size": 16,
+      "type": "bytes",
+      "description": "Descriptor 1: 16-byte record 1 (RAM 0x02001b58)",
+      "confidence": "confirmed",
+      "evidence": "ROM descriptor table 0x0874cf80 entry 1 (0x02001b58, len 16) serialized by FUN_0800a3e8"
+    },
+    {
+      "name": "alarm_slot2",
+      "offset": 32,
+      "size": 16,
+      "type": "bytes",
+      "description": "Descriptor 2: 16-byte record 2 (RAM 0x02001b68)",
+      "confidence": "confirmed",
+      "evidence": "ROM descriptor table 0x0874cf80 entry 2 (0x02001b68, len 16) serialized by FUN_0800a3e8"
+    },
+    {
+      "name": "alarm_slot3",
+      "offset": 48,
+      "size": 16,
+      "type": "bytes",
+      "description": "Descriptor 3: 16-byte record 3 (RAM 0x02001b78)",
+      "confidence": "confirmed",
+      "evidence": "ROM descriptor table 0x0874cf80 entry 3 (0x02001b78, len 16) serialized by FUN_0800a3e8"
+    },
+    {
+      "name": "alarm_slot4",
+      "offset": 64,
+      "size": 16,
+      "type": "bytes",
+      "description": "Descriptor 4: 16-byte record 4 (RAM 0x02001b88)",
+      "confidence": "confirmed",
+      "evidence": "ROM descriptor table 0x0874cf80 entry 4 (0x02001b88, len 16) serialized by FUN_0800a3e8"
+    },
+    {
+      "name": "progress_flags",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Descriptor 5: 32-bit progress/unlock flags (RAM 0x02001b98)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 5 (0x02001b98, len 4) read/written by FUN_08020606 / FUN_08020608"
+    },
+    {
+      "name": "mode_setting",
+      "offset": 84,
+      "size": 1,
+      "type": "u8",
+      "description": "Descriptor 6: game/chat mode flag (RAM 0x020034c8)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 6 (0x020034c8, len 4) read/written by FUN_08020606, FUN_0800ebce, FUN_0802065c"
+    },
+    {
+      "name": "clock_state_a",
+      "offset": 88,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Descriptor 7: state word A (RAM 0x030059c0)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 7 (0x030059c0, len 12) read as u32_le by FUN_0802065c"
+    },
+    {
+      "name": "clock_state_b",
+      "offset": 94,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Descriptor 7: state halfword B (RAM 0x030059c6)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 7 +0x06 (0x030059c6) read as u16_le by FUN_0802065c"
+    },
+    {
+      "name": "score_or_stat_0",
+      "offset": 100,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Descriptor 8: state word 0 (RAM 0x030059cc)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 8 (0x030059cc, len 12) read as u32_le by FUN_080123da, FUN_080123dc, FUN_0802065c"
+    },
+    {
+      "name": "score_or_stat_1",
+      "offset": 104,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Descriptor 8: state halfword 1 (RAM 0x030059d0)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 8 +0x04 (0x030059d0) read as u16_le by FUN_080123da, FUN_080123dc"
+    },
+    {
+      "name": "score_or_stat_2",
+      "offset": 106,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Descriptor 8: state halfword 2 (RAM 0x030059d2)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 8 +0x06 (0x030059d2) read as u16_le by FUN_080123da, FUN_080123dc, FUN_0802065c"
+    },
+    {
+      "name": "score_or_stat_3",
+      "offset": 108,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Descriptor 8: state halfword 3 (RAM 0x030059d4)",
+      "confidence": "confirmed",
+      "evidence": "Descriptor 8 +0x08 (0x030059d4) read as u16_le by FUN_080123da, FUN_080123dc"
     }
   ]
 }

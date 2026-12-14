@@ -15,6 +15,90 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08020d3c/0x08020e8c reads/writes 0x9c0-byte (2496-byte) save slots at stride 0x140 EEPROM blocks (2560 bytes) across 8 KiB EEPROM."
+    },
+    {
+      "name": "slot_0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit byte-sum checksum over slot bytes 0x0008..0x09bf",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020cb0/FUN_08020cd8 sum bytes +0x08..+0x9bf and store/compare at +0x00",
+      "editable": false
+    },
+    {
+      "name": "slot_0_player_name",
+      "offset": 16,
+      "size": 26,
+      "type": "bytes",
+      "description": "Slot 0 player name (up to 12 u16_le character codes terminated by 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020cd8 scans up to 13 u16_le entries starting at param_1+0x10 for 0xFFFF terminator"
+    },
+    {
+      "name": "slot_0_payload",
+      "offset": 42,
+      "size": 2454,
+      "type": "bytes",
+      "description": "Slot 0 game progress and character data (0x002a..0x09bf)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020e04 writes 0x9c0 bytes at block 0 (0x0000); covered by checksum in FUN_08020cb0"
+    },
+    {
+      "name": "slot_1_checksum",
+      "offset": 2560,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 1 32-bit byte-sum checksum over slot bytes 0x0a08..0x13bf",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020e04 writes slot 1 at block 0x140 (0x0a00); FUN_08020cd8 verifies checksum at +0x00",
+      "editable": false
+    },
+    {
+      "name": "slot_1_player_name",
+      "offset": 2576,
+      "size": 26,
+      "type": "bytes",
+      "description": "Slot 1 player name (up to 12 u16_le character codes terminated by 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020cd8 validates 0xFFFF-terminated u16_le name at slot+0x10"
+    },
+    {
+      "name": "slot_1_payload",
+      "offset": 2602,
+      "size": 2454,
+      "type": "bytes",
+      "description": "Slot 1 game progress and character data (0x0a2a..0x13bf)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020e04 writes 0x9c0 bytes at block 0x140 (0x0a00)"
+    },
+    {
+      "name": "slot_2_checksum",
+      "offset": 5120,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 2 32-bit byte-sum checksum over slot bytes 0x1408..0x1dbf",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020e04 writes slot 2 at block 0x280 (0x1400); FUN_08020cd8 verifies checksum at +0x00",
+      "editable": false
+    },
+    {
+      "name": "slot_2_player_name",
+      "offset": 5136,
+      "size": 26,
+      "type": "bytes",
+      "description": "Slot 2 player name (up to 12 u16_le character codes terminated by 0xFFFF)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020cd8 validates 0xFFFF-terminated u16_le name at slot+0x10"
+    },
+    {
+      "name": "slot_2_payload",
+      "offset": 5162,
+      "size": 2454,
+      "type": "bytes",
+      "description": "Slot 2 game progress and character data (0x142a..0x1dbf)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020e04 writes 0x9c0 bytes at block 0x280 (0x1400)"
     }
   ]
 }

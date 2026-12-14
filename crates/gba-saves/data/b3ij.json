@@ -75,6 +75,153 @@
       "type": "u16_le",
       "confidence": "confirmed",
       "evidence": "routine 0x080033c8 computes sum(bytes) + 2*len + 2 over [0x13..0xA3) (seed 290, live 0x17C1)"
+    },
+    {
+      "name": "rec1_valid_flag",
+      "offset": 16,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 1 MTO framing tag (0x01 = uncompressed)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080037aa checks *rec == 0x01 at EEPROM 0x10",
+      "editable": false
+    },
+    {
+      "name": "rec1_system_state",
+      "offset": 19,
+      "size": 8,
+      "type": "bytes",
+      "description": "Record 1 system state block (RAM 0x03000550, 8 bytes)",
+      "confidence": "confirmed",
+      "evidence": "MTO subtable 0x08169fa8 entry 0 (0x03000550, len 8) -> EEPROM 0x13..0x1a"
+    },
+    {
+      "name": "rec1_mode_flag",
+      "offset": 29,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 1 game flag byte (RAM 0x0203d7e2)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d7e2 (save+0x1d) written by FUN_080112e2, FUN_080112e4"
+    },
+    {
+      "name": "rec1_progress_table",
+      "offset": 31,
+      "size": 112,
+      "type": "bytes",
+      "description": "Record 1 main progress table (RAM 0x0203d7e4, 112 bytes)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d7e4 (save+0x1f) indexed table via FUN_080112e2, FUN_080112e4"
+    },
+    {
+      "name": "rec1_unlock_table",
+      "offset": 143,
+      "size": 16,
+      "type": "bytes",
+      "description": "Record 1 unlock table (RAM 0x0203d854, 16 bytes)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d854 (save+0x8f) indexed table via FUN_080112e2, FUN_080112e4"
+    },
+    {
+      "name": "rec1_tail_word",
+      "offset": 159,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 1 tail u32 field (RAM 0x0203d864)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d864 (save+0x9f) written by FUN_080112e2, FUN_080112e4"
+    },
+    {
+      "name": "rec2_valid_flag",
+      "offset": 168,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 2 MTO framing tag (0x01 = uncompressed)",
+      "confidence": "confirmed",
+      "evidence": "MTO table 0x08169fd0 entry 2 at EEPROM 0xa8",
+      "editable": false
+    },
+    {
+      "name": "rec2_checksum",
+      "offset": 169,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Record 2 sum16_le checksum (seed 2*216+2 = 434)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080037aa / FUN_080033c8 verify u16_le at EEPROM 0xa9",
+      "editable": false
+    },
+    {
+      "name": "rec2_stage_flag_0",
+      "offset": 171,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 2 state byte 0 (RAM 0x0203d870)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d870 (save+0xab) written by FUN_08034388"
+    },
+    {
+      "name": "rec2_stage_flag_1",
+      "offset": 172,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 2 state byte 1 (RAM 0x0203d871)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d871 (save+0xac) read/written by FUN_080112e4, FUN_08041908"
+    },
+    {
+      "name": "rec2_player_state",
+      "offset": 175,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 2 player/area status byte (RAM 0x0203d874)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d874 (save+0xaf) read/written by FUN_08045b94, FUN_08048084, FUN_0801cbe4, FUN_080348e4"
+    },
+    {
+      "name": "rec2_score_or_coins",
+      "offset": 177,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Record 2 u16 counter (RAM 0x0203d876)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d876 (save+0xb1) read/written by FUN_08043914"
+    },
+    {
+      "name": "rec2_progress_word_a",
+      "offset": 179,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 2 u32 progress word A (RAM 0x0203d878)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d878 (save+0xb3) read/written by FUN_08041908"
+    },
+    {
+      "name": "rec2_progress_word_b",
+      "offset": 183,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 2 u32 progress word B (RAM 0x0203d87c)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d87c (save+0xb7) read/written by FUN_08045100"
+    },
+    {
+      "name": "rec2_progress_word_c",
+      "offset": 187,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Record 2 u32 progress word C (RAM 0x0203d880)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d880 (save+0xbb) read/written by FUN_08041908, FUN_0803c740, FUN_08042d00"
+    },
+    {
+      "name": "rec2_active_flag",
+      "offset": 191,
+      "size": 1,
+      "type": "u8",
+      "description": "Record 2 active/mode flag (RAM 0x0203d884)",
+      "confidence": "confirmed",
+      "evidence": "RAM 0x0203d884 (save+0xbf) written by FUN_08053030 and read by 11 functions"
     }
   ],
   "notes": "Static ROM analysis of routine 0x080033c8 and routine 0x080037aa plus live libmgba boot capture confirm 512-byte EEPROM (eeprom_rev8=true) with two framed records (0x00 header with 'PANZOU050824\\0' and 0x10 data) each validated by sum16_le with seed 2*len+2."

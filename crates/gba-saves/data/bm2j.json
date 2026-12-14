@@ -15,6 +15,162 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x0801183c accesses 64Kbit EEPROM up to block 0x3d7 (offset 0x1eb8, confirmed 8192 bytes by live boot probe) via routine 0x080e8d80."
+    },
+    {
+      "name": "slot0_sum32_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 sum32_le_words checksum over 0x0004..0x08af (555 words)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 / FUN_08060cf8 sum 0x22b u32 words into *param_1",
+      "editable": false
+    },
+    {
+      "name": "slot0_magic",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 format magic constant (DAT_08060c8c)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 sets param_1[1] = DAT_08060c8c",
+      "editable": false
+    },
+    {
+      "name": "slot0_player_header",
+      "offset": 8,
+      "size": 24,
+      "type": "bytes",
+      "description": "Slot 0 player/profile header block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_08015304(param_1 + 2) -> +0x0008..0x001f"
+    },
+    {
+      "name": "slot0_status_flags",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 status and validity flags (byte +0x23 bit 7 valid)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_08060b4c(param_1 + 8); FUN_08060cf8 tests/toggles byte +0x23"
+    },
+    {
+      "name": "slot0_deck_summary",
+      "offset": 36,
+      "size": 40,
+      "type": "bytes",
+      "description": "Slot 0 deck summary block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_08012bd8(param_1 + 9) -> +0x0024..0x004b"
+    },
+    {
+      "name": "slot0_card_collection",
+      "offset": 76,
+      "size": 848,
+      "type": "bytes",
+      "description": "Slot 0 card collection and deck inventory",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_08038d18(param_1 + 0x13) -> +0x004c..0x039b"
+    },
+    {
+      "name": "slot0_game_flags",
+      "offset": 924,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 global game flags word",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_08004654(param_1 + 0xe7) -> +0x039c..0x039f"
+    },
+    {
+      "name": "slot0_story_progress",
+      "offset": 928,
+      "size": 676,
+      "type": "bytes",
+      "description": "Slot 0 story and event progression block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_080a1970(param_1 + 0xe8) -> +0x03a0..0x0643"
+    },
+    {
+      "name": "slot0_world_state",
+      "offset": 1604,
+      "size": 444,
+      "type": "bytes",
+      "description": "Slot 0 world/map state block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_08064d40(param_1 + 0x644) -> +0x0644..0x07ff"
+    },
+    {
+      "name": "slot0_play_counter",
+      "offset": 2048,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 play time / session counter",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_0802f12c(param_1 + 0x200) -> +0x0800..0x0803"
+    },
+    {
+      "name": "slot0_battle_stats",
+      "offset": 2052,
+      "size": 132,
+      "type": "bytes",
+      "description": "Slot 0 battle statistics block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_080e20b8(param_1 + 0x804) -> +0x0804..0x0887"
+    },
+    {
+      "name": "slot0_extra_config",
+      "offset": 2184,
+      "size": 40,
+      "type": "bytes",
+      "description": "Slot 0 extra configuration block",
+      "confidence": "confirmed",
+      "evidence": "FUN_08060c00 calls FUN_0802d050(param_1 + 0x888) -> +0x0888..0x08af"
+    },
+    {
+      "name": "config_setting_a",
+      "offset": 7800,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global config setting A (block 0x3cf +0x00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061154 packs FUN_08016290() & 0xff into block 0x3cf (EEPROM 0x1e78)"
+    },
+    {
+      "name": "config_setting_b",
+      "offset": 7802,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global config setting B (block 0x3cf +0x02)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061154 packs FUN_08016248() & 0xff into block 0x3cf +0x02 (EEPROM 0x1e7a)"
+    },
+    {
+      "name": "config_setting_c",
+      "offset": 7804,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global config setting C (block 0x3cf +0x04)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061154 packs FUN_08016444() into block 0x3cf +0x04 (EEPROM 0x1e7c)"
+    },
+    {
+      "name": "config_checksum",
+      "offset": 7806,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global config checksum (0xfef7 - sum16 of 0x1e78..0x1e7d)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08061154 stores 0xfef7 - sum16 at block 0x3cf +0x06 (EEPROM 0x1e7e)",
+      "editable": false
+    },
+    {
+      "name": "global_meta_block",
+      "offset": 7864,
+      "size": 8,
+      "type": "bytes",
+      "description": "Global metadata block (block 0x3d7, RAM 0x03000058)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0801183c reads block 0x3d7 (EEPROM 0x1eb8..0x1ebf) into 0x03000058"
     }
   ]
 }

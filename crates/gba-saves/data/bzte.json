@@ -37,6 +37,168 @@
       "type": "u32_le",
       "confidence": "confirmed",
       "evidence": "Routine 0x080271ec reads 3 slots at 0x00/0x20/0x40 (16 bytes each) and verifies Adler-32 (routine 0x0800e474 -> 0x08002e98) over 0x0C payload bytes stored at +0x0C."
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 0,
+      "size": 5,
+      "type": "ascii",
+      "description": "Slot 0 5-character ASCII player name",
+      "confidence": "confirmed",
+      "evidence": "FUN_080271ec/FUN_08027294/FUN_08027394 read up to 5 ASCII bytes from slot+0x00..0x04"
+    },
+    {
+      "name": "slot0_world_progress",
+      "offset": 6,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 unlocked world index (0..6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294 clamps *(u8*)(param_1+10) (slot+0x06) to <= 6"
+    },
+    {
+      "name": "slot0_level_progress",
+      "offset": 7,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 unlocked level index within current world",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294 clamps *(u8*)(param_1+0xb) (slot+0x07) against per-world level count table DAT_08027390[world]"
+    },
+    {
+      "name": "slot0_difficulty",
+      "offset": 8,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 difficulty setting (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294 clamps *(u8*)(param_1+0xc) (slot+0x08) to <= 2"
+    },
+    {
+      "name": "slot0_sfx_volume",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 SFX volume level (0..12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294 clamps *(u8*)(param_1+0xe) (slot+0x0a) to <= 0xc and passes << 8 to audio engine FUN_0800cc36"
+    },
+    {
+      "name": "slot0_music_volume",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 music volume level (0..12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294 clamps *(u8*)(param_1+0xf) (slot+0x0b) to <= 0xc and passes << 8 to audio engine FUN_0800cbae"
+    },
+    {
+      "name": "slot1_player_name",
+      "offset": 32,
+      "size": 5,
+      "type": "ascii",
+      "description": "Slot 1 5-character ASCII player name",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 1) loads 16 bytes from EEPROM 0x20 (slot 1)"
+    },
+    {
+      "name": "slot1_world_progress",
+      "offset": 38,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 unlocked world index (0..6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 1) reads and clamps slot 1 +0x06 (EEPROM 0x26)"
+    },
+    {
+      "name": "slot1_level_progress",
+      "offset": 39,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 unlocked level index within current world",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 1) reads and clamps slot 1 +0x07 (EEPROM 0x27)"
+    },
+    {
+      "name": "slot1_difficulty",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 difficulty setting (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 1) reads and clamps slot 1 +0x08 (EEPROM 0x28)"
+    },
+    {
+      "name": "slot1_sfx_volume",
+      "offset": 42,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 SFX volume level (0..12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 1) reads and clamps slot 1 +0x0a (EEPROM 0x2a)"
+    },
+    {
+      "name": "slot1_music_volume",
+      "offset": 43,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 1 music volume level (0..12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 1) reads and clamps slot 1 +0x0b (EEPROM 0x2b)"
+    },
+    {
+      "name": "slot2_player_name",
+      "offset": 64,
+      "size": 5,
+      "type": "ascii",
+      "description": "Slot 2 5-character ASCII player name",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 2) loads 16 bytes from EEPROM 0x40 (slot 2)"
+    },
+    {
+      "name": "slot2_world_progress",
+      "offset": 70,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 unlocked world index (0..6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 2) reads and clamps slot 2 +0x06 (EEPROM 0x46)"
+    },
+    {
+      "name": "slot2_level_progress",
+      "offset": 71,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 unlocked level index within current world",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 2) reads and clamps slot 2 +0x07 (EEPROM 0x47)"
+    },
+    {
+      "name": "slot2_difficulty",
+      "offset": 72,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 difficulty setting (0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 2) reads and clamps slot 2 +0x08 (EEPROM 0x48)"
+    },
+    {
+      "name": "slot2_sfx_volume",
+      "offset": 74,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 SFX volume level (0..12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 2) reads and clamps slot 2 +0x0a (EEPROM 0x4a)"
+    },
+    {
+      "name": "slot2_music_volume",
+      "offset": 75,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 2 music volume level (0..12)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08027294(ctx, 2) reads and clamps slot 2 +0x0b (EEPROM 0x4b)"
     }
   ],
   "notes": "EEPROM 512B (EEPROM_V124) with eeprom_rev8=true; routine 0x08027526 initializes 4 Kbit EEPROM and routine 0x080271ec validates three 16-byte slots (0x00/0x20/0x40) with Adler-32 at +0x0C."

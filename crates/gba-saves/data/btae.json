@@ -63,6 +63,114 @@
       "type": "bytes",
       "confidence": "confirmed",
       "evidence": "Routine 0x08004dfe configures 4 sections (0x1270, 0xB8, 0xB8, 0xB8 bytes) after 16-byte header 'ATOM    100\\xBD'; routine 0x080c7514 computes inverted byte sum (sum8_inv) at end of each section."
+    },
+    {
+      "name": "global_records_section",
+      "offset": 16,
+      "size": 4720,
+      "type": "bytes",
+      "description": "Global high scores, Omega Factor records, and unlock tables (RAM 0x03001500, 4720 bytes; covered by global_section_sum8_inv at 0x1280)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004dfe registers section 0 size 0x1270; FUN_08004ee0 saves 0x03001500; FUN_08004788 initializes default records"
+    },
+    {
+      "name": "slot0_active_flag",
+      "offset": 4744,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 active/initialized flag (RAM 0x030012d8+0x00)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac clears *param_1 = 0; read in FUN_08004572, FUN_08014374"
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 4748,
+      "size": 3,
+      "type": "ascii",
+      "description": "Save slot 0 3-character ASCII player initials (default '---')",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes param_1[4..6] (save+0x128c..0x128e) = 0x2d ('-')"
+    },
+    {
+      "name": "slot0_upgrade_level_0",
+      "offset": 4752,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 stat/upgrade level 0 (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes param_1[8] (save+0x1290) = 1"
+    },
+    {
+      "name": "slot0_upgrade_level_1",
+      "offset": 4753,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 stat/upgrade level 1 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes param_1[9] (save+0x1291) = 0"
+    },
+    {
+      "name": "slot0_upgrade_level_2",
+      "offset": 4754,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 stat/upgrade level 2 (default 0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes param_1[10] (save+0x1292) = 0"
+    },
+    {
+      "name": "slot0_upgrade_level_3",
+      "offset": 4755,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 stat/upgrade level 3 (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes param_1[0xb] (save+0x1293) = 1"
+    },
+    {
+      "name": "slot0_upgrade_level_4",
+      "offset": 4756,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 stat/upgrade level 4 (default 1)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes param_1[0xc] (save+0x1294) = 1"
+    },
+    {
+      "name": "slot0_progress_word_0",
+      "offset": 4764,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit progression/score word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes *(u32*)(param_1+0x14) (save+0x129c) = 0"
+    },
+    {
+      "name": "slot0_progress_word_1",
+      "offset": 4768,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit progression/score word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004bac initializes *(u32*)(param_1+0x18) (save+0x12a0) = 0"
+    },
+    {
+      "name": "slot1_data",
+      "offset": 4936,
+      "size": 184,
+      "type": "bytes",
+      "description": "Save slot 1 full 184-byte (0xb8) record (same layout as slot 0; covered by slot1_sum8_inv at 0x1400)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004ee0 saves section 2 (0x030012d8+0xb8, 184B) to EEPROM 0x1348"
+    },
+    {
+      "name": "slot2_data",
+      "offset": 5128,
+      "size": 184,
+      "type": "bytes",
+      "description": "Save slot 2 full 184-byte (0xb8) record (same layout as slot 0; covered by slot2_sum8_inv at 0x14c0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004ee0 saves section 3 (0x030012d8+0x170, 184B) to EEPROM 0x1408"
     }
   ],
   "notes": "EEPROM 8K (EEPROM_V124) with eeprom_rev8=true; Sega/Treasure save engine with 'ATOM    100\\xBD' header and 4 sections (global 0x1270B + three 0xB8B slots) each protected by sum8_inv. Verified live."
