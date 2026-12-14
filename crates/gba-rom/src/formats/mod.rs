@@ -84,6 +84,7 @@ pub mod nfp_vfs;
 pub mod nitro_gba;
 pub mod nsp8;
 pub mod nsq0;
+pub mod nst_soundbank;
 pub mod orbital_tiles;
 pub mod pac3;
 pub mod pcm_voice;
@@ -419,6 +420,9 @@ pub const FORMAT_ID_CULTURE_BRAIN_LZ_PACK: &str = "studio.culture-brain-lz-pack"
 /// Canonical format ID for Konami Pawapoke custom tag-byte RLE streams (`compress.konami-pawapoke-rle`).
 pub const FORMAT_ID_KONAMI_PAWAPOKE_RLE: &str = "compress.konami-pawapoke-rle";
 
+/// Canonical format ID for Nintendo Software Technology (NST) GBA soundbanks (`studio.nst-soundbank`).
+pub const FORMAT_ID_NST_SOUNDBANK: &str = "studio.nst-soundbank";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -562,6 +566,8 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(culture_brain_tile_bank::scan_culture_brain_tile_banks(rom));
     found.extend(culture_brain_lz_pack::scan_culture_brain_lz_packs(rom));
     found.extend(konami_pawapoke_rle::scan_konami_pawapoke_rle(rom));
+    // Wave 14A (Nintendo NST Soundbank)
+    found.extend(nst_soundbank::scan_nst_soundbanks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1074,6 +1080,11 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             konami_pawapoke_rle::validate_slice(slice)
                 .map(|_| ())
                 .map_err(|e| e.to_string())
+        }
+        FORMAT_ID_NST_SOUNDBANK => {
+            let bank = nst_soundbank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }

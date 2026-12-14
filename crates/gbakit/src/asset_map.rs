@@ -38,6 +38,7 @@ use gba_rom::{
     FORMAT_ID_CHUNSOFT_AT3P_STANDALONE, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
     FORMAT_ID_CLIMAX_GFX_BUNDLE, FORMAT_ID_CRAVE_BIBLE_HUFF, FORMAT_ID_CULTURE_BRAIN_LZ_PACK,
     FORMAT_ID_CULTURE_BRAIN_TILE_BANK,
+    FORMAT_ID_NST_SOUNDBANK,
     FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK, FORMAT_ID_DIMPS_BG,
     FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EUROCOM_EDL, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
@@ -2371,6 +2372,7 @@ fn verify_bios_stream_for_table(rom: &[u8], off: usize) -> Option<BiosStreamProb
             }
         }
         0x24 | 0x28 => {
+            validate_huffman_tree(slice, 2)?;
             let outcome = decode_huffman(slice, PTR_TABLE_MAX_DECOMPRESSED).ok()?;
             if outcome.consumed >= 8 && outcome.bytes.len() == dec_len {
                 Some(BiosStreamProbe {
@@ -2765,14 +2767,20 @@ fn collect_linear_bios_lz77_candidates(
     }
 }
 
-/// Zero-allocation structural pre-check for a linear BIOS Huffman (`0x24`/`0x28`) candidate.
+/// Zero-allocation structural validator for a GBA BIOS Huffman (`0x24`/`0x28`) tree table.
 ///
-/// Validates header tag, 4-byte-aligned `dec_len` in `64..=AUTO_SCAN_MAX_DECOMPRESSED`,
-/// tree table size, and full binary-tree node/leaf sanity (acyclic, in-bounds children,
-/// `>= 2` distinct leaf symbols, and `< 16` leaf symbols for 4-bit mode) before invoking
-/// [`decode_huffman`].
-fn validate_linear_huffman_header_and_tree(slice: &[u8]) -> Option<usize> {
-    if slice.len() < 24 {
+/// Validates:
+/// - tag is `0x24` (4-bit) or `0x28` (8-bit),
+/// - `tree_size_byte > 0` (and `<= 31` for 4-bit mode),
+/// - tree table plus at least one 32-bit bitstream word fits in `slice`,
+/// - full DFS reachability from root node `1` with all child indices in bounds,
+/// - every 4-bit leaf symbol is `< 16`,
+/// - at least `min_distinct_leaves` distinct leaf symbols are reachable,
+/// - every unvisited padding byte in `table[1..]` is `0` (eliminates ARM/Thumb code
+///   and pointer-table false positives where a small reachable root subtree leaves
+///   dozens of non-zero unvisited bytes in the claimed tree table).
+fn validate_huffman_tree(slice: &[u8], min_distinct_leaves: usize) -> Option<usize> {
+    if slice.len() < 12 {
         return None;
     }
     let tag = slice[0];
@@ -2780,7 +2788,7 @@ fn validate_linear_huffman_header_and_tree(slice: &[u8]) -> Option<usize> {
         return None;
     }
     let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
-    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 3) != 0 {
+    if dec_len == 0 {
         return None;
     }
 
@@ -2839,7 +2847,7 @@ fn validate_linear_huffman_header_and_tree(slice: &[u8]) -> Option<usize> {
         }
     }
 
-    if distinct_leaves < 4 {
+    if distinct_leaves < min_distinct_leaves {
         return None;
     }
     // Any unvisited padding bytes in the tree table must be zero.
@@ -2847,6 +2855,23 @@ fn validate_linear_huffman_header_and_tree(slice: &[u8]) -> Option<usize> {
         if !visited[i] && b != 0 {
             return None;
         }
+    }
+    Some(dec_len)
+}
+
+/// Zero-allocation structural pre-check for a linear BIOS Huffman (`0x24`/`0x28`) candidate.
+///
+/// Validates header tag, 4-byte-aligned `dec_len` in `64..=AUTO_SCAN_MAX_DECOMPRESSED`,
+/// tree table size, and full binary-tree node/leaf sanity (`>= 4` distinct leaf symbols,
+/// zero unvisited padding, `< 16` leaf symbols for 4-bit mode) before invoking
+/// [`decode_huffman`].
+fn validate_linear_huffman_header_and_tree(slice: &[u8]) -> Option<usize> {
+    if slice.len() < 24 {
+        return None;
+    }
+    let dec_len = validate_huffman_tree(slice, 4)?;
+    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 3) != 0 {
+        return None;
     }
     Some(dec_len)
 }
@@ -3090,6 +3115,7 @@ fn probe_bios_stream_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
             }
         }
         0x24 | 0x28 => {
+            validate_huffman_tree(slice, 2)?;
             let outcome = decode_huffman(slice, AUTO_SCAN_MAX_DECOMPRESSED).ok()?;
             if outcome.consumed >= 16
                 && outcome.bytes.len() == dec_len
@@ -4637,6 +4663,7 @@ fn test_decode_entry(
             | FORMAT_ID_RFX_RAR20
             | FORMAT_ID_EUROCOM_EDL
             | FORMAT_ID_CULTURE_BRAIN_TILE_BANK
+            | FORMAT_ID_NST_SOUNDBANK
             | FORMAT_ID_CULTURE_BRAIN_LZ_PACK
             | FORMAT_ID_KONAMI_PAWAPOKE_RLE => {
                 validate_studio_format_slice(fmt, slice)?;
@@ -7307,5 +7334,49 @@ mod tests {
             decode_compressed_slice(FORMAT_ID_EUROCOM_EDL, &edl_bytes).expect("decode eurocom-edl"),
             sample
         );
+    }
+
+    #[test]
+    fn bios_huffman_pointer_probes_reject_unvisited_nonzero_tree_tables() {
+        // Synthetic reproduction of the B2BP (0x3050c) / BPXE (0x8e30) false-positive pattern:
+        // header starts with 0x28 (IWRAM pointer / Thumb code), tree_size_byte = 0x49 (148-byte table),
+        // root node has both leaf bits set (0xDB -> offset 27, 2 leaves), leaving 144 unvisited
+        // non-zero bytes in the claimed tree table.
+        let mut fake_code = vec![0xA5u8; 512];
+        fake_code[0] = 0x28; // tag = 8-bit Huffman
+        fake_code[1] = 0x40; // dec_len = 64
+        fake_code[2] = 0x00;
+        fake_code[3] = 0x00;
+        fake_code[4] = 0x10; // tree_size_byte = 16 -> 34-byte table
+        fake_code[5] = 0xC0; // root: both children are leaves at table[2..4]
+        fake_code[6] = b'A';
+        fake_code[7] = b'B';
+        // Remaining tree table bytes [8..38] are non-zero (0xA5), mimicking ARM/Thumb code.
+        assert!(validate_huffman_tree(&fake_code, 2).is_none());
+        assert!(probe_bios_stream_at(&fake_code, 0).is_none());
+        assert!(verify_bios_stream_for_table(&fake_code, 0).is_none());
+
+        // Also reject 4-bit Huffman with an out-of-range leaf symbol (>= 16).
+        let mut bad_4bit = vec![0x00u8; 64];
+        bad_4bit[0] = 0x24;
+        bad_4bit[1] = 0x40;
+        bad_4bit[4] = 0x01; // 4-byte table
+        bad_4bit[5] = 0xC0; // both leaves at table[2..4]
+        bad_4bit[6] = 0x03;
+        bad_4bit[7] = 0x1F; // invalid 4-bit symbol >= 16
+        assert!(validate_huffman_tree(&bad_4bit, 2).is_none());
+        assert!(probe_bios_stream_at(&bad_4bit, 0).is_none());
+
+        // Genuine 8-bit and 4-bit Huffman streams with clean tree tables must still pass.
+        let payload = b"AAAABBBBCCCCDDDDAAAABBBBCCCCDDDDAAAABBBBCCCCDDDDAAAABBBBCCCCDDDD";
+        let genuine_8 = gba_compress::encode_huffman_8bit(payload).expect("encode huff8");
+        assert!(validate_huffman_tree(&genuine_8, 2).is_some());
+        assert!(probe_bios_stream_at(&genuine_8, 0).is_some());
+        assert!(verify_bios_stream_for_table(&genuine_8, 0).is_some());
+
+        let genuine_4 = gba_compress::encode_huffman_4bit(payload).expect("encode huff4");
+        assert!(validate_huffman_tree(&genuine_4, 2).is_some());
+        assert!(probe_bios_stream_at(&genuine_4, 0).is_some());
+        assert!(verify_bios_stream_for_table(&genuine_4, 0).is_some());
     }
 }
