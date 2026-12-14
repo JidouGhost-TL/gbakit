@@ -39,7 +39,8 @@ use gba_rom::{
     FORMAT_ID_CLIMAX_GFX_BUNDLE, FORMAT_ID_CRAVE_BIBLE_HUFF, FORMAT_ID_CULTURE_BRAIN_LZ_PACK,
     FORMAT_ID_CULTURE_BRAIN_TILE_BANK,
     FORMAT_ID_NST_SOUNDBANK,
-    FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK, FORMAT_ID_DIMPS_BG,
+    FORMAT_ID_DE_ASSET_TABLE, FORMAT_ID_DE_CRS, FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK,
+    FORMAT_ID_DIMPS_BG, FORMAT_ID_DIMPS_SPRITE_BANK,
     FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EUROCOM_EDL, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
     FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
@@ -63,7 +64,8 @@ use gba_rom::{
     FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
     FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TORUS_DPAK,
     FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_UBISOFT_MILAN_SOUNDBANK,
-    FORMAT_ID_UBISOFT_MONTREAL_TILEBANK, FORMAT_ID_VANGUARD_SPRITE_PACK, FORMAT_ID_VIDEO_FVGB,
+    FORMAT_ID_UBISOFT_MONTREAL_TILEBANK, FORMAT_ID_VANGUARD_SPRITE_PACK, FORMAT_ID_VD_DEV_VC,
+    FORMAT_ID_VIDEO_FVGB,
     FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VIDEO_VV_VPX2, FORMAT_ID_VISUAL_IMPACT_LZ87,
     FORMAT_ID_VISUAL_IMPACT_VFS,
     FORMAT_ID_VISUAL_IMPACT_VFS_V1,
@@ -4671,7 +4673,10 @@ fn test_decode_entry(
             | FORMAT_ID_KONAMI_PAWAPOKE_RLE
             | FORMAT_ID_UBISOFT_MONTREAL_TILEBANK
             | FORMAT_ID_SONIC_BATTLE_SPRITE_BANK
-            | FORMAT_ID_VIDEO_VV_VPX2 => {
+            | FORMAT_ID_VIDEO_VV_VPX2
+            | FORMAT_ID_VD_DEV_VC
+            | FORMAT_ID_DIMPS_SPRITE_BANK
+            | FORMAT_ID_DE_CRS => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_CLIMAX_GFX_BUNDLE => {
@@ -4728,6 +4733,14 @@ fn test_decode_entry(
             }
             FORMAT_ID_DE_LEVEL_TABLE => {
                 gba_rom::formats::digitaleclipse::validate_level_table_in_rom(
+                    rom,
+                    off,
+                    slice.len(),
+                )
+                .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_DE_ASSET_TABLE => {
+                gba_rom::formats::digitaleclipse_asset_table::validate_in_rom(
                     rom,
                     off,
                     slice.len(),

@@ -46,6 +46,9 @@ pub mod culture_brain_lz_pack;
 pub mod culture_brain_tile_bank;
 pub mod deflate_streams;
 pub mod digitaleclipse;
+pub mod digitaleclipse_asset_table;
+pub mod digitaleclipse_crs;
+pub mod dimps_sprite_bank;
 pub mod dimps_stage;
 pub mod eurocom_edl;
 pub mod ez00;
@@ -106,6 +109,7 @@ pub mod torus_southpaw;
 pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
 pub mod vanguard_pack;
+pub mod vd_dev_vc;
 pub mod visual_impact;
 pub mod visual_impact_v1;
 pub mod vv_iso_level;
@@ -435,6 +439,18 @@ pub const FORMAT_ID_SONIC_BATTLE_SPRITE_BANK: &str = "studio.sonic-battle-sprite
 /// Canonical format ID for Vicarious Visions `vpx2` video containers (`video.vv-vpx2`).
 pub const FORMAT_ID_VIDEO_VV_VPX2: &str = "video.vv-vpx2";
 
+/// Canonical format ID for Velez & Dubail `"VC"` compressed streams (`compress.vd-dev-vc`).
+pub const FORMAT_ID_VD_DEV_VC: &str = "compress.vd-dev-vc";
+
+/// Canonical format ID for Dimps `SpriteTables` contiguous sprite/tile banks (`studio.dimps-sprite-bank`).
+pub const FORMAT_ID_DIMPS_SPRITE_BANK: &str = "studio.dimps-sprite-bank";
+
+/// Canonical format ID for Digital Eclipse 12-byte Master Asset Tables (`studio.digitaleclipse-asset-table`).
+pub const FORMAT_ID_DE_ASSET_TABLE: &str = "studio.digitaleclipse-asset-table";
+
+/// Canonical format ID for Digital Eclipse `"CRS"` sprite tile banks (`studio.digitaleclipse-crs`).
+pub const FORMAT_ID_DE_CRS: &str = "studio.digitaleclipse-crs";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -584,6 +600,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(ubisoft_montreal_tilebank::scan_ubisoft_montreal_tilebanks(rom));
     found.extend(sonic_battle_sprite_bank::scan_sonic_battle_sprite_banks(rom));
     found.extend(vv_vpx2::scan_vv_vpx2(rom));
+    // Wave 15 (VD-Dev VC, Dimps Sprite Bank, Digital Eclipse 12B Asset Table & CRS Sprite Bank)
+    found.extend(vd_dev_vc::scan_rom(rom));
+    found.extend(dimps_sprite_bank::scan_rom(rom));
+    found.extend(digitaleclipse_asset_table::scan_rom(rom));
+    found.extend(digitaleclipse_crs::scan_rom(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1118,6 +1139,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let container = vv_vpx2::Vpx2Container::parse(slice).map_err(|e| e.to_string())?;
             let repacked = container.to_bytes();
             check_roundtrip(format_id, &slice[..container.consumed_end], &repacked)
+        }
+        FORMAT_ID_VD_DEV_VC => {
+            let stream = vd_dev_vc::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
+        }
+        FORMAT_ID_DIMPS_SPRITE_BANK => {
+            let bank = dimps_sprite_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_DE_CRS => {
+            let bank = digitaleclipse_crs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
