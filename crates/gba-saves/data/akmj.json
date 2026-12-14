@@ -8,20 +8,149 @@
   "checksums": [],
   "fields": [
     {
-      "name": "main_save_block",
+      "name": "header_magic",
       "offset": 0,
-      "size": 916,
-      "type": "bytes",
+      "size": 2,
+      "type": "ascii",
+      "editable": false,
+      "description": "2-byte ASCII magic 'KW' (0x574B) verifying initialized save data.",
       "confidence": "confirmed",
-      "evidence": "routine 0x080031fc/routine 0x08003260 writes/verifies 0x394 bytes at 0x0E000000 from 0x03001fb0."
+      "evidence": "FUN_08004406 checks *(u16*)0x03001FB0 == 0x574B; FUN_080042ee writes 0x4B, 0x57 ('KW') before saving 0x394 bytes to 0x0E000000."
+    },
+    {
+      "name": "mahjong_rules_bytes",
+      "offset": 2,
+      "size": 14,
+      "type": "bytes",
+      "description": "14 mahjong rule/option toggle bytes (initialized to 1, except +0x0C and +0x0D = 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004406 loops +0x02..+0x0F setting bytes to 1, then sets +0x0C=0, +0x0D=0; +0x08 read/written by FUN_08025b78."
+    },
+    {
+      "name": "match_mode_flag",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Match mode/difficulty option byte (initialized to 1 on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0x20: set to 1 in FUN_08004406; read across FUN_08001a5a, FUN_0800eef8, FUN_0800f028..FUN_0800f0f0."
+    },
+    {
+      "name": "player_name_chars",
+      "offset": 38,
+      "size": 10,
+      "type": "bytes",
+      "description": "5-character (5 x u16_le) player name copied from input buffer 0x0300239A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080042ee copies 5 halfwords from 0x0300239A to 0x03001FB0 + 0x26..+0x2F."
+    },
+    {
+      "name": "player_avatar_or_profile",
+      "offset": 58,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected player character/profile byte (checked non-zero before saving profile).",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0x3A: tested != 0 in FUN_080042ee; read across FUN_0800eef8..FUN_0800f1ae."
+    },
+    {
+      "name": "opponent_records_table",
+      "offset": 60,
+      "size": 160,
+      "type": "bytes",
+      "description": "Opponent match/unlock records table (+0x3C..+0xDB).",
+      "confidence": "confirmed",
+      "evidence": "0x03001FEC..0x0300208B (save +0x3C..+0xDB): table-indexed region in main save block 0x03001FB0."
+    },
+    {
+      "name": "opponent_rank_table",
+      "offset": 236,
+      "size": 68,
+      "type": "bytes",
+      "description": "4-byte-per-opponent rank/difficulty entries (shifted >> 2 for display in FUN_08025b78).",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0xEC: FUN_08025b78 indexes *(u8*)(opponent_id * 4 + 0x03001FB0 + 0xEC)."
+    },
+    {
+      "name": "career_win_counter",
+      "offset": 370,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Cumulative match/win statistic halfword.",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0x172: read/written by FUN_0803e8dc, read by FUN_08007b18."
+    },
+    {
+      "name": "career_score_stat_a",
+      "offset": 394,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career mahjong statistic halfword A.",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0x18A: read/written by FUN_0803ea88, read by FUN_0803eba8."
+    },
+    {
+      "name": "career_score_stat_b",
+      "offset": 396,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Career mahjong statistic halfword B.",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0x18C: read/written by FUN_0803ea88, read by FUN_08007b18."
+    },
+    {
+      "name": "card_or_item_slots",
+      "offset": 610,
+      "size": 168,
+      "type": "bytes",
+      "description": "84-entry x u16_le table initialized to 0x00FF on new save (+0x262..+0x309).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08004406 loops 0x54 halfwords at 0x03001FB0 + 0x262 setting each to 0x00FF."
+    },
+    {
+      "name": "system_sound_flag",
+      "offset": 896,
+      "size": 1,
+      "type": "u8",
+      "description": "System/audio configuration byte at +0x380.",
+      "confidence": "confirmed",
+      "evidence": "0x03001FB0 + 0x380: written by FUN_08004406; read across FUN_08000ada, FUN_08000b26, FUN_08000b8a, FUN_08000c16."
+    },
+    {
+      "name": "suspend_header_block",
+      "offset": 1024,
+      "size": 44,
+      "type": "bytes",
+      "description": "44-byte (0x2C) suspend/session status block saved from IWRAM 0x03002380.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e9a writes/verifies 0x2C bytes from 0x03002380 to 0x0E000400."
+    },
+    {
+      "name": "suspend_table_state",
+      "offset": 2048,
+      "size": 440,
+      "type": "bytes",
+      "description": "440-byte (0x1B8) mahjong table state saved from IWRAM 0x030062A0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e9a writes/verifies 0x1B8 bytes from 0x030062A0 to 0x0E000800."
+    },
+    {
+      "name": "suspend_hand_state",
+      "offset": 3072,
+      "size": 456,
+      "type": "bytes",
+      "description": "456-byte (0x1C8) active match/hand state saved from IWRAM 0x03005770.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e9a writes/verifies 0x1C8 bytes from 0x03005770 to 0x0E000C00."
     },
     {
       "name": "records_table",
       "offset": 7168,
-      "size": 1336,
+      "size": 1368,
       "type": "bytes",
-      "confidence": "likely",
-      "evidence": "Observed initialized region [0x1C00..0x2138) in live akmj.sav."
+      "description": "1,368-byte (0x558) rankings and records table saved from IWRAM 0x030023C0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000e9a writes/verifies 0x558 bytes from 0x030023C0 to 0x0E001C00."
     }
   ]
 }

@@ -177,18 +177,149 @@
   ],
   "fields": [
     {
-      "name": "primary_save_region",
+      "name": "slot0_header_magic",
       "offset": 0,
-      "size": 9960,
-      "type": "bytes",
+      "size": 26,
+      "type": "ascii",
+      "editable": false,
+      "description": "Slot 0 26-byte ASCII header signature 'GAE-NOBUNAGA000-020226-00\\0'.",
       "confidence": "confirmed",
-      "evidence": "Live libmgba boot initializes 9,960 bytes [0x0000..0x26E8) via SRAM_F_V102 driver at 0x083293dc."
+      "evidence": "FUN_080715c0 compares 0x1A bytes at slot+0x00 against ROM 0x0848F950; FUN_08071754 writes it on save."
+    },
+    {
+      "name": "play_time_or_turn_word",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 campaign turn/time word saved from IWRAM 0x03001C4C.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u32*)(slot + 0x1C) = *(u32*)0x03001C4C."
+    },
+    {
+      "name": "current_year_chapter",
+      "offset": 32,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 campaign year/chapter halfword saved from IWRAM 0x03001C50.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u16*)(slot + 0x20) = *(u16*)0x03001C50."
+    },
+    {
+      "name": "current_month_substage",
+      "offset": 34,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 campaign month/sub-stage halfword saved from IWRAM 0x03001C52.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u16*)(slot + 0x22) = *(u16*)0x03001C52."
+    },
+    {
+      "name": "scenario_state_byte_0",
+      "offset": 36,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 scenario state byte 0 saved from IWRAM 0x03001C56.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u8*)(slot + 0x24) = *(u8*)0x03001C56."
+    },
+    {
+      "name": "scenario_state_byte_1",
+      "offset": 37,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 scenario state byte 1 saved from IWRAM 0x03001C57.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u8*)(slot + 0x25) = *(u8*)0x03001C57."
+    },
+    {
+      "name": "scenario_state_byte_2",
+      "offset": 38,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 scenario state byte 2 saved from IWRAM 0x03001C58.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u8*)(slot + 0x26) = *(u8*)0x03001C58."
+    },
+    {
+      "name": "scenario_state_byte_3",
+      "offset": 39,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 scenario state byte 3 saved from IWRAM 0x03001C59.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u8*)(slot + 0x27) = *(u8*)0x03001C59."
+    },
+    {
+      "name": "global_progress_table",
+      "offset": 40,
+      "size": 48,
+      "type": "bytes",
+      "description": "Slot 0 48-byte (0x30) campaign progress/flags block saved from IWRAM 0x03001C5A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 copies 0x30 bytes from 0x03001C5A to slot + 0x28..+0x57."
+    },
+    {
+      "name": "active_flags_table",
+      "offset": 88,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 16-byte (0x10) active event flags saved from IWRAM 0x03001C8A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 copies 0x10 bytes from 0x03001C8A to slot + 0x58..+0x67."
+    },
+    {
+      "name": "unit_roster_count",
+      "offset": 104,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 officer/unit count halfword saved from IWRAM 0x0300249C.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 writes *(u16*)(slot + 0x68) = *(u16*)0x0300249C."
+    },
+    {
+      "name": "officers_units_table",
+      "offset": 108,
+      "size": 1536,
+      "type": "bytes",
+      "description": "Slot 0 64-entry x 24-byte (0x18) officer/unit records table saved from IWRAM 0x030024A0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 copies 0x40 entries x 0x18 bytes from 0x030024A0 to slot + 0x6C..+0x66B."
+    },
+    {
+      "name": "slot_tail_params",
+      "offset": 1644,
+      "size": 10,
+      "type": "bytes",
+      "description": "Slot 0 10-byte trailing parameters saved from IWRAM 0x03001C9A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071754 copies 10 bytes from 0x03001C9A to slot + 0x66C..+0x675."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 1654,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Slot 0 16-bit halfword sum checksum over 0x33E halfwords.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080715c0/FUN_08071754 verifies/stores sum16_le_words at slot + 0x676."
+    },
+    {
+      "name": "slot0_checksum_neg",
+      "offset": 1656,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Slot 0 two's-complement negated checksum (~sum16 + 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080715c0 checks *(i16*)(slot+0x676) + *(i16*)(slot+0x678) == 0; FUN_08071754 stores ~sum16 + 1 at +0x678."
     },
     {
       "name": "secondary_config_region",
       "offset": 21396,
       "size": 40,
       "type": "bytes",
+      "description": "Secondary 40-byte configuration block at [0x5394..0x53BC).",
       "confidence": "confirmed",
       "evidence": "Live libmgba boot initializes 40-byte block [0x5394..0x53BC)."
     }

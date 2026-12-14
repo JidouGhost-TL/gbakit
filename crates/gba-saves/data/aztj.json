@@ -16,28 +16,87 @@
   ],
   "fields": [
     {
-      "name": "sector0_payload",
+      "name": "sector0_system_header",
       "offset": 0,
-      "size": 4094,
+      "size": 76,
       "type": "bytes",
+      "description": "Sector 0 0x4c-byte IWRAM system header serialized from 0x03005324 by scatter-gather descriptor[0].",
       "confidence": "confirmed",
-      "evidence": "routine 0x080cff80 reads 0x1000-byte Flash sectors and sums bytes [0..0x0FFD] inclusive (ROM[0xcff84]=0x0FFD)."
+      "evidence": "Descriptor table at ROM 0x083ff4a0 (passed by FUN_080cfc1a to FUN_080cfc98/FUN_080d01c0): entry[0] = (0x03005324, 0, 0x4c)."
+    },
+    {
+      "name": "sector0_padding",
+      "offset": 76,
+      "size": 4018,
+      "type": "bytes",
+      "description": "Sector 0 zero-filled padding region (0x004c..0x0ffe) from scatter-gather descriptor[1].",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table at ROM 0x083ff4a0: entry[1] = (addr=0x0, flags=0, len=0xfb2)."
     },
     {
       "name": "sector0_checksum",
       "offset": 4094,
       "size": 2,
       "type": "u16_le",
+      "editable": false,
+      "description": "Sector 0 sum16_le checksum over bytes [0x0000..0x0FFE).",
       "confidence": "confirmed",
       "evidence": "routine 0x080cff80 compares sum16_le([0..0x0FFE)) against u16_le at +0x0FFE (ROM[0xcffcc]=0x0FFE), retrying up to 5 times on mismatch."
     },
     {
-      "name": "sectors_1_to_15_region",
+      "name": "slot_status_flag",
       "offset": 4096,
-      "size": 61440,
-      "type": "bytes",
+      "size": 1,
+      "type": "u8",
+      "description": "Sector 1 leading status/flag byte serialized from EWRAM 0x020085e4 (descriptor[2]).",
       "confidence": "confirmed",
-      "evidence": "Remaining 15 Flash sectors (0x1000 bytes each) follow the same per-sector sum16_le at +0x0FFE."
+      "evidence": "Descriptor table at ROM 0x083ff4a0: entry[2] = (0x020085e4, 0, 1) at stream offset 0x0ffe (Sector 1 +0x0000)."
+    },
+    {
+      "name": "main_state_block_0x2006240",
+      "offset": 4097,
+      "size": 2184,
+      "type": "bytes",
+      "description": "Main game state structure (0x888 bytes) serialized from EWRAM 0x02006240 (descriptor[3]).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table at ROM 0x083ff4a0: entry[3] = (0x02006240, 0, 0x888) at Sector 1 +0x0001..+0x0888."
+    },
+    {
+      "name": "progress_word_0x2006b3c",
+      "offset": 6281,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit gameplay state word serialized from EWRAM 0x02006b3c (descriptor[4]).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table at ROM 0x083ff4a0: entry[4] = (0x02006b3c, 0, 4) at Sector 1 +0x0889."
+    },
+    {
+      "name": "progress_word_0x2006ac8",
+      "offset": 6285,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit gameplay state word serialized from EWRAM 0x02006ac8 (descriptor[5]).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table at ROM 0x083ff4a0: entry[5] = (0x02006ac8, 0, 4) at Sector 1 +0x088d."
+    },
+    {
+      "name": "sector1_checksum",
+      "offset": 8190,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Sector 1 sum16_le checksum over bytes [0x1000..0x1FFE).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080d01a2 / FUN_080cff86 verifies sum16_le at +0x0FFE of every 0x1000-byte Flash sector."
+    },
+    {
+      "name": "sectors_2_to_15_region",
+      "offset": 8192,
+      "size": 57344,
+      "type": "bytes",
+      "description": "Remaining Flash sectors 2..15 carrying descriptors[6..27] (EWRAM 0x02006c60..0x0200a580) with per-sector sum16_le at +0x0FFE.",
+      "confidence": "confirmed",
+      "evidence": "Descriptor table at ROM 0x083ff4a0 entries[6..27] pack across 0x0FFE-byte sector payloads via FUN_080d01c0."
     }
   ]
 }

@@ -28,19 +28,65 @@
   ],
   "fields": [
     {
-      "name": "slot0_payload",
+      "name": "slot0_config_table",
       "offset": 0,
-      "size": 4088,
+      "size": 16,
       "type": "bytes",
-      "description": "Slot 0 (0x1000-byte bank) save payload; slots 0..7 live at 0x0000..0x7000 stride 0x1000",
+      "description": "Slot 0 inverted-halfword system configuration table at IWRAM 0x03005cf4 (+0x0000..+0x000f).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08002738/routine 0x080027a4 index slot*0x1000 + 0x0e000000 for slot<8"
+      "evidence": "FUN_08000d34 writes ~u16 entries at 0x03005cf4 + idx*2 and saves slot 0 via FUN_080027a4(0, 0x3005cf4); FUN_08000ce0 reads it."
+    },
+    {
+      "name": "slot0_flags_table",
+      "offset": 16,
+      "size": 16,
+      "type": "bytes",
+      "description": "Slot 0 secondary unlock/option table at IWRAM 0x03005d04 (+0x0010..+0x001f).",
+      "confidence": "confirmed",
+      "evidence": "Ghidra static map 0x03005cf4..0x03006cf3: Rule T1 table base +0x0010 indexed by FUN_08000d9c."
+    },
+    {
+      "name": "slot0_progress_word",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 32-bit progression/state word at IWRAM 0x03005d14 (+0x0020).",
+      "confidence": "confirmed",
+      "evidence": "Ghidra static map 0x03005cf4..0x03006cf3: +0x0020 u32_le written by FUN_08010b42/FUN_08010b82, read by FUN_080101fe/FUN_08010200."
+    },
+    {
+      "name": "slot0_active_event_id",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 active scenario/event word at IWRAM 0x03005d18 (+0x0024).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08071762 copies *(u32 *)0x3000bb8 into *(u32 *)0x3005d18 before FUN_080027a4(0, 0x3005cf4); FUN_0807164e passes it to FUN_08071380."
+    },
+    {
+      "name": "slot0_active_subflag",
+      "offset": 40,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 active scenario sub-flag byte at IWRAM 0x03005d1c (+0x0028).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0807164e checks *(char *)0x3005d1c and passes it alongside *(int *)0x3005d18 to FUN_08071380."
+    },
+    {
+      "name": "slot0_payload_rest",
+      "offset": 41,
+      "size": 4047,
+      "type": "bytes",
+      "description": "Remainder of Slot 0 0x1000-byte save bank (+0x0029..+0x0ff7).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08002738/FUN_080027a4 transfer 0x1000-byte bank 0 between IWRAM 0x03005cf4 and SRAM 0x0e000000."
     },
     {
       "name": "slot0_magic",
       "offset": 4088,
       "size": 4,
       "type": "ascii",
+      "editable": false,
       "description": "Slot 0 footer magic 'EVPR'",
       "confidence": "confirmed",
       "evidence": "routine 0x080027a4 writes *0x080939c4 ('EVPR') at slot+0x0ff8"
@@ -50,6 +96,7 @@
       "offset": 4094,
       "size": 2,
       "type": "u16_le",
+      "editable": false,
       "description": "Slot 0 sum16_le_inv (~sum8 - 0x0ffe == ~(sum8 + 0x0ffe)) over 0x0000..0x0ffe",
       "confidence": "confirmed",
       "evidence": "routine 0x08002694 computes (~uVar1 - 0x0ffe) & 0xffff and stores at slot+0x0ffe"

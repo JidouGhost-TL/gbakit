@@ -77,24 +77,164 @@
       "offset": 0,
       "size": 8,
       "type": "ascii",
+      "editable": false,
+      "description": "Copy 0 8-byte ASCII magic 'JINTORI\\0' (replicated at 0x13C and 0x278).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001c28 compares 8 bytes against 0x08052f28 ('JINTORI\\0')."
+      "evidence": "FUN_08001c28 compares 8 bytes against ROM 0x08052F28 ('JINTORI\\0'); FUN_08001f38 initializes 0x03003D70."
     },
     {
-      "name": "copy0_payload",
+      "name": "story_progress_stage",
       "offset": 8,
-      "size": 304,
-      "type": "bytes",
+      "size": 1,
+      "type": "u8",
+      "description": "Primary game progression / mode stage byte (zeroed on new save).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001c28 reads 3 redundant 0x13C-byte copies at 0x000, 0x13C, 0x278."
+      "evidence": "0x03003D70 + 0x08: zeroed in FUN_08001f38; written by FUN_08006624, FUN_0803104e, FUN_08032712, FUN_080327a6; read by FUN_08001d82..FUN_08001e60."
+    },
+    {
+      "name": "current_world_id",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "Current world/board ID (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x09: zeroed in FUN_08001f38; written by FUN_08032712, FUN_080327a6, FUN_0804294c; read by FUN_08006198, FUN_08006624, FUN_080075a4."
+    },
+    {
+      "name": "current_stage_id",
+      "offset": 10,
+      "size": 1,
+      "type": "u8",
+      "description": "Current stage/round index (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x0A: zeroed in FUN_08001f38; written by FUN_08032712, FUN_080327a6, FUN_0804294c; read by FUN_08000390, FUN_08001d82, FUN_08001e1e."
+    },
+    {
+      "name": "selected_character_id",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "Selected player character/avatar ID.",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x0B: written by FUN_0804294c and FUN_0804b598; read by FUN_08006624, FUN_080075a4, FUN_0800fb6c..FUN_0801133a."
+    },
+    {
+      "name": "difficulty_or_rules_mode",
+      "offset": 12,
+      "size": 1,
+      "type": "u8",
+      "description": "Game rules / difficulty mode byte.",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x0C: read across FUN_08006624, FUN_0800f0d8, FUN_08010168, FUN_080104dc, FUN_0801133c..FUN_08011596."
+    },
+    {
+      "name": "player_option_a",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option / CPU setting byte A.",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x14: written by FUN_0804294c; read by FUN_0800ab98, FUN_0801c6bc, FUN_0801c8f8, FUN_08025428."
+    },
+    {
+      "name": "player_option_b",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Match option / CPU setting byte B.",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x15: written by FUN_0804294c; read by FUN_0801c6bc, FUN_0801c8f8, FUN_08025428, FUN_0802668a."
+    },
+    {
+      "name": "unlock_progress_byte",
+      "offset": 44,
+      "size": 1,
+      "type": "u8",
+      "description": "Unlocked stages/items counter byte (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x2C: zeroed in FUN_08001f38; read by FUN_08006624, FUN_08007034, FUN_08041574."
+    },
+    {
+      "name": "clear_flag_byte",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "description": "Stage/tournament clear state byte (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x2D: zeroed in FUN_08001f38; written by FUN_08032712, FUN_080327a6, FUN_0803299e."
+    },
+    {
+      "name": "stage_score_table",
+      "offset": 46,
+      "size": 16,
+      "type": "bytes",
+      "description": "8-entry x u16_le stage score/record array (+0x2E..+0x3D, zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001f38 zeroes 8 halfwords backwards from 0x03003D70 + 0x3C down to +0x2E."
+    },
+    {
+      "name": "total_score_word",
+      "offset": 62,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Total score/points halfword at +0x3E (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x3E: zeroed as u16 in FUN_08001f38; updated in FUN_080075a4."
+    },
+    {
+      "name": "highscore_stat_a",
+      "offset": 144,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Cumulative win/score record halfword A (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x90: zeroed as u16 in FUN_08001f38; written by FUN_080075a4."
+    },
+    {
+      "name": "highscore_stat_b",
+      "offset": 146,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Cumulative win/score record halfword B (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x92: zeroed as u16 in FUN_08001f38."
+    },
+    {
+      "name": "minigame_unlock_flag",
+      "offset": 269,
+      "size": 1,
+      "type": "u8",
+      "description": "Unlockable mode/character flag byte (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x10D: zeroed in FUN_08001f38; written by FUN_0801133c, read by FUN_08032712, FUN_08033026, FUN_0804294c."
+    },
+    {
+      "name": "sound_config_word",
+      "offset": 282,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System/sound setting halfword checked in main loop.",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x11A: read by FUN_0800172c, FUN_08001a52, FUN_08001d82."
+    },
+    {
+      "name": "save_active_flag",
+      "offset": 284,
+      "size": 1,
+      "type": "u8",
+      "description": "Active save/continue state byte (zeroed on new save).",
+      "confidence": "confirmed",
+      "evidence": "0x03003D70 + 0x11C: zeroed in FUN_08001f38; read by FUN_08001d82, FUN_08006624, FUN_0803104e."
     },
     {
       "name": "copy0_checksum",
       "offset": 312,
       "size": 4,
       "type": "u32_le",
+      "editable": false,
+      "description": "Copy 0 sum8 checksum stored as u32_le (low byte = sum8([0x000..0x138))).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001be0 checks *(u32*)(buf+0x138) == (sum8(buf[0..0x138]) & 0xFF)."
+      "evidence": "FUN_08001be0/FUN_08001cb0 verifies/stores *(u32*)(buf + 0x138) == (sum8(buf[0..0x138]) & 0xFF)."
     }
   ]
 }

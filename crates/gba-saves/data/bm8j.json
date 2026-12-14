@@ -43,27 +43,190 @@
       "offset": 0,
       "size": 64,
       "type": "bytes",
+      "editable": false,
       "description": "Shift-JIS game title header '(GBA)マーメイドメロディーぴちぴちピッチ ぴちぴちパーティ'",
       "confidence": "confirmed",
-      "evidence": "Verified in live bm8j.sav at 0x0000..0x0040"
+      "evidence": "Verified in live bm8j.sav at 0x0000..0x0040; 0x100-byte header block checked by FUN_08000ce4"
+    },
+    {
+      "name": "header_save_tag",
+      "offset": 256,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "System header 'SAVE' marker at 0x0100",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac writes 'SAVE' (0x53,0x41,0x56,0x45) at header+0x100 (SRAM 0x0100)"
+    },
+    {
+      "name": "header_state_word",
+      "offset": 260,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System header 32-bit state/flags word initialized to 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac writes *(u32*)(header+0x104)=0 (SRAM 0x0104)"
+    },
+    {
+      "name": "header_serial_tag",
+      "offset": 272,
+      "size": 8,
+      "type": "ascii",
+      "editable": false,
+      "description": "System header 'SERIALNO' tag at 0x0110",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac copies 8 bytes from ROM 0x0804c540 ('SERIALNO') to header+0x110 (SRAM 0x0110)"
+    },
+    {
+      "name": "header_version_id",
+      "offset": 288,
+      "size": 32,
+      "type": "bytes",
+      "editable": false,
+      "description": "32-byte system header version/build ID checked on boot",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac copies 0x20 bytes from FUN_08000b18() to header+0x120; verified by FUN_08000b80 (SRAM 0x0120)"
+    },
+    {
+      "name": "header_itemdata_tag",
+      "offset": 320,
+      "size": 8,
+      "type": "ascii",
+      "editable": false,
+      "description": "System header 'ITEMDATA' tag at 0x0140",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac copies 8 bytes from ROM 0x0804c54c ('ITEMDATA') to header+0x140 (SRAM 0x0140)"
+    },
+    {
+      "name": "header_system_flags",
+      "offset": 336,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte system progress/settings block zeroed on init",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac zeroes 0x14 bytes at header+0x150 (SRAM 0x0150..0x0163)"
+    },
+    {
+      "name": "header_system_defaults",
+      "offset": 384,
+      "size": 69,
+      "type": "bytes",
+      "description": "69-byte (0x45) system config/unlock block initialized from ROM defaults",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000bac copies 0x45 bytes from ROM 0x0829acd8 to header+0x180 (SRAM 0x0180..0x01c4)"
     },
     {
       "name": "crc_marker",
       "offset": 456,
       "size": 4,
       "type": "ascii",
+      "editable": false,
       "description": "Checksum marker 'CRC@'",
       "confidence": "confirmed",
-      "evidence": "Verified at 0x01c8 in live bm8j.sav"
+      "evidence": "Verified at 0x01c8 in live bm8j.sav; written by FUN_08000bac"
     },
     {
       "name": "header_crc16",
       "offset": 460,
       "size": 2,
       "type": "u16_le",
+      "editable": false,
       "description": "Reflected CRC-16 (crc16_kermit, init=0xFFFF, xorout=0) over 0x0000..0x01cc",
       "confidence": "confirmed",
       "evidence": "routine 0x08000d0c/routine 0x080016ec compute CRC-16 over 0x1cc bytes; exact match 0x5bf7 on live bm8j.sav"
+    },
+    {
+      "name": "slot0_save_tag",
+      "offset": 720,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "Save slot 0 'SAVE' marker at 0x01d0+0x100 (stride 0x2000 for slots 0..2)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a8c writes 'SAVE' at slot+0x100; FUN_08001210/FUN_08001440 read/write 0x920 bytes at slot*0x2000+0x1d0 (SRAM 0x02d0)"
+    },
+    {
+      "name": "slot0_state_word_0",
+      "offset": 724,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 header state word 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a8c initializes *(u32*)(slot+0x104)=0 (SRAM 0x02d4)"
+    },
+    {
+      "name": "slot0_state_word_1",
+      "offset": 728,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save slot 0 header state word 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a8c initializes *(u32*)(slot+0x108)=0 (SRAM 0x02d8)"
+    },
+    {
+      "name": "slot0_summary_0",
+      "offset": 736,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 file-select summary byte 0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d6c reads *(u8*)(slot+0x110) across slots 0..2 for file select preview (SRAM 0x02e0)"
+    },
+    {
+      "name": "slot0_summary_1",
+      "offset": 737,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 file-select summary byte 1",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d6c reads *(u8*)(slot+0x111) across slots 0..2 for file select preview (SRAM 0x02e1)"
+    },
+    {
+      "name": "slot0_summary_2",
+      "offset": 738,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 0 file-select summary byte 2",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d6c reads *(u8*)(slot+0x112) across slots 0..2 for file select preview (SRAM 0x02e2)"
+    },
+    {
+      "name": "slot0_crc_marker",
+      "offset": 2792,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "Save slot 0 'CRC@' marker at 0x01d0+0x918",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a8c writes 'CRC@' at slot+0x918 (SRAM 0x0ae8)"
+    },
+    {
+      "name": "slot0_crc16",
+      "offset": 2796,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Save slot 0 reflected CRC-16 (crc16_kermit, seed 0xFFFF) over 0x01d0..0x0aec",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a08/FUN_08000a18/FUN_08000a30 compute CRC-16 over 0x91c bytes and store at slot+0x91c (SRAM 0x0aec)"
+    },
+    {
+      "name": "slot1_summary_0",
+      "offset": 8928,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 1 file-select summary byte 0 (slot 1 base 0x21d0, size 0x920)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d6c reads *(u8*)(slot1+0x110) at SRAM 0x22e0"
+    },
+    {
+      "name": "slot2_summary_0",
+      "offset": 17120,
+      "size": 1,
+      "type": "u8",
+      "description": "Save slot 2 file-select summary byte 0 (slot 2 base 0x41d0, size 0x920)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d6c reads *(u8*)(slot2+0x110) at SRAM 0x42e0"
     }
   ]
 }

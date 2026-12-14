@@ -16,28 +16,214 @@
   ],
   "fields": [
     {
-      "name": "header_payload",
+      "name": "mutsu_profile_a",
       "offset": 0,
-      "size": 172,
+      "size": 24,
       "type": "bytes",
+      "description": "Primary pet/profile data block A (0x18 bytes zeroed on init).",
       "confidence": "confirmed",
-      "evidence": "routine 0x080101b8/routine 0x08010278 reads/writes 0xB0-byte header at 0x0E000000."
+      "evidence": "FUN_080101b8/FUN_08010278 saves/loads 0xB0-byte header at *0x03003648; FUN_0800c4c4 initializes +0x00..+0x17."
+    },
+    {
+      "name": "mutsu_profile_b",
+      "offset": 24,
+      "size": 24,
+      "type": "bytes",
+      "description": "Secondary pet/profile data block B (0x18 bytes zeroed on init).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4c4 initializes +0x18..+0x2F (0x18 bytes)."
+    },
+    {
+      "name": "tank_state_a",
+      "offset": 48,
+      "size": 1,
+      "type": "u8",
+      "description": "Aquarium/pet state byte A (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4c4 sets *(u8*)(hdr + 0x30) = 0."
+    },
+    {
+      "name": "tank_state_b",
+      "offset": 49,
+      "size": 1,
+      "type": "u8",
+      "description": "Aquarium/pet state byte B (initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4c4 sets *(u8*)(hdr + 0x31) = 1."
+    },
+    {
+      "name": "tank_state_c",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "description": "Aquarium/pet state byte C (initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4c4 sets *(u8*)(hdr + 0x32) = 1."
+    },
+    {
+      "name": "tank_counter_a",
+      "offset": 52,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Aquarium/care counter halfword A (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4c4 sets *(u16*)(hdr + 0x34) = 0."
+    },
+    {
+      "name": "tank_counter_b",
+      "offset": 54,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Aquarium/care counter halfword B (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4c4 sets *(u16*)(hdr + 0x36) = 0."
+    },
+    {
+      "name": "mutsu_pos_x",
+      "offset": 64,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mutsu horizontal position word (initialized to 0x78 = 120, GBA screen center X).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4fc(hdr + 0x38) sets *(u32*)(hdr + 0x40) = 0x78."
+    },
+    {
+      "name": "mutsu_pos_y",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Mutsu vertical position word (initialized to 0x50 = 80, GBA screen center Y).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c4fc(hdr + 0x38) sets *(u32*)(hdr + 0x44) = 0x50."
+    },
+    {
+      "name": "audio_timer_word",
+      "offset": 76,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Audio/care timer word initialized by FUN_0800c510.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c510(hdr + 0x48) zeroes +0x48, +0x4A, and *(u32*)(hdr + 0x4C)."
+    },
+    {
+      "name": "ewram_main_buf_ptr",
+      "offset": 80,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Runtime EWRAM pointer to 0x4000-byte main buffer (preserved across load by FUN_08010278).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080101b8/FUN_08010278 saves/restores *(u32*)(hdr + 0x50) and uses it as DMA target for 0x0E0000B0."
+    },
+    {
+      "name": "ewram_aux_buf_ptr",
+      "offset": 84,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Runtime EWRAM pointer to 800-byte auxiliary buffer (preserved across load by FUN_08010278).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080101b8/FUN_08010278 saves/restores *(u32*)(hdr + 0x54) and uses it as DMA target for 0x0E0040B0."
+    },
+    {
+      "name": "care_status_block",
+      "offset": 88,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte pet care status block (byte +0x08 at offset 0x60 initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c52c(hdr + 0x58) zeroes 0x14 bytes and sets *(u8*)(hdr + 0x60) = 1."
+    },
+    {
+      "name": "option_flags_block",
+      "offset": 108,
+      "size": 4,
+      "type": "bytes",
+      "description": "4-byte system/option flags (bytes +0x01 and +0x02 at 0x6D..0x6E initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c544(hdr + 0x6C) zeroes 4 bytes and sets +0x6D = 1, +0x6E = 1."
+    },
+    {
+      "name": "day_stage_counter",
+      "offset": 112,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Stage/day counter halfword (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c55c sets *(u16*)(hdr + 0x70) = 0."
+    },
+    {
+      "name": "current_level_or_day",
+      "offset": 114,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current day/level halfword (initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c55c sets *(u16*)(hdr + 0x72) = 1."
+    },
+    {
+      "name": "score_or_substate",
+      "offset": 116,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Sub-state/score halfword (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c55c sets *(u16*)(hdr + 0x74) = 0."
+    },
+    {
+      "name": "event_flag_byte",
+      "offset": 118,
+      "size": 1,
+      "type": "u8",
+      "description": "Event flag byte (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c55c sets *(u8*)(hdr + 0x76) = 0."
+    },
+    {
+      "name": "unlock_record_words",
+      "offset": 120,
+      "size": 48,
+      "type": "bytes",
+      "description": "12-word (48B) unlock/record array (+0x78..+0xA7, zeroed on init).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c55c loops 12 u32 words at hdr + 0x78 setting each to 0."
+    },
+    {
+      "name": "play_time_total_word",
+      "offset": 168,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cumulative play time / total counter word (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800c55c sets *(u32*)(hdr + 0xA8) = 0."
     },
     {
       "name": "header_checksum",
       "offset": 172,
       "size": 4,
       "type": "u32_le",
+      "editable": false,
+      "description": "32-bit byte-sum checksum over header bytes [0x00..0xAC).",
       "confidence": "confirmed",
-      "evidence": "routine 0x080101b8/routine 0x08010278 sum32_le over [0x00..0xAC) stored at 0xAC."
+      "evidence": "FUN_080101b8/FUN_08010278 sums bytes [0x00..0xAC) into *(u32*)(hdr + 0xAC)."
     },
     {
       "name": "save_data_region",
       "offset": 176,
       "size": 16384,
       "type": "bytes",
+      "description": "0x4000-byte main data table (512 entries of 32 bytes each with index at +0x1C).",
       "confidence": "confirmed",
-      "evidence": "routine 0x080101b8 writes 0x4000-byte main data block at 0x0E0000B0."
+      "evidence": "FUN_080101b8 saves 0x4000 bytes from *(hdr + 0x50) to 0x0E0000B0; FUN_0800c55c initializes 0x20-byte records."
+    },
+    {
+      "name": "aux_save_region",
+      "offset": 16560,
+      "size": 800,
+      "type": "bytes",
+      "description": "800-byte auxiliary data block saved immediately after the main data region.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080101b8/FUN_08010278 saves/loads 800 bytes between *(hdr + 0x54) and 0x0E0040B0."
     }
   ]
 }

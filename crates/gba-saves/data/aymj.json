@@ -20,24 +20,109 @@
       "offset": 0,
       "size": 2,
       "type": "u16_le",
+      "description": "16-bit byte sum over [0x0004..0x0148).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08000dfc/routine 0x08000d08/routine 0x08000d74 sum16_le over [0x04..0x148) stored at 0x00."
+      "evidence": "FUN_08000dfc computes sum16_le verified by FUN_08000c98/FUN_08000d08/FUN_08000d74 at SRAM 0x0000.",
+      "editable": false
     },
     {
       "name": "init_version_flag",
       "offset": 2,
       "size": 2,
       "type": "u16_le",
+      "description": "Save initialization/version flag (1 on empty/initialized slot).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08000c98 writes 0x0001 at +2 (empty-slot sentinel local_158 == 0x10000)."
+      "evidence": "IWRAM 0x03001a52 (SRAM 0x0002), set to 1 in FUN_08000c98/FUN_08000d74."
     },
     {
-      "name": "save_payload",
+      "name": "header_word_0",
       "offset": 4,
-      "size": 324,
-      "type": "bytes",
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save header/progress word 0 (IWRAM 0x03001a54).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08000d08/routine 0x08000d74 0x144-byte save body at 0x04..0x148."
+      "evidence": "FUN_08000d08/FUN_08000d74 copy 4 bytes between SRAM 0x0004 and IWRAM 0x03001a54."
+    },
+    {
+      "name": "header_word_1",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save header/progress word 1 (IWRAM 0x03001a58).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d08/FUN_08000d74 copy 4 bytes between SRAM 0x0008 and IWRAM 0x03001a58."
+    },
+    {
+      "name": "header_word_2",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save header/progress word 2 (IWRAM 0x03001a5c).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d08/FUN_08000d74 copy 4 bytes between SRAM 0x000C and IWRAM 0x03001a5c."
+    },
+    {
+      "name": "header_word_3",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save header/progress word 3 (IWRAM 0x03001a60).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000d08/FUN_08000d74 copy 4 bytes between SRAM 0x0010 and IWRAM 0x03001a60."
+    },
+    {
+      "name": "story_state_block_a",
+      "offset": 20,
+      "size": 70,
+      "type": "bytes",
+      "description": "70-byte (0x46) story/character state block (IWRAM 0x03005a00).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014628/FUN_08014688 copy 0x46 bytes between SRAM 0x0014 (payload+0x00) and IWRAM 0x03005a00."
+    },
+    {
+      "name": "story_state_block_b",
+      "offset": 92,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte state block (IWRAM 0x030057f0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014628/FUN_08014688 copy 10 bytes between SRAM 0x005C (payload+0x48) and IWRAM 0x030057f0."
+    },
+    {
+      "name": "story_state_block_c",
+      "offset": 104,
+      "size": 27,
+      "type": "bytes",
+      "description": "27-byte (0x1B) state block (IWRAM 0x030058f0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014628/FUN_08014688 copy 0x1B bytes between SRAM 0x0068 (payload+0x54) and IWRAM 0x030058f0."
+    },
+    {
+      "name": "story_flags_word",
+      "offset": 132,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit story/route flags word (IWRAM 0x030058e0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014628/FUN_08014688 copy u32 between SRAM 0x0084 (payload+0x70) and IWRAM 0x030058e0."
+    },
+    {
+      "name": "affection_gallery_block_d",
+      "offset": 136,
+      "size": 116,
+      "type": "bytes",
+      "description": "116-byte (0x74) affection/event flags block (IWRAM 0x03005810).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014628/FUN_08014688 copy 0x74 bytes between SRAM 0x0088 (payload+0x74) and IWRAM 0x03005810."
+    },
+    {
+      "name": "affection_gallery_block_e",
+      "offset": 256,
+      "size": 72,
+      "type": "bytes",
+      "description": "72-byte (0x48) CG/ending/inventory block (IWRAM 0x03005890).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08014628/FUN_08014688 copy 0x48 bytes between SRAM 0x0100 (payload+0xEC) and IWRAM 0x03005890."
     }
   ]
 }

@@ -270,16 +270,164 @@
       "offset": 0,
       "size": 64,
       "type": "bytes",
+      "editable": false,
+      "description": "64-byte Hudson Soft header starting with 'COPYRIGHT HUDSON SOFT 2001'.",
       "confidence": "confirmed",
-      "evidence": "routine 0x0804d594 verifies 0x40-byte Hudson header at 0x0E000000 against 0x080e472c (mirror at 0x0E000040)."
+      "evidence": "FUN_0804d594 verifies 0x40-byte header at 0x0E000000 against ROM 0x080E472C (descriptor table 0x080E463C entry 0)."
     },
     {
       "name": "header_mirror",
       "offset": 64,
       "size": 64,
       "type": "bytes",
+      "editable": false,
+      "description": "64-byte mirror copy of the Hudson Soft header.",
       "confidence": "confirmed",
-      "evidence": "Descriptor table 0x080e463c lists primary=0x0E000000, mirror=0x0E000040, size=0x40."
+      "evidence": "Descriptor table 0x080E463C entry 0 lists primary=0x0E000000, mirror=0x0E000040, size=0x40."
+    },
+    {
+      "name": "block1_init_flag",
+      "offset": 130,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Block 1 initialized flag halfword (set to 1 by FUN_0804e1e4).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 1 (0x0E000080, size 0x20, checksum at 0x80): FUN_0804e1e4 copies from 0x02005CE0 and sets *(u16*)(buf + 2) = 1."
+    },
+    {
+      "name": "block1_system_payload",
+      "offset": 132,
+      "size": 28,
+      "type": "bytes",
+      "description": "Block 1 system metadata payload copied from EWRAM 0x02005CE0.",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 1 [0x0084..0x00A0); initialized by FUN_0804e1e4."
+    },
+    {
+      "name": "block2_profile_payload",
+      "offset": 194,
+      "size": 894,
+      "type": "bytes",
+      "description": "Block 2 primary profile/story data payload (mirror at 0x0440).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 2 (0x0E0000C0, size 0x380, checksum at 0xC0): handler FUN_08006c30."
+    },
+    {
+      "name": "block3_records_payload",
+      "offset": 1986,
+      "size": 150,
+      "type": "bytes",
+      "description": "Block 3 match records payload (mirror at 0x0858).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 3 (0x0E0007C0, size 0x98, checksum at 0x7C0): handler FUN_08007d78."
+    },
+    {
+      "name": "block4_table_payload",
+      "offset": 2290,
+      "size": 354,
+      "type": "bytes",
+      "description": "Block 4 game/ranking table payload (+0xA0..+0x163 initialized from ROM; mirror at 0x0A54).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 4 (0x0E0008F0, size 0x164, checksum at 0x8F0): FUN_08007d48 copies 0xC4 default bytes at +0xA0."
+    },
+    {
+      "name": "block5_table_payload",
+      "offset": 3002,
+      "size": 354,
+      "type": "bytes",
+      "description": "Block 5 ranking/character table payload (+0xA0..+0x163 initialized from ROM; mirror at 0x0D1C).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 5 (0x0E000BB8, size 0x164, checksum at 0xBB8): FUN_08001e30 copies 0xC4 default bytes at +0xA0."
+    },
+    {
+      "name": "slot0_story_payload",
+      "offset": 3714,
+      "size": 2058,
+      "type": "bytes",
+      "description": "Save slot 0 story/case payload (1 of 4 identical 0x80C-byte mirrored slots at 0x0E80, 0x1E98, 0x2EB0, 0x3EC8).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entries 6-9 (size 0x80C each, checksum at +0): handler FUN_08033170."
+    },
+    {
+      "name": "block10_quick_payload",
+      "offset": 20194,
+      "size": 38,
+      "type": "bytes",
+      "description": "Block 10 quick-state payload (mirror at 0x4F08).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 10 (0x0E004EE0, size 0x28, checksum at 0x4EE0): handler FUN_08034ba4."
+    },
+    {
+      "name": "block11_match_payload",
+      "offset": 20274,
+      "size": 4762,
+      "type": "bytes",
+      "description": "Block 11 full suspended mahjong match state payload (mirror at 0x61CC).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 11 (0x0E004F30, size 0x129C, checksum at 0x4F30): handler FUN_0800a0b0."
+    },
+    {
+      "name": "block12_init_flag",
+      "offset": 29802,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Block 12 initialized flag halfword (set to 1 by FUN_0800e43c).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 12 (0x0E007468, size 0x0C, checksum at 0x7468): FUN_0800e43c sets *(u16*)(buf + 2) = 1."
+    },
+    {
+      "name": "options_init_flag",
+      "offset": 29826,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Block 13 options initialized flag halfword (set to 1 by FUN_0804e21c).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 13 (0x0E007480, size 0x18, checksum at 0x7480): FUN_0804e21c sets *(u16*)(buf + 2) = 1."
+    },
+    {
+      "name": "mahjong_rule_flags_a",
+      "offset": 29832,
+      "size": 5,
+      "type": "bytes",
+      "description": "5 mahjong rule option toggle bytes (each initialized to 1 by FUN_0804e21c).",
+      "confidence": "confirmed",
+      "evidence": "Block 13 +0x08..+0x0C (0x7488..0x748C): FUN_0804e21c sets buf[8..12] = 1."
+    },
+    {
+      "name": "mahjong_rule_flags_b",
+      "offset": 29844,
+      "size": 3,
+      "type": "bytes",
+      "description": "3 secondary mahjong rule option toggle bytes (each initialized to 1 by FUN_0804e21c).",
+      "confidence": "confirmed",
+      "evidence": "Block 13 +0x14..+0x16 (0x7494..0x7496): FUN_0804e21c sets buf[0x14..0x16] = 1."
+    },
+    {
+      "name": "sound_config_init_flag",
+      "offset": 29874,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Block 14 sound/system config initialized flag halfword (set to 1 by FUN_0804e2b4).",
+      "confidence": "confirmed",
+      "evidence": "Descriptor entry 14 (0x0E0074B0, size 0x10, checksum at 0x74B0): FUN_0804e2b4 sets *(u16*)(buf + 2) = 1."
+    },
+    {
+      "name": "display_speed_setting",
+      "offset": 29880,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Display/speed configuration halfword (initialized to 2 by FUN_0804e2b4).",
+      "confidence": "confirmed",
+      "evidence": "Block 14 +0x08 (0x74B8): FUN_0804e2b4 sets *(u16*)(buf + 8) = 2."
+    },
+    {
+      "name": "system_param_setting",
+      "offset": 29882,
+      "size": 2,
+      "type": "u16_le",
+      "description": "System parameter halfword initialized from ROM/RAM default.",
+      "confidence": "confirmed",
+      "evidence": "Block 14 +0x0A (0x74BA): FUN_0804e2b4 sets *(u16*)(buf + 10) = *(u16*)(_DAT_0804e2e4 + 4)."
     }
   ]
 }

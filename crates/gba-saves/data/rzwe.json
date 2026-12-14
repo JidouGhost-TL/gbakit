@@ -18,12 +18,174 @@
   "checksums": [],
   "fields": [
     {
+      "name": "slot0_magic",
+      "offset": 0,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "Primary save slot 4-byte magic 'MIW\\0' at SRAM 0x0000",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000778 compares 4 bytes at slot+0x00 against ROM 0x08927f9c ('MIW\\0'); slot 0 base 0x0e000000 from 0x08927f94"
+    },
+    {
+      "name": "slot0_block_size",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Primary save block byte length (0x000006a8 = 1704)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800071c writes *(u32*)(*0x03003f38+0x04)=0x6a8 (SRAM 0x0004)"
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 8,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "32-bit little-endian word-sum checksum over 0x0000..0x06a8 (with +0x08 zeroed)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080006e8 sums 0x6a8/4 u32_le words; FUN_080007ec stores at +0x08; FUN_08000778 verifies sum - 2*stored == 0"
+    },
+    {
+      "name": "slot0_version_id",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Save format/build identifier (0x26040000)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800071c writes *(u32*)(*0x03003f38+0x0c)=0x26040000 (SRAM 0x000c)"
+    },
+    {
+      "name": "slot0_profile_data",
+      "offset": 16,
+      "size": 16,
+      "type": "bytes",
+      "description": "16-byte player profile/options block",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800914c copies 0x10 bytes from *0x03003f38+0x10 via FUN_080013d0 (SRAM 0x0010..0x001f)"
+    },
+    {
+      "name": "slot0_story_clear_state",
+      "offset": 32,
+      "size": 1,
+      "type": "u8",
+      "description": "Story/campaign progression state (non-zero = cleared, 2 = complete)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a88 checks *(u8*)(*0x03003f38+0x20)!=0 and FUN_08000aa8 checks ==2 (SRAM 0x0020)"
+    },
+    {
+      "name": "slot0_character_stages",
+      "offset": 36,
+      "size": 128,
+      "type": "bytes",
+      "description": "16 x 8-byte character stage records (+0 flags bit0=cleared/bit1=unlocked, +2 high score)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000844..FUN_0800088c read/set bits 0-1 and FUN_08009c60 reads scores at *0x03003f38+0x24+id*8 for id<16 (SRAM 0x0024..0x00a3)"
+    },
+    {
+      "name": "slot0_microgame_flags",
+      "offset": 164,
+      "size": 512,
+      "type": "bytes",
+      "description": "Microgame and souvenir unlock/status byte table (bit 0 = unlocked)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080008a4 tests (*(u8*)(*0x03003f38+0xa4+id) & 1) != 0 (SRAM 0x00a4..0x02a3)"
+    },
+    {
+      "name": "slot0_microgame_scores",
+      "offset": 676,
+      "size": 1024,
+      "type": "bytes",
+      "description": "512 x u16_le microgame high score table",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000970, FUN_0800c0ac, and FUN_0800c0dc read/write *(u16*)(*0x03003f38+0x2a4+id*2) (SRAM 0x02a4..0x06a3)"
+    },
+    {
+      "name": "slot0_global_flags",
+      "offset": 1700,
+      "size": 4,
+      "type": "bitflags",
+      "description": "32-bit global unlock/event bitflags (bit 13 set, bit 14 cleared on init)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000af8/FUN_08000b20/FUN_08000b48 set/clear/test bits at *0x03003f38+0x6a4 (SRAM 0x06a4..0x06a7)"
+    },
+    {
+      "name": "gyro_cal_primary_magic",
+      "offset": 16352,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "Primary gyro calibration block magic 'CAL\\0' at SRAM 0x3fe0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a28 reads 8 bytes from 0x0e003fe0; FUN_080009fc checks 4-byte magic against ROM 0x08927fa4 ('CAL\\0')"
+    },
+    {
+      "name": "gyro_cal_primary_value",
+      "offset": 16356,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Primary gyro sensor neutral calibration value",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009fc returns *(i16*)(buf+4) if equal to *(i16*)(buf+6) (SRAM 0x3fe4)"
+    },
+    {
+      "name": "gyro_cal_primary_verify",
+      "offset": 16358,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Primary gyro calibration redundant verification copy (must equal gyro_cal_primary_value)",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009fc validates *(i16*)(buf+4) == *(i16*)(buf+6) (SRAM 0x3fe6)"
+    },
+    {
       "name": "save_magic",
       "offset": 16384,
       "size": 4,
       "type": "bytes",
+      "editable": false,
+      "description": "Backup save slot 4-byte NUL-terminated ASCII tag 'MIW\\0' at SRAM 0x4000",
       "confidence": "confirmed",
-      "evidence": "4-byte NUL-terminated ASCII tag MIW written at SRAM offset 0x4000."
+      "evidence": "4-byte NUL-terminated ASCII tag MIW written at SRAM offset 0x4000 (slot 1 backup of 0x0000..0x06a8 via FUN_08000830)"
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 16392,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Backup save slot 32-bit word-sum checksum at SRAM 0x4008",
+      "confidence": "confirmed",
+      "evidence": "FUN_080007ec writes FUN_080006e8 word-sum to slot1+0x08 via FUN_08000830 (SRAM 0x4008)"
+    },
+    {
+      "name": "gyro_cal_backup_magic",
+      "offset": 32736,
+      "size": 4,
+      "type": "ascii",
+      "editable": false,
+      "description": "Backup gyro calibration block magic 'CAL\\0' at SRAM 0x7fe0",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a28/FUN_08000a52 read/write 8-byte backup gyro calibration record at 0x0e007fe0"
+    },
+    {
+      "name": "gyro_cal_backup_value",
+      "offset": 32740,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Backup gyro sensor neutral calibration value",
+      "confidence": "confirmed",
+      "evidence": "FUN_08000a28/FUN_080009fc validate backup calibration value at SRAM 0x7fe4"
+    },
+    {
+      "name": "gyro_cal_backup_verify",
+      "offset": 32742,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Backup gyro calibration redundant verification copy",
+      "confidence": "confirmed",
+      "evidence": "FUN_080009fc validates *(i16*)(buf+4) == *(i16*)(buf+6) at SRAM 0x7fe6"
     }
-  ]
+  ],
+  "notes": "Mirrored 0x6a8-byte save slots at SRAM 0x0000 and 0x4000 (magic 'MIW\\0', 32-bit word-sum checksum at +0x08 via FUN_080006e8), plus mirrored 8-byte gyro calibration records at 0x3fe0 and 0x7fe0 (magic 'CAL\\0', verified i16 pair)."
 }

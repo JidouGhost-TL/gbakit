@@ -89,15 +89,98 @@
       "offset": 0,
       "size": 1,
       "type": "u8",
+      "editable": false,
       "description": "Format magic byte 0x1b (5 redundant 0x790-byte copies)",
       "confidence": "confirmed",
       "evidence": "routine 0x0801891c writes 5 copies of 0x790 bytes; live-verified in brme.sav"
+    },
+    {
+      "name": "copy0_slot_index",
+      "offset": 1,
+      "size": 1,
+      "type": "u8",
+      "description": "Save copy/slot index byte at IWRAM 0x030052dd (+0x0001).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052dd u8 R/W by FUN_080187ba, FUN_0801891a, read by FUN_0800026c, FUN_080189c2."
+    },
+    {
+      "name": "header_flags_word",
+      "offset": 2,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Global header option/version halfword at IWRAM 0x030052de (+0x0002).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052de u16_le written by FUN_080187ba, read by FUN_0800026c, FUN_080186f8."
+    },
+    {
+      "name": "game_option_flags",
+      "offset": 4,
+      "size": 1,
+      "type": "u8",
+      "description": "Gameplay/settings flag byte at IWRAM 0x030052e0 (+0x0004).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052e0 u8 R/W by FUN_08004398, FUN_0800d02e, read by FUN_080186f8."
+    },
+    {
+      "name": "unlock_flags_bytes",
+      "offset": 5,
+      "size": 9,
+      "type": "bytes",
+      "description": "9-byte character/mode unlock flags block at IWRAM 0x030052e1 (+0x0005..+0x000d).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052e1..0x030052e9 bytes[9] R/W by FUN_08004398, read by FUN_080186f8."
+    },
+    {
+      "name": "sound_or_difficulty_flag",
+      "offset": 14,
+      "size": 1,
+      "type": "u8",
+      "description": "Option/difficulty byte at IWRAM 0x030052ea (+0x000e).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052ea u8 written by FUN_080187ba, read by FUN_0800568a, FUN_08005786."
+    },
+    {
+      "name": "header_meta_word",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Header 32-bit metadata word at IWRAM 0x030052ec (+0x0010).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052ec u32_le read by FUN_080186f8."
+    },
+    {
+      "name": "character_record_0",
+      "offset": 20,
+      "size": 132,
+      "type": "bytes",
+      "description": "Character/fighter record 0 (0x84 bytes, first of 14 strided 132-byte records at +0x0014..+0x074b).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: 0x030052f0 (+0x0014) R/W by FUN_080187ba, read by FUN_0800540a; 14 records at stride 0x84."
+    },
+    {
+      "name": "character_records_1_to_13",
+      "offset": 152,
+      "size": 1716,
+      "type": "bytes",
+      "description": "Remaining 13 strided 0x84-byte (132 B) character/fighter records (+0x0098..+0x074b).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: strided 0x84-byte headers at +0x0098..+0x06c8 accessed by FUN_080187ba and FUN_08004398."
+    },
+    {
+      "name": "subtable_64b",
+      "offset": 1868,
+      "size": 64,
+      "type": "bytes",
+      "description": "64-byte auxiliary sub-table at IWRAM 0x03005a28 (+0x074c..+0x078b).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot brme_sram.tsv: Rule B2 isolated 64-byte block copied by FUN_0802d0c8(64) from FUN_080187ba/FUN_0801891a/FUN_080189c2."
     },
     {
       "name": "copy0_checksum",
       "offset": 1932,
       "size": 2,
       "type": "u16_le",
+      "editable": false,
       "description": "Inverted 16-bit LE word sum (~sum16_le_words) over 0x0000..0x078c",
       "confidence": "confirmed",
       "evidence": "routine 0x0801891c writes ~sum16_le_words at +0x78c; verified 0xc0c1 on all 5 copies of live brme.sav"

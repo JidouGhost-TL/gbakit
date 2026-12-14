@@ -43,19 +43,128 @@
   "checksums": [],
   "fields": [
     {
-      "name": "save_payload_image",
+      "name": "machine_mode_flag",
       "offset": 0,
-      "size": 63344,
-      "type": "bytes",
-      "description": "Main pachislot statistics, replay, and machine state image (0x0000..0xf770)",
+      "size": 1,
+      "type": "u8",
+      "description": "Leading pachislot mode/state flag byte at EWRAM mirror 0x02000e30 (save +0x0000).",
       "confidence": "confirmed",
-      "evidence": "routine 0x0805aa8c reads 0xf770 bytes from Flash offset 0x0000 into EWRAM 0x02000e30 via routine 0x08063710 when footer magic matches."
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02000e30 u8 read by FUN_0804aaa6, FUN_0804aad6, FUN_08056c96, FUN_080575ba, FUN_080575f6."
+    },
+    {
+      "name": "session_header_word",
+      "offset": 76,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Session header/state word at EWRAM 0x02000e7c (save +0x004c).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02000e7c u32_le written by FUN_0804f224."
+    },
+    {
+      "name": "replay_buffer_a",
+      "offset": 80,
+      "size": 31444,
+      "type": "bytes",
+      "description": "Primary ~31 KB pachislot replay/history buffer (0x0050..0x7b23).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: bulk-copied by FUN_0805aa8c->FUN_08063710(63344) between 0x02000e80..0x02008953."
+    },
+    {
+      "name": "replay_counter_a",
+      "offset": 31524,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Replay/history counter A at EWRAM 0x02008954 (save +0x7b24).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02008954 u32_le written by FUN_080575ba, FUN_080575f6, FUN_080576a6, FUN_0805779a."
+    },
+    {
+      "name": "replay_counter_b",
+      "offset": 31528,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Replay/history counter B at EWRAM 0x02008958 (save +0x7b28).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02008958 u32_le written by FUN_080575ba, FUN_080575f6, FUN_08057712."
+    },
+    {
+      "name": "replay_counter_c",
+      "offset": 31540,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Replay/history counter C at EWRAM 0x02008964 (save +0x7b34).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02008964 u32_le written by FUN_080575ba, FUN_080575f6, FUN_08057712."
+    },
+    {
+      "name": "replay_index_word",
+      "offset": 31572,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Replay index/pointer word at EWRAM 0x02008984 (save +0x7b54).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02008984 u32_le R/W by FUN_080575ba, FUN_080575f6."
+    },
+    {
+      "name": "replay_buffer_b",
+      "offset": 31576,
+      "size": 31456,
+      "type": "bytes",
+      "description": "Secondary ~31 KB pachislot replay/history buffer (0x7b58..0xf637).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: bulk-copied by FUN_0805aa8c->FUN_08063710(63344) between 0x02008988..0x02010467."
+    },
+    {
+      "name": "footer_stat_u16_array",
+      "offset": 63032,
+      "size": 12,
+      "type": "bytes",
+      "description": "6-element u16_le footer statistics array at EWRAM 0x02010468 (save +0xf638).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02010468..0x02010473 u16_le[6] read by FUN_080415c8."
+    },
+    {
+      "name": "footer_flags_array",
+      "offset": 63044,
+      "size": 9,
+      "type": "bytes",
+      "description": "9-byte footer option/stat flags array at EWRAM 0x02010474 (save +0xf644).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02010474..0x0201047c u8[9] read by FUN_08055c8c."
+    },
+    {
+      "name": "footer_counter_pair",
+      "offset": 63056,
+      "size": 8,
+      "type": "bytes",
+      "description": "Pair of u32_le footer counters at EWRAM 0x02010480 (save +0xf650).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02010480..0x02010487 u32_le[2] read by FUN_08055c8c."
+    },
+    {
+      "name": "summary_totals_array",
+      "offset": 63164,
+      "size": 28,
+      "type": "bytes",
+      "description": "7-element u32_le summary totals array at EWRAM 0x020104ec (save +0xf6bc).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x020104ec..0x02010507 u32_le[7] read by FUN_0804f224."
+    },
+    {
+      "name": "summary_record_0_head",
+      "offset": 63200,
+      "size": 4,
+      "type": "u32_le",
+      "description": "First of 4 strided 0x1c-byte summary records (at +0xf6e0, +0xf6fc, +0xf718, +0xf734).",
+      "confidence": "confirmed",
+      "evidence": "gba_save_field_map pilot bhaj_flash512.tsv: 0x02010510 u32_le R/W by FUN_0804f224 (strided +0x1c x 4)."
     },
     {
       "name": "footer_magic",
       "offset": 65485,
       "size": 27,
       "type": "ascii",
+      "editable": false,
       "description": "Save format footer signature ('g006hyakkeiAdvance20040520\\0') at 0xffcd",
       "confidence": "confirmed",
       "evidence": "routine 0x0805aa8c reads 0x32 bytes from Flash offset data 0x0805aad8 (0xffcd) and strcmp-compares against data 0x0805aadc (0x08067900 'g006hyakkeiAdvance20040520')."

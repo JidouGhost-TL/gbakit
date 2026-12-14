@@ -79,24 +79,147 @@
       "offset": 0,
       "size": 2,
       "type": "u16_le",
+      "description": "Slot 0 12-byte header flags (initialized to 0x0100).",
       "confidence": "confirmed",
-      "evidence": "12-byte slot 0 header flags at +0x00."
+      "evidence": "FUN_08001e94 writes 0x0100 at +0x00 of the 12-byte slot 0 header (SRAM 0x0000)."
     },
     {
       "name": "slot0_hdr_checksum",
       "offset": 2,
       "size": 2,
       "type": "u16_le",
+      "description": "Slot 0 header sum16_le checksum over [0x0004..0x000C).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001f78/routine 0x08001bec sum16_le over [0x04..0x0C) stored at 0x02; live ayrj.sav 0x0146."
+      "evidence": "FUN_08001f78/FUN_08001bec compute sum16_le over [0x04..0x0C) stored at 0x0002.",
+      "editable": false
     },
     {
       "name": "slot0_magic",
       "offset": 4,
       "size": 5,
       "type": "bytes",
+      "description": "Slot 0 5-byte magic ('\\x06APYU').",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001e10 checks 5 bytes against 0x0859c500 ('\\x06APYU')."
+      "evidence": "FUN_08001e10 checks 5 bytes at 0x0004 against ROM 0x0859c500 ('\\x06APYU').",
+      "editable": false
+    },
+    {
+      "name": "slot0_sub_occupied",
+      "offset": 9,
+      "size": 3,
+      "type": "bytes",
+      "description": "Slot 0 3-byte sub-block occupied flags (set to 1 on write).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001e94 zeroes +9..+11; FUN_08001d04 sets byte +(9 + sub_idx) = 1 when saving."
+    },
+    {
+      "name": "slot0_body_checksum",
+      "offset": 50,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Main save body sum16_le checksum over [0x0034..0x60EC).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 computes FUN_08001e00(buf+4, 0x60b8) and stores it at buf+2 (SRAM 0x0032) before writing 0x60BC bytes to SRAM 0x0030.",
+      "editable": false
+    },
+    {
+      "name": "jockey_profile_block",
+      "offset": 52,
+      "size": 700,
+      "type": "bytes",
+      "description": "700-byte (0x2BC) primary jockey/player profile block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 700 bytes into buf+0x04 (SRAM 0x0034)."
+    },
+    {
+      "name": "active_horse_record",
+      "offset": 752,
+      "size": 716,
+      "type": "bytes",
+      "description": "716-byte (0x2CC) primary/active horse record.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 0x2CC bytes into buf+0x2C0 (SRAM 0x02F0)."
+    },
+    {
+      "name": "stable_horse_records",
+      "offset": 1468,
+      "size": 3580,
+      "type": "bytes",
+      "description": "5 x 716-byte (0x2CC) horse records.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 5 records of 0x2CC bytes starting at buf+0x58C (SRAM 0x05BC)."
+    },
+    {
+      "name": "pair_records_13b8",
+      "offset": 5048,
+      "size": 176,
+      "type": "bytes",
+      "description": "2 x 88-byte (0x58) jockey/trainer records.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 2 records of 0x58 bytes starting at buf+0x1388 (SRAM 0x13B8)."
+    },
+    {
+      "name": "money_or_points_1468",
+      "offset": 5224,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit career currency/score/points word.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 4 bytes from _DAT_0804b530 into buf+0x1438 (SRAM 0x1468)."
+    },
+    {
+      "name": "stats_array_146c",
+      "offset": 5228,
+      "size": 80,
+      "type": "bytes",
+      "description": "20 x u32 career statistics/counters array.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 0x14 words (80 bytes) starting at buf+0x143C (SRAM 0x146C)."
+    },
+    {
+      "name": "race_records_14bc",
+      "offset": 5308,
+      "size": 180,
+      "type": "bytes",
+      "description": "3 x 60-byte (0x3C) race/schedule records.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 3 records of 0x3C bytes starting at buf+0x148C (SRAM 0x14BC)."
+    },
+    {
+      "name": "trophy_table_1570",
+      "offset": 5488,
+      "size": 128,
+      "type": "bytes",
+      "description": "8 x 16-byte (0x10) trophy/event records.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 8 records of 0x10 bytes starting at buf+0x1540 (SRAM 0x1570)."
+    },
+    {
+      "name": "calendar_val_a",
+      "offset": 8284,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit calendar/progress value A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 2 bytes from _DAT_0804b55c into buf+0x202C (SRAM 0x205C)."
+    },
+    {
+      "name": "calendar_val_b",
+      "offset": 8286,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit calendar/progress value B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 2 bytes from _DAT_0804b560 into buf+0x202E (SRAM 0x205E)."
+    },
+    {
+      "name": "state_flags_2060",
+      "offset": 8288,
+      "size": 17,
+      "type": "bytes",
+      "description": "17 individual 1-byte career/calendar/slot state flags.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804b208 copies 17 individual globals into buf+0x2030..+0x2040 (SRAM 0x2060..0x2070)."
     }
   ]
 }

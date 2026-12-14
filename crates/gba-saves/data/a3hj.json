@@ -286,24 +286,180 @@
       "offset": 0,
       "size": 4,
       "type": "u32_le",
+      "description": "Active save slot index stored in the 16-byte global header.",
       "confidence": "confirmed",
-      "evidence": "routine 0x08009a68 16-byte header with 0x5678 sum8/xor8 checksum at +0xE..+0x10."
+      "evidence": "FUN_08009a68 reads 16-byte header at 0x0E000000 with 0x5678 sum8/xor8 checksum at +0x0E..+0x0F."
     },
     {
       "name": "slot_payload_size",
       "offset": 4,
       "size": 4,
       "type": "u32_le",
+      "description": "Configured payload size per save slot (0x880 bytes; 7 slots + 1 backup).",
       "confidence": "confirmed",
-      "evidence": "routine 0x080207b0 configures payload size 0x880, 7 slots + 1 backup."
+      "evidence": "FUN_080207b0 configures slot table descriptor with payload size 0x880 and 7 slots."
     },
     {
-      "name": "slot0_payload",
+      "name": "scene_display_mode",
       "offset": 16,
-      "size": 2176,
-      "type": "bytes",
+      "size": 1,
+      "type": "u8",
+      "description": "Current scene/dialog display mode byte (0, 1, or 3 checked when restoring scene UI).",
       "confidence": "confirmed",
-      "evidence": "Slot 0 0x880-byte payload followed by 16-byte 'HIME_INIT\\0' + 0x5678 footer."
+      "evidence": "FUN_080207b0 copies slot 0 payload (+0x10) to 0x03002730; FUN_08010e8c writes *0x03002730, and FUN_0800fc28 / FUN_08015290 branch on its value."
+    },
+    {
+      "name": "background_image_id",
+      "offset": 17,
+      "size": 1,
+      "type": "u8",
+      "description": "Active scene background graphic ID restored on slot load.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x01 (save +0x11): passed to FUN_08011b04 in FUN_08015290; written by FUN_0800cdd4, FUN_08010fac, FUN_080115e0, FUN_08011740."
+    },
+    {
+      "name": "scene_audio_state",
+      "offset": 18,
+      "size": 1,
+      "type": "u8",
+      "description": "Scene BGM/audio state byte updated during script transitions.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x02 (save +0x12): read/written in FUN_0800cd38, FUN_0800cd50, FUN_08015108, FUN_08015178, FUN_08015290, FUN_08016680."
+    },
+    {
+      "name": "dialog_window_active",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean flag indicating whether the dialog window is currently active (0 = hidden, 1 = open).",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x04 (save +0x14): FUN_08010e8c tests puVar1[4] == 0, calls FUN_08010470(1), and sets puVar1[4] = 1."
+    },
+    {
+      "name": "speaker_nameplate_flag",
+      "offset": 21,
+      "size": 1,
+      "type": "u8",
+      "description": "Boolean flag indicating whether a character nameplate is shown above the dialog box.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x05 (save +0x15): FUN_0800dac4 sets 0 or 1; FUN_08015290 checks pcVar10[5] == 1 to call FUN_08010384()."
+    },
+    {
+      "name": "palette_fade_state",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Scene palette/fade state byte restored when resuming a saved scene.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x08 (save +0x18): written in FUN_0800ce24, FUN_080117c8..FUN_0801185c; read in FUN_080151fc, FUN_08015290, FUN_08016680."
+    },
+    {
+      "name": "text_cursor_x",
+      "offset": 30,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Dialog text cursor X coordinate (used to position sprite indicator).",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x0E = 0x0300273E (save +0x1E): FUN_0800fc28 computes (*(short*)0x0300273E + 8) & 0x1FF; written by FUN_0800d4b8..FUN_0800d652."
+    },
+    {
+      "name": "text_cursor_y",
+      "offset": 32,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Dialog text cursor Y line index.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x10 = 0x03002740 (save +0x20): read by FUN_0800fc28 (*(short*)0x03002740 * 0x1D) and FUN_0800dac4; written by FUN_0800d4b8..FUN_0800d6c0."
+    },
+    {
+      "name": "script_flags_table",
+      "offset": 36,
+      "size": 512,
+      "type": "bytes",
+      "description": "256-entry 16-bit script/story flags table unpacked into IWRAM 0x03001CB0 on slot load.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020900 copies 256 halfwords (0x200 bytes) from 0x03002730 + 0x14 (save +0x24..+0x223) to 0x03001CB0."
+    },
+    {
+      "name": "current_script_id",
+      "offset": 548,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current scenario/script file ID.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x214 = 0x03002944 (save +0x224): written as *(u16*)(puVar1 + 0x214) = param_2 in FUN_08010e8c."
+    },
+    {
+      "name": "current_script_offset",
+      "offset": 550,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current bytecode offset within the active scenario script.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x216 = 0x03002946 (save +0x226): read in FUN_0800eec8; FUN_080207b0 explicitly copies 13 bytes at +0x216."
+    },
+    {
+      "name": "left_portrait_id",
+      "offset": 568,
+      "size": 1,
+      "type": "u8",
+      "description": "Left character portrait sprite ID (0 = none).",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x228 = 0x03002958 (save +0x238): passed to FUN_080122e0 in FUN_08015290; written by FUN_080110c0."
+    },
+    {
+      "name": "left_portrait_pose",
+      "offset": 569,
+      "size": 1,
+      "type": "u8",
+      "description": "Left character portrait expression/pose index.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x229 = 0x03002959 (save +0x239): passed alongside left_portrait_id to FUN_080122e0 in FUN_08015290."
+    },
+    {
+      "name": "right_portrait_id",
+      "offset": 576,
+      "size": 1,
+      "type": "u8",
+      "description": "Right character portrait sprite ID (0 = none).",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x230 = 0x03002960 (save +0x240): passed to FUN_080122e0 in FUN_08015290; read in FUN_08016680."
+    },
+    {
+      "name": "right_portrait_pose",
+      "offset": 577,
+      "size": 1,
+      "type": "u8",
+      "description": "Right character portrait expression/pose index.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x231 = 0x03002961 (save +0x241): passed alongside right_portrait_id to FUN_080122e0 in FUN_08015290."
+    },
+    {
+      "name": "backlog_history_tables",
+      "offset": 584,
+      "size": 400,
+      "type": "bytes",
+      "description": "Text backlog history ring buffers (200B + 100B + 100B arrays).",
+      "confidence": "confirmed",
+      "evidence": "0x03002968 (200B), 0x03002A30 (100B), 0x03002A94 (100B) (save +0x248..+0x3D7) indexed by FUN_0800ea2c."
+    },
+    {
+      "name": "backlog_entry_count",
+      "offset": 984,
+      "size": 1,
+      "type": "u8",
+      "description": "Number of entries stored in the dialog backlog history.",
+      "confidence": "confirmed",
+      "evidence": "0x03002730 + 0x3C8 = 0x03002AF8 (save +0x3D8): written by FUN_0800cd0c / FUN_0800e850; read by FUN_0800dddc, FUN_0800e1e4, FUN_0800ea2c."
+    },
+    {
+      "name": "character_stats_pack",
+      "offset": 1492,
+      "size": 96,
+      "type": "bytes",
+      "description": "Character/party parameter block unpacked into 0x030023E0..0x0300245E (3 header halfwords + 3x15-halfword arrays).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08020948 unpacks 0x03002730 + 0x5C4..+0x623 (save +0x5D4..+0x633) into IWRAM 0x030023E0..0x0300245E on slot load."
     }
   ]
 }

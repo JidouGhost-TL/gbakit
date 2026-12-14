@@ -8,28 +8,199 @@
   "checksums": [],
   "fields": [
     {
-      "name": "save_header",
+      "name": "save_prefix_table",
       "offset": 0,
-      "size": 134,
+      "size": 4,
       "type": "bytes",
+      "description": "4-byte save header prefix at base of EWRAM staging buffer 0x0203B730.",
       "confidence": "confirmed",
-      "evidence": "routine 0x08006780/routine 0x080067bc reads/writes 0x4D0-byte save block at 0x0E000000."
+      "evidence": "FUN_08006780/FUN_080067bc saves/loads 0x4D0 bytes between 0x0203B730 and 0x0E000000."
+    },
+    {
+      "name": "money_points",
+      "offset": 12,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player money/points counter (capped at 99,999,999).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x0C: FUN_080325f0 adds/subtracts 1000 and clamps to DAT_080327fc = 99999999; read by FUN_08018430, FUN_08021794, FUN_080235f8, FUN_08033638.",
+      "constraint": {
+        "kind": "unsigned-range",
+        "minimum": 0,
+        "maximum": 99999999
+      }
+    },
+    {
+      "name": "play_time_counter",
+      "offset": 16,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Cumulative play time / frame counter incremented in the main loop.",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x10: read and updated in FUN_08001d5a, FUN_080047ae, FUN_080047b0, FUN_08004866."
+    },
+    {
+      "name": "story_rank_level",
+      "offset": 20,
+      "size": 1,
+      "type": "u8",
+      "description": "Player story progression rank (checked against 1, 2, 3 to trigger chapter unlocks).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x14: tested == 1, == 2, == 3 in FUN_08033484; also read in FUN_08021794 and FUN_08021e34."
+    },
+    {
+      "name": "fish_collection_table",
+      "offset": 43,
+      "size": 66,
+      "type": "bytes",
+      "description": "Caught fish encyclopedia records (22 entries of 3 bytes each at +0x2B..+0x6C).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x2B: FUN_08033484 indexes entries at idx * 3 + 0x2B (+0x2B, +0x2C, +0x2D)."
+    },
+    {
+      "name": "tutorial_area_flag",
+      "offset": 110,
+      "size": 1,
+      "type": "u8",
+      "description": "Initial game/area state byte (initialized to 1 on new game).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x6E: initialized to 1 in FUN_08006864; read across FUN_0802b8ee..FUN_0802c676."
+    },
+    {
+      "name": "story_event_flags",
+      "offset": 111,
+      "size": 10,
+      "type": "bytes",
+      "description": "Array of 10 individual story/tutorial event completion flags (+0x6F..+0x78).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x6F..+0x78: FUN_08033484 tests each byte against 0 and sets it to 1 upon event unlock."
+    },
+    {
+      "name": "current_area_id",
+      "offset": 121,
+      "size": 1,
+      "type": "u8",
+      "description": "Current fishing area / map ID (initialized to 1 on new game).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x79: initialized to 1 in FUN_08006864; checked == 0x13 in FUN_080325f0 and == 6 in FUN_08032dd8; written by FUN_08030e18..FUN_080325f0."
+    },
+    {
+      "name": "current_subarea_time",
+      "offset": 122,
+      "size": 1,
+      "type": "u8",
+      "description": "Sub-area / time-of-day selector controlling background tileset (initialized to 2).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x7A: initialized to 2 in FUN_08006864; FUN_08032dd8 branches on (val - 5) < 4."
+    },
+    {
+      "name": "current_chapter_phase",
+      "offset": 123,
+      "size": 1,
+      "type": "u8",
+      "description": "Current chapter/scenario phase ID (initialized to 1; values 2, 3, 4 select scene mode).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x7B: initialized to 1 in FUN_08006864; switched on 2, 3, 4 in FUN_08025cca."
+    },
+    {
+      "name": "save_valid_flag",
+      "offset": 129,
+      "size": 1,
+      "type": "u8",
+      "description": "Save initialized marker byte (set to 1 on new game).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x81: set to 1 in FUN_08006864 and FUN_08006950."
     },
     {
       "name": "odd_byte_sum8_dup",
       "offset": 134,
       "size": 2,
       "type": "u16_le",
+      "editable": false,
+      "description": "Duplicated odd-byte 8-bit sum checksum ((odd_sum8 << 8) | odd_sum8) over [0x000..0x4D0).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08006820 stores (odd_sum8 << 8) | odd_sum8 over [0..0x4D0) at 0x86; live a57j.sav 0x0505."
+      "evidence": "FUN_08006780/FUN_080067bc zeroes 0x0203B7B6 (+0x86) and calls FUN_08006820(0x0203B730, 0x4D0)."
     },
     {
-      "name": "save_body",
+      "name": "fishing_gear_params",
       "offset": 136,
-      "size": 1096,
+      "size": 4,
       "type": "bytes",
+      "description": "Fishing session gear parameters (+0x88=0x14, +0x89=0, +0x8A=0, +0x8B=1 default).",
       "confidence": "confirmed",
-      "evidence": "Remainder of 0x4D0-byte save block [0x88..0x4D0)."
+      "evidence": "0x0203B730 + 0x88..+0x8B: initialized by FUN_08025cca."
+    },
+    {
+      "name": "tackle_line_params",
+      "offset": 140,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Equipped fishing line/tackle parameter halfword (initialized to 0x360F).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x8C: initialized to +0x8C=0x0F, +0x8D=0x36 in FUN_08025cca; read/written in FUN_08032dd8."
+    },
+    {
+      "name": "equipped_rod_id",
+      "offset": 142,
+      "size": 1,
+      "type": "u8",
+      "description": "Currently equipped fishing rod ID (initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x8E: initialized to 1 in FUN_08025cca."
+    },
+    {
+      "name": "equipped_lure_or_bait",
+      "offset": 143,
+      "size": 1,
+      "type": "u8",
+      "description": "Currently equipped lure/bait ID or count (initialized to 10).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x8F: initialized to 10 in FUN_08025cca; read in FUN_08022e70 and FUN_080235f8."
+    },
+    {
+      "name": "session_catch_score",
+      "offset": 148,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Current session catch score/counter (zeroed on session start).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x94: zeroed as u32 in FUN_08025cca."
+    },
+    {
+      "name": "system_option_flag",
+      "offset": 1148,
+      "size": 1,
+      "type": "u8",
+      "description": "System option byte initialized to 1 on new game.",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x47C: initialized to 1 in FUN_08006864 and FUN_08006950."
+    },
+    {
+      "name": "system_init_word",
+      "offset": 1152,
+      "size": 4,
+      "type": "u32_le",
+      "description": "System initialization word copied from ROM DAT_08006938 on new game.",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x480: set to DAT_08006938 in FUN_08006864 and FUN_08006950."
+    },
+    {
+      "name": "player_avatar_id",
+      "offset": 1164,
+      "size": 1,
+      "type": "u8",
+      "description": "Player avatar/rank display ID (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "0x0203B730 + 0x48C: initialized to 0 in FUN_08006864; read in FUN_08018430, FUN_08007808, FUN_08008316."
+    },
+    {
+      "name": "default_roster_table",
+      "offset": 1168,
+      "size": 64,
+      "type": "bytes",
+      "description": "8-entry x 8-byte table DMA-initialized from ROM on new game (+0x490..+0x4CF).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006864 DMAs 8 blocks of 8 bytes into 0x0203B730 + 0x490..+0x4CF."
     }
   ]
 }

@@ -97,24 +97,82 @@
       "offset": 0,
       "size": 32,
       "type": "ascii",
+      "editable": false,
       "description": "32-byte header signature 'PANDAGA1PIKIKAERUGA5HIKIAWASETE6'",
       "confidence": "confirmed",
       "evidence": "routine 0x0800de46 checks 0x20 bytes at 0x0000 against 0x080c1d9c; live-verified in bkjj.sav"
     },
     {
-      "name": "save_payload",
+      "name": "main_sum32_le",
       "offset": 32,
-      "size": 1328,
-      "type": "bytes",
-      "description": "Keroro Cart progress, unlocks, and time trial records",
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "32-bit little-endian byte-sum checksum over 0x0024..0x0554",
       "confidence": "confirmed",
-      "evidence": "routine 0x0800de46 reads 0x570 bytes from 0x0e000000"
+      "evidence": "FUN_0800dfd2 validates sum of 0x530 bytes at +0x24 against *(u32*)(+0x20); written by FUN_0800dede"
+    },
+    {
+      "name": "inner_magic",
+      "offset": 36,
+      "size": 32,
+      "type": "ascii",
+      "editable": false,
+      "description": "32-byte inner signature 'ONAKAGAHETTARAPANDAWOTABERU?OISI'",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800dede copies 32 bytes from ROM 0x080c1df8 to save+0x24 (EWRAM 0x02004628+0x04)"
+    },
+    {
+      "name": "extra_mode_unlock_flag",
+      "offset": 68,
+      "size": 1,
+      "type": "u8",
+      "description": "Extra mode/menu option 5 unlock flag (non-zero = unlocked)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800fd1e, FUN_0800fe22, and FUN_08015100 test *(u8*)(FUN_0800e1fa()+0x24) (EWRAM 0x0200464c, SRAM 0x0044)"
+    },
+    {
+      "name": "collection_item_table",
+      "offset": 292,
+      "size": 400,
+      "type": "bytes",
+      "description": "100 x 4-byte (2 x u16_le) item/card collection table",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800da3c counts non-zero pairs across 100 entries at FUN_0800e1fa()+0x104+idx*4; FUN_0800da7c indexes same table (EWRAM 0x0200472c, SRAM 0x0124)"
+    },
+    {
+      "name": "unlock_flags_table",
+      "offset": 692,
+      "size": 57,
+      "type": "bytes",
+      "description": "57-byte (0x39) unlock/gallery flag array (entries 0..9 unlocked by default, 10..56 checked for completion)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800da0a checks indices 10..0x38, and FUN_08013b06/FUN_08015026 test *(u8*)(FUN_0800e1fa()+0x294+idx) (EWRAM 0x020048bc, SRAM 0x02b4)"
+    },
+    {
+      "name": "time_trial_best_times",
+      "offset": 752,
+      "size": 48,
+      "type": "bytes",
+      "description": "12 x u32_le best time trial records (one per course)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e096 initializes 12 u32_le default times at 0x02004628+0x2d0..0x2ff (EWRAM 0x020048f8, SRAM 0x02f0)"
+    },
+    {
+      "name": "time_trial_best_chars",
+      "offset": 800,
+      "size": 48,
+      "type": "bytes",
+      "description": "12 x u32_le character IDs (0..4) holding each course's best time record",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e096 initializes 12 u32_le character IDs (0,1,2,1,4,3,1,2,3,4,4,3) at 0x02004628+0x300..0x32f (EWRAM 0x02004928, SRAM 0x0320)"
     },
     {
       "name": "footer_magic",
       "offset": 1360,
       "size": 32,
       "type": "ascii",
+      "editable": false,
       "description": "32-byte footer signature 'PANDAGA1PIKIKAERUGA5HIKIAWASETE6'",
       "confidence": "confirmed",
       "evidence": "routine 0x0800de46 checks 0x20 bytes at +0x550 against 0x080c1d9c; live-verified in bkjj.sav"

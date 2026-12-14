@@ -4,17 +4,154 @@
   "title": "Rockman EXE 4.5 - Real Operation (Japan)",
   "media": "flash512",
   "size_bytes": 65536,
-  "magic_signatures": [],
-  "checksums": [],
+  "magic_signatures": [
+    {
+      "offset": 19368,
+      "bytes": [
+        82,
+        79,
+        67,
+        75,
+        77,
+        65,
+        78,
+        69,
+        88,
+        69,
+        52,
+        82,
+        79,
+        32,
+        48,
+        52,
+        48,
+        54,
+        48,
+        55
+      ],
+      "description": "20-byte ASCII build signature 'ROCKMANEXE4RO 040607' at logical offset 0x4ba8 (*(r10+0x44)+0x54)"
+    }
+  ],
+  "checksums": [
+    {
+      "name": "main_sum32",
+      "algorithm": "sum32_le",
+      "covered_start": 0,
+      "covered_end": 51112,
+      "stored_offset": 19336,
+      "seed": 56
+    }
+  ],
   "fields": [
     {
-      "name": "encrypted_save_image",
-      "offset": 0,
-      "size": 51112,
-      "type": "bytes",
-      "description": "XOR-encrypted 0xc7a8-byte Capcom MMBN4.5 Flash512 save image (plaintext has 'ROCKMANEXE4RO 040607' at +0x54 and sum32_le+0x38 at +0x34)",
+      "name": "layout_shift_seed",
+      "offset": 15488,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Dynamic struct base shift seed at EWRAM 0x02003c80; low bits (& 0x3c) offset the pointer table base from 0x02004ad0.",
       "confidence": "confirmed",
-      "evidence": "ROM carries FLASH512_V131 + unused SRAM_V113; routine 0x0804ac5a/routine 0x0804ace4 read/write 0xc7a8 bytes via Flash driver routine 0x080ec3d8/routine 0x080ec618; routine 0x08005c60/routine 0x08005c78 encrypt/decrypt; routine 0x0804ab4a verifies sum32_le+0x38; routine 0x0804ab7c verifies 'ROCKMANEXE4RO 040607'"
+      "evidence": "FUN_08005af2 computes iVar3 = 0x2004ad0 + (*0x2003c80 & 0x3c) and initializes *(r10+0x40..0x9c) from ROM table 0x080059fc."
+    },
+    {
+      "name": "xor_key_mask",
+      "offset": 15492,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Plaintext 32-bit XOR key at EWRAM 0x02003c84; its low byte masks Flash [0x0000..0xc7a8) while preserving the key itself.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08005c60/FUN_08005c78 XOR [0x2000000..0x200c7a8) with *(byte *)0x2003c84 and restore *(u32 *)0x2003c84."
+    },
+    {
+      "name": "map_id",
+      "offset": 19156,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current map group/sub-area ID at *(r10+0x40)+0x04 (logical offset 0x4ad4).",
+      "confidence": "confirmed",
+      "evidence": "ROM offset table 0x080059fc[0] = 0x0 -> *(r10+0x40) = 0x2004ad0; MMBN4.5 game state +0x04 stores map ID."
+    },
+    {
+      "name": "saved_x",
+      "offset": 19208,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player X coordinate copied into *(r10+0x40)+0x38 (logical offset 0x4b08) on save.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abf4 copies *(u32 *)(iVar2 + 0x24) into *(u32 *)(*(r10+0x40) + 0x38) immediately before checksum and Flash write."
+    },
+    {
+      "name": "saved_y",
+      "offset": 19212,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player Y coordinate copied into *(r10+0x40)+0x3c (logical offset 0x4b0c) on save.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abf4 copies *(u32 *)(iVar2 + 0x28) into *(u32 *)(*(r10+0x40) + 0x3c) before Flash write."
+    },
+    {
+      "name": "saved_z",
+      "offset": 19216,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player Z coordinate copied into *(r10+0x40)+0x40 (logical offset 0x4b10) on save.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abf4 copies *(u32 *)(iVar2 + 0x2c) into *(u32 *)(*(r10+0x40) + 0x40) before Flash write."
+    },
+    {
+      "name": "saved_facing",
+      "offset": 19220,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Player facing direction copied into *(r10+0x40)+0x44 (logical offset 0x4b14) on save.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abf4 stores (uint)*(byte *)(iVar2 + 0x10) into *(r10+0x40) + 0x44 before Flash write."
+    },
+    {
+      "name": "play_time_frames",
+      "offset": 19328,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Per-frame play-time counter at *(r10+0x44)+0x2c (logical offset 0x4b80).",
+      "confidence": "likely",
+      "evidence": "ROM offset table 0x080059fc[1] = 0x84 -> *(r10+0x44) = 0x2004b54; +0x2c matches MMBN4 engine play-time frame counter immediately preceding checksum at +0x34."
+    },
+    {
+      "name": "main_checksum",
+      "offset": 19336,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Plaintext sum32_le + 0x38 over [0x0000..0xc7a8) with stored_offset zeroed, at *(r10+0x44)+0x34 (0x4b88).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ab1c/FUN_0804ab4a zeroes *(r10+0x44)+0x34, sums all 0xc7a8 plaintext bytes plus 0x38, and stores/verifies the u32_le result."
+    },
+    {
+      "name": "build_tag",
+      "offset": 19368,
+      "size": 20,
+      "type": "ascii",
+      "editable": false,
+      "description": "20-byte ASCII build signature 'ROCKMANEXE4RO 040607' at *(r10+0x44)+0x54 (0x4ba8).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804ab38 writes and FUN_0804ab7c verifies 20 bytes from DAT_0804ab9c ('ROCKMANEXE4RO 040607') at *(r10+0x44)+0x54."
+    }
+  ],
+  "eeprom_rev8": false,
+  "transforms": [
+    {
+      "kind": "xor_key_mask",
+      "key_offset": 15492,
+      "key_width": 4,
+      "range_start": 0,
+      "range_end": 51112,
+      "skip_key": true
+    },
+    {
+      "kind": "dynamic_rotate",
+      "shift_offset": 15488,
+      "shift_mask": 60,
+      "range_start": 19152,
+      "range_end": 51112
     }
   ]
 }

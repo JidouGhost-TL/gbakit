@@ -23,24 +23,146 @@
       "offset": 0,
       "size": 4,
       "type": "u32_le",
+      "editable": false,
+      "description": "Header magic u32 0x49143102 (shared Sega baseball engine with ABPE).",
       "confidence": "confirmed",
-      "evidence": "routine 0x0805d330 writes 0x49143102 at 0x0E000000 (shared Sega baseball engine with ABPE)."
+      "evidence": "FUN_0805d330 writes DAT_0805d39c (0x49143102) at offset 0x0000 before saving 0x28F0 bytes to 0x0E000000."
     },
     {
-      "name": "main_season_block",
+      "name": "team_standings_pack",
       "offset": 4,
-      "size": 10476,
+      "size": 1296,
       "type": "bytes",
+      "description": "Bit-packed team/season records (NPB 12-team engine sibling of ABPE).",
       "confidence": "confirmed",
-      "evidence": "routine 0x0805d330 writes 0x28F0 bytes total at 0x0E000000 via SRAM_F_V102 routine 0x0805d2d8."
+      "evidence": "FUN_0805d330 calls FUN_0805aae4(param_1 + 1) writing 0x510 bytes [0x0004..0x0514)."
     },
     {
-      "name": "quick_record",
-      "offset": 10480,
-      "size": 68,
+      "name": "batter_stats_pack",
+      "offset": 1300,
+      "size": 3000,
       "type": "bytes",
+      "description": "Bit-packed player batting statistics.",
       "confidence": "confirmed",
-      "evidence": "routine 0x0805d490 writes 0x44-byte record at 0x0E0028F0."
+      "evidence": "FUN_0805d330 calls FUN_0805ac24(param_1 + 0x514) writing 0xBB8 bytes [0x0514..0x10CC)."
+    },
+    {
+      "name": "pitcher_stats_pack",
+      "offset": 4300,
+      "size": 750,
+      "type": "bytes",
+      "description": "Bit-packed player pitching statistics.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805aebc(param_1 + 0x10CC) writing 0x2EE bytes [0x10CC..0x13BA)."
+    },
+    {
+      "name": "league_record_pack_a",
+      "offset": 5050,
+      "size": 360,
+      "type": "bytes",
+      "description": "Bit-packed league/roster table A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805afb0(param_1 + 0x13BA) writing 0x168 bytes [0x13BA..0x1522)."
+    },
+    {
+      "name": "league_record_pack_b",
+      "offset": 5410,
+      "size": 900,
+      "type": "bytes",
+      "description": "Bit-packed league/roster table B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805b0a4(param_1 + 0x1522) writing 0x384 bytes [0x1522..0x18A6)."
+    },
+    {
+      "name": "division_summary_a",
+      "offset": 6310,
+      "size": 48,
+      "type": "bytes",
+      "description": "Bit-packed summary records A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805b19c(param_1 + 0x18A6) writing 0x30 bytes [0x18A6..0x18D6)."
+    },
+    {
+      "name": "division_summary_b",
+      "offset": 6358,
+      "size": 56,
+      "type": "bytes",
+      "description": "Bit-packed summary records B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805b2ac(param_1 + 0x18D6) writing 0x38 bytes [0x18D6..0x190E)."
+    },
+    {
+      "name": "roster_slot_pack",
+      "offset": 6414,
+      "size": 20,
+      "type": "bytes",
+      "description": "Bit-packed 10-entry lineup/roster pairs.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805b6e4(param_1 + 0x190E) writing 0x14 bytes [0x190E..0x1922)."
+    },
+    {
+      "name": "season_schedule_pack",
+      "offset": 6434,
+      "size": 234,
+      "type": "bytes",
+      "description": "Bit-packed season schedule and team configuration.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805b3d4(param_1 + 0x1922) writing 0xEA bytes [0x1922..0x1A0C)."
+    },
+    {
+      "name": "game_options_pack",
+      "offset": 6668,
+      "size": 4,
+      "type": "bytes",
+      "description": "Bit-packed game options and settings flags.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805b54c(param_1 + 0x1A0C) writing 4 bytes [0x1A0C..0x1A10)."
+    },
+    {
+      "name": "custom_edit_data_block",
+      "offset": 6672,
+      "size": 3752,
+      "type": "bytes",
+      "description": "Raw 0xEA8-byte custom player/team data block copied directly from EWRAM 0x02000000.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d330 calls FUN_0805d29c(param_1 + 0x1A10) which copies 0xEA8 bytes from 0x02000000 via FUN_0806a984."
+    },
+    {
+      "name": "quick_record_magic",
+      "offset": 10480,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Quick-record header magic (0x49143102).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d490 writes DAT_0805d4c0 at 0x0E0028F0."
+    },
+    {
+      "name": "quick_record_roster_pack",
+      "offset": 10484,
+      "size": 20,
+      "type": "bytes",
+      "description": "Quick-record bit-packed lineup/roster pairs.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d490 calls FUN_0805b6e4(param_1 + 1) at +0x04 of the 0x44-byte quick record."
+    },
+    {
+      "name": "quick_record_options_pack",
+      "offset": 10504,
+      "size": 4,
+      "type": "bytes",
+      "description": "Quick-record bit-packed options/settings.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d490 calls FUN_0805b54c(param_1 + 6) at +0x18 of the 0x44-byte quick record."
+    },
+    {
+      "name": "quick_record_scores_block",
+      "offset": 10508,
+      "size": 40,
+      "type": "bytes",
+      "description": "Quick-record 10-word (40B) score/game summary block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0805d490 calls FUN_0805bc58(param_1 + 7) copying 10 u32 words at +0x1C of the 0x44-byte quick record."
     }
   ]
 }

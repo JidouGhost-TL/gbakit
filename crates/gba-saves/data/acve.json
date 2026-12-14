@@ -18,12 +18,88 @@
   "checksums": [],
   "fields": [
     {
+      "name": "slot0_checksum",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Sector 0 custom 32-bit checksum word (sum_mod16 << 16 | (-sum & 0xFFFF)) computed by FUN_08006a9c over [0x0004..0x1000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006c94 writes FUN_08006a9c() checksum to sector+0x0000; FUN_08006d90 verifies via FUN_08006b10."
+    },
+    {
+      "name": "slot0_play_time_seconds",
+      "offset": 4,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Slot 0 elapsed play time in seconds (multiplied by 60 frames on load).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de54 loads 0x7bc bytes from active slot sector into *0x30060bc via FUN_08006d90 and calls FUN_0800e710(*(int *)*0x30060bc * 0x3c)."
+    },
+    {
+      "name": "slot0_main_state",
+      "offset": 8,
+      "size": 1692,
+      "type": "bytes",
+      "description": "Slot 0 main player/story/inventory state (+0x0004..+0x06A0 of 0x7bc-byte save struct).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800de54 and FUN_0803e4e8 load 0x7bc bytes into *0x30060bc via FUN_08006d90."
+    },
+    {
+      "name": "slot0_robopon_party_table",
+      "offset": 1700,
+      "size": 284,
+      "type": "bytes",
+      "description": "Slot 0 active Robopon party/record array (0x40-byte strided entries starting at struct +0x6a0 / Flash +0x6a4).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803ed00 copies 0x40-byte entries at (*0x30060bc + 0x6a0 + idx*0x40) via FUN_08049330."
+    },
+    {
       "name": "sector_c_header",
       "offset": 49152,
       "size": 4,
       "type": "bytes",
+      "editable": false,
+      "description": "Sector 12 (0xC000) 4-byte checksum/header tag (0x06, 0x08, 0xFA, 0xF7 on fresh save).",
       "confidence": "confirmed",
-      "evidence": "4-byte header tag (0x06, 0x08 and bitwise complement 0xFA, 0xF7) written to Flash sector 12 (0xC000) on boot."
+      "evidence": "4-byte header tag (0x06, 0x08 and bitwise complement 0xFA, 0xF7) written to Flash sector 12 (0xC000) on boot via FUN_08006c94."
+    },
+    {
+      "name": "sector_c_config_data",
+      "offset": 49156,
+      "size": 12,
+      "type": "bytes",
+      "description": "Sector 12 global 12-byte configuration/slot-metadata record loaded into *0x30060c0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e446/FUN_0800e4c8 write 0x0c bytes to sector 0xc via FUN_08006c94(0xc, *0x30060c0, 0xc); FUN_0800e4ec reads it via FUN_08006d90."
+    },
+    {
+      "name": "sector_e_checksum",
+      "offset": 57344,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Sector 14 (0xE000) custom 32-bit checksum word computed by FUN_08006a9c.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e588 saves sector 0xe via FUN_08006c94; FUN_0800e4ec verifies/loads via FUN_08006d90."
+    },
+    {
+      "name": "sector_e_registry_data",
+      "offset": 57348,
+      "size": 516,
+      "type": "bytes",
+      "description": "Sector 14 0x204-byte global registry/collection table loaded into *0x30060ac.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800e4ec calls FUN_08006d90(0xe, *0x30060ac, 0x204); FUN_0800e588 writes it via FUN_08006c94(0xe, *0x30060ac, 0x204)."
+    },
+    {
+      "name": "sector_f_table_data",
+      "offset": 61444,
+      "size": 256,
+      "type": "bytes",
+      "description": "Sector 15 (0xF000) 0x100-byte auxiliary table loaded into *0x3006244.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803fdc0 calls FUN_08006d90(0xf, *0x3006244, 0x100); FUN_0803fdf0 saves via FUN_08006c94(0xf, *0x3006244, 0x100)."
     }
   ]
 }

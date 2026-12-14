@@ -33,24 +33,66 @@
       "offset": 0,
       "size": 4,
       "type": "ascii",
+      "editable": false,
+      "description": "4-byte header sentinel 'iiii' (0x69696969).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08017d04 checks *(u32*)0 == 0x69696969 ('iiii')."
+      "evidence": "FUN_08017d04 checks *(u32*)0x0E000000 == 0x69696969; FUN_08017d8a writes it on format."
+    },
+    {
+      "name": "saved_song_count",
+      "offset": 4,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Number of user-saved songs stored in the variable-length SRAM heap.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08018734 reads 2 bytes at *0x02003204 (0x0E000004) into *0x02003958; FUN_08017d8a initializes it to 0."
     },
     {
       "name": "song_storage_heap",
-      "offset": 4,
-      "size": 32754,
+      "offset": 6,
+      "size": 32752,
       "type": "bytes",
+      "description": "Variable-length song storage heap (songs grow upward from 0x0006; 4-byte song pointers grow downward from 0x7FF6).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08017d8a initializes song storage heap [0x0004..0x7FF6)."
+      "evidence": "FUN_08018734 walks song header (0x30B + variable pattern/track lengths) from pointer at 0x0E007FF6 - (count-1)*4."
+    },
+    {
+      "name": "song_index_tail_ptr",
+      "offset": 32758,
+      "size": 4,
+      "type": "u32_le",
+      "editable": false,
+      "description": "Base SRAM pointer word of the reverse-growing song directory (initialized to 0x0E000004).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08017d04/FUN_08017d8a writes 0x0E000004 to 0x0E007FF6 (*0x02001ED0)."
     },
     {
       "name": "footer_magic",
       "offset": 32762,
       "size": 4,
       "type": "ascii",
+      "editable": false,
+      "description": "4-byte footer sentinel 'iiii' (0x69696969) at 0x7FFA.",
       "confidence": "confirmed",
-      "evidence": "routine 0x08017d04 checks *(u32*)0x7FFA == 0x69696969 ('iiii')."
+      "evidence": "FUN_08017d04 checks *(u32*)0x0E007FFA == 0x69696969; FUN_08017d8a writes it on format."
+    },
+    {
+      "name": "editor_setting_a",
+      "offset": 32766,
+      "size": 1,
+      "type": "u8",
+      "description": "Persistent editor/audio option byte A stored at 0x7FFE (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08018cc4 writes *0x020021D4 (1 byte) to *0x02001ED0 + 8 (0x0E007FF6 + 8 = 0x0E007FFE)."
+    },
+    {
+      "name": "editor_setting_b",
+      "offset": 32767,
+      "size": 1,
+      "type": "u8",
+      "description": "Persistent editor/audio option byte B stored at 0x7FFF (initialized to 0).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08018d3c writes *0x02000400 (1 byte) to *0x02001ED0 + 9 (0x0E007FF6 + 9 = 0x0E007FFF)."
     }
   ]
 }

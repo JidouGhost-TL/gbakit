@@ -67,19 +67,75 @@
   "checksums": [],
   "fields": [
     {
+      "name": "header_flags",
+      "offset": 0,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Leading 4-byte header flags/version word preceding 'PICHI 01' in the 0x4b4-byte primary block.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080035f2 copies 0x731c bytes from EWRAM 0x02033f00 to SRAM 0x0e000000; FUN_0800363c reads 0x4b4-byte primary block at 0x0e000000."
+    },
+    {
       "name": "header_magic",
       "offset": 4,
       "size": 8,
       "type": "ascii",
+      "editable": false,
       "description": "Header signature 'PICHI 01'",
       "confidence": "confirmed",
       "evidence": "Verified at 0x0004 in live libmgba boot capture bmaj.sav"
+    },
+    {
+      "name": "primary_profile_block",
+      "offset": 12,
+      "size": 1192,
+      "type": "bytes",
+      "description": "Primary player profile & rhythm-score block (+0x000c..+0x04b3 of 0x4b4-byte primary record).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800363c reads 0x4b4 bytes from SRAM 0x0e000000 via FUN_0801370c."
+    },
+    {
+      "name": "backup_profile_block",
+      "offset": 1204,
+      "size": 1204,
+      "type": "bytes",
+      "description": "Backup/secondary 0x4b4-byte profile block at SRAM 0x04b4..0x0967.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800363c explicitly reads 0x4b4 bytes from SRAM 0x0e0004b4 via FUN_0801370c(0xe0004b4, iVar7, 0x4b4)."
+    },
+    {
+      "name": "song_progress_block",
+      "offset": 2408,
+      "size": 9016,
+      "type": "bytes",
+      "description": "Main 0x2338-byte song/story progression data block at SRAM 0x0968..0x2c9f.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800363c reads 0x2338 bytes from SRAM 0x0e000968 via FUN_0801370c(0xe000968, iVar3, 0x2338)."
+    },
+    {
+      "name": "collection_data_region",
+      "offset": 11424,
+      "size": 18032,
+      "type": "bytes",
+      "description": "Extended save data/collection region at SRAM 0x2ca0..0x730f synced as part of the 0x731c-byte EWRAM mirror.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080035f2 writes 0x731c bytes from EWRAM 0x02033f00 to SRAM 0x0e000000 via FUN_08013844."
+    },
+    {
+      "name": "tail_settings_block",
+      "offset": 29456,
+      "size": 36,
+      "type": "bytes",
+      "description": "36-byte (0x24) tail settings/flag record at SRAM 0x7310..0x7333.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800363c reads 0x24 bytes from SRAM 0x0e007310 via FUN_0801370c(0xe007310, 0x7310 + iVar1, 0x24)."
     },
     {
       "name": "tail_sig_primary",
       "offset": 32256,
       "size": 256,
       "type": "bytes",
+      "editable": false,
       "description": "Primary 256-byte ROM signature block at 0x7e00",
       "confidence": "confirmed",
       "evidence": "routine 0x08003304 compares 0x100 bytes at 0x0e007e00 against 0x08c681ae; live-verified in bmaj.sav"
@@ -89,6 +145,7 @@
       "offset": 32512,
       "size": 256,
       "type": "bytes",
+      "editable": false,
       "description": "Backup 256-byte ROM signature block at 0x7f00",
       "confidence": "confirmed",
       "evidence": "routine 0x08003304 checks second copy at 0x0e007f00; live-verified in bmaj.sav"

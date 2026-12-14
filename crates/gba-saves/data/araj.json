@@ -27,16 +27,91 @@
       "offset": 0,
       "size": 8,
       "type": "ascii",
+      "description": "8-byte ASCII save header magic ('TOUKON1\\0').",
       "confidence": "confirmed",
-      "evidence": "routine 0x08032542 compares/writes 'TOUKON1\\0' at 0x0E000000; confirmed in live araj.sav."
+      "evidence": "FUN_08032542 reads/compares/writes 'TOUKON1\\0' at 0x0E000000 via FUN_08032c48/FUN_08032c54.",
+      "editable": false
     },
     {
-      "name": "save_body",
-      "offset": 8,
-      "size": 9604,
+      "name": "system_options_block",
+      "offset": 16,
+      "size": 8,
       "type": "bytes",
+      "description": "8-byte system options/settings block.",
       "confidence": "confirmed",
-      "evidence": "Live araj.sav initializes 9,612 bytes [0x0000..0x258C)."
+      "evidence": "FUN_08032404 zeroes and writes 8 bytes to SRAM 0x0E000010 from buffer returned by FUN_080323fc."
+    },
+    {
+      "name": "records_section_a",
+      "offset": 256,
+      "size": 476,
+      "type": "bytes",
+      "description": "0x1DC-byte gameplay/tournament records block A.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032404 zeroes and writes 0x1DC bytes to SRAM 0x0E000100 from buffer returned by FUN_08007e5c."
+    },
+    {
+      "name": "records_section_b",
+      "offset": 768,
+      "size": 308,
+      "type": "bytes",
+      "description": "0x134-byte gameplay/title records block B.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032404 zeroes and writes 0x134 bytes to SRAM 0x0E000300 from buffer returned by FUN_080084e8."
+    },
+    {
+      "name": "records_section_c",
+      "offset": 1280,
+      "size": 164,
+      "type": "bytes",
+      "description": "0xA4-byte gameplay records block C.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032404 zeroes and writes 0xA4 bytes to SRAM 0x0E000500 from buffer returned by FUN_0800a580."
+    },
+    {
+      "name": "career_active_flag",
+      "offset": 1536,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Non-zero when a saved career/story mode game is present (gates Continue menu option).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800eb7a reads 4 bytes from SRAM 0x0E000600 via FUN_08032c48 and checks *piVar2 == 0 to enable/disable Continue."
+    },
+    {
+      "name": "career_save_body",
+      "offset": 1540,
+      "size": 512,
+      "type": "bytes",
+      "description": "Main career/story save state body (bytes +0x04..+0x204 of the 0x248-byte career block).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ed8a loads 0x248 bytes from SRAM 0x0E000600 into FUN_0800eb64(); FUN_08032404 initializes the 0x248-byte block."
+    },
+    {
+      "name": "career_sub_state",
+      "offset": 2056,
+      "size": 64,
+      "type": "bytes",
+      "description": "Trailing 0x40-byte career sub-state copied to FUN_080112fc(0) on load.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800ed8a copies from (career_buf + 0x208) = SRAM 0x0E000808 into FUN_080112fc(0) after loading 0x248 bytes."
+    },
+    {
+      "name": "edit_wrestler_headers",
+      "offset": 2304,
+      "size": 192,
+      "type": "bytes",
+      "description": "16 x 12-byte custom/edit wrestler header entries (0xC0 bytes total).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032404 writes 16 x 0x0C bytes at SRAM 0x0E000900; FUN_08012666 loads all 0xC0 bytes via FUN_08032c48."
+    },
+    {
+      "name": "edit_wrestler_records",
+      "offset": 4096,
+      "size": 7872,
+      "type": "bytes",
+      "description": "16 x 492-byte (0x1EC) custom/edit wrestler full data records (0x1EC0 bytes total).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08032404 writes 16 x 0x1EC bytes at SRAM 0x0E001000; FUN_08012666 loads all 0x1EC0 bytes via FUN_08032c48."
     }
   ]
 }

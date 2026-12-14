@@ -35,16 +35,148 @@
       "offset": 0,
       "size": 16,
       "type": "ascii",
+      "editable": false,
+      "description": "16-byte ASCII header signature 'KRAZY  ACERS    '.",
       "confidence": "confirmed",
-      "evidence": "routine 0x080174ac checks/writes 16-byte 'KRAZY  ACERS    ' at 0x0E000000."
+      "evidence": "FUN_080174ac checks/writes 16 bytes at 0x0E000000 (EWRAM 0x02015390) against ROM 0x08052740."
     },
     {
-      "name": "save_payload",
+      "name": "global_config_block",
       "offset": 16,
-      "size": 1788,
+      "size": 12,
       "type": "bytes",
+      "description": "12-byte global header/settings block preceding the track records table.",
       "confidence": "confirmed",
-      "evidence": "routine 0x080174ac reads/writes 0x70C bytes total from 0x0E000000 into 0x02015390."
+      "evidence": "0x02015390 + 0x10..+0x1B: zeroed on init in FUN_080174ac before FUN_0802cd5c populates +0x1C."
+    },
+    {
+      "name": "track0_best_time_1st",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Track 0 1st-place time attack record in frames (default 0x0780 = 1,920 frames).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802cd5c initializes 16 tracks x 3 entries x 20B at 0x02015390 + 0x1C from ROM 0x083F7FA8 (entry 0 time = 0x00000780)."
+    },
+    {
+      "name": "track0_name_1st",
+      "offset": 36,
+      "size": 10,
+      "type": "bytes",
+      "description": "Track 0 1st-place 5-character glyph name (5 x u16_le; 0x0104 = blank space).",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x083F7FA8 + 0x08 copied to 0x02015390 + 0x24 by FUN_0802cd5c."
+    },
+    {
+      "name": "track0_racer_1st",
+      "offset": 46,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Track 0 1st-place racer character ID.",
+      "confidence": "confirmed",
+      "evidence": "ROM 0x083F7FA8 + 0x12 copied to 0x02015390 + 0x2E by FUN_0802cd5c (entries 0,1,2 hold IDs 0,1,2)."
+    },
+    {
+      "name": "track_time_records_rest",
+      "offset": 48,
+      "size": 940,
+      "type": "bytes",
+      "description": "Remaining 47 time-attack record entries (16 tracks x 3 ranks x 20 bytes total at [0x01C..0x3DC)).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0802cd5c copies 16 x 0x3C = 0x3C0 bytes from ROM 0x083F7FA8 to 0x02015390 + 0x1C..+0x3DB."
+    },
+    {
+      "name": "slot0_cup_progress_data",
+      "offset": 988,
+      "size": 172,
+      "type": "bytes",
+      "description": "Profile slot 0 cup/license progress data (first 0xAC bytes of 0x110-byte slot at +0x3DC).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac initializes 3 profile slots of stride 0x110 at 0x0201576C (+0x3DC), +0x4EC, +0x5FC."
+    },
+    {
+      "name": "slot0_status_flags",
+      "offset": 1160,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile slot 0 status/unlock word (initialized to 0xFFFFFFFF for empty slot).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac writes 0xFFFFFFFF at 0x02015390 + 0x488 (slot0 + 0xAC)."
+    },
+    {
+      "name": "slot0_player_name_glyphs",
+      "offset": 1166,
+      "size": 10,
+      "type": "bytes",
+      "description": "Profile slot 0 5-character player name glyphs (5 x u16_le, initialized to 0x0104 spaces).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac writes 5 x 0x0104 at 0x0201581E (save +0x48E = slot0 + 0xB2)."
+    },
+    {
+      "name": "slot0_checksum",
+      "offset": 1256,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Profile slot 0 16-bit checksum computed by FUN_080175b0 over 0x110 bytes.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac calls FUN_080175b0(0x0201576C, 0x110) and stores u16 result at 0x02015878 (save +0x4E8)."
+    },
+    {
+      "name": "slot1_status_flags",
+      "offset": 1432,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile slot 1 status/unlock word (initialized to 0xFFFFFFFF for empty slot).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac loop iteration 1 writes 0xFFFFFFFF at save +0x598 (slot1 + 0xAC)."
+    },
+    {
+      "name": "slot1_player_name_glyphs",
+      "offset": 1438,
+      "size": 10,
+      "type": "bytes",
+      "description": "Profile slot 1 5-character player name glyphs (5 x u16_le).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac loop iteration 1 writes 5 x 0x0104 at save +0x59E (slot1 + 0xB2)."
+    },
+    {
+      "name": "slot1_checksum",
+      "offset": 1528,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Profile slot 1 16-bit checksum computed by FUN_080175b0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac loop iteration 1 stores u16 checksum at save +0x5F8."
+    },
+    {
+      "name": "slot2_status_flags",
+      "offset": 1704,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Profile slot 2 status/unlock word (initialized to 0xFFFFFFFF for empty slot).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac loop iteration 2 writes 0xFFFFFFFF at save +0x6A8 (slot2 + 0xAC)."
+    },
+    {
+      "name": "slot2_player_name_glyphs",
+      "offset": 1710,
+      "size": 10,
+      "type": "bytes",
+      "description": "Profile slot 2 5-character player name glyphs (5 x u16_le).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac loop iteration 2 writes 5 x 0x0104 at save +0x6AE (slot2 + 0xB2)."
+    },
+    {
+      "name": "slot2_checksum",
+      "offset": 1800,
+      "size": 2,
+      "type": "u16_le",
+      "editable": false,
+      "description": "Profile slot 2 16-bit checksum computed by FUN_080175b0.",
+      "confidence": "confirmed",
+      "evidence": "FUN_080174ac loop iteration 2 stores u16 checksum at save +0x708."
     }
   ]
 }

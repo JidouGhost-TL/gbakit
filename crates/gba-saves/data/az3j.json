@@ -28,16 +28,91 @@
       "offset": 0,
       "size": 9,
       "type": "ascii",
+      "description": "Slot 0 9-byte ASCII magic ('ZOIDSCODI').",
       "confidence": "confirmed",
-      "evidence": "routine 0x0804abe4 reads 0x34-byte slot record at param_1*0x34 + 0x0E000000 and checks 'ZOIDSCODI'."
+      "evidence": "FUN_0804abe4 reads 0x34 bytes from param_1*0x34 + 0x0E000000 and compares first 9 bytes against 'ZOIDSCODI'.",
+      "editable": false
     },
     {
-      "name": "slot0_record_body",
+      "name": "slot0_active_flag",
       "offset": 9,
-      "size": 43,
-      "type": "bytes",
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 occupied/active flag (must be non-zero to display slot).",
       "confidence": "confirmed",
-      "evidence": "Remainder of 0x34-byte slot header record [0x09..0x34)."
+      "evidence": "FUN_0804abe4 checks local_37 (offset +0x09) != 0 before rendering slot summary."
+    },
+    {
+      "name": "slot0_money_hundreds",
+      "offset": 10,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 displayed money/credits divided by 100.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 reads sStack_36 (offset +0x0A) and passes sStack_36 * 100 to FUN_0804ad0c."
+    },
+    {
+      "name": "slot0_summary_stat_1",
+      "offset": 12,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 displayed numeric stat 1 (e.g., level/wins/chapter).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 reads sStack_34 (offset +0x0C) and passes it to FUN_0804ae10."
+    },
+    {
+      "name": "slot0_summary_stat_2",
+      "offset": 14,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 displayed numeric stat 2.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 reads sStack_32 (offset +0x0E) and passes it to FUN_0804af14."
+    },
+    {
+      "name": "slot0_summary_stat_3",
+      "offset": 16,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Slot 0 displayed numeric stat 3.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 reads sStack_30 (offset +0x10) and passes it to FUN_0804b014."
+    },
+    {
+      "name": "slot0_player_name",
+      "offset": 18,
+      "size": 14,
+      "type": "bytes",
+      "description": "Slot 0 14-byte encoded player/pilot name displayed on save menu.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 passes auStack_2e (offset +0x12, 14 bytes) to text renderer FUN_08006f94(0x13, ...)."
+    },
+    {
+      "name": "slot0_zoid_name",
+      "offset": 32,
+      "size": 14,
+      "type": "bytes",
+      "description": "Slot 0 14-byte encoded partner Zoid name displayed on save menu.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 passes auStack_20 (offset +0x20, 14 bytes) to text renderer FUN_08006f94(0x21, ...)."
+    },
+    {
+      "name": "slot0_location_or_zoid_id_a",
+      "offset": 46,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 lookup table index A rendered on save menu.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 passes local_12 (offset +0x2E) to FUN_08050728 and renders the returned string via FUN_08006f94."
+    },
+    {
+      "name": "slot0_location_or_zoid_id_b",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Slot 0 lookup table index B rendered on save menu.",
+      "confidence": "confirmed",
+      "evidence": "FUN_0804abe4 passes local_11 (offset +0x2F) to FUN_08050734 and renders the returned string via FUN_08006f94."
     }
   ]
 }

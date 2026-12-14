@@ -42,6 +42,7 @@
       "offset": 0,
       "size": 4,
       "type": "u32_le",
+      "editable": false,
       "description": "CRC-32/BZIP2 (MSB-first, poly=0x04c11db7, init=0xFFFFFFFF, xorout=0xFFFFFFFF) over 0x0004..0x09e8",
       "confidence": "confirmed",
       "evidence": "routine 0x08074f5c computes MSB-first CRC-32 poly 0x04c11db7, init ~0, ~crc over 0x9e4 bytes"
@@ -51,18 +52,82 @@
       "offset": 4,
       "size": 15,
       "type": "ascii",
+      "editable": false,
       "description": "System header magic 'AGBRIVIERA-SYS1'",
       "confidence": "confirmed",
       "evidence": "routine 0x08074e18 compares 15 bytes against 0x08093abc 'AGBRIVIERA-SYS1'"
     },
     {
-      "name": "system_data",
-      "offset": 19,
-      "size": 2517,
-      "type": "bytes",
-      "description": "Riviera system save block (0x09e8 bytes total)",
+      "name": "clear_status_flags",
+      "offset": 20,
+      "size": 1,
+      "type": "bitflags",
+      "description": "Game clear / New Game+ status bitflags (low 4 bits tested)",
       "confidence": "confirmed",
-      "evidence": "routine 0x0807557c reads 0x09e8 bytes from 0x0e000000"
+      "evidence": "FUN_0803adbe tests (*(u8*)(FUN_08027888()+0x14) & 0xf) != 0 (EWRAM 0x020084d4, SRAM 0x0014)"
+    },
+    {
+      "name": "extra_unlock_flags",
+      "offset": 22,
+      "size": 2,
+      "type": "bitflags",
+      "description": "Extra content / special CG unlock bitflags (bits 0..6)",
+      "confidence": "confirmed",
+      "evidence": "FUN_08036e62 sets bits 0..5 for IDs 0x35..0x3a and bit 6 for 0x4a in *(u16*)(FUN_08027888()+0x16) (EWRAM 0x020084d6, SRAM 0x0016)"
+    },
+    {
+      "name": "item_encyclopedia_flags",
+      "offset": 24,
+      "size": 92,
+      "type": "bytes",
+      "description": "Item encyclopedia / Extra collection unlock bitfield array (137+ items checked in FUN_080487d0)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803618c sets and FUN_080361bc tests bits in FUN_08027888()+0x18..0x73 via FUN_08035ae8 (EWRAM 0x020084d8, SRAM 0x0018)"
+    },
+    {
+      "name": "cg_gallery_flags",
+      "offset": 116,
+      "size": 60,
+      "type": "bytes",
+      "description": "CG gallery / event illustration unlock bitfield array",
+      "confidence": "confirmed",
+      "evidence": "FUN_08036208 sets and FUN_08036230 tests bits in FUN_08027888()+0x74..0xaf via FUN_08035ae8; also called by FUN_08036e62 (EWRAM 0x02008534, SRAM 0x0074)"
+    },
+    {
+      "name": "sound_event_flags",
+      "offset": 176,
+      "size": 332,
+      "type": "bytes",
+      "description": "Sound test / music / event unlock bitfield array",
+      "confidence": "confirmed",
+      "evidence": "FUN_08036274 sets bits in FUN_08027888()+0xb0..0x1fb via FUN_08035ae8 (EWRAM 0x02008570, SRAM 0x00b0)"
+    },
+    {
+      "name": "system_summary_header",
+      "offset": 508,
+      "size": 8,
+      "type": "bytes",
+      "description": "8-byte Extras/Collection summary block copied when opening Extras menu",
+      "confidence": "confirmed",
+      "evidence": "FUN_080487d0 copies 8 bytes from FUN_08027888()+0x1fc via FUN_0807b320 (EWRAM 0x020086bc, SRAM 0x01fc)"
+    },
+    {
+      "name": "voice_collection_flags",
+      "offset": 516,
+      "size": 8,
+      "type": "bytes",
+      "description": "Voice/ending collection unlock bitfield array",
+      "confidence": "confirmed",
+      "evidence": "FUN_080362e4 sets bits in FUN_08027888()+0x204..0x20b via FUN_08035ae8 (EWRAM 0x020086c4, SRAM 0x0204)"
+    },
+    {
+      "name": "system_records_tail",
+      "offset": 524,
+      "size": 2012,
+      "type": "bytes",
+      "description": "Remaining Riviera system save bitfields/records (0x020c..0x09e7)",
+      "confidence": "confirmed",
+      "evidence": "FUN_0803635c sets bits starting at FUN_08027888()+0x20c via FUN_08035ae8; full 0x09e8-byte system block loaded by FUN_0807557c (EWRAM 0x020086cc, SRAM 0x020c)"
     }
   ]
 }

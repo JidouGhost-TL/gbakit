@@ -17,20 +17,185 @@
   "checksums": [],
   "fields": [
     {
-      "name": "save_payload",
+      "name": "match_records_block_a",
       "offset": 0,
-      "size": 1820,
+      "size": 452,
       "type": "bytes",
+      "description": "Primary match/career records block A (EWRAM 0x0200bc20..0x0200bde3).",
       "confidence": "confirmed",
-      "evidence": "routine 0x0802cad4/routine 0x0802cc88 reads/writes 0x724 bytes from 0x0E000000 to 0x0200bc20."
+      "evidence": "FUN_0802cad4/FUN_0802cc88 copy 0x724 bytes between SRAM 0x0000 and EWRAM 0x0200bc20; +0x06 read as u16 in FUN_08036d60."
+    },
+    {
+      "name": "character_stats_table",
+      "offset": 452,
+      "size": 916,
+      "type": "bytes",
+      "description": "916-byte character/roster stats table (EWRAM 0x0200bde4..0x0200c177).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200bde4..0x0200c177 (SRAM 0x01C4), accessed via table pointer in FUN_080391f4."
+    },
+    {
+      "name": "profile_stat_words",
+      "offset": 1370,
+      "size": 6,
+      "type": "bytes",
+      "description": "3 x u16 profile summary values.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c17a..0x0200c17f (SRAM 0x055A), read in FUN_08036c1c."
+    },
+    {
+      "name": "unlock_flag_560",
+      "offset": 1376,
+      "size": 1,
+      "type": "u8",
+      "description": "Initializable state/mode byte 0 (set to 1 on new save).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c180 (SRAM 0x0560 = 0x0200c178+8), initialized to 1 in FUN_0802d3cc, read by FUN_0800028c/FUN_0801a0ac/FUN_0801a5c0/FUN_08035e60/FUN_08036c1c."
+    },
+    {
+      "name": "unlock_flag_561",
+      "offset": 1377,
+      "size": 1,
+      "type": "u8",
+      "description": "Initializable state/mode byte 1 (set to 1 on new save).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c181 (SRAM 0x0561 = 0x0200c178+9), initialized to 1 in FUN_0802d3cc, updated in FUN_08036d60, read by FUN_0800028c/FUN_08019fcc/FUN_08036c1c."
+    },
+    {
+      "name": "unlock_flag_562",
+      "offset": 1378,
+      "size": 1,
+      "type": "u8",
+      "description": "Initializable state/mode byte 2 (set to 1 on new save).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c182 (SRAM 0x0562 = 0x0200c178+10), initialized to 1 in FUN_0802d3cc, updated in FUN_08036d60, read by FUN_0800028c/FUN_0801a188/FUN_08036c1c."
+    },
+    {
+      "name": "skill_table_572",
+      "offset": 1394,
+      "size": 66,
+      "type": "bytes",
+      "description": "66-byte skill/training table.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c192..0x0200c1d3 (SRAM 0x0572), indexed in FUN_0800fae0/FUN_08014bf8."
+    },
+    {
+      "name": "player_full_name",
+      "offset": 1520,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte encoded player full name (surname + given name).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c210..0x0200c223 (SRAM 0x05F0), composed from surname and given name in FUN_0802d718."
+    },
+    {
+      "name": "player_surname",
+      "offset": 1540,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte encoded player surname.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c224..0x0200c22d (SRAM 0x0604), copied by FUN_0802d718 via FUN_0802cf40."
+    },
+    {
+      "name": "player_given_name",
+      "offset": 1550,
+      "size": 10,
+      "type": "bytes",
+      "description": "10-byte encoded player given name.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c22e..0x0200c237 (SRAM 0x060E), copied by FUN_0802d718 via FUN_0802cf40."
+    },
+    {
+      "name": "profile_bitfield_618",
+      "offset": 1560,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Bit-packed profile/calendar settings halfword (low nibble = 5, bits 4..8 = 5 on init).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c238 (SRAM 0x0618 = 0x0200c178+0xc0), initialized in FUN_0802d3cc and read by FUN_08030b78/FUN_0803aa0e/FUN_0803adde."
+    },
+    {
+      "name": "current_day_or_week",
+      "offset": 1584,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current day/chapter counter (initialized to 1 on new save).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c250 (SRAM 0x0630 = 0x0200c178+0xd8), initialized to 1 in FUN_0802d3cc, updated in FUN_0802fa08/FUN_08030d80."
+    },
+    {
+      "name": "current_sub_day",
+      "offset": 1586,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current sub-day/event counter (initialized to 0 on new save).",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c252 (SRAM 0x0632 = 0x0200c178+0xda), initialized to 0 in FUN_0802d3cc."
+    },
+    {
+      "name": "progress_counter_638",
+      "offset": 1592,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit progress/score counter at +0x638.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c258 (SRAM 0x0638), written in FUN_0800028c/FUN_08030d80, read in FUN_080314fc/FUN_0803164a."
+    },
+    {
+      "name": "progress_counter_644",
+      "offset": 1604,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit progress/score counter at +0x644.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c264 (SRAM 0x0644), written in FUN_08002166/FUN_08002192/FUN_0802fa08/FUN_08030d80, read in FUN_08000aca."
+    },
+    {
+      "name": "record_stat_656",
+      "offset": 1622,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit stat/record value A.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c276 (SRAM 0x0656), read in FUN_08019fcc/FUN_0802d238."
+    },
+    {
+      "name": "record_stat_658",
+      "offset": 1624,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit stat/record value B.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c278 (SRAM 0x0658), read in FUN_0801a188/FUN_0802d238."
+    },
+    {
+      "name": "record_stat_65a",
+      "offset": 1626,
+      "size": 2,
+      "type": "u16_le",
+      "description": "16-bit stat/record value C.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c27a (SRAM 0x065A), read in FUN_0801a0ac/FUN_0802d238."
     },
     {
       "name": "init_sentinel",
       "offset": 1820,
       "size": 2,
       "type": "u16_le",
+      "description": "Save initialization sentinel (fixed 0x5739).",
       "confidence": "confirmed",
-      "evidence": "routine 0x0802d3cc writes fixed 0x5739 at 0x71C; confirmed in live avaj.sav."
+      "evidence": "EWRAM 0x0200c33c (SRAM 0x071C = 0x0200c178+0x1c4), written as 0x5739 by FUN_0802d3cc and checked by FUN_0802cc88.",
+      "editable": false
+    },
+    {
+      "name": "footer_flag_720",
+      "offset": 1824,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Trailing 16-bit state/flag word at +0x720.",
+      "confidence": "confirmed",
+      "evidence": "EWRAM 0x0200c340 (SRAM 0x0720), written in FUN_08039b04/FUN_08039e48."
     }
   ]
 }

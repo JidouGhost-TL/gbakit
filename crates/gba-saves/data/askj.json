@@ -27,24 +27,217 @@
       "offset": 0,
       "size": 8,
       "type": "ascii",
+      "description": "8-byte ASCII save header magic ('STAR_COM').",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001c24 compares/writes 'STAR_COM' at 0x0E000000; confirmed in live askj.sav."
+      "evidence": "FUN_08001c24 reads/compares/writes 'STAR_COM' at 0x0E000000 via FUN_0802bfe0/FUN_0802c000.",
+      "editable": false
     },
     {
-      "name": "main_save_block",
+      "name": "state_byte_0",
       "offset": 8,
-      "size": 1496,
-      "type": "bytes",
+      "size": 1,
+      "type": "u8",
+      "description": "Primary state/mode byte at main_save +0x00.",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001c24 reads/writes 0x5D8 bytes at 0x0E000008."
+      "evidence": "IWRAM 0x030052a0 (SRAM 0x0008), read by FUN_0801aa2c/FUN_0801b4cc/FUN_0801d864."
+    },
+    {
+      "name": "init_flag_01",
+      "offset": 9,
+      "size": 1,
+      "type": "u8",
+      "description": "State flag byte initialized to 0 on new game.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052a1 (SRAM 0x0009), initialized to 0 in FUN_08024310, read in FUN_0800e5fc/FUN_0800f7fc."
+    },
+    {
+      "name": "init_flag_03",
+      "offset": 11,
+      "size": 1,
+      "type": "u8",
+      "description": "State byte initialized to 1 on new game.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052a3 (SRAM 0x000b), initialized to 1 in FUN_08024310, read/written in FUN_0802046c/FUN_08036000."
+    },
+    {
+      "name": "timer_active_flag",
+      "offset": 26,
+      "size": 1,
+      "type": "u8",
+      "description": "Active countdown timer flag (1 = timer running).",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052b2 (SRAM 0x001a); FUN_08024aac checks == 1 to increment IWRAM 0x030052b4 and clears to 0 on expiry."
+    },
+    {
+      "name": "timer_counter_1",
+      "offset": 28,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Countdown timer 1 tick counter.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052b4 (SRAM 0x001c), incremented in FUN_08024aac when timer_active_flag == 1."
+    },
+    {
+      "name": "event_timer_counter",
+      "offset": 32,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Active event duration tick counter.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052b8 (SRAM 0x0020), incremented in FUN_08024aac while active_event_id != 0xFF; resets to 0 on expiry."
+    },
+    {
+      "name": "active_event_id",
+      "offset": 36,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Currently active event/status ID (0xFF = none).",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052bc (SRAM 0x0024), initialized to 0xFF in FUN_08024310, checked != 0xFF in FUN_08024aac."
+    },
+    {
+      "name": "decay_timer_counter",
+      "offset": 40,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Periodic stat-update timer counter.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052c0 (SRAM 0x0028), incremented in FUN_08024aac; triggers FUN_08024650/FUN_0802481c/FUN_080248c4 on threshold."
+    },
+    {
+      "name": "total_play_ticks",
+      "offset": 44,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Total elapsed gameplay tick counter.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052c4 (SRAM 0x002c), initialized to 0 in FUN_08024310, incremented every tick in FUN_08024aac."
+    },
+    {
+      "name": "day_stage_counter",
+      "offset": 48,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current day/stage counter (initialized to 1).",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052c8 (SRAM 0x0030), initialized to 1 in FUN_08024310, read by 12 functions including FUN_080246d4..FUN_08024f74."
+    },
+    {
+      "name": "simulation_enabled",
+      "offset": 50,
+      "size": 1,
+      "type": "u8",
+      "description": "Simulation tick enable flag (non-zero enables FUN_08024aac updates).",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052ca (SRAM 0x0032), initialized to 0 in FUN_08024310, checked != 0 at entry of FUN_08024aac."
+    },
+    {
+      "name": "mood_status_mode",
+      "offset": 51,
+      "size": 1,
+      "type": "u8",
+      "description": "Current mood/condition state (0..4).",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052cb (SRAM 0x0033), switched on values 0..4 in FUN_08024aac and read by FUN_08004470..FUN_08005a04."
+    },
+    {
+      "name": "stat_value_a",
+      "offset": 55,
+      "size": 1,
+      "type": "u8",
+      "description": "Character/communicator stat A.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052cf (SRAM 0x0037), modified by FUN_080246d4/FUN_0802477c/FUN_08024e34/FUN_0802586c."
+    },
+    {
+      "name": "stat_value_b",
+      "offset": 56,
+      "size": 1,
+      "type": "u8",
+      "description": "Character/communicator stat B.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052d0 (SRAM 0x0038), modified by FUN_0802481c/FUN_080248c4/FUN_08024ed4/FUN_0802586c."
+    },
+    {
+      "name": "stat_value_c",
+      "offset": 57,
+      "size": 1,
+      "type": "u8",
+      "description": "Character/communicator stat C.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052d1 (SRAM 0x0039), modified by FUN_08024964/FUN_08024a0c/FUN_08024f74/FUN_0802586c."
+    },
+    {
+      "name": "points_or_energy",
+      "offset": 68,
+      "size": 4,
+      "type": "u32_le",
+      "description": "32-bit resource/points counter (initialized to 120 / 0x78).",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x030052dc (SRAM 0x0044), initialized to 0x78 in FUN_08024310, read/written by FUN_0801d864/FUN_08024484/FUN_0802d148."
+    },
+    {
+      "name": "stat_limit_a3",
+      "offset": 171,
+      "size": 1,
+      "type": "u8",
+      "description": "Parameter byte initialized to 10 on new game.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x03005343 (SRAM 0x00ab), initialized to 10 in FUN_08024310, read by FUN_0801ca90/FUN_0801d864/FUN_0801df60/FUN_0801e1c8."
+    },
+    {
+      "name": "player_name_string",
+      "offset": 200,
+      "size": 15,
+      "type": "bytes",
+      "description": "Encoded player/character name string.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x03005360 (SRAM 0x00c8), initialized via strcpy FUN_0800913c(0x03005360, DAT_08024444) in FUN_08024310."
+    },
+    {
+      "name": "param_cf",
+      "offset": 215,
+      "size": 1,
+      "type": "u8",
+      "description": "Parameter byte initialized to 20 (0x14) on new game.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x0300536f (SRAM 0x00d7), initialized to 0x14 in FUN_08024310, read/written by FUN_0802aade."
+    },
+    {
+      "name": "core_flag_db",
+      "offset": 227,
+      "size": 1,
+      "type": "u8",
+      "description": "Core progression/mode byte read across 25+ routines.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x0300537b (SRAM 0x00e3), written by FUN_0801153c/FUN_0802586c/FUN_08025b68, read by 26 functions."
+    },
+    {
+      "name": "core_flag_dd",
+      "offset": 229,
+      "size": 1,
+      "type": "u8",
+      "description": "Core status/chapter byte read across 25+ routines.",
+      "confidence": "confirmed",
+      "evidence": "IWRAM 0x0300537d (SRAM 0x00e5), written by FUN_08004470/FUN_0802586c/FUN_08025b68, read by 26 functions."
     },
     {
       "name": "system_block",
       "offset": 2056,
+      "size": 20,
+      "type": "bytes",
+      "description": "20-byte system block (IWRAM 0x03006100).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08001c24 clears and writes 0x14 bytes from IWRAM 0x03006100 to SRAM 0x0E000808."
+    },
+    {
+      "name": "config_block",
+      "offset": 31072,
       "size": 24,
       "type": "bytes",
+      "description": "24-byte configuration/extra block (IWRAM 0x030060e0).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08001c24 reads/writes 0x14..0x18 bytes at 0x0E000808."
+      "evidence": "FUN_08001c24 reads/writes 0x18 bytes between IWRAM 0x030060e0 and SRAM 0x0E007960."
     }
   ]
 }

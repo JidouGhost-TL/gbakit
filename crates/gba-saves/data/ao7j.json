@@ -92,24 +92,184 @@
       "offset": 0,
       "size": 15,
       "type": "ascii",
+      "editable": false,
+      "description": "Slot 0 15-byte ASCII signature 'One Peace AGB  '.",
       "confidence": "confirmed",
-      "evidence": "routine 0x08045aa0/routine 0x08045d30 compares/writes 15-byte 'One Peace AGB  ' at slot*0x1000."
+      "evidence": "FUN_08045aa0/FUN_08045d30 checks/writes 15-byte 'One Peace AGB  ' at slot*0x1000."
     },
     {
       "name": "slot0_checksum_sum8",
       "offset": 15,
       "size": 1,
       "type": "u8",
+      "editable": false,
+      "description": "Slot 0 8-bit sum checksum over the 0xD80-byte payload starting at +0x10.",
       "confidence": "confirmed",
-      "evidence": "routine 0x08045aa0 verifies byte[0x0F] == sum8 over dynamic payload length starting at +0x10."
+      "evidence": "FUN_08045aa0/FUN_08045d30 verifies/stores sum8 over 0xD80 payload bytes (length from FUN_0800629c) at +0x0F."
     },
     {
-      "name": "slot0_payload",
-      "offset": 16,
-      "size": 3824,
-      "type": "bytes",
+      "name": "save_header_flag_a",
+      "offset": 24,
+      "size": 1,
+      "type": "u8",
+      "description": "Save header flag byte A (+0x08 in 0x02007000 save struct).",
       "confidence": "confirmed",
-      "evidence": "routine 0x08045aa0 reads 0xF00 bytes from slot*0x1000 (4 slots at 0x0000, 0x1000, 0x2000, 0x3000)."
+      "evidence": "FUN_0800644c returns *(u8*)(*0x081B7C94 + 8), where *0x081B7C94 = 0x02007000 (saved at slot +0x10)."
+    },
+    {
+      "name": "save_header_flag_b",
+      "offset": 25,
+      "size": 1,
+      "type": "u8",
+      "description": "Save header flag byte B (+0x09 in 0x02007000 save struct).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006458 returns *(u8*)(*0x081B7C94 + 9)."
+    },
+    {
+      "name": "current_bgm_id",
+      "offset": 26,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current active BGM track ID (+0x0A in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800622c plays BGM via FUN_0804baf4(param_1) and stores it at *(u16*)(*0x081B7C94 + 0x0A)."
+    },
+    {
+      "name": "current_sub_bgm_id",
+      "offset": 28,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Secondary/fallback BGM track ID (+0x0C in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006254 calls FUN_0804baf4(param_1) and stores it at *(u16*)(*0x081B7C94 + 0x0C)."
+    },
+    {
+      "name": "party_leader_flag",
+      "offset": 45,
+      "size": 1,
+      "type": "u8",
+      "description": "Party leader/status byte (+0x1D in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080064ec/FUN_080064f8 writes/reads *(u8*)(*0x081B7C94 + 0x1D); FUN_08006544 clears it when adding member 5."
+    },
+    {
+      "name": "party_member_count",
+      "offset": 47,
+      "size": 1,
+      "type": "u8",
+      "description": "Number of active party members in the roster array (+0x1F in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080065f4 reads +0x1F; FUN_08006544 increments +0x1F and appends new member ID to +0x20."
+    },
+    {
+      "name": "party_member_order",
+      "offset": 48,
+      "size": 12,
+      "type": "bytes",
+      "description": "Active party member ID list (+0x20..+0x2B in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006544 appends to *0x081B7C94 + 0x20 + count; FUN_080065d4/FUN_080065e4 reads entries."
+    },
+    {
+      "name": "save_location_chapter_id",
+      "offset": 60,
+      "size": 2,
+      "type": "u16_le",
+      "description": "Current island/map location ID displayed on the save-slot select screen (+0x2C in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006274 reads *(u16*)(slot + 0x2C) for slot preview in FUN_08045b70; written by FUN_0800649c."
+    },
+    {
+      "name": "save_position_params",
+      "offset": 62,
+      "size": 10,
+      "type": "bytes",
+      "description": "5 x u16_le player map coordinates and orientation parameters (+0x2E..+0x37 in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800649c writes 6 consecutive u16 parameters to +0x2C, +0x2E, +0x30, +0x32, +0x34, +0x36."
+    },
+    {
+      "name": "play_time_or_bounty",
+      "offset": 292,
+      "size": 4,
+      "type": "u32_le",
+      "description": "Play time / summary word displayed on the save-slot select screen (+0x114 in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08006284 reads *(u32*)(slot + 0x114) for slot summary in FUN_08045b70."
+    },
+    {
+      "name": "event_variables_table",
+      "offset": 552,
+      "size": 1851,
+      "type": "bytes",
+      "description": "1,851-byte (0x73B) scenario/event variable byte array (+0x218..+0x952 in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800693c indexes *(u8*)(*0x081B7C94 + 0x218 + idx) for idx <= 0x73A."
+    },
+    {
+      "name": "story_bitflags_a",
+      "offset": 2403,
+      "size": 384,
+      "type": "bytes",
+      "description": "384-byte story/treasure bitflag array A (+0x953..+0xAD2 in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080067dc sets bit (id & 7) at *0x081B7C94 + 0x953 + (id >> 3)."
+    },
+    {
+      "name": "story_bitflags_b",
+      "offset": 2787,
+      "size": 523,
+      "type": "bytes",
+      "description": "523-byte story/chest bitflag array B (+0xAD3..+0xCDD in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800695c sets bit (id & 7) at *0x081B7C94 + 0xAD3 + (id >> 3)."
+    },
+    {
+      "name": "currency_or_berries_word",
+      "offset": 3310,
+      "size": 2,
+      "type": "i16_le",
+      "description": "Signed 16-bit counter/currency value (+0xCDE in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_080067b0 writes and FUN_080067c4 reads *(i16*)(*0x081B7C94 + 0xCDE)."
+    },
+    {
+      "name": "slot_tail_config_block",
+      "offset": 3344,
+      "size": 128,
+      "type": "bytes",
+      "description": "128-byte trailing configuration sub-block (+0xD00..+0xD7F in 0x02007000).",
+      "confidence": "confirmed",
+      "evidence": "FUN_0800627c returns slot_base + 0xD00 (end of 0xD80-byte payload)."
+    },
+    {
+      "name": "siri_block_magic",
+      "offset": 16128,
+      "size": 16,
+      "type": "ascii",
+      "editable": false,
+      "description": "16-byte ASCII signature 'One Peace Siri  ' at 0x3F00.",
+      "confidence": "confirmed",
+      "evidence": "FUN_08045848 verifies 16 bytes at 0x0E003F00 against 'One Peace Siri  '."
+    },
+    {
+      "name": "siri_code_payload",
+      "offset": 16144,
+      "size": 6,
+      "type": "bytes",
+      "description": "6-byte bonus/password unlock payload at [0x3F10..0x3F16).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08045848 reads and sums 6 bytes at 0x0E003F10..0x0E003F15."
+    },
+    {
+      "name": "siri_block_checksum",
+      "offset": 16150,
+      "size": 1,
+      "type": "u8",
+      "editable": false,
+      "description": "8-bit sum checksum over the 6-byte Siri payload [0x3F10..0x3F16).",
+      "confidence": "confirmed",
+      "evidence": "FUN_08045848 compares byte at 0x0E003F16 against sum8 of 0x3F10..0x3F15."
     }
   ]
 }
