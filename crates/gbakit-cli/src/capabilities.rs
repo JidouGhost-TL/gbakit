@@ -945,6 +945,13 @@ impl CapabilitiesManifest {
                     notes: "Konami Pawapoke custom tag-byte RLE codec and 12-byte VRAM/PRAM/EWRAM descriptor-driven stream scanner (gated on verified 24-byte Thumb decompressor signature) with lossless round-trip verification",
                 },
                 FormatCapability {
+                    id: "studio.nst-soundbank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Nintendo Software Technology (NST) GBA soundbank (28-byte SFX descriptor table + contiguous signed 8-bit SFX PCM pool + 12-byte song table + music PCM wave pool + S3M/IT-packed XM song modules) with byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

@@ -463,10 +463,17 @@ fn scan_kceh_banks(rom: &[u8]) -> Vec<KonamiSampleEntry> {
 /// Validated 12-byte KCEJ inline sample header with its ROM offset.
 struct ParsedKcejHeader {
     hdr_off: usize,
+    pitch_base: u32,
     sample_len: usize,
+    is_compressed: bool,
 }
 
 /// Validate a 12-byte KCEJ sample header referenced by a GBA ROM bus pointer `ptr`.
+///
+/// Supports both uncompressed PCM entries (`sample_len` bit 31 == 0) and
+/// compressed KCEJ voice/sample entries (`sample_len` bit 31 == 1, where bits
+/// 0..30 hold the decompressed byte length and the compressed payload spans up
+/// to the next sample header in the pointer table).
 fn parse_kcej_header_at_ptr(rom: &[u8], ptr: u32, max_ptr: u32) -> Option<ParsedKcejHeader> {
     if ptr < GBA_ROM_BUS_BASE || ptr >= max_ptr || (ptr & 3) != 0 {
         return None;
@@ -474,7 +481,8 @@ fn parse_kcej_header_at_ptr(rom: &[u8], ptr: u32, max_ptr: u32) -> Option<Parsed
 
     let hdr_off = (ptr - GBA_ROM_BUS_BASE) as usize;
     let hdr = KcejSampleHeader::parse(rom.get(hdr_off..)?).ok()?;
-    let sample_len = hdr.sample_len as usize;
+    let is_compressed = (hdr.sample_len & 0x8000_0000) != 0;
+    let sample_len = (hdr.sample_len & 0x7FFF_FFFF) as usize;
 
     if !(0x200..=0x8000).contains(&hdr.pitch_base)
         || !(MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&sample_len)
@@ -482,25 +490,37 @@ fn parse_kcej_header_at_ptr(rom: &[u8], ptr: u32, max_ptr: u32) -> Option<Parsed
         return None;
     }
 
-    let data_end = hdr_off
-        .checked_add(KCEJ_SAMPLE_HEADER_SIZE)?
-        .checked_add(sample_len)?;
-    if data_end > rom.len() {
+    let min_end = if is_compressed {
+        hdr_off
+            .checked_add(KCEJ_SAMPLE_HEADER_SIZE)?
+            .checked_add(MIN_SAMPLE_BYTES)?
+    } else {
+        hdr_off
+            .checked_add(KCEJ_SAMPLE_HEADER_SIZE)?
+            .checked_add(sample_len)?
+    };
+    if min_end > rom.len() {
         return None;
     }
 
-    if hdr.loop_offset != -1 && hdr.loop_offset < 0 {
+    if is_compressed {
+        if hdr.loop_offset != -1 {
+            return None;
+        }
+    } else if hdr.loop_offset != -1 && hdr.loop_offset < 0 {
         return None;
     }
 
     Some(ParsedKcejHeader {
         hdr_off,
+        pitch_base: hdr.pitch_base,
         sample_len,
+        is_compressed,
     })
 }
 
 /// Scan a GBA ROM for Konami KCEJ sample pointer tables targeting 12-byte inline
-/// signed 8-bit PCM samples via [`konami_kce`].
+/// signed 8-bit PCM or `bit31 == 1` compressed samples via [`konami_kce`].
 fn scan_kcej_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
     let rlen = rom.len();
     if rlen < 32 {
@@ -518,7 +538,7 @@ fn scan_kcej_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
         if parse_kcej_header_at_ptr(rom, p0, max_ptr).is_some() {
             let mut cur = off;
             let mut table_entries: Vec<ParsedKcejHeader> = Vec::new();
-            let mut last_valid: Option<(u32, u32)> = None;
+            let mut last_valid: Option<(u32, u32, bool)> = None;
             let mut null_run = 0usize;
 
             while cur + 4 <= rlen {
@@ -536,28 +556,65 @@ fn scan_kcej_tables(rom: &[u8]) -> Vec<KonamiSampleEntry> {
                     break;
                 };
 
-                if let Some((prev_p, prev_len)) = last_valid {
-                    let expected_min = prev_p
-                        .saturating_add(KCEJ_SAMPLE_HEADER_SIZE as u32)
-                        .saturating_add(prev_len);
-                    if p < expected_min || p > expected_min.saturating_add(64) {
-                        break;
+                if let Some((prev_p, prev_len, prev_compressed)) = last_valid {
+                    if prev_compressed {
+                        let min_p = prev_p.saturating_add(KCEJ_SAMPLE_HEADER_SIZE as u32);
+                        let max_p = min_p.saturating_add(prev_len).saturating_add(64);
+                        if p < min_p || p > max_p {
+                            break;
+                        }
+                    } else {
+                        let expected_min = prev_p
+                            .saturating_add(KCEJ_SAMPLE_HEADER_SIZE as u32)
+                            .saturating_add(prev_len);
+                        if p < expected_min || p > expected_min.saturating_add(64) {
+                            break;
+                        }
                     }
                 }
 
                 null_run = 0;
-                last_valid = Some((p, hdr.sample_len as u32));
+                last_valid = Some((p, hdr.sample_len as u32, hdr.is_compressed));
                 table_entries.push(hdr);
                 cur += 4;
             }
 
-            if table_entries.len() >= 5
+            let has_uncompressed = table_entries.iter().any(|h| !h.is_compressed);
+            let min_entries = if has_uncompressed { 5 } else { 8 };
+            if table_entries.len() >= min_entries
                 && table_entries.iter().any(|h| h.sample_len >= 128)
             {
-                for hdr in table_entries {
+                for i in 0..table_entries.len() {
+                    let hdr = &table_entries[i];
                     if !seen_hdrs.insert(hdr.hdr_off) {
                         continue;
                     }
+                    if hdr.is_compressed {
+                        let Some(next_hdr) = table_entries.get(i + 1) else {
+                            continue;
+                        };
+                        let span_len = next_hdr.hdr_off.saturating_sub(hdr.hdr_off);
+                        if span_len < KCEJ_SAMPLE_HEADER_SIZE || hdr.hdr_off + span_len > rlen {
+                            continue;
+                        }
+                        let sample_rate = ((hdr.pitch_base as f64 / 4096.0) * mix_rate)
+                            .round()
+                            .clamp(4_000.0, 48_000.0) as u32;
+                        let idx = results.len();
+                        results.push(KonamiSampleEntry {
+                            index: idx,
+                            variant: KonamiEngineVariant::Kcej,
+                            rom_offset: hdr.hdr_off,
+                            size: span_len,
+                            sample_rate,
+                            root_key: 60,
+                            loop_start: None,
+                            is_rle: true,
+                            pcm_data: Vec::new(),
+                        });
+                        continue;
+                    }
+
                     let idx = results.len();
                     let Ok(view) =
                         KonamiSampleView::parse_kcej(idx as u32, &rom[hdr.hdr_off..], mix_rate)
@@ -1045,5 +1102,42 @@ mod tests {
             cur += 68;
         }
         assert!(scan_konami_soundpool(&fp_rom).is_empty());
+    }
+
+    #[test]
+    fn scans_kcej_12byte_mixed_pcm_and_bit31_compressed_table() {
+        let mut rom = vec![0u8; 0x8000];
+        // KCEJ signature
+        rom[0x0200..0x0204].copy_from_slice(&0xF600_0004u32.to_le_bytes());
+        rom[0x0204..0x0208].copy_from_slice(&[0x82, 0x23, 0x9B, 0x00]);
+
+        // 8-entry pointer table at 0x0400 with 16-byte-aligned 12-byte KCEJ headers:
+        // entries 0..3 uncompressed PCM, entries 3..8 bit31==1 compressed samples.
+        let tbl_off = 0x0400usize;
+        let mut data_cur = 0x1000usize;
+        for i in 0..8usize {
+            let ptr = GBA_ROM_BUS_BASE + data_cur as u32;
+            rom[tbl_off + i * 4..tbl_off + (i + 1) * 4].copy_from_slice(&ptr.to_le_bytes());
+            rom[data_cur..data_cur + 4].copy_from_slice(&0x0616u32.to_le_bytes());
+            rom[data_cur + 8..data_cur + 12].copy_from_slice(&(-1i32).to_le_bytes());
+            if i < 3 {
+                let ulen: u32 = 300;
+                rom[data_cur + 4..data_cur + 8].copy_from_slice(&ulen.to_le_bytes());
+                data_cur = (data_cur + 12 + 300 + 15) & !15;
+            } else {
+                let flags_len: u32 = 0x8000_0000 | 512;
+                rom[data_cur + 4..data_cur + 8].copy_from_slice(&flags_len.to_le_bytes());
+                data_cur = (data_cur + 12 + 240 + 15) & !15;
+            }
+        }
+
+        let samples = scan_konami_soundpool(&rom);
+        // 3 uncompressed + 4 compressed (final compressed entry has no next pointer so skipped)
+        assert_eq!(samples.len(), 7);
+        assert!(!samples[0].is_rle);
+        assert_eq!(samples[0].size, 300);
+        assert!(samples[3].is_rle);
+        assert_eq!(samples[3].size, 256); // align16(12 + 240)
+        assert!(samples[3].pcm_data.is_empty());
     }
 }
