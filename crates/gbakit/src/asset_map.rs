@@ -30,7 +30,8 @@ use gba_rom::{
     scan_pointer_tables, scan_ppu_transfers, validate_studio_format_slice, AgbHeader,
     ArchiveFormat, PointerTableScanOptions, PpuTargetKind,
     FORMAT_ID_A2M_ARCHIVE, FORMAT_ID_ALPHADREAM_LZ,
-    FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BROCCOLI_DMS,
+    FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BARKING_LIZARDS_VFS,
+    FORMAT_ID_BROCCOLI_DMS,
     FORMAT_ID_BROCCOLI_DSC, FORMAT_ID_BROCCOLI_MCM_PIPELINE, FORMAT_ID_BROCCOLI_MMM,
     FORMAT_ID_BROW,
     FORMAT_ID_BROWNIE_OFFSET_BANK,
@@ -46,7 +47,8 @@ use gba_rom::{
     FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
     FORMAT_ID_GRIPTONITE_SPRITE_LZRLE, FORMAT_ID_GZIP, FORMAT_ID_HALFBRICK_HBPAK,
-    FORMAT_ID_INDEPENDENT_ARTS_DAUP, FORMAT_ID_IS_ASC03, FORMAT_ID_JCG_ENGINE,
+    FORMAT_ID_INDEPENDENT_ARTS_DAUP, FORMAT_ID_INTI_CREATES_GFX_BANK, FORMAT_ID_IS_ASC03,
+    FORMAT_ID_JCG_ENGINE,
     FORMAT_ID_JPEG_JFIF, FORMAT_ID_JUPITER_AOB, FORMAT_ID_KCEJ_BG_BUNDLE,
     FORMAT_ID_KCEJ_SPRITE_BUNDLE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_KONAMI_KCE_LZ2BIT,
@@ -69,7 +71,7 @@ use gba_rom::{
     FORMAT_ID_VIDEO_SVQ1_GBA, FORMAT_ID_VIDEO_VV_VPX2, FORMAT_ID_VISUAL_IMPACT_LZ87,
     FORMAT_ID_VISUAL_IMPACT_VFS,
     FORMAT_ID_VISUAL_IMPACT_VFS_V1,
-    FORMAT_ID_VV_ISO_LEVEL,
+    FORMAT_ID_VV_ANIM_BANK, FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZLIB, HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -4676,7 +4678,9 @@ fn test_decode_entry(
             | FORMAT_ID_VIDEO_VV_VPX2
             | FORMAT_ID_VD_DEV_VC
             | FORMAT_ID_DIMPS_SPRITE_BANK
-            | FORMAT_ID_DE_CRS => {
+            | FORMAT_ID_DE_CRS
+            | FORMAT_ID_INTI_CREATES_GFX_BANK
+            | FORMAT_ID_BARKING_LIZARDS_VFS => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_CLIMAX_GFX_BUNDLE => {
@@ -4746,6 +4750,10 @@ fn test_decode_entry(
                     slice.len(),
                 )
                 .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_VV_ANIM_BANK => {
+                gba_rom::formats::vv_anim_bank::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             "video.mobiclip-v1" => {
                 MobiclipStreamView::parse_at(rom, off).map_err(|e| e.to_string())?;
