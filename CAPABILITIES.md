@@ -256,6 +256,14 @@ Formats:
     Sonic Team / Sonic Battle fighter 16-color RGB555 palette + contiguous 4bpp sprite tile banks (verified from BSBE::FUN_0800186c/FUN_080069ac, supporting standalone and 2-in-1 multi-carts) with byte-identical repacking
   - video.vv-vpx2 [video] (tier 3): parse, decode, reproduce
     Vicarious Visions vpx2 GBA video containers (24-byte header, optional 255-node Huffman tables, and exact chained variable-length frame streams) with byte-identical repacking
+  - compress.vd-dev-vc [compress] (tier 3): parse, decode, reproduce
+    Velez & Dubail (VD-Dev) VC escape-coded and Elias-gamma LZ77+RLE compression (verified from AVRE::FUN_080040d8, B3RE::FUN_08254348, BLXP::FUN_08458f3c) with full decode, encode, and byte-identical repacking
+  - studio.dimps-sprite-bank [studio] (tier 3): parse, decode, reproduce
+    Dimps GBA Engine 6-pointer SpriteTables contiguous animation/dimension/OAM/palette/4bpp-tile banks (verified from ASOE::FUN_0801a6e4 and BDVE::FUN_080014ce) with byte-identical repacking
+  - studio.digitaleclipse-asset-table [studio] (tier 3): parse, decode, reproduce
+    Digital Eclipse 12-byte (rom_ptr, size, mode) Master Asset Tables (verified from A2SE::FUN_08009f74, supporting single-ROM and bank-switched multi-carts) with BIOS-header cross-validation and byte-identical repacking
+  - studio.digitaleclipse-crs [studio] (tier 3): parse, decode, reproduce
+    Digital Eclipse CRS (0x05CRS) character/sprite 4bpp tile banks (verified from ASYE::FUN_0801584c/FUN_08004e3c, supporting single-ROM and bank-switched multi-carts) with byte-identical repacking
   - text.charmap-scripts [text] (tier 2): parse, decode, reproduce, edit
     Charmap table scanning, string extraction, and pointer-aware in-ROM replacement
   - text.huffman-scripts [text] (tier 2): parse, decode, reproduce, edit
