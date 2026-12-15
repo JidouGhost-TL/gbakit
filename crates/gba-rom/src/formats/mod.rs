@@ -43,6 +43,8 @@ pub mod bpe_archives;
 pub mod broccoli;
 pub mod brow;
 pub mod brownie_bank;
+pub mod banpresto_fc_lz;
+pub mod brownie_sjis_script;
 pub mod brownie_u16_bank;
 pub mod camelot_archive;
 pub mod camelot_m4a_dpcm;
@@ -112,6 +114,8 @@ pub mod konami_kce_lz2bit_table;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_lzff;
+pub mod m4a_elf_adpcm4;
+pub mod tdk_be24_lz;
 pub mod konami_mugenborg_gfx;
 pub mod konami_pawapoke_rle;
 pub mod lha_lh5;
@@ -524,6 +528,18 @@ pub const FORMAT_ID_MARVELOUS_LZ_BANK: &str = "studio.marvelous-lz-bank";
 
 /// Canonical format ID for Brownie Brown wrapping-u16 offset-table archives (`studio.brownie-u16-bank`).
 pub const FORMAT_ID_BROWNIE_U16_BANK: &str = "studio.brownie-u16-bank";
+
+/// Canonical format ID for TDK Core / Success BE24-LZSS streams (`compress.tdk-be24-lz`).
+pub const FORMAT_ID_TDK_BE24_LZ: &str = "compress.tdk-be24-lz";
+
+/// Canonical format ID for Banpresto 0xFC pattern-RLE + absolute-offset LZ streams (`compress.banpresto-fc-lz`).
+pub const FORMAT_ID_BANPRESTO_FC_LZ: &str = "compress.banpresto-fc-lz";
+
+/// Canonical format ID for Konami / Mobile21 ELF-wrapped M4A-header 4-bit ADPCM voice clips (`studio.m4a-elf-adpcm4`).
+pub const FORMAT_ID_M4A_ELF_ADPCM4: &str = "studio.m4a-elf-adpcm4";
+
+/// Canonical format ID for Brownie Brown 0x1A-tagged Shift-JIS script banks (`studio.brownie-sjis-script`).
+pub const FORMAT_ID_BROWNIE_SJIS_SCRIPT: &str = "studio.brownie-sjis-script";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -1043,6 +1059,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(konami_lzff::scan_konami_lzff(rom));
     found.extend(marvelous_lz_bank::scan_marvelous_lz_banks(rom));
     found.extend(brownie_u16_bank::scan_brownie_u16_banks(rom));
+    // Wave P2 (TDK BE24-LZSS, Banpresto FC-LZ, M4A ELF-ADPCM4 voice bank, Brownie 1A-Shift-JIS script bank)
+    found.extend(tdk_be24_lz::scan_tdk_be24_lz(rom));
+    found.extend(banpresto_fc_lz::scan_banpresto_fc_lz(rom));
+    found.extend(m4a_elf_adpcm4::scan_m4a_elf_adpcm4(rom));
+    found.extend(brownie_sjis_script::scan_brownie_sjis_script(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1564,6 +1585,10 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = bank.to_bytes();
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
+        FORMAT_ID_TDK_BE24_LZ => tdk_be24_lz::validate(slice),
+        FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),
+        FORMAT_ID_M4A_ELF_ADPCM4 => m4a_elf_adpcm4::validate(slice),
+        FORMAT_ID_BROWNIE_SJIS_SCRIPT => brownie_sjis_script::validate(slice),
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
             let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;

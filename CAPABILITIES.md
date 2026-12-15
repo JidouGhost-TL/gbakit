@@ -316,6 +316,14 @@ Formats:
     Marvelous Entertainment multi-chunk GBA BIOS LZ77 graphics bank container (Galaxy Angel, Sister Princess)
   - studio.brownie-u16-bank [studio] (tier 3): parse, decode, reproduce
     Brownie Brown wrapping-u16 offset-table dialogue and asset archive (Sword of Mana, Magical Vacation, Mother 3)
+  - compress.tdk-be24-lz [compress] (tier 3): parse, decode, reproduce
+    TDK Core / Success 24-bit big-endian length-prefixed LZSS codec with 10-bit distance / 5-bit match length (Cardcaptor Sakura, Shimura Ken no Baka Tonosama)
+  - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
+    Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
+  - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
+    Konami / Mobile21 ELF32-wrapped M4A WaveData 4-bit ADPCM voice bank with embedded .symtab/.strtab/.shstrtab metadata tail (Mini Moni.: Mika no Happy Morning Chatty)
+  - studio.brownie-sjis-script [studio] (tier 3): parse, decode
+    Brownie Brown 0x1A-opcode tagged, 0x1A 0xFF-terminated 4-byte-aligned Shift-JIS dialogue and event script banks (Sennen Kazoku)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

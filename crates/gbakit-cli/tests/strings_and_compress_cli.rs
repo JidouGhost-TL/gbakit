@@ -455,6 +455,8 @@ fn compress_list_reports_all_63_codecs() {
         "compress.takara-dpcm",
         "compress.tonkinhouse-lz",
         "compress.konami-lzff",
+        "compress.tdk-be24-lz",
+        "compress.banpresto-fc-lz",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -523,6 +525,8 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("av-chas", "compress.av-chas"),
         ("av-chac", "compress.av-chas"),
         ("konami-lzff", "compress.konami-lzff"),
+        ("tdk-be24-lz", "compress.tdk-be24-lz"),
+        ("banpresto-fc-lz", "compress.banpresto-fc-lz"),
     ];
 
     for (codec_arg, expected_canonical) in codecs_to_test {
