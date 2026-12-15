@@ -1271,8 +1271,21 @@ const MIN_WAVEDATA_CHAIN_LEN: usize = 8;
 /// Maximum `WaveDataHeader::size` accepted by the contiguous chain scanner (2 MiB).
 const MAX_WAVEDATA_CHAIN_SIZE: usize = 2 * 1024 * 1024;
 
-/// Validate a 16-byte M4A `WaveDataHeader` at `off` and return its encoded payload length.
-fn validate_wavedata_chain_header(rom: &[u8], off: usize) -> Option<usize> {
+/// Exact encoded byte length of a Nintendo M4A/Pokemon Gen 3 4-bit quadratic DPCM sample
+/// when the final partial 64-sample block is truncated to `1 + rem / 2` bytes (instead of
+/// padding the last block to a full 33 bytes).
+#[must_use]
+pub const fn dpcm_exact_encoded_len(sample_count: usize) -> usize {
+    let full_blocks = sample_count / DPCM_BLOCK_SAMPLES;
+    let rem = sample_count % DPCM_BLOCK_SAMPLES;
+    let tail = if rem == 0 { 0 } else { 1 + rem / 2 };
+    full_blocks * DPCM_BLOCK_BYTES + tail
+}
+
+/// Validate a 16-byte M4A `WaveDataHeader` at `off` and return `(exact_payload_len, alt_payload_len)`.
+/// For DPCM (`wave_type == 1`), `exact_payload_len` uses exact partial-block truncation (Pokemon Gen 3
+/// `aif2pcm` cries) and `alt_payload_len` is `Some(dpcm_encoded_len)` when different.
+fn validate_wavedata_chain_header(rom: &[u8], off: usize) -> Option<(usize, Option<usize>)> {
     if off + 16 > rom.len() {
         return None;
     }
@@ -1293,15 +1306,17 @@ fn validate_wavedata_chain_header(rom: &[u8], off: usize) -> Option<usize> {
     if !(16..=MAX_WAVEDATA_CHAIN_SIZE).contains(&size_usize) || loop_start > size {
         return None;
     }
-    let payload_len = if wave_type == 1 {
-        dpcm_encoded_len(size_usize)
+    let (payload_len, alt_len) = if wave_type == 1 {
+        let exact = dpcm_exact_encoded_len(size_usize);
+        let padded = dpcm_encoded_len(size_usize);
+        (exact, (padded != exact).then_some(padded))
     } else {
-        size_usize
+        (size_usize, None)
     };
     if off.checked_add(16)?.checked_add(payload_len)? > rom.len() {
         return None;
     }
-    Some(payload_len)
+    Some((payload_len, alt_len))
 }
 
 /// Scan a GBA ROM (or sub-ROM at `base_bus_addr`) for 4-byte-aligned contiguous chains
@@ -1325,7 +1340,7 @@ pub fn scan_m4a_wavedata_chains(rom: &[u8], base_bus_addr: u32) -> Vec<u32> {
             off += 4;
             continue;
         }
-        let Some(first_plen) = validate_wavedata_chain_header(rom, off) else {
+        let Some((first_plen, first_alt)) = validate_wavedata_chain_header(rom, off) else {
             off += 4;
             continue;
         };
@@ -1333,26 +1348,35 @@ pub fn scan_m4a_wavedata_chains(rom: &[u8], base_bus_addr: u32) -> Vec<u32> {
         let mut chain = vec![off];
         let mut cur = off;
         let mut cplen = first_plen;
-        while let Some(end_off) = cur.checked_add(16).and_then(|v| v.checked_add(cplen)) {
-            let n1 = (end_off + 3) & !3;
-            let n2 = (end_off + 4) & !3;
+        let mut calt = first_alt;
+        loop {
             let mut next_hit = None;
-            let cands = if n2 != n1 { [n1, n2] } else { [n1, n1] };
-            for &cand in &cands {
-                if cand > cur && !visited.contains(&cand) {
-                    if let Some(p2) = validate_wavedata_chain_header(rom, cand) {
-                        next_hit = Some((cand, p2));
+            for plen_try in [Some(cplen), calt].into_iter().flatten() {
+                if let Some(end_off) = cur.checked_add(16).and_then(|v| v.checked_add(plen_try)) {
+                    let n1 = (end_off + 3) & !3;
+                    let n2 = (end_off + 4) & !3;
+                    let cands = if n2 != n1 { [n1, n2] } else { [n1, n1] };
+                    for &cand in &cands {
+                        if cand > cur && !visited.contains(&cand) {
+                            if let Some((p2, a2)) = validate_wavedata_chain_header(rom, cand) {
+                                next_hit = Some((cand, p2, a2));
+                                break;
+                            }
+                        }
+                        if n2 == n1 {
+                            break;
+                        }
+                    }
+                    if next_hit.is_some() {
                         break;
                     }
                 }
-                if n2 == n1 {
-                    break;
-                }
             }
-            if let Some((nxt, nxt_plen)) = next_hit {
+            if let Some((nxt, nxt_plen, nxt_alt)) = next_hit {
                 chain.push(nxt);
                 cur = nxt;
                 cplen = nxt_plen;
+                calt = nxt_alt;
             } else {
                 break;
             }

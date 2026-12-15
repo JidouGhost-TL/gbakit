@@ -49,6 +49,7 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod comm10_sprite;
 pub mod contiguous_gfx_banks;
 pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
@@ -82,6 +83,7 @@ pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
 pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
+pub mod hudson80;
 pub mod humansoft_lz;
 pub mod impa;
 pub mod in2games_lzss;
@@ -147,9 +149,11 @@ pub mod scrp;
 pub mod silicon_dreams_rle;
 pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
+pub mod srw_text;
 pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod tantalus_sprite_bank;
+pub mod tose70;
 pub mod torus_dpak;
 pub mod torus_southpaw;
 pub mod treasure_gfx;
@@ -419,6 +423,18 @@ pub const FORMAT_ID_BACKBONE_INDEXED_TILEBANK: &str = "studio.backbone-indexed-t
 
 /// Canonical format ID for Fluid Studios 2D `u24`-indexed tilemap + compressed tile banks (`studio.fluid-tilemap-bank`).
 pub const FORMAT_ID_FLUID_TILEMAP_BANK: &str = "studio.fluid-tilemap-bank";
+
+/// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
+pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
+
+/// Canonical format ID for Hudson Soft `0x80` / `0x90` / `0xE0` BPE + 16-bit LZSS streams (`compress.hudson-80`).
+pub const FORMAT_ID_HUDSON_80: &str = "compress.hudson-80";
+
+/// Canonical format ID for shared `comm-010` 4-section sprite/palette/OAM/animation archive packs (`studio.comm10-sprite-pack`).
+pub const FORMAT_ID_COMM10_SPRITE_PACK: &str = "studio.comm10-sprite-pack";
+
+/// Canonical format ID for Banpresto Super Robot Taisen `0xE0` 12-bit encoded text/script banks (`text.srw-e0`).
+pub const FORMAT_ID_SRW_E0_TEXT: &str = "text.srw-e0";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -903,6 +919,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(silicon_dreams_rle::scan_silicon_dreams_rle(rom));
     found.extend(backbone_tilebank::scan_backbone_indexed_tilebanks(rom));
     found.extend(fluid_tilemap::scan_fluid_tilemap_banks(rom));
+    // Wave M3 (Multi-ROM Studio Codecs & Archives: TOSE 0x70, Hudson 0x80, comm-010 Sprite Packs, SRW 0xE0 Text)
+    found.extend(tose70::scan_tose70(rom));
+    found.extend(hudson80::scan_hudson80(rom));
+    found.extend(comm10_sprite::scan_comm10_sprite_packs(rom));
+    found.extend(srw_text::scan_srw_e0_text(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1361,6 +1382,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_SILICON_DREAMS_RLE => silicon_dreams_rle::validate(slice),
         FORMAT_ID_BACKBONE_INDEXED_TILEBANK => backbone_tilebank::validate(slice),
         FORMAT_ID_FLUID_TILEMAP_BANK => fluid_tilemap::validate(slice),
+        FORMAT_ID_TOSE_70 => {
+            let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_HUDSON_80 => {
+            let asset = hudson80::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_COMM10_SPRITE_PACK => {
+            let pack = comm10_sprite::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = pack.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..pack.consumed_end()], &repacked)
+        }
+        FORMAT_ID_SRW_E0_TEXT => {
+            let bank = srw_text::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
             let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
