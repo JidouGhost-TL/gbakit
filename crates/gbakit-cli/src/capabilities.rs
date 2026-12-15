@@ -1008,6 +1008,27 @@ impl CapabilitiesManifest {
                     notes: "Helixe Studios 8bpp/4bpp Bitmask-RLE Level Tilebank Container (8-pointer descriptor + deduplicated word-offset table + exact Bitmask-RLE tile blob + anim/composite tables; 13+ Helixe GBA titles)",
                 },
                 FormatCapability {
+                    id: "compress.razorback-pucrunch",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Razorback Developments compact headerless 6-byte PuCrunch bitstream codec (LEGO Knights' Kingdom, Bionicle: Maze of Shadows, 2-in-1 LEGO Knights' Kingdom + Bionicle, Atomic Betty)",
+                },
+                FormatCapability {
+                    id: "compress.mobius-lz12",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Mobius Entertainment 12-bit LSB-first 0x0000-terminated LZSS codec (A Sound of Thunder)",
+                },
+                FormatCapability {
+                    id: "studio.art-sprite-frame-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "reproduce"],
+                    tier: 3,
+                    notes: "Art Co., Ltd. 8-byte sprite-frame animation descriptor tables + contiguous 4bpp frame payload banks (Space Channel 5: Ulala's Cosmic Attack)",
+                },
+                FormatCapability {
                     id: "compress.tose-70",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

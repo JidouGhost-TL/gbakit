@@ -16,8 +16,8 @@ use gbakit::compress::{
     decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
     decode_impa, decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz, decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
-    decode_metro3d_rle, decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
-    decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl,
+    decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8,
+    decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_razorback_pucrunch, decode_rle, decode_rle_excl,
     decode_rnc2, decode_sgga, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
     decode_helixe_bitmask_rle, decode_spd1_rle, decode_stellvia_f2, decode_sting_lz16,
     decode_takara_dpcm, decode_tonkinhouse_lz, decode_tose70, decode_treasure_lz,
@@ -31,9 +31,9 @@ use gbakit::compress::{
     encode_hudson80, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
     encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz, encode_konami_dict,
     encode_konami_lzff, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lz11, encode_lz77, encode_lz77_vram,
-    encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_rle,
+    encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_lz12, encode_mobius_rle,
     encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
-    encode_rare_huff50, encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
+    encode_rare_huff50, encode_razorback_pucrunch, encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
     encode_sgga_raw, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
     encode_helixe_bitmask_rle, encode_spd1_rle, encode_stellvia_f2, encode_sting_lz16,
     encode_takara_dpcm, encode_tonkinhouse_lz, encode_tose70, encode_treasure_lz,
@@ -44,7 +44,8 @@ use gbakit::compress::{
     EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
     IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
-    PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
+    MOBIUS_LZ12_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
+    RAZORBACK_PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
     HELIXE_BITMASK_RLE_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
     SILICON_DREAMS_RLE_MAX_OUTPUT, SPD1_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
     TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
@@ -340,6 +341,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["helixe-bitmask-rle", "helixe_bitmask_rle"],
         description: "Helixe Studios 64-bit / 32-bit MSB-first Bitmask-RLE 8bpp/4bpp tile codec",
+    },
+    CodecDescriptor {
+        id: "compress.razorback-pucrunch",
+        decode: true,
+        encode: true,
+        aliases: &["razorback-pucrunch", "razorback_pucrunch"],
+        description: "Razorback Developments headerless 6-byte compact PuCrunch bitstream codec",
+    },
+    CodecDescriptor {
+        id: "compress.mobius-lz12",
+        decode: true,
+        encode: true,
+        aliases: &["mobius-lz12", "mobius_lz12"],
+        description: "Mobius Entertainment 12-bit LSB-first 0x0000-terminated LZSS codec",
     },
     CodecDescriptor {
         id: "compress.silicon-dreams-rle",
@@ -854,6 +869,16 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 .map_err(|e| e.to_string())?;
             Ok(("compress.helixe-bitmask-rle", out.bytes, out.consumed))
         }
+        "razorback-pucrunch" | "razorback_pucrunch" | "compress.razorback-pucrunch" => {
+            let out = decode_razorback_pucrunch(slice, RAZORBACK_PUCRUNCH_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.razorback-pucrunch", out.bytes, out.consumed))
+        }
+        "mobius-lz12" | "mobius_lz12" | "compress.mobius-lz12" => {
+            let out = decode_mobius_lz12(slice, MOBIUS_LZ12_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.mobius-lz12", out.bytes, out.consumed))
+        }
         "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
             let out = decode_silicon_dreams_rle(slice, SILICON_DREAMS_RLE_MAX_OUTPUT)
                 .map_err(|e| e.to_string())?;
@@ -1146,6 +1171,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "helixe-bitmask-rle" | "helixe_bitmask_rle" | "compress.helixe-bitmask-rle" => {
             let bytes = encode_helixe_bitmask_rle(data).map_err(|e| e.to_string())?;
             Ok(("compress.helixe-bitmask-rle", bytes))
+        }
+        "razorback-pucrunch" | "razorback_pucrunch" | "compress.razorback-pucrunch" => {
+            let bytes = encode_razorback_pucrunch(data).map_err(|e| e.to_string())?;
+            Ok(("compress.razorback-pucrunch", bytes))
+        }
+        "mobius-lz12" | "mobius_lz12" | "compress.mobius-lz12" => {
+            let bytes = encode_mobius_lz12(data).map_err(|e| e.to_string())?;
+            Ok(("compress.mobius-lz12", bytes))
         }
         "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
             let bytes = encode_silicon_dreams_rle(data);

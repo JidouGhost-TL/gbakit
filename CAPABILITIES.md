@@ -266,6 +266,12 @@ Formats:
     Helixe Studios 3D Character Model + Vertex Animation Clip Bank (exact stride 4 + align4(n_verts*3) + align4(n_tris*2), contiguous clips + mesh + nullable clip pointer table; Star Wars: The New Droid Army)
   - studio.helixe-bitmask-tilebank [studio] (tier 3): parse, reproduce
     Helixe Studios 8bpp/4bpp Bitmask-RLE Level Tilebank Container (8-pointer descriptor + deduplicated word-offset table + exact Bitmask-RLE tile blob + anim/composite tables; 13+ Helixe GBA titles)
+  - compress.razorback-pucrunch [compress] (tier 3): parse, decode, reproduce
+    Razorback Developments compact headerless 6-byte PuCrunch bitstream codec (LEGO Knights' Kingdom, Bionicle: Maze of Shadows, 2-in-1 LEGO Knights' Kingdom + Bionicle, Atomic Betty)
+  - compress.mobius-lz12 [compress] (tier 3): parse, decode, reproduce
+    Mobius Entertainment 12-bit LSB-first 0x0000-terminated LZSS codec (A Sound of Thunder)
+  - studio.art-sprite-frame-bank [studio] (tier 3): parse, reproduce
+    Art Co., Ltd. 8-byte sprite-frame animation descriptor tables + contiguous 4bpp frame payload banks (Space Channel 5: Ulala's Cosmic Attack)
   - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
     TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
   - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce

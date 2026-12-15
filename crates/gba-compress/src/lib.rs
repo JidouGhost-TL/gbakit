@@ -59,11 +59,13 @@ pub mod lha_lh5;
 pub mod majesco_nibble_rle;
 pub mod metro3d_rle;
 pub mod mindseye_lz;
+pub mod mobius_lz12;
 pub mod mobius_rle;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
 pub mod rare_huff;
+pub mod razorback_pucrunch;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
@@ -231,6 +233,10 @@ pub use mindseye_lz::{
     decode_mindseye_lz, decode_mindseye_lz_with_stats, encode_mindseye_lz, MindseyeLzStats,
     MINDSEYE_LZ_HEADER_LEN, MINDSEYE_LZ_MAX_OUTPUT,
 };
+pub use mobius_lz12::{
+    decode_mobius_lz12, decode_mobius_lz12_with_stats, encode_mobius_lz12, MobiusLz12Stats,
+    MOBIUS_LZ12_MAX_DIST, MOBIUS_LZ12_MAX_LEN, MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ12_THUMB_SIG,
+};
 pub use mobius_rle::{
     decode_mobius_rle, encode_mobius_rle, MOBIUS_RLE_DEFAULT_ROW_WIDTH, MOBIUS_RLE_MAX_OUTPUT,
 };
@@ -255,6 +261,12 @@ pub use rare_huff::{
     decode_rare_ahuff, decode_rare_huff50, encode_rare_ahuff, encode_rare_huff50,
     RARE_AHUFF_ARM_FINGERPRINT, RARE_AHUFF_TAG, RARE_HUFF50_ARM_FINGERPRINT, RARE_HUFF50_TAG,
     RARE_HUFF_HEADER_LEN, RARE_HUFF_MAX_OUTPUT,
+};
+pub use razorback_pucrunch::{
+    decode_razorback_pucrunch, decode_razorback_pucrunch_with_stats, encode_razorback_pucrunch,
+    parse_razorback_pucrunch_header, RazorbackPuCrunchHeader, RazorbackPuCrunchStats,
+    RAZORBACK_PUCRUNCH_ARM_SIG, RAZORBACK_PUCRUNCH_HEADER_LEN, RAZORBACK_PUCRUNCH_MAX_OUTPUT,
+    RAZORBACK_PUCRUNCH_MAX_RLE_TABLE,
 };
 pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,
