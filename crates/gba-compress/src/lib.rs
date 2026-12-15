@@ -36,11 +36,13 @@ pub mod at4p;
 pub mod bpe;
 pub mod camelot_lz;
 pub mod crawfish_lznp;
+pub mod ecd_lzss;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
 pub mod humansoft_lz;
 pub mod impa;
+pub mod jorudan_lz;
 pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
 pub mod lha_lh5;
@@ -89,6 +91,12 @@ pub use crawfish_lznp::{
     encode_crawfish_lznp, encode_crawfish_lznp_raw, CrawfishLznpStats, CRAWFISH_LZNP_HEADER_LEN,
     CRAWFISH_LZNP_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
 };
+pub use ecd_lzss::{
+    decode_ecd_lzss, decode_ecd_lzss_with_stats, detect_ecd_lzss, encode_ecd_lzss,
+    parse_ecd_lzss_header, EcdLzssHeader, EcdLzssStats, EcdMode, ECD_LZSS_HEADER_LEN,
+    ECD_LZSS_MAX_MATCH, ECD_LZSS_MAX_OUTPUT, ECD_LZSS_RING_INIT, ECD_LZSS_RING_MASK,
+    ECD_LZSS_RING_SIZE, MAGIC_ECD_LZSS, MAGIC_ECD_RAW,
+};
 pub use ez00::{
     decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
     Ez00Stats, EZ00_HEADER_LEN, EZ00_MAX_BLOCKS, EZ00_MAX_OUTPUT, MAGIC_EZ00,
@@ -111,6 +119,11 @@ pub use humansoft_lz::{
 pub use impa::{
     decode_impa, decode_impa_raw, encode_impa, IMPA_HEADER_LEN, IMPA_MAX_OUTPUT, MAGIC_IMPA,
 };
+pub use jorudan_lz::{
+    decode_jorudan_lz, decode_jorudan_lz_with_stats, detect_jorudan_lz, encode_jorudan_lz,
+    parse_jorudan_lz_header, JorudanLzHeader, JorudanLzStats, JORUDAN_LZ_HEADER_LEN,
+    JORUDAN_LZ_MAX_DISP, JORUDAN_LZ_MAX_MATCH, JORUDAN_LZ_MAX_OUTPUT, JORUDAN_LZ_TAG,
+};
 pub use konami_kceo_f0::{
     decode_konami_kceo_f0, decode_konami_kceo_f0_chunk_into, decode_konami_kceo_f0_with_stats,
     encode_konami_kceo_f0, encode_konami_kceo_f0_with_history, parse_konami_kceo_f0_header,
@@ -129,9 +142,9 @@ pub use lha_lh5::{
     LHA_MIN_HEADER_LEN, MAGIC_LH0, MAGIC_LH4, MAGIC_LH5,
 };
 pub use natsume_le::{
-    decode_natsume_le, decode_natsume_le_with_stats, detect_natsume_le, encode_natsume_le,
-    parse_natsume_le_header, NatsumeLeHeader, NatsumeLeStats, MAGIC_NATSUME_LE,
-    NATSUME_LE_HEADER_LEN, NATSUME_LE_MAX_OUTPUT,
+    decode_natsume_le, decode_natsume_le_raw_with_stats, decode_natsume_le_with_stats,
+    detect_natsume_le, encode_natsume_le, parse_natsume_le_header, NatsumeLeHeader, NatsumeLeStats,
+    MAGIC_NATSUME_LE, NATSUME_LE_HEADER_LEN, NATSUME_LE_MAX_OUTPUT,
 };
 pub use nsp8::{
     decode_nsp8, decode_nsp8_with_stats, detect_nsp8, encode_nsp8, parse_nsp8_header,

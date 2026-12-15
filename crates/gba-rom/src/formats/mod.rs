@@ -58,6 +58,7 @@ pub mod digitaleclipse_asset_table;
 pub mod digitaleclipse_crs;
 pub mod dimps_sprite_bank;
 pub mod dimps_stage;
+pub mod ecd_lzss;
 pub mod eurocom_edl;
 pub mod ez00;
 pub mod flightplan_arc;
@@ -78,6 +79,7 @@ pub mod inti_creates_gfx_bank;
 pub mod is_asc03;
 pub mod jcg_engine;
 pub mod jonfs;
+pub mod jorudan_lz;
 pub mod jpeg_jfif;
 pub mod jupiter_aob;
 pub mod kcej_bundle;
@@ -327,6 +329,21 @@ pub const FORMAT_ID_RARE_HUFF50: &str = "compress.rare-huff50";
 
 /// Canonical format ID for Rare Adaptive Huffman (`0x60`) compressed streams (`compress.rare-ahuff`).
 pub const FORMAT_ID_RARE_AHUFF: &str = "compress.rare-ahuff";
+
+/// Canonical format ID for Jorudan `0xC0` 4:12 MSB-first LZSS streams (`compress.jorudan-lz`).
+pub const FORMAT_ID_JORUDAN_LZ: &str = "compress.jorudan-lz";
+
+/// Canonical format ID for AI / Hudson / Banpresto / Rocket Company `ECD\x01`/`ECD\x00` LZSS streams (`compress.ecd-lzss`).
+pub const FORMAT_ID_ECD_LZSS: &str = "compress.ecd-lzss";
+
+/// Canonical format ID for Natsume `(u24_offset, u8_tile_count)` headerless `"Le"` sprite banks (`studio.natsume-sprite-bank`).
+pub const FORMAT_ID_NATSUME_SPRITE_BANK: &str = "studio.natsume-sprite-bank";
+
+/// Canonical format ID for Camelot GBA 20-byte Sprite Banks (`studio.camelot-sprite-bank`).
+pub const FORMAT_ID_CAMELOT_SPRITE_BANK: &str = "studio.camelot-sprite-bank";
+
+/// Canonical format ID for Camelot GBA `before_T` `u32` relative-offset data banks (`studio.camelot-data-bank`).
+pub const FORMAT_ID_CAMELOT_DATA_BANK: &str = "studio.camelot-data-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -765,6 +782,12 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(counted_offset_bank_u16::scan_counted_offset_banks_u16(rom));
     // Wave J3 (Rare Static 0x50 & Adaptive 0x60 Huffman)
     found.extend(rare_huff::scan_rare_huff(rom));
+    // Wave K2 (Jorudan 0xC0 LZSS, ECD LZSS, Natsume Sprite Banks, Camelot Sprite & Data Banks)
+    found.extend(jorudan_lz::scan_jorudan_lz(rom));
+    found.extend(ecd_lzss::scan_ecd_lzss(rom));
+    found.extend(natsume_le::scan_natsume_sprite_banks(rom));
+    found.extend(camelot_archive::scan_camelot_sprite_banks(rom));
+    found.extend(camelot_archive::scan_camelot_data_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -959,10 +982,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
-        FORMAT_ID_NATSUME_LE => {
-            let asset = natsume_le::parse(slice).map_err(|e| e.to_string())?;
-            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        FORMAT_ID_NATSUME_LE => natsume_le::validate_slice(slice).map_err(|e| e.to_string()),
+        FORMAT_ID_NATSUME_SPRITE_BANK => {
+            natsume_le::validate_sprite_bank_slice(slice).map_err(|e| e.to_string())
         }
         FORMAT_ID_NFP => {
             let asset = nfp_vfs::parse(slice).map_err(|e| e.to_string())?;
@@ -1117,6 +1139,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
                 .map(|_| ())
                 .map_err(|e| e.to_string())
         }
+        FORMAT_ID_JORUDAN_LZ => {
+            let asset = jorudan_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ECD_LZSS => {
+            let asset = ecd_lzss::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
         FORMAT_ID_WEBFOOT_LZ => {
             let asset = webfoot_lz::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
@@ -1131,6 +1163,12 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let asset = camelot_archive::parse_camelot_lz(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CAMELOT_SPRITE_BANK => {
+            camelot_archive::validate_camelot_sprite_bank(slice).map_err(|e| e.to_string())
+        }
+        FORMAT_ID_CAMELOT_DATA_BANK => {
+            camelot_archive::validate_camelot_data_bank(slice).map_err(|e| e.to_string())
         }
         FORMAT_ID_VV_SPRITE_BANK => vv_sprite_bank::validate(slice).map_err(|e| e.to_string()),
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
