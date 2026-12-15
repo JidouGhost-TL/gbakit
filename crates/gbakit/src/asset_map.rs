@@ -131,6 +131,8 @@ use gba_rom::{
     FORMAT_ID_EIGHTING_LZ, FORMAT_ID_STELLVIA_F2, FORMAT_ID_AV_SPRITE_BANK,
     FORMAT_ID_SPD1_RLE, FORMAT_ID_YOUKAIDOU_LZSS, FORMAT_ID_TAKARA_DPCM, FORMAT_ID_TONKINHOUSE_LZ,
     FORMAT_ID_KONAMI_LZFF, FORMAT_ID_MARVELOUS_LZ_BANK, FORMAT_ID_BROWNIE_U16_BANK,
+    FORMAT_ID_TDK_BE24_LZ, FORMAT_ID_BANPRESTO_FC_LZ, FORMAT_ID_M4A_ELF_ADPCM4,
+    FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -634,7 +636,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_HELIXE_3D_ANIM_BANK
                 | FORMAT_ID_HELIXE_BITMASK_TILEBANK
                 | FORMAT_ID_MARVELOUS_LZ_BANK
-                | FORMAT_ID_BROWNIE_U16_BANK,
+                | FORMAT_ID_BROWNIE_U16_BANK
+                | FORMAT_ID_M4A_ELF_ADPCM4
+                | FORMAT_ID_BROWNIE_SJIS_SCRIPT,
         ) => 89,
         Some(
             FORMAT_ID_IN2GAMES_LZSS
@@ -647,7 +651,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_YOUKAIDOU_LZSS
                 | FORMAT_ID_TAKARA_DPCM
                 | FORMAT_ID_TONKINHOUSE_LZ
-                | FORMAT_ID_KONAMI_LZFF,
+                | FORMAT_ID_KONAMI_LZFF
+                | FORMAT_ID_TDK_BE24_LZ
+                | FORMAT_ID_BANPRESTO_FC_LZ,
         ) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
@@ -6265,6 +6271,10 @@ fn test_decode_entry(
             | FORMAT_ID_KONAMI_LZFF
             | FORMAT_ID_MARVELOUS_LZ_BANK
             | FORMAT_ID_BROWNIE_U16_BANK
+            | FORMAT_ID_TDK_BE24_LZ
+            | FORMAT_ID_BANPRESTO_FC_LZ
+            | FORMAT_ID_M4A_ELF_ADPCM4
+            | FORMAT_ID_BROWNIE_SJIS_SCRIPT
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0

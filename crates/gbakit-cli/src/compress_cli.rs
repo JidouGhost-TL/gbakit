@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
 use gbakit::compress::{
-    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_bpe_marvelous,
+    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_banpresto_fc_lz,
+    decode_bpe_marvelous,
     decode_bpe_namco, decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
@@ -20,10 +21,11 @@ use gbakit::compress::{
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl,
     decode_rnc2, decode_sgga, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
     decode_helixe_bitmask_rle, decode_spd1_rle, decode_stellvia_f2, decode_sting_lz16,
-    decode_takara_dpcm, decode_tonkinhouse_lz, decode_tose70, decode_treasure_lz,
+    decode_takara_dpcm, decode_tdk_be24_lz, decode_tonkinhouse_lz, decode_tose70, decode_treasure_lz,
     decode_visual_impact_rnc2, decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz,
     decode_youkaidou_lzss, encode_a2m_lzss,
-    encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_bpe,
+    encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_banpresto_fc_lz,
+    encode_bpe,
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
     encode_diff8, encode_ecd_lzss, encode_eighting_4bpp_framed, encode_eighting_lz,
@@ -36,10 +38,11 @@ use gbakit::compress::{
     encode_rare_huff50, encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
     encode_sgga_raw, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
     encode_helixe_bitmask_rle, encode_spd1_rle, encode_stellvia_f2, encode_sting_lz16,
-    encode_takara_dpcm, encode_tonkinhouse_lz, encode_tose70, encode_treasure_lz,
+    encode_takara_dpcm, encode_tdk_be24_lz, encode_tonkinhouse_lz, encode_tose70, encode_treasure_lz,
     encode_visual_impact_rnc2, encode_vv_rle, encode_webfoot_lz_hdr8, encode_winkysoft_lz,
     encode_youkaidou_lzss, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT,
-    AV_CHAS_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT,
+    AV_CHAS_MAX_OUTPUT, BANPRESTO_FC_LZ_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
+    CRAWFISH_LZNP_MAX_OUTPUT,
     CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT,
     EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
     IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT,
@@ -47,7 +50,8 @@ use gbakit::compress::{
     PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
     HELIXE_BITMASK_RLE_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
     SILICON_DREAMS_RLE_MAX_OUTPUT, SPD1_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
-    TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
+    TAKARA_DPCM_MAX_OUTPUT, TDK_BE24_LZ_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
+    TREASURE_LZ_MAX_OUTPUT,
     VISUAL_IMPACT_RNC2_MAX_OUTPUT, VV_RLE_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
     YOUKAIDOU_LZSS_MAX_OUTPUT,
 };
@@ -438,6 +442,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["konami-lzff", "konami_lzff"],
         description: "Konami KCE self-terminating (0xFF) LZSS with 10-bit/4-bit backrefs and literal runs (Kinniku Banzuke)",
+    },
+    CodecDescriptor {
+        id: "compress.tdk-be24-lz",
+        decode: true,
+        encode: true,
+        aliases: &["tdk-be24-lz", "tdk_be24_lz"],
+        description: "TDK Core / Success 24-bit big-endian length-prefixed LZSS (Cardcaptor Sakura, Shimura Ken)",
+    },
+    CodecDescriptor {
+        id: "compress.banpresto-fc-lz",
+        decode: true,
+        encode: true,
+        aliases: &["banpresto-fc-lz", "banpresto_fc_lz"],
+        description: "Banpresto NUL-terminated 0xFC absolute-offset LZ + pattern-repeat RLE (Dragon Drive)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -920,6 +938,16 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 decode_konami_lzff(slice, KONAMI_LZFF_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.konami-lzff", out.bytes, out.consumed))
         }
+        "tdk-be24-lz" | "tdk_be24_lz" | "compress.tdk-be24-lz" => {
+            let out =
+                decode_tdk_be24_lz(slice, TDK_BE24_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.tdk-be24-lz", out.bytes, out.consumed))
+        }
+        "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
+            let out = decode_banpresto_fc_lz(slice, BANPRESTO_FC_LZ_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.banpresto-fc-lz", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1207,6 +1235,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "konami-lzff" | "konami_lzff" | "compress.konami-lzff" => {
             let bytes = encode_konami_lzff(data);
             Ok(("compress.konami-lzff", bytes))
+        }
+        "tdk-be24-lz" | "tdk_be24_lz" | "compress.tdk-be24-lz" => {
+            let bytes = encode_tdk_be24_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.tdk-be24-lz", bytes))
+        }
+        "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
+            let bytes = encode_banpresto_fc_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.banpresto-fc-lz", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;
