@@ -27,16 +27,29 @@
 
 use formatkit_core::{u32_at, Error, Result};
 
+use crate::{HEADER_SIZE, MAX_ROM_SIZE};
+
+use super::ptr_typed_bank::passes_sibling_consensus;
+use super::sorted_ptr_slicer::{
+    classify_candidate_span, validate_consensus_sibling, SortedPtrSpan, SortedPtrSpanKind,
+    MAX_SORTED_PTR_SPAN_BYTES,
+};
 use super::{DetectedFormatExtent, FORMAT_ID_REL_OFFSET_BANK};
 
 /// Minimum number of `u32` offset entries in a valid self-sized bank.
 pub const MIN_ENTRIES: usize = 20;
+/// Minimum entry count for generalized relative-offset variants (counted-after-count, self-relative).
+pub const MIN_ENTRIES_GEN: usize = 8;
+/// Minimum consecutive entries in a sequential length-prefixed typed bank.
+pub const MIN_SEQ_LEN_ENTRIES: usize = 6;
 /// Maximum number of `u32` offset entries in a valid self-sized bank.
 pub const MAX_ENTRIES: usize = 16_384;
 /// Maximum byte stride between two consecutive entries (`4 MiB`).
 pub const MAX_ENTRY_STRIDE: usize = 0x0040_0000;
 /// Minimum payload span (`offs[N - 1] - offs[0]`) emitted by the ROM scanner (`16 KiB`).
 pub const MIN_SCAN_PAYLOAD_SPAN: usize = 16_384;
+/// Minimum payload span for generalized relative-offset variants (`8 KiB`).
+pub const MIN_SCAN_PAYLOAD_SPAN_GEN: usize = 8_192;
 
 /// Parsed self-sized 4-byte-aligned relative-offset archive (`studio.rel-offset-bank`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -306,9 +319,203 @@ fn validate_at(slice: &[u8], min_span: usize) -> Option<(Vec<u32>, usize)> {
     Some((offsets, prev))
 }
 
-/// Parse and validate a self-sized 4-byte-aligned relative-offset archive at `slice[0]`.
+/// Validate `[u32 count, u32 off0, u32 off1, ...]` where offsets are relative to `base + 4`
+/// (immediately after the count word), so `off0 == 4 * table_len` (`table_len = count` or `count + 1`).
+fn validate_counted_after_count(slice: &[u8], min_span: usize) -> Option<(Vec<u32>, usize)> {
+    if slice.len() < 4 + MIN_ENTRIES_GEN * 4 {
+        return None;
+    }
+    let count = u32_at(slice, 0).ok()? as usize;
+    if !(MIN_ENTRIES_GEN..=MAX_ENTRIES).contains(&count) {
+        return None;
+    }
+    let off0 = u32_at(slice, 4).ok()? as usize;
+    let table_len = if off0 == 4 * count {
+        count
+    } else if off0 == 4 * (count + 1) {
+        count + 1
+    } else {
+        return None;
+    };
+    let payload_start = 4usize.checked_add(off0)?;
+    if payload_start >= slice.len() {
+        return None;
+    }
+
+    let mut resolved = Vec::with_capacity(table_len);
+    resolved.push(payload_start as u32);
+    let mut prev = payload_start;
+    let mut strict_inc = 0usize;
+
+    for k in 1..table_len {
+        let rel = u32_at(slice, 4 + k * 4).ok()? as usize;
+        let abs = 4usize.checked_add(rel)?;
+        if !abs.is_multiple_of(4) || abs < prev || abs > slice.len() || abs - prev > MAX_ENTRY_STRIDE
+        {
+            return None;
+        }
+        if abs > prev {
+            strict_inc += 1;
+        }
+        resolved.push(abs as u32);
+        prev = abs;
+    }
+
+    if strict_inc * 4 < (table_len - 1) * 3 {
+        return None;
+    }
+    if prev.saturating_sub(payload_start) < min_span {
+        return None;
+    }
+    if is_synthetic_lut_sequence(&resolved)
+        || is_u16_ramp_table(&resolved)
+        || is_constant_stride_lut(&resolved)
+    {
+        return None;
+    }
+    let payload = &slice[payload_start..prev];
+    if !payload_is_non_trivial(payload) || has_arm_thumb_code_prologues(payload) {
+        return None;
+    }
+
+    Some((resolved, prev))
+}
+
+/// Validate self-relative offset tables (`target[k] = entry_addr + rel[k]`):
+/// - Uncounted: `rel[0] == 4 * N` (`8 <= N <= MAX_ENTRIES`), `target[k] = k * 4 + rel[k]`.
+/// - Counted: `u32 count`, `rel[0] == 4 * table_len`, `target[k] = 4 + k * 4 + rel[k]`.
+fn validate_self_relative(slice: &[u8], min_span: usize) -> Option<(Vec<u32>, usize)> {
+    // Variant A: Uncounted self-relative (`rel[0] == 4 * N`)
+    if slice.len() >= MIN_ENTRIES_GEN * 4 {
+        let r0 = u32_at(slice, 0).ok()? as usize;
+        if (MIN_ENTRIES_GEN * 4..=MAX_ENTRIES * 4).contains(&r0)
+            && r0.is_multiple_of(4)
+            && r0 < slice.len()
+        {
+            let count = r0 / 4;
+            let mut resolved = Vec::with_capacity(count);
+            resolved.push(r0 as u32);
+            let mut prev = r0;
+            let mut strict_inc = 0usize;
+            let mut ok = true;
+            // Distinguish from base-relative by requiring at least one rel[k] < prev (or non-trivial self-rel)
+            // Note: for any entry where target[k] == target[k-1], rel[k] == rel[k-1] - 4, and in general
+            // target[k] = k*4 + rel[k].
+            for k in 1..count {
+                let rel = match u32_at(slice, k * 4) {
+                    Ok(v) => v as usize,
+                    Err(_) => {
+                        ok = false;
+                        break;
+                    }
+                };
+                if !rel.is_multiple_of(4) || rel > MAX_ENTRY_STRIDE * 4 {
+                    ok = false;
+                    break;
+                }
+                let Some(abs) = (k * 4).checked_add(rel) else {
+                    ok = false;
+                    break;
+                };
+                if abs < prev || abs > slice.len() || abs - prev > MAX_ENTRY_STRIDE {
+                    ok = false;
+                    break;
+                }
+                if abs > prev {
+                    strict_inc += 1;
+                }
+                resolved.push(abs as u32);
+                prev = abs;
+            }
+            if ok
+                && strict_inc * 4 >= (count - 1) * 3
+                && prev.saturating_sub(r0) >= min_span
+                && !is_synthetic_lut_sequence(&resolved)
+                && !is_u16_ramp_table(&resolved)
+                && !is_constant_stride_lut(&resolved)
+            {
+                let payload = &slice[r0..prev];
+                if payload_is_non_trivial(payload) && !has_arm_thumb_code_prologues(payload) {
+                    return Some((resolved, prev));
+                }
+            }
+        }
+    }
+
+    // Variant B: Counted self-relative (`u32 count`, `rel[0] == 4 * table_len`, `target[k] = 4 + k*4 + rel[k]`)
+    if slice.len() >= 4 + MIN_ENTRIES_GEN * 4 {
+        let count = u32_at(slice, 0).ok()? as usize;
+        if (MIN_ENTRIES_GEN..=MAX_ENTRIES).contains(&count) {
+            let r0 = u32_at(slice, 4).ok()? as usize;
+            let table_len = if r0 == 4 * count {
+                Some(count)
+            } else if r0 == 4 * (count + 1) {
+                Some(count + 1)
+            } else {
+                None
+            };
+            if let Some(tlen) = table_len {
+                let payload_start = 4usize.checked_add(r0)?;
+                if payload_start < slice.len() {
+                    let mut resolved = Vec::with_capacity(tlen);
+                    resolved.push(payload_start as u32);
+                    let mut prev = payload_start;
+                    let mut strict_inc = 0usize;
+                    let mut ok = true;
+                    for k in 1..tlen {
+                        let rel = match u32_at(slice, 4 + k * 4) {
+                            Ok(v) => v as usize,
+                            Err(_) => {
+                                ok = false;
+                                break;
+                            }
+                        };
+                        if !rel.is_multiple_of(4) || rel > MAX_ENTRY_STRIDE * 4 {
+                            ok = false;
+                            break;
+                        }
+                        let Some(abs) = (4 + k * 4).checked_add(rel) else {
+                            ok = false;
+                            break;
+                        };
+                        if abs < prev || abs > slice.len() || abs - prev > MAX_ENTRY_STRIDE {
+                            ok = false;
+                            break;
+                        }
+                        if abs > prev {
+                            strict_inc += 1;
+                        }
+                        resolved.push(abs as u32);
+                        prev = abs;
+                    }
+                    if ok
+                        && strict_inc * 4 >= (tlen - 1) * 3
+                        && prev.saturating_sub(payload_start) >= min_span
+                        && !is_synthetic_lut_sequence(&resolved)
+                        && !is_u16_ramp_table(&resolved)
+                        && !is_constant_stride_lut(&resolved)
+                    {
+                        let payload = &slice[payload_start..prev];
+                        if payload_is_non_trivial(payload)
+                            && !has_arm_thumb_code_prologues(payload)
+                        {
+                            return Some((resolved, prev));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+/// Parse and validate a self-sized or generalized 4-byte-aligned relative-offset archive at `slice[0]`.
 pub fn parse(slice: &[u8]) -> Result<RelOffsetBank> {
-    let (offsets, consumed_end) = validate_at(slice, 64).ok_or(Error::InvalidField {
+    let parsed = validate_at(slice, 64)
+        .or_else(|| validate_counted_after_count(slice, 64))
+        .or_else(|| validate_self_relative(slice, 64));
+    let (offsets, consumed_end) = parsed.ok_or(Error::InvalidField {
         what: "studio.rel-offset-bank offset table",
         value: slice.len() as u64,
     })?;
@@ -319,24 +526,26 @@ pub fn parse(slice: &[u8]) -> Result<RelOffsetBank> {
     })
 }
 
-/// Validate a self-sized 4-byte-aligned relative-offset archive slice.
+/// Validate a self-sized or generalized 4-byte-aligned relative-offset archive slice.
 pub fn validate(slice: &[u8]) -> Result<()> {
     let _ = parse(slice)?;
     Ok(())
 }
 
-/// Scan a GBA ROM for self-sized 4-byte-aligned relative-offset archives (`0%` FP).
+/// Scan a GBA ROM for self-sized and generalized 4-byte-aligned relative-offset archives (`0%` FP).
 #[must_use]
 pub fn scan_rel_offset_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let mut found = Vec::new();
-    let min_len = MIN_ENTRIES * 4;
-    if rom.len() < min_len + MIN_SCAN_PAYLOAD_SPAN {
+    let min_len = MIN_ENTRIES_GEN * 4;
+    if rom.len() < min_len + MIN_SCAN_PAYLOAD_SPAN_GEN {
         return found;
     }
 
     let mut off = 0usize;
     while off + min_len <= rom.len() {
         let w0 = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]) as usize;
+
+        // 1. Original self-sized table-start-relative (`offs[0] == 4 * N`, N >= 20, span >= 16 KiB)
         if (MIN_ENTRIES * 4..=MAX_ENTRIES * 4).contains(&w0) && w0.is_multiple_of(4) {
             let w1 =
                 u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]])
@@ -356,10 +565,186 @@ pub fn scan_rel_offset_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 }
             }
         }
+
+        // 2. Count-prefixed relative-to-after-count (`[u32 count, u32 off0, ...]`, off0 == 4*table_len)
+        if (MIN_ENTRIES_GEN..=MAX_ENTRIES).contains(&w0) && off + 8 <= rom.len() {
+            let w1 =
+                u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]])
+                    as usize;
+            if w1 == 4 * w0 || w1 == 4 * (w0 + 1) {
+                if let Some((_offsets, consumed_end)) =
+                    validate_counted_after_count(&rom[off..], MIN_SCAN_PAYLOAD_SPAN_GEN)
+                {
+                    found.push(DetectedFormatExtent {
+                        format_id: FORMAT_ID_REL_OFFSET_BANK,
+                        subkind: "rel-offset-bank-after-count",
+                        offset: off,
+                        size: consumed_end,
+                    });
+                    off = (off + consumed_end + 3) & !3;
+                    continue;
+                }
+            }
+        }
+
+        // 3. Self-relative offset table (`entry_addr + rel_off`, uncounted or counted)
+        let maybe_self_rel = ((MIN_ENTRIES_GEN * 4..=MAX_ENTRIES * 4).contains(&w0)
+            && w0.is_multiple_of(4))
+            || ((MIN_ENTRIES_GEN..=MAX_ENTRIES).contains(&w0)
+                && off + 8 <= rom.len()
+                && {
+                    let w1 = u32::from_le_bytes([
+                        rom[off + 4],
+                        rom[off + 5],
+                        rom[off + 6],
+                        rom[off + 7],
+                    ]) as usize;
+                    w1 == 4 * w0 || w1 == 4 * (w0 + 1)
+                });
+        if maybe_self_rel {
+            if let Some((_offsets, consumed_end)) =
+                validate_self_relative(&rom[off..], MIN_SCAN_PAYLOAD_SPAN_GEN)
+            {
+                found.push(DetectedFormatExtent {
+                    format_id: FORMAT_ID_REL_OFFSET_BANK,
+                    subkind: "rel-offset-bank-self-rel",
+                    offset: off,
+                    size: consumed_end,
+                });
+                off = (off + consumed_end + 3) & !3;
+                continue;
+            }
+        }
+
         off += 4;
     }
 
     found
+}
+
+/// Scan unclaimed ROM gaps for sequential length-prefixed asset banks
+/// (`[u32 len_0, payload_0, u32 len_1, payload_1, ...]`) where `>= 6` consecutive entries
+/// chain cleanly (exact or 4-byte aligned) and payloads validate as typed assets (`0%` FP,
+/// never emitting `asset_opaque`).
+#[must_use]
+pub fn scan_seq_len_prefixed_typed_banks_in_gaps(
+    rom: &[u8],
+    unclaimed_gaps: &[(usize, usize)],
+) -> Vec<SortedPtrSpan> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    if unclaimed_gaps.is_empty() || effective_len <= HEADER_SIZE + 128 {
+        return Vec::new();
+    }
+
+    let mut out: Vec<SortedPtrSpan> = Vec::new();
+    for &(gap_start, gap_end) in unclaimed_gaps {
+        let gs = gap_start.max(HEADER_SIZE);
+        let ge = gap_end.min(effective_len);
+        if ge <= gs + 128 {
+            continue;
+        }
+
+        let mut cur = (gs + 3) & !3;
+        while cur + 64 <= ge {
+            let mut matched_end: Option<usize> = None;
+
+            for align4 in [true, false] {
+                let mut entries: Vec<(usize, usize)> = Vec::new();
+                let mut pos = cur;
+                let mut total_payload = 0usize;
+                while pos + 4 <= ge && entries.len() < 4096 {
+                    let len = u32::from_le_bytes([
+                        rom[pos],
+                        rom[pos + 1],
+                        rom[pos + 2],
+                        rom[pos + 3],
+                    ]) as usize;
+                    if !(16..=MAX_SORTED_PTR_SPAN_BYTES).contains(&len) {
+                        break;
+                    }
+                    let pay_start = pos + 4;
+                    let Some(pay_end) = pay_start.checked_add(len) else {
+                        break;
+                    };
+                    if pay_end > ge {
+                        break;
+                    }
+                    let step_end = if align4 {
+                        pay_start + ((len + 3) & !3)
+                    } else {
+                        pay_end
+                    };
+                    if step_end > ge {
+                        break;
+                    }
+                    entries.push((pay_start, pay_end));
+                    total_payload += len;
+                    pos = step_end;
+                }
+
+                if entries.len() < MIN_SEQ_LEN_ENTRIES || total_payload < 512 {
+                    continue;
+                }
+                if has_arm_thumb_code_prologues(&rom[cur..pos]) {
+                    continue;
+                }
+
+                // Classify each payload entry and tally typed consensus votes.
+                let mut direct_spans: Vec<Option<SortedPtrSpan>> =
+                    Vec::with_capacity(entries.len());
+                let mut votes: Vec<(SortedPtrSpanKind, usize, usize)> = Vec::new();
+                for &(ps, pe) in &entries {
+                    let classified = classify_candidate_span(rom, ps, pe, effective_len)
+                        .filter(|s| s.offset == ps);
+                    if let Some(ref s) = classified {
+                        if let Some(v) = votes.iter_mut().find(|v| v.0 == s.kind) {
+                            v.1 += 1;
+                            v.2 += pe - ps;
+                        } else {
+                            votes.push((s.kind, 1, pe - ps));
+                        }
+                    }
+                    direct_spans.push(classified);
+                }
+
+                let winner = votes
+                    .into_iter()
+                    .filter(|&(_, cnt, bytes)| {
+                        passes_sibling_consensus(cnt, entries.len(), bytes, total_payload, 65)
+                    })
+                    .max_by(|a, b| a.2.cmp(&b.2).then_with(|| a.1.cmp(&b.1)));
+
+                if let Some((win_kind, _, _)) = winner {
+                    let mut emitted = 0usize;
+                    for (idx, &(ps, pe)) in entries.iter().enumerate() {
+                        if let Some(span) = direct_spans[idx].take().filter(|s| s.kind == win_kind)
+                        {
+                            out.push(span);
+                            emitted += 1;
+                        } else if let Some(sib) =
+                            validate_consensus_sibling(rom, ps, 0, pe, win_kind)
+                        {
+                            out.push(sib);
+                            emitted += 1;
+                        }
+                    }
+                    if emitted >= MIN_SEQ_LEN_ENTRIES {
+                        matched_end = Some((pos + 3) & !3);
+                        break;
+                    }
+                }
+            }
+
+            if let Some(next_pos) = matched_end {
+                cur = next_pos.max(cur + 4);
+            } else {
+                cur += 4;
+            }
+        }
+    }
+
+    out.sort_unstable_by_key(|s| s.offset);
+    out
 }
 
 #[cfg(test)]
@@ -426,5 +811,95 @@ mod tests {
         assert_eq!(hits[0].offset, 0x100);
         assert_eq!(hits[0].size, blob.len());
         assert_eq!(hits[0].format_id, FORMAT_ID_REL_OFFSET_BANK);
+    }
+
+    #[test]
+    fn counted_after_count_and_self_relative_roundtrip_and_scan() {
+        // 1. Counted relative-to-after-count: [u32 count, u32 off0..offN] relative to base+4
+        let count = 12usize;
+        let table_len = count + 1;
+        let mut after_cnt = Vec::new();
+        after_cnt.extend_from_slice(&(count as u32).to_le_bytes());
+        let mut cursor = table_len * 4;
+        for k in 0..table_len {
+            after_cnt.extend_from_slice(&(cursor as u32).to_le_bytes());
+            if k + 1 < table_len {
+                cursor += 1024 + (k % 3) * 64;
+            }
+        }
+        while after_cnt.len() < 4 + cursor {
+            after_cnt.push(((after_cnt.len() * 31 + 5) & 0xFF) as u8);
+        }
+        let parsed = parse(&after_cnt).expect("parse counted-after-count bank");
+        assert_eq!(parsed.consumed_end(), after_cnt.len());
+        assert_eq!(parsed.to_bytes().expect("to_bytes"), after_cnt);
+        let mut rom1 = vec![0xFFu8; 0x100];
+        rom1.extend_from_slice(&after_cnt);
+        let hits1 = scan_rel_offset_banks(&rom1);
+        assert_eq!(hits1.len(), 1);
+        assert_eq!(hits1[0].offset, 0x100);
+        assert_eq!(hits1[0].size, after_cnt.len());
+
+        // 2. Uncounted self-relative: target[k] = k*4 + rel[k], rel[0] == 4*N
+        let n = 12usize;
+        let mut self_rel = Vec::new();
+        let mut abs = n * 4;
+        for k in 0..n {
+            let rel = abs - k * 4;
+            self_rel.extend_from_slice(&(rel as u32).to_le_bytes());
+            if k + 1 < n {
+                abs += 1024 + (k % 4) * 32;
+            }
+        }
+        while self_rel.len() < abs {
+            self_rel.push(((self_rel.len() * 19 + 11) & 0xFF) as u8);
+        }
+        let parsed2 = parse(&self_rel).expect("parse self-relative bank");
+        assert_eq!(parsed2.consumed_end(), self_rel.len());
+        assert_eq!(parsed2.to_bytes().expect("to_bytes"), self_rel);
+        let mut rom2 = vec![0xFFu8; 0x100];
+        rom2.extend_from_slice(&self_rel);
+        let hits2 = scan_rel_offset_banks(&rom2);
+        assert_eq!(hits2.len(), 1);
+        assert_eq!(hits2[0].offset, 0x100);
+        assert_eq!(hits2[0].size, self_rel.len());
+    }
+
+    #[test]
+    fn seq_len_prefixed_typed_bank_recovers_4bpp_chain() {
+        let mut rom = vec![0xFFu8; 0x2000];
+        let mut cur = 0x0400usize;
+        let mut expected_starts = Vec::new();
+        for i in 0..6u8 {
+            let n_tiles = if i < 5 { 4usize } else { 1usize };
+            let len = n_tiles * 32;
+            rom[cur..cur + 4].copy_from_slice(&(len as u32).to_le_bytes());
+            let pay = cur + 4;
+            expected_starts.push((pay, len));
+            for t in 0..n_tiles {
+                let fg1 = (((i as usize + t) % 13) + 1) as u8;
+                let fg2 = (((i as usize + t + 3) % 13) + 1) as u8;
+                let p1 = fg1 | (fg1 << 4);
+                let p2 = fg2 | (fg2 << 4);
+                for r in 0..8 {
+                    let row_off = pay + t * 32 + r * 4;
+                    if r == 0 || r == 7 {
+                        rom[row_off..row_off + 4].copy_from_slice(&[0x00, p1, p1, 0x00]);
+                    } else {
+                        rom[row_off..row_off + 4].copy_from_slice(&[p1, p2, p2, p1]);
+                    }
+                }
+            }
+            cur = pay + len;
+        }
+        let spans = scan_seq_len_prefixed_typed_banks_in_gaps(&rom, &[(0x0200, 0x1800)]);
+        for (off, sz) in expected_starts {
+            assert!(
+                spans
+                    .iter()
+                    .any(|s| s.offset == off && s.size == sz && s.kind == SortedPtrSpanKind::Tiles4bpp),
+                "expected seq-len Tiles4bpp at 0x{off:x} ({sz}B), got {spans:?}"
+            );
+        }
     }
 }

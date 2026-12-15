@@ -42,6 +42,7 @@ use crate::{HEADER_SIZE, MAX_ROM_SIZE, ROM_BUS_BASE};
 use super::contiguous_gfx_banks::{block_passes_bitmap_rgb555, validate_bitmap_rgb555_slice};
 use super::contiguous_typed_banks::{region_has_code_signature, window_has_code_signature};
 use super::ptr_typed_bank::{
+    looks_like_arm_or_thumb_code, passes_sibling_consensus, shannon_entropy,
     validate_data_table_slice, validate_pcm8_slice, validate_string_pool_slice,
     validate_tilemap_slice, validate_tiles_4bpp_slice, validate_tiles_8bpp_slice,
 };
@@ -534,22 +535,29 @@ fn span_has_code_signature(slice: &[u8]) -> bool {
         return true;
     }
 
-    // Explicit ARM32 function prologue/epilogue/return & switch-table dispatch check,
+    // Explicit ARM32 function prologue/epilogue/return & switch-table dispatch check
+    // at BOTH 4-byte phase 0 and phase 2 (catches 2-byte-shifted ARM32 code too),
     // plus localized 16-word (64 B) ARM AL-condition stub detection.
-    let words = slice.as_chunks::<4>().0;
-    for &wb in words {
-        if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+    for phase in [0usize, 2] {
+        if slice.len() < phase + 16 {
             continue;
         }
-        let w = u32::from_le_bytes(wb);
-        if (w & 0xFFFF_4000) == 0xE92D_4000 // STMFD sp!, {..., lr}
-            || (w & 0xFFFF_8000) == 0xE8BD_8000 // LDMFD sp!, {..., pc}
-            || w == 0xE12F_FF1E // BX lr
-            || (w & 0x0FFF_FF00) == 0x079F_F100 // LDRxx pc, [pc, rX, lsl #2] switch dispatch
-        {
-            return true;
+        let words = slice[phase..].as_chunks::<4>().0;
+        for &wb in words {
+            if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+                continue;
+            }
+            let w = u32::from_le_bytes(wb);
+            if (w & 0xFFFF_4000) == 0xE92D_4000 // STMFD sp!, {..., lr}
+                || (w & 0xFFFF_8000) == 0xE8BD_8000 // LDMFD sp!, {..., pc}
+                || (w & 0xFFFF_FFF0) == 0xE12F_FF10 // BX r0..r14 (__call_via_rN / BX lr)
+                || (w & 0x0FFF_FF00) == 0x079F_F100 // LDRxx pc, [pc, rX, lsl #2] switch dispatch
+            {
+                return true;
+            }
         }
     }
+    let words = slice.as_chunks::<4>().0;
     if words.len() >= 8 {
         let win_w = 16usize.min(words.len());
         let step_w = 8usize;
@@ -635,6 +643,43 @@ fn span_has_code_signature(slice: &[u8]) -> bool {
         start += step_hws;
     }
 
+    // Unrolled Thumb load/store loop check (e.g., repeated LDRB/LDRH/STRH + ADD/LSL sequences
+    // with no PUSH/POP inside the loop body).
+    if hws.len() >= 24 {
+        let mut ldr_str_bh = 0usize;
+        let mut ldrb_cnt = 0usize;
+        let mut ldrh_cnt = 0usize;
+        let mut strh_cnt = 0usize;
+        let mut alu_cnt = 0usize;
+        for &hb in hws {
+            let hw = u16::from_le_bytes(hb);
+            let top4 = hw >> 12;
+            if top4 == 0x7 || top4 == 0x8 {
+                ldr_str_bh += 1;
+                match hw >> 11 {
+                    0x0F => ldrb_cnt += 1, // LDRB rD, [rN, #imm] (0x7800..0x7FFF)
+                    0x10 => strh_cnt += 1, // STRH rD, [rN, #imm] (0x8000..0x87FF)
+                    0x11 => ldrh_cnt += 1, // LDRH rD, [rN, #imm] (0x8800..0x8FFF)
+                    _ => {}
+                }
+            } else if (hw & 0xF800) == 0x1800
+                || (hw & 0xE000) == 0x2000
+                || (hw & 0xF800) == 0x0000
+            {
+                alu_cnt += 1;
+            }
+        }
+        let distinct_classes = usize::from(ldrb_cnt * 100 >= hws.len() * 8)
+            + usize::from(ldrh_cnt * 100 >= hws.len() * 8)
+            + usize::from(strh_cnt * 100 >= hws.len() * 8);
+        if ldr_str_bh * 100 >= hws.len() * 35
+            && distinct_classes >= 2
+            && alu_cnt * 100 >= hws.len() * 25
+        {
+            return true;
+        }
+    }
+
     // Small-span ARM check (< 64 B) where `window_has_code_signature` needs >= 16 words.
     let words = slice.as_chunks::<4>().0;
     if words.len() >= 4 && words.len() < 16 {
@@ -679,20 +724,26 @@ fn gfx_span_has_code_signature(slice: &[u8]) -> bool {
     if region_has_code_signature(slice) {
         return true;
     }
-    let words = slice.as_chunks::<4>().0;
-    for &wb in words {
-        if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+    for phase in [0usize, 2] {
+        if slice.len() < phase + 16 {
             continue;
         }
-        let w = u32::from_le_bytes(wb);
-        if (w & 0xFFFF_4000) == 0xE92D_4000
-            || (w & 0xFFFF_8000) == 0xE8BD_8000
-            || w == 0xE12F_FF1E
-            || (w & 0x0FFF_FF00) == 0x079F_F100
-        {
-            return true;
+        let words = slice[phase..].as_chunks::<4>().0;
+        for &wb in words {
+            if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+                continue;
+            }
+            let w = u32::from_le_bytes(wb);
+            if (w & 0xFFFF_4000) == 0xE92D_4000
+                || (w & 0xFFFF_8000) == 0xE8BD_8000
+                || (w & 0xFFFF_FFF0) == 0xE12F_FF10
+                || (w & 0x0FFF_FF00) == 0x079F_F100
+            {
+                return true;
+            }
         }
     }
+    let words = slice.as_chunks::<4>().0;
     // Localized 16-word (64 B) ARM32 AL-condition stub detection (requires strong ARM opcodes
     // so Palette-14 tilemaps / 0xE0..0xEF 8bpp tilesets are never falsely rejected).
     if words.len() >= 8 {
@@ -955,7 +1006,20 @@ fn is_valid_string_pool_span(slice: &[u8]) -> bool {
             }
         } else {
             let (ok, mb_bytes) = check_sjis_bytes(content);
-            if ok && mb_bytes > 0 && content.len() >= 2 {
+            let rare_punct = content
+                .iter()
+                .filter(|&&b| {
+                    matches!(
+                        b,
+                        b'`' | b'~' | b'|' | b'^' | b'{' | b'}' | b'\\' | b'<' | b'>' | b'$'
+                    )
+                })
+                .count();
+            if ok
+                && mb_bytes > 0
+                && content.len() >= 2
+                && rare_punct * 100 <= content.len() * 10
+            {
                 valid_strings += 1;
                 valid_content_bytes += content.len();
                 max_string_len = max_string_len.max(content.len());
@@ -2180,8 +2244,15 @@ fn aligned_trimmed_len(raw_len: usize, non_pad_len: usize, has_pad: bool, align:
     }
 }
 
-/// Classify a single pointer-bounded candidate slice `[start .. raw_end)`.
-fn classify_candidate_span(
+/// Header offsets probed for descriptor-prefixed pointer targets (`0..=32` bytes).
+pub const HEADER_PROBE_OFFSETS: &[usize] = &[0, 2, 4, 6, 8, 12, 16, 20, 24, 32];
+/// Minimum spans in a contiguous pointer-table cluster to activate sibling consensus.
+const MIN_CONSENSUS_SPANS: usize = 6;
+/// Minimum byte length for a sibling-consensus span (`16` bytes).
+const MIN_CONSENSUS_SPAN_BYTES: usize = 16;
+
+/// Classify a single exact slice `[start .. raw_end)` against all concrete typed validators.
+fn classify_exact_span(
     rom: &[u8],
     start: usize,
     raw_end: usize,
@@ -2298,82 +2369,149 @@ fn classify_candidate_span(
         }
     }
 
-    // 7. `rom.data-table`
+    // 7. `rom.data-table` (also reject if surrounding 64B ROM context is ARM/Thumb code,
+    //    which prevents claiming unrolled Thumb loops inside functions as fixed-stride tables)
     if let Some(len_dt) = aligned_trimmed_len(raw_len, non_pad_len, has_pad, 4) {
         if len_dt >= MIN_DATA_TABLE_SPAN_BYTES && is_valid_data_table_span(&raw_slice[..len_dt]) {
-            return Some(SortedPtrSpan {
-                kind: SortedPtrSpanKind::DataTable,
-                offset: start,
-                size: len_dt,
-            });
+            let ctx_s = start.saturating_sub(64) & !3;
+            let ctx_e = (start + len_dt + 64).min(rom.len());
+            if !window_has_code_signature(&rom[ctx_s..ctx_e]) {
+                return Some(SortedPtrSpan {
+                    kind: SortedPtrSpanKind::DataTable,
+                    offset: start,
+                    size: len_dt,
+                });
+            }
         }
     }
 
-    // 8. Prefix-slicing for mixed-asset or small-headered (4/8/12/16B) pointer-anchored gaps
+    None
+}
+
+/// Classify a single pointer-bounded candidate slice `[start .. raw_end)`.
+pub(crate) fn classify_candidate_span(
+    rom: &[u8],
+    start: usize,
+    raw_end: usize,
+    effective_rom_len: usize,
+) -> Option<SortedPtrSpan> {
+    if raw_end <= start || raw_end > rom.len() {
+        return None;
+    }
+    let raw_slice = &rom[start..raw_end];
+    let raw_len = raw_slice.len();
+    if raw_len < MIN_STRING_POOL_SPAN_BYTES {
+        return None;
+    }
+
+    // 1..7. Exact span classification at hdr_off == 0
+    if let Some(span) = classify_exact_span(rom, start, raw_end, effective_rom_len) {
+        return Some(span);
+    }
+
+    // 7b. Header-prefixed pointer target probing across [2, 4, 6, 8, 12, 16, 20, 24, 32] B:
+    // Many GBA engines prepend a compact descriptor header (w, h, bpp, tile_count, flags)
+    // directly before raw 4bpp/8bpp tiles, tilemap, palette, PCM8, string pool, or data table.
+    // Guard: reject if the full 4B-aligned span start looks like ARM/Thumb code so we never
+    // shift past a function prologue into an executable function body.
+    let head_check = &raw_slice[..raw_len.min(512)];
+    let head_is_code = target_has_code_prologue(rom, start)
+        || window_has_code_signature(head_check)
+        || span_has_code_signature(&raw_slice[..raw_len.min(128)]);
+    if !head_is_code {
+        for &hdr_off in &HEADER_PROBE_OFFSETS[1..] {
+            if raw_len < hdr_off + 32 {
+                break;
+            }
+            let sub_start = start + hdr_off;
+            if target_has_code_prologue(rom, sub_start) {
+                continue;
+            }
+            if let Some(span) = classify_exact_span(rom, sub_start, raw_end, effective_rom_len) {
+                // For 2-byte-only header offsets (2, 6), require the claimed span to end
+                // on a 4-byte boundary so we never leave a 2B-misaligned gap start.
+                if (hdr_off & 3) != 0 && ((span.offset + span.size) & 3) != 0 {
+                    continue;
+                }
+                return Some(span);
+            }
+        }
+    }
+
+    // 8. Prefix-slicing for mixed-asset or small-headered (0..=32B) pointer-anchored gaps
     //    (e.g., `(w, h, flags)` header + tileset, or tileset followed by a palette/tilemap before `T_{i+1}`).
-    for &hdr_off in &[0usize, 4, 8, 12, 16] {
-        if raw_len < hdr_off + 128 {
-            break;
-        }
-        let sub = &raw_slice[hdr_off..];
-        let sub_start = start + hdr_off;
-        if sub.len() >= 256 && chunk_passes_tiles_8bpp(&sub[..sub.len().min(512) & !63]) {
-            let step = if sub.len() >= 1024 { 512usize } else { 256usize };
-            let mut plen = step;
-            while plen + step <= sub.len() && chunk_passes_tiles_8bpp(&sub[plen..plen + step]) {
-                plen += step;
+    if !head_is_code {
+        for &hdr_off in HEADER_PROBE_OFFSETS {
+            // Prefix-slicing only uses 4-byte-aligned header offsets so subsequent gaps stay 4B-aligned.
+            if (hdr_off & 3) != 0 {
+                continue;
             }
-            if is_valid_tiles_8bpp_span(&sub[..plen]) {
-                return Some(SortedPtrSpan {
-                    kind: SortedPtrSpanKind::Tiles8bpp,
-                    offset: sub_start,
-                    size: plen,
-                });
+            if raw_len < hdr_off + 128 {
+                break;
             }
-        }
-        if sub.len() >= 128 && chunk_passes_tiles_4bpp(&sub[..sub.len().min(256) & !31]) {
-            let step = if sub.len() >= 512 { 256usize } else { 128usize };
-            let mut plen = step;
-            while plen + step <= sub.len() && chunk_passes_tiles_4bpp(&sub[plen..plen + step]) {
-                plen += step;
+            let sub = &raw_slice[hdr_off..];
+            let sub_start = start + hdr_off;
+            if target_has_code_prologue(rom, sub_start) {
+                continue;
             }
-            if is_valid_tiles_4bpp_span(&sub[..plen]) {
-                return Some(SortedPtrSpan {
-                    kind: SortedPtrSpanKind::Tiles4bpp,
-                    offset: sub_start,
-                    size: plen,
-                });
+            if sub.len() >= 256 && chunk_passes_tiles_8bpp(&sub[..sub.len().min(512) & !63]) {
+                let step = if sub.len() >= 1024 { 512usize } else { 256usize };
+                let mut plen = step;
+                while plen + step <= sub.len() && chunk_passes_tiles_8bpp(&sub[plen..plen + step]) {
+                    plen += step;
+                }
+                if is_valid_tiles_8bpp_span(&sub[..plen]) {
+                    return Some(SortedPtrSpan {
+                        kind: SortedPtrSpanKind::Tiles8bpp,
+                        offset: sub_start,
+                        size: plen,
+                    });
+                }
             }
-        }
-        if sub.len() >= 512 && block_passes_bitmap_rgb555(&sub[..512], effective_rom_len) {
-            let mut plen = 512usize;
-            while plen + 512 <= sub.len()
-                && block_passes_bitmap_rgb555(&sub[plen..plen + 512], effective_rom_len)
-            {
-                plen += 512;
+            if sub.len() >= 128 && chunk_passes_tiles_4bpp(&sub[..sub.len().min(256) & !31]) {
+                let step = if sub.len() >= 512 { 256usize } else { 128usize };
+                let mut plen = step;
+                while plen + step <= sub.len() && chunk_passes_tiles_4bpp(&sub[plen..plen + step]) {
+                    plen += step;
+                }
+                if is_valid_tiles_4bpp_span(&sub[..plen]) {
+                    return Some(SortedPtrSpan {
+                        kind: SortedPtrSpanKind::Tiles4bpp,
+                        offset: sub_start,
+                        size: plen,
+                    });
+                }
             }
-            if is_valid_bitmap_rgb555_span(&sub[..plen], effective_rom_len) {
-                return Some(SortedPtrSpan {
-                    kind: SortedPtrSpanKind::BitmapRgb555,
-                    offset: sub_start,
-                    size: plen,
-                });
+            if sub.len() >= 512 && block_passes_bitmap_rgb555(&sub[..512], effective_rom_len) {
+                let mut plen = 512usize;
+                while plen + 512 <= sub.len()
+                    && block_passes_bitmap_rgb555(&sub[plen..plen + 512], effective_rom_len)
+                {
+                    plen += 512;
+                }
+                if is_valid_bitmap_rgb555_span(&sub[..plen], effective_rom_len) {
+                    return Some(SortedPtrSpan {
+                        kind: SortedPtrSpanKind::BitmapRgb555,
+                        offset: sub_start,
+                        size: plen,
+                    });
+                }
             }
-        }
-        if sub.len() >= 128 && chunk_passes_tilemap(&sub[..sub.len().min(256) & !1]) {
-            let step = if sub.len() >= 512 { 256usize } else { 128usize };
-            let mut plen = step;
-            while plen + step <= sub.len().min(MAX_TILEMAP_SPAN_BYTES)
-                && chunk_passes_tilemap(&sub[plen..plen + step])
-            {
-                plen += step;
-            }
-            if is_valid_tilemap_span(&sub[..plen]) {
-                return Some(SortedPtrSpan {
-                    kind: SortedPtrSpanKind::Tilemap,
-                    offset: sub_start,
-                    size: plen,
-                });
+            if sub.len() >= 128 && chunk_passes_tilemap(&sub[..sub.len().min(256) & !1]) {
+                let step = if sub.len() >= 512 { 256usize } else { 128usize };
+                let mut plen = step;
+                while plen + step <= sub.len().min(MAX_TILEMAP_SPAN_BYTES)
+                    && chunk_passes_tilemap(&sub[plen..plen + step])
+                {
+                    plen += step;
+                }
+                if is_valid_tilemap_span(&sub[..plen]) {
+                    return Some(SortedPtrSpan {
+                        kind: SortedPtrSpanKind::Tilemap,
+                        offset: sub_start,
+                        size: plen,
+                    });
+                }
             }
         }
     }
@@ -2397,14 +2535,560 @@ fn classify_candidate_span(
     None
 }
 
-/// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets plus
-/// optional `extra_anchors` (such as boundaries adjacent to verified palettes/tilemaps).
+// -----------------------------------------------------------------------------
+// Step 4: Pointer-Table Sibling Consensus & Uniform-Header Bank Typing
+// -----------------------------------------------------------------------------
+
+#[inline]
+fn is_consensus_eligible_kind(kind: SortedPtrSpanKind) -> bool {
+    matches!(
+        kind,
+        SortedPtrSpanKind::Tiles4bpp
+            | SortedPtrSpanKind::Tiles8bpp
+            | SortedPtrSpanKind::Tilemap
+            | SortedPtrSpanKind::Palette
+            | SortedPtrSpanKind::StringPool
+            | SortedPtrSpanKind::Pcm8
+            | SortedPtrSpanKind::DataTable
+    )
+}
+
+#[inline]
+fn consensus_kind_rank(kind: SortedPtrSpanKind) -> u8 {
+    match kind {
+        SortedPtrSpanKind::StringPool => 7,
+        SortedPtrSpanKind::Palette => 6,
+        SortedPtrSpanKind::Tiles8bpp => 5,
+        SortedPtrSpanKind::Tiles4bpp => 4,
+        SortedPtrSpanKind::Tilemap => 3,
+        SortedPtrSpanKind::Pcm8 => 2,
+        SortedPtrSpanKind::DataTable => 1,
+        SortedPtrSpanKind::BitmapRgb555 | SortedPtrSpanKind::Font1bpp => 0,
+    }
+}
+
+/// Validate a shorter/sparser sibling span `[span_start + hdr_off .. span_end)` under
+/// an established pointer-table sibling consensus of `kind`.
+///
+/// Enforces alignment, valid size bounds (`>= 16 B`), `H < 7.0` entropy cap,
+/// anti-padding, strict anti-code guards, and the exact `gbakit map verify` slice validator.
+pub(crate) fn validate_consensus_sibling(
+    rom: &[u8],
+    span_start: usize,
+    hdr_off: usize,
+    span_end: usize,
+    kind: SortedPtrSpanKind,
+) -> Option<SortedPtrSpan> {
+    if !is_consensus_eligible_kind(kind) {
+        return None;
+    }
+    let start = span_start.checked_add(hdr_off)?;
+    if start >= span_end || span_end > rom.len() {
+        return None;
+    }
+    if target_has_code_prologue(rom, span_start) || target_has_code_prologue(rom, start) {
+        return None;
+    }
+    let raw_slice = &rom[start..span_end];
+    let raw_len = raw_slice.len();
+    if !(MIN_CONSENSUS_SPAN_BYTES..=MAX_SORTED_PTR_SPAN_BYTES).contains(&raw_len) {
+        return None;
+    }
+
+    let (non_pad_len, pad_byte) = trailing_pad_info(raw_slice);
+    let has_pad = pad_byte.is_some();
+
+    let (align, min_len, max_len) = match kind {
+        SortedPtrSpanKind::Tiles4bpp => (32usize, 32usize, MAX_SORTED_PTR_SPAN_BYTES),
+        SortedPtrSpanKind::Tiles8bpp => (64usize, 64usize, MAX_SORTED_PTR_SPAN_BYTES),
+        SortedPtrSpanKind::Tilemap => (if has_pad { 4 } else { 2 }, 16usize, MAX_TILEMAP_SPAN_BYTES),
+        SortedPtrSpanKind::Palette => (32usize, 32usize, 4096usize),
+        SortedPtrSpanKind::StringPool => (1usize, 16usize, MAX_SORTED_PTR_SPAN_BYTES),
+        SortedPtrSpanKind::Pcm8 => (if has_pad { 4 } else { 1 }, MIN_PCM8_SPAN_BYTES, MAX_SORTED_PTR_SPAN_BYTES),
+        SortedPtrSpanKind::DataTable => (4usize, 32usize, MAX_SORTED_PTR_SPAN_BYTES),
+        SortedPtrSpanKind::BitmapRgb555 | SortedPtrSpanKind::Font1bpp => return None,
+    };
+
+    let len = if kind == SortedPtrSpanKind::StringPool {
+        match pad_byte {
+            Some(0x00) if non_pad_len > 0 => (non_pad_len + 1).min(raw_len),
+            Some(0xFF) => non_pad_len,
+            _ => raw_len,
+        }
+    } else {
+        aligned_trimmed_len(raw_len, non_pad_len, has_pad, align)?
+    };
+
+    if len < min_len || len > max_len {
+        return None;
+    }
+    let slice = &raw_slice[..len];
+
+    // Anti-padding & entropy guards (H < 7.0 for uncompressed formats; reject >= 95% 0x00/0xFF).
+    if is_constant_or_padding(slice) || shannon_entropy(slice) >= 7.0 {
+        return None;
+    }
+    let pad_cnt = slice.iter().filter(|&&b| b == 0x00 || b == 0xFF).count();
+    if pad_cnt * 100 >= slice.len() * 95 {
+        return None;
+    }
+
+    // Strict anti-code & cross-format contamination guards + exact `gbakit map verify` check.
+    let ok = match kind {
+        SortedPtrSpanKind::Tiles4bpp => {
+            !gfx_span_has_code_signature(slice)
+                && !is_mostly_ascii(slice)
+                && !looks_like_pointer_array(slice)
+                && validate_tiles_4bpp_slice(slice).is_ok()
+        }
+        SortedPtrSpanKind::Tiles8bpp => {
+            !gfx_span_has_code_signature(slice)
+                && !is_mostly_ascii(slice)
+                && !looks_like_pointer_array(slice)
+                && validate_tiles_8bpp_slice(slice).is_ok()
+        }
+        SortedPtrSpanKind::Tilemap => {
+            !gfx_span_has_code_signature(slice)
+                && !is_mostly_ascii(slice)
+                && !looks_like_pointer_array(slice)
+                && validate_tilemap_slice(slice).is_ok()
+        }
+        SortedPtrSpanKind::Palette => {
+            !gfx_span_has_code_signature(slice)
+                && !is_mostly_ascii(slice)
+                && !looks_like_pointer_array(slice)
+                && slice
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .all(|&p| (u16::from_le_bytes(p) & 0x8000) == 0)
+        }
+        SortedPtrSpanKind::StringPool => {
+            !span_has_code_signature(slice) && validate_string_pool_slice(slice).is_ok()
+        }
+        SortedPtrSpanKind::Pcm8 => {
+            !pcm8_span_has_code_prologue(slice)
+                && !is_mostly_ascii(slice)
+                && !looks_like_pointer_array(slice)
+                && validate_pcm8_slice(slice).is_ok()
+        }
+        SortedPtrSpanKind::DataTable => {
+            let ctx_s = span_start.saturating_sub(64) & !3;
+            let ctx_e = (start + len + 64).min(rom.len());
+            !span_has_code_signature(slice)
+                && !window_has_code_signature(&rom[ctx_s..ctx_e])
+                && validate_data_table_slice(slice).is_ok()
+        }
+        SortedPtrSpanKind::BitmapRgb555 | SortedPtrSpanKind::Font1bpp => false,
+    };
+
+    if ok {
+        Some(SortedPtrSpan {
+            kind,
+            offset: start,
+            size: len,
+        })
+    } else {
+        None
+    }
+}
+
+/// Split a sorted deduplicated target list into contiguous clusters where every adjacent
+/// span has size `16 ..= MAX_SORTED_PTR_SPAN_BYTES` and the cluster has `>= MIN_CONSENSUS_SPANS`.
+fn split_into_contiguous_clusters(
+    rom: &[u8],
+    sorted_targets: &[usize],
+    table_range: Option<(usize, usize)>,
+    out: &mut Vec<Vec<usize>>,
+) {
+    if sorted_targets.len() < MIN_CONSENSUS_SPANS + 1 {
+        return;
+    }
+    let mut start_idx = 0usize;
+    for i in 1..sorted_targets.len() {
+        let gap = sorted_targets[i].saturating_sub(sorted_targets[i - 1]);
+        if !(MIN_CONSENSUS_SPAN_BYTES..=MAX_SORTED_PTR_SPAN_BYTES).contains(&gap) {
+            if i - start_idx > MIN_CONSENSUS_SPANS {
+                let cluster = &sorted_targets[start_idx..i];
+                let c_start = cluster[0];
+                let c_end = *cluster.last().unwrap_or(&c_start);
+                let self_overlaps = table_range
+                    .is_some_and(|(ts, te)| ts < c_end && c_start < te);
+                if !self_overlaps && !looks_like_arm_or_thumb_code(rom, cluster) {
+                    out.push(cluster.to_vec());
+                }
+            }
+            start_idx = i;
+        }
+    }
+    if sorted_targets.len() - start_idx > MIN_CONSENSUS_SPANS {
+        let cluster = &sorted_targets[start_idx..];
+        let c_start = cluster[0];
+        let c_end = *cluster.last().unwrap_or(&c_start);
+        let self_overlaps = table_range.is_some_and(|(ts, te)| ts < c_end && c_start < te);
+        if !self_overlaps && !looks_like_arm_or_thumb_code(rom, cluster) {
+            out.push(cluster.to_vec());
+        }
+    }
+}
+
+/// Harvest contiguous target clusters (`N >= 6` spans) from:
+/// 1. Existing `rom.pointer-table` extents, and
+/// 2. Direct ROM scan of stride-4/8/12/16/20/24/28/32 pointer tables (both monotonic and
+///    non-monotonic, allowing isolated NULL slots).
+fn harvest_pointer_table_clusters(
+    rom: &[u8],
+    effective_len: usize,
+    pointer_table_ranges: &[(usize, usize)],
+) -> Vec<Vec<usize>> {
+    let mut clusters: Vec<Vec<usize>> = Vec::new();
+    let effective = &rom[..effective_len];
+
+    // 1. Existing `rom.pointer-table` extents.
+    for &(ts, te) in pointer_table_ranges {
+        let s = ts.max(HEADER_SIZE) & !3;
+        let e = te.min(effective_len) & !3;
+        if e <= s + MIN_CONSENSUS_SPANS * 4 {
+            continue;
+        }
+        let mut targs: Vec<usize> = Vec::new();
+        for chunk in effective[s..e].as_chunks::<4>().0 {
+            if let Some(off) = decode_aligned4_data_ptr(*chunk, effective_len) {
+                if !target_has_code_prologue(effective, off) {
+                    targs.push(off);
+                }
+            }
+        }
+        targs.sort_unstable();
+        targs.dedup();
+        split_into_contiguous_clusters(effective, &targs, Some((s, e)), &mut clusters);
+    }
+
+    // 2. Direct ROM scan over strides 4..=32 (both monotonic and non-monotonic tables).
+    let word_end = effective_len & !3;
+    let start_base = (HEADER_SIZE + 3) & !3;
+    let mut claimed_tables: Vec<(usize, usize)> = Vec::new();
+
+    for stride in [4usize, 8, 12, 16, 20, 24, 28, 32] {
+        for phase in (0..stride).step_by(4) {
+            let mut pos = start_base + phase;
+            while pos + 4 <= word_end {
+                let raw0 = [
+                    effective[pos],
+                    effective[pos + 1],
+                    effective[pos + 2],
+                    effective[pos + 3],
+                ];
+                let Some(off0) = decode_aligned4_data_ptr(raw0, effective_len) else {
+                    pos += stride;
+                    continue;
+                };
+                if stride > 4 && claimed_tables.iter().any(|&(ts, te)| pos >= ts && pos < te) {
+                    pos += stride;
+                    continue;
+                }
+
+                let table_start = pos;
+                let mut targs: Vec<usize> = vec![off0];
+                let mut cursor = pos + stride;
+                let mut consec_nulls = 0usize;
+                let mut total_nulls = 0usize;
+
+                while cursor + 4 <= word_end && targs.len() < 8192 {
+                    let raw = [
+                        effective[cursor],
+                        effective[cursor + 1],
+                        effective[cursor + 2],
+                        effective[cursor + 3],
+                    ];
+                    if raw == [0, 0, 0, 0]
+                        && consec_nulls == 0
+                        && total_nulls * 4 < targs.len()
+                    {
+                        consec_nulls += 1;
+                        total_nulls += 1;
+                        cursor += stride;
+                        continue;
+                    }
+                    let Some(off) = decode_aligned4_data_ptr(raw, effective_len) else {
+                        break;
+                    };
+                    consec_nulls = 0;
+                    targs.push(off);
+                    cursor += stride;
+                }
+
+                let table_end = cursor;
+                if targs.len() > MIN_CONSENSUS_SPANS {
+                    targs.sort_unstable();
+                    targs.dedup();
+                    targs.retain(|&t| !target_has_code_prologue(effective, t));
+                    if targs.len() > MIN_CONSENSUS_SPANS {
+                        let before = clusters.len();
+                        split_into_contiguous_clusters(
+                            effective,
+                            &targs,
+                            Some((table_start, table_end)),
+                            &mut clusters,
+                        );
+                        if clusters.len() > before {
+                            claimed_tables.push((table_start, table_end));
+                        }
+                    }
+                }
+                pos = table_end.max(table_start + stride);
+            }
+        }
+    }
+
+    // Sort larger clusters first so the most complete table partition wins.
+    clusters.sort_by(|a, b| {
+        let sa = a.last().copied().unwrap_or(0).saturating_sub(a[0]);
+        let sb = b.last().copied().unwrap_or(0).saturating_sub(b[0]);
+        sb.cmp(&sa).then_with(|| a[0].cmp(&b[0]))
+    });
+    clusters
+}
+
+#[inline]
+fn range_in_gaps(gaps: &[(usize, usize)], start: usize, end: usize) -> bool {
+    let idx = gaps.partition_point(|&(_, ge)| ge <= start);
+    idx < gaps.len() && gaps[idx].0 <= start && end <= gaps[idx].1
+}
+
+#[inline]
+fn overlaps_sorted_intervals(intervals: &[(usize, usize)], start: usize, end: usize) -> bool {
+    let idx = intervals.partition_point(|&(_, ie)| ie <= start);
+    idx < intervals.len() && intervals[idx].0 < end
+}
+
+/// Look up the dominant known typed span covering `[b0..b1)` in `known_typed`,
+/// returning `(kind, hdr_off)` if a verified typed span matches either:
+/// - A per-span match `[b0 + h .. ke]` (`h` in `HEADER_PROBE_OFFSETS`, covering `>= 50%`), or
+/// - A merged multi-span match covering `>= 75%` of `[b0..b1)` at `hdr_off == 0`.
+fn lookup_known_typed_vote(
+    known_typed: &[(usize, usize, SortedPtrSpanKind)],
+    b0: usize,
+    b1: usize,
+) -> Option<(SortedPtrSpanKind, usize)> {
+    let span_len = b1.saturating_sub(b0);
+    if span_len == 0 {
+        return None;
+    }
+    // Check any entry that starts at or before `b0` and extends into `[b0..b1)` (merged bank).
+    let pos = known_typed.partition_point(|&(s, _, _)| s < b0);
+    if pos > 0 {
+        let (ks, ke, kk) = known_typed[pos - 1];
+        if is_consensus_eligible_kind(kk) && ke > b0 {
+            let ov = ke.min(b1).saturating_sub(ks.max(b0));
+            if ov * 4 >= span_len * 3 {
+                return Some((kk, 0));
+            }
+        }
+    }
+    // Check entry starting in `[b0 .. b0 + 32]`.
+    if pos < known_typed.len() {
+        let (ks, ke, kk) = known_typed[pos];
+        if is_consensus_eligible_kind(kk) && ks >= b0 && ks <= b0 + 32 {
+            if ke <= b1 {
+                let hdr_off = ks - b0;
+                if HEADER_PROBE_OFFSETS.contains(&hdr_off)
+                    && (ke - ks) * 2 >= b1.saturating_sub(ks)
+                {
+                    return Some((kk, hdr_off));
+                }
+            } else if ks == b0 {
+                // Merged entry starting exactly at `b0` and extending past `b1`.
+                return Some((kk, 0));
+            }
+        }
+    }
+    None
+}
+
+/// Apply Pointer-Table Sibling Consensus & Uniform-Header Bank Typing across all
+/// harvested pointer-table clusters and contiguous sorted-target banks (`N >= 6` spans,
+/// `>= 65%` spans or bytes).
+fn apply_sibling_consensus(
+    rom: &[u8],
+    effective_len: usize,
+    unclaimed_gaps: &[(usize, usize)],
+    pointer_table_ranges: &[(usize, usize)],
+    existing_typed: &[(usize, usize, SortedPtrSpanKind)],
+    sorted_targets: &[usize],
+    out: &mut Vec<SortedPtrSpan>,
+) {
+    let mut clusters = harvest_pointer_table_clusters(rom, effective_len, pointer_table_ranges);
+
+    // Also add contiguous clusters from `sorted_targets` (broken at gaps > 64 KiB or < 16 B),
+    // which catches struct arrays with strides > 32B or mixed descriptor layouts.
+    if sorted_targets.len() > MIN_CONSENSUS_SPANS {
+        let mut s_idx = 0usize;
+        for i in 1..sorted_targets.len() {
+            let gap = sorted_targets[i].saturating_sub(sorted_targets[i - 1]);
+            if !(MIN_CONSENSUS_SPAN_BYTES..=65_536).contains(&gap) {
+                if i - s_idx > MIN_CONSENSUS_SPANS {
+                    let c = &sorted_targets[s_idx..i];
+                    if !looks_like_arm_or_thumb_code(rom, c) {
+                        clusters.push(c.to_vec());
+                    }
+                }
+                s_idx = i;
+            }
+        }
+        if sorted_targets.len() - s_idx > MIN_CONSENSUS_SPANS {
+            let c = &sorted_targets[s_idx..];
+            if !looks_like_arm_or_thumb_code(rom, c) {
+                clusters.push(c.to_vec());
+            }
+        }
+    }
+
+    if clusters.is_empty() {
+        return;
+    }
+
+    // Build sorted combined list of known typed spans `(start, end, kind)` for O(log M) lookup.
+    let mut known_typed: Vec<(usize, usize, SortedPtrSpanKind)> =
+        Vec::with_capacity(existing_typed.len() + out.len());
+    known_typed.extend_from_slice(existing_typed);
+    for s in out.iter() {
+        known_typed.push((s.offset, s.offset + s.size, s.kind));
+    }
+    known_typed.sort_unstable_by_key(|&(s, e, _)| (s, e));
+
+    let mut claimed: Vec<(usize, usize)> = out.iter().map(|s| (s.offset, s.offset + s.size)).collect();
+    claimed.sort_unstable();
+
+    let mut new_spans: Vec<SortedPtrSpan> = Vec::new();
+
+    for cluster in clusters {
+        let n = cluster.len().saturating_sub(1);
+        if n < MIN_CONSENSUS_SPANS {
+            continue;
+        }
+        let total_bytes: usize = cluster.windows(2).map(|w| w[1] - w[0]).sum();
+        if total_bytes == 0 {
+            continue;
+        }
+
+        // Tally `(kind, hdr_off)` votes across the cluster's N spans.
+        let mut votes: Vec<(SortedPtrSpanKind, usize, usize, usize)> = Vec::new();
+        for w in cluster.windows(2) {
+            let b0 = w[0];
+            let b1 = w[1];
+            let span_len = b1 - b0;
+            if let Some((kk, hdr_off)) = lookup_known_typed_vote(&known_typed, b0, b1) {
+                if let Some(entry) = votes.iter_mut().find(|v| v.0 == kk && v.1 == hdr_off) {
+                    entry.2 += 1;
+                    entry.3 += span_len;
+                } else {
+                    votes.push((kk, hdr_off, 1, span_len));
+                }
+            }
+        }
+
+        // Pick the strongest `(kind, hdr_off)` satisfying sibling consensus (>= 65% spans or bytes).
+        let winner = votes
+            .into_iter()
+            .filter(|&(_, _, pass_cnt, pass_bytes)| {
+                passes_sibling_consensus(pass_cnt, n, pass_bytes, total_bytes, 65)
+            })
+            .max_by(|a, b| {
+                a.3.cmp(&b.3)
+                    .then_with(|| a.2.cmp(&b.2))
+                    .then_with(|| consensus_kind_rank(a.0).cmp(&consensus_kind_rank(b.0)))
+                    .then_with(|| b.1.cmp(&a.1))
+            });
+
+        let Some((win_kind, win_hdr, _, _)) = winner else {
+            continue;
+        };
+
+        // Classify all remaining compatible unclaimed siblings in this SAME contiguous cluster.
+        let mut cluster_added = false;
+        for w in cluster.windows(2) {
+            let b0 = w[0];
+            let b1 = w[1];
+            let Some(sub_start) = b0.checked_add(win_hdr) else {
+                continue;
+            };
+            if sub_start >= b1 || !range_in_gaps(unclaimed_gaps, sub_start, b1) {
+                continue;
+            }
+            if overlaps_sorted_intervals(&claimed, sub_start, b1) {
+                continue;
+            }
+            if let Some(span) = validate_consensus_sibling(rom, b0, win_hdr, b1, win_kind) {
+                let se = span.offset + span.size;
+                if (win_hdr & 3) != 0 && (se & 3) != 0 {
+                    continue;
+                }
+                if range_in_gaps(unclaimed_gaps, span.offset, se)
+                    && !overlaps_sorted_intervals(&claimed, span.offset, se)
+                {
+                    let ins = claimed.partition_point(|&(cs, _)| cs < span.offset);
+                    claimed.insert(ins, (span.offset, se));
+                    new_spans.push(span);
+                    cluster_added = true;
+                }
+            }
+        }
+        if cluster_added {
+            // Keep `known_typed` fresh for subsequent overlapping/adjacent tables.
+            for s in &new_spans {
+                let pos = known_typed.partition_point(|&(ks, _, _)| ks < s.offset);
+                if pos >= known_typed.len() || known_typed[pos].0 != s.offset {
+                    known_typed.insert(pos, (s.offset, s.offset + s.size, s.kind));
+                }
+            }
+        }
+    }
+
+    if !new_spans.is_empty() {
+        out.extend(new_spans);
+        out.sort_unstable_by_key(|s| s.offset);
+    }
+}
+
+/// Standalone post-pass Pointer-Table Sibling Consensus over remaining unclaimed ROM gaps,
+/// leveraging ALL already-classified typed spans (including `contiguous_typed_banks`,
+/// `contiguous_gfx_banks`, and `low_entropy_struct`).
 #[must_use]
-pub fn scan_sorted_ptr_spans_in_gaps_with_anchors(
+pub fn scan_ptr_sibling_consensus_in_gaps(
+    rom: &[u8],
+    unclaimed_gaps: &[(usize, usize)],
+    pointer_table_ranges: &[(usize, usize)],
+    existing_typed: &[(usize, usize, SortedPtrSpanKind)],
+) -> Vec<SortedPtrSpan> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    if unclaimed_gaps.is_empty() || existing_typed.is_empty() || effective_len <= HEADER_SIZE + 32 {
+        return Vec::new();
+    }
+    let targets = harvest_sorted_rom_targets(rom, pointer_table_ranges);
+    let mut out = Vec::new();
+    apply_sibling_consensus(
+        rom,
+        effective_len,
+        unclaimed_gaps,
+        pointer_table_ranges,
+        existing_typed,
+        &targets,
+        &mut out,
+    );
+    out
+}
+
+/// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets, optional
+/// `extra_anchors`, and already-classified typed spans (`existing_typed`) for
+/// Pointer-Table Sibling Consensus & Uniform-Header Bank Typing.
+#[must_use]
+pub fn scan_sorted_ptr_spans_in_gaps_with_context(
     rom: &[u8],
     unclaimed_gaps: &[(usize, usize)],
     pointer_table_ranges: &[(usize, usize)],
     extra_anchors: &[usize],
+    existing_typed: &[(usize, usize, SortedPtrSpanKind)],
 ) -> Vec<SortedPtrSpan> {
     let effective_len = rom.len().min(MAX_ROM_SIZE);
     if unclaimed_gaps.is_empty() || effective_len <= HEADER_SIZE + 32 {
@@ -2468,7 +3152,36 @@ pub fn scan_sorted_ptr_spans_in_gaps_with_anchors(
         }
     }
 
+    // Pass 2: Pointer-Table Sibling Consensus & Uniform-Header Bank Typing over remaining gaps.
+    apply_sibling_consensus(
+        rom,
+        effective_len,
+        unclaimed_gaps,
+        pointer_table_ranges,
+        existing_typed,
+        &targets,
+        &mut out,
+    );
+
     out
+}
+
+/// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets plus
+/// optional `extra_anchors` (such as boundaries adjacent to verified palettes/tilemaps).
+#[must_use]
+pub fn scan_sorted_ptr_spans_in_gaps_with_anchors(
+    rom: &[u8],
+    unclaimed_gaps: &[(usize, usize)],
+    pointer_table_ranges: &[(usize, usize)],
+    extra_anchors: &[usize],
+) -> Vec<SortedPtrSpan> {
+    scan_sorted_ptr_spans_in_gaps_with_context(
+        rom,
+        unclaimed_gaps,
+        pointer_table_ranges,
+        extra_anchors,
+        &[],
+    )
 }
 
 /// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets.
@@ -2758,5 +3471,49 @@ mod tests {
                 .any(|s| s.offset == 0x2000 && s.kind == SortedPtrSpanKind::DataTable),
             "expected DataTable at 0x2000, got {spans:?}"
         );
+    }
+
+    #[test]
+    fn header_prefixed_20b_and_sibling_consensus_recovers_short_sprites() {
+        let mut rom = vec![0xFFu8; 0x8000];
+        // Build 7 contiguous entries starting at 0x2000, each prefixed with a 20-byte descriptor header.
+        // Entries 0..5 have 4 4bpp tiles (128B); entries 5..7 have 1 sparse 4bpp tile (32B, below standalone 64B min).
+        let mut bounds = Vec::new();
+        let mut cur = 0x2000usize;
+        for i in 0..7usize {
+            bounds.push(cur);
+            // 20-byte descriptor header: (w, h, bpp, flags, ...)
+            write_u32(&mut rom, cur, 16);
+            write_u32(&mut rom, cur + 4, 16);
+            write_u32(&mut rom, cur + 8, 4);
+            write_u32(&mut rom, cur + 12, i as u32);
+            write_u32(&mut rom, cur + 16, 0x0001_0002);
+            let n_tiles = if i < 5 { 4 } else { 1 };
+            for t in 0..n_tiles {
+                let tile = make_4bpp_tile((i * 4 + t) as u8);
+                rom[cur + 20 + t * 32..cur + 20 + (t + 1) * 32].copy_from_slice(&tile);
+            }
+            cur += 20 + n_tiles * 32;
+        }
+        bounds.push(cur);
+
+        // Write non-monotonic pointer table at 0x0400 referencing all 8 bounds
+        let order = [3usize, 0, 6, 1, 5, 2, 4, 7];
+        for (slot, &idx) in order.iter().enumerate() {
+            write_ptr(&mut rom, 0x0400 + slot * 4, bounds[idx]);
+        }
+
+        let spans = scan_sorted_ptr_spans(&rom);
+        // All 7 payloads (starting at bounds[i] + 20) should be classified as Tiles4bpp!
+        for (i, &bound) in bounds.iter().enumerate().take(7) {
+            let expected_off = bound + 20;
+            let expected_len = if i < 5 { 128 } else { 32 };
+            assert!(
+                spans.iter().any(|s| s.offset == expected_off
+                    && s.size == expected_len
+                    && s.kind == SortedPtrSpanKind::Tiles4bpp),
+                "expected sibling {i} Tiles4bpp at 0x{expected_off:x} ({expected_len}B), got {spans:?}"
+            );
+        }
     }
 }
