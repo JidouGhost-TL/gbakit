@@ -206,6 +206,14 @@ Formats:
     Camelot GBA before-T 20-byte Sprite Banks (sprite descriptors, animation script tables, and NUL-terminated compressed sprite frames across Golden Sun 1/2, Mario Golf, and Mario Tennis)
   - studio.camelot-data-bank [studio] (tier 3): parse
     Camelot GBA before-T u32 relative-offset data banks anchored by the Camelot Master Asset Table
+  - studio.vv-s3d [studio] (tier 3): parse, reproduce
+    Vicarious Visions S3D 3D Skater/Model & Animation Containers (versions 6, 7, 8, and 11 across THPS4, Jet Grind Radio, Disney Skate, THUG 1/2, American Sk8land)
+  - studio.camelot-text-bank [studio] (tier 3): parse, reproduce
+    Camelot GBA Huffman-Compressed Text Banks (256-string blocks with exact per-string length sum tables across Golden Sun 1/2, Mario Golf, and Mario Tennis)
+  - studio.banpresto-srw-bank [studio] (tier 3): parse, reproduce
+    Banpresto Super Robot Taisen (ptr, count, flags) Animation/OAM Frame Banks with verified NUL-terminated bitmask payloads
+  - studio.crawfish-sfa3-bank [studio] (tier 3): parse, reproduce
+    Crawfish Interactive Fighter Sprite Banks (8-byte u24-offset + 0x6094 metadata directories and contiguous compressed frame payloads, ARM-fingerprint gated)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

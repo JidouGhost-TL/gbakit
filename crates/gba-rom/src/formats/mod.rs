@@ -33,12 +33,14 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod artoon_pack;
 pub mod bandai_mmm;
+pub mod banpresto_srw_bank;
 pub mod barking_lizards_vfs;
 pub mod bpe_archives;
 pub mod broccoli;
 pub mod brow;
 pub mod brownie_bank;
 pub mod camelot_archive;
+pub mod camelot_text_bank;
 pub mod capcom_mmbn;
 pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
@@ -50,6 +52,7 @@ pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
 pub mod crawfish_lznp;
+pub mod crawfish_sfa3_bank;
 pub mod culture_brain_lz_pack;
 pub mod culture_brain_tile_bank;
 pub mod deflate_streams;
@@ -142,6 +145,7 @@ pub mod visual_impact;
 pub mod visual_impact_v1;
 pub mod vv_anim_bank;
 pub mod vv_iso_level;
+pub mod vv_s3d;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
 pub mod vv_vpx2;
@@ -344,6 +348,18 @@ pub const FORMAT_ID_CAMELOT_SPRITE_BANK: &str = "studio.camelot-sprite-bank";
 
 /// Canonical format ID for Camelot GBA `before_T` `u32` relative-offset data banks (`studio.camelot-data-bank`).
 pub const FORMAT_ID_CAMELOT_DATA_BANK: &str = "studio.camelot-data-bank";
+
+/// Canonical format ID for Vicarious Visions `S3D` 3D Skater/Model & Animation Containers (`studio.vv-s3d`).
+pub const FORMAT_ID_VV_S3D: &str = "studio.vv-s3d";
+
+/// Canonical format ID for Camelot GBA Huffman-Compressed Text Banks (`studio.camelot-text-bank`).
+pub const FORMAT_ID_CAMELOT_TEXT_BANK: &str = "studio.camelot-text-bank";
+
+/// Canonical format ID for Banpresto Super Robot Taisen Animation/OAM Frame Banks (`studio.banpresto-srw-bank`).
+pub const FORMAT_ID_BANPRESTO_SRW_BANK: &str = "studio.banpresto-srw-bank";
+
+/// Canonical format ID for Crawfish Interactive Fighter Sprite Banks (`studio.crawfish-sfa3-bank`).
+pub const FORMAT_ID_CRAWFISH_SFA3_BANK: &str = "studio.crawfish-sfa3-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -788,6 +804,12 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(natsume_le::scan_natsume_sprite_banks(rom));
     found.extend(camelot_archive::scan_camelot_sprite_banks(rom));
     found.extend(camelot_archive::scan_camelot_data_banks(rom));
+    // Wave L2 (Vicarious Visions S3D 3D Containers, Camelot Huffman Text Banks,
+    // Banpresto SRW Animation/OAM Banks, Crawfish Fighter Sprite Banks)
+    found.extend(vv_s3d::scan_vv_s3d(rom));
+    found.extend(camelot_text_bank::scan_camelot_text_banks(rom));
+    found.extend(banpresto_srw_bank::scan_banpresto_srw_banks(rom));
+    found.extend(crawfish_sfa3_bank::scan_crawfish_sfa3_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1169,6 +1191,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_CAMELOT_DATA_BANK => {
             camelot_archive::validate_camelot_data_bank(slice).map_err(|e| e.to_string())
+        }
+        FORMAT_ID_VV_S3D => {
+            let asset = vv_s3d::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CAMELOT_TEXT_BANK => {
+            let bank = camelot_text_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BANPRESTO_SRW_BANK => {
+            let bank = banpresto_srw_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CRAWFISH_SFA3_BANK => {
+            let bank = crawfish_sfa3_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         FORMAT_ID_VV_SPRITE_BANK => vv_sprite_bank::validate(slice).map_err(|e| e.to_string()),
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
