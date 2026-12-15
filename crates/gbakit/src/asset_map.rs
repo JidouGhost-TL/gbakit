@@ -3156,6 +3156,7 @@ fn collect_ppu_transfer_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
             PpuTargetKind::Palette => (64u8, "gfx.gba-palette", "ppu_pal"),
             PpuTargetKind::BgVram => (58u8, "gfx.gba-vram-bg", "ppu_bg_vram"),
             PpuTargetKind::ObjVram => (58u8, "gfx.gba-vram-obj", "ppu_obj_vram"),
+            PpuTargetKind::AudioFifo => (60u8, "audio.pcm8-raw", "dma_fifo_pcm8"),
         };
         out.push(CandidateExtent {
             priority,
