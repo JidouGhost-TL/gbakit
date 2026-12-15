@@ -31,7 +31,7 @@ const MAGIC_GLOB: &[u8; 4] = b"GLOB";
 const MAGIC_PACK: &[u8; 4] = b"PACK";
 const MAGIC_GLOBAL_SET: &[u8; 12] = b"GLOBAL_SET\0\0";
 
-const PIFF_INNER_TAGS: &[&[u8]] = &[b"BODY", b"PACK", b"PKDW", b"PKDL", b"RELC"];
+const PIFF_INNER_TAGS: &[&[u8]] = &[b"BODY", b"PACK", b"PKDB", b"PKDW", b"PKDL", b"RELC"];
 const MAX_PIFF_CHUNKS: usize = 4096;
 const MAX_TABLE_ENTRIES: usize = 1024;
 

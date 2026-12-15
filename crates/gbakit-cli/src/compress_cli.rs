@@ -19,6 +19,7 @@ use gbakit::compress::{
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl,
     decode_rnc2, decode_sgga, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
+    decode_helixe_bitmask_rle, decode_visual_impact_rnc2,
     decode_stellvia_f2, decode_sting_lz16, decode_tose70, decode_treasure_lz,
     decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz, encode_a2m_lzss,
     encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_bpe,
@@ -33,6 +34,7 @@ use gbakit::compress::{
     encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
     encode_rare_huff50, encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
     encode_sgga_raw, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
+    encode_helixe_bitmask_rle, encode_visual_impact_rnc2,
     encode_stellvia_f2, encode_sting_lz16, encode_tose70, encode_treasure_lz, encode_vv_rle,
     encode_webfoot_lz_hdr8, encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT,
     AV_CHAS_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT,
@@ -42,6 +44,7 @@ use gbakit::compress::{
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
     PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
     SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
+    HELIXE_BITMASK_RLE_MAX_OUTPUT, VISUAL_IMPACT_RNC2_MAX_OUTPUT,
     TOSE70_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, VV_RLE_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gbakit::rom::formats::{
@@ -319,6 +322,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["shinen-lzss", "shinen_lzss"],
         description: "Shin'en Multimedia u32_le-length Okumura 4096-byte ring-buffer LZSS codec",
+    },
+    CodecDescriptor {
+        id: "compress.visual-impact-rnc2",
+        decode: true,
+        encode: true,
+        aliases: &["visual-impact-rnc2", "visual_impact_rnc2", "vi-rnc2"],
+        description: "Visual Impact 0x12345678-prefixed headerless RNC Method 2 bitstream codec",
+    },
+    CodecDescriptor {
+        id: "compress.helixe-bitmask-rle",
+        decode: true,
+        encode: true,
+        aliases: &["helixe-bitmask-rle", "helixe_bitmask_rle"],
+        description: "Helixe Studios 64-bit / 32-bit MSB-first Bitmask-RLE 8bpp/4bpp tile codec",
     },
     CodecDescriptor {
         id: "compress.silicon-dreams-rle",
@@ -788,6 +805,16 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 decode_shinen_lzss(slice, SHINEN_LZSS_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.shinen-lzss", out.bytes, out.consumed))
         }
+        "visual-impact-rnc2" | "visual_impact_rnc2" | "vi-rnc2" | "compress.visual-impact-rnc2" => {
+            let out = decode_visual_impact_rnc2(slice, VISUAL_IMPACT_RNC2_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.visual-impact-rnc2", out.bytes, out.consumed))
+        }
+        "helixe-bitmask-rle" | "helixe_bitmask_rle" | "compress.helixe-bitmask-rle" => {
+            let out = decode_helixe_bitmask_rle(slice, HELIXE_BITMASK_RLE_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.helixe-bitmask-rle", out.bytes, out.consumed))
+        }
         "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
             let out = decode_silicon_dreams_rle(slice, SILICON_DREAMS_RLE_MAX_OUTPUT)
                 .map_err(|e| e.to_string())?;
@@ -1048,6 +1075,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
             let bytes = encode_shinen_lzss(data).map_err(|e| e.to_string())?;
             Ok(("compress.shinen-lzss", bytes))
+        }
+        "visual-impact-rnc2" | "visual_impact_rnc2" | "vi-rnc2" | "compress.visual-impact-rnc2" => {
+            let bytes = encode_visual_impact_rnc2(data).map_err(|e| e.to_string())?;
+            Ok(("compress.visual-impact-rnc2", bytes))
+        }
+        "helixe-bitmask-rle" | "helixe_bitmask_rle" | "compress.helixe-bitmask-rle" => {
+            let bytes = encode_helixe_bitmask_rle(data).map_err(|e| e.to_string())?;
+            Ok(("compress.helixe-bitmask-rle", bytes))
         }
         "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
             let bytes = encode_silicon_dreams_rle(data);

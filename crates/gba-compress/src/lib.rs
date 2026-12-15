@@ -45,6 +45,7 @@ pub mod exient_dpcm4;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
+pub mod helixe_bitmask_rle;
 pub mod hudson80;
 pub mod humansoft_lz;
 pub mod impa;
@@ -71,6 +72,7 @@ pub mod stellvia_f2;
 pub mod sting_lz16;
 pub mod tose70;
 pub mod treasure_lz;
+pub mod visual_impact_rnc2;
 pub mod vv_rle;
 pub mod webfoot_lz;
 pub mod winkysoft_lz;
@@ -270,6 +272,16 @@ pub use sting_lz16::{
 };
 pub use treasure_lz::{
     decode_treasure_lz, decode_treasure_lz_sized, encode_treasure_lz, TREASURE_LZ_MAX_OUTPUT,
+};
+pub use helixe_bitmask_rle::{
+    decode_helixe_bitmask_rle, decode_helixe_tile_4bpp, decode_helixe_tile_8bpp,
+    encode_helixe_bitmask_rle, encode_helixe_tile_4bpp, encode_helixe_tile_8bpp,
+    helixe_tile_4bpp_aligned_len, helixe_tile_8bpp_aligned_len, HELIXE_BITMASK_RLE_HEADER_LEN,
+    HELIXE_BITMASK_RLE_MAX_OUTPUT, MAGIC_HELIXE_BITMASK_RLE,
+};
+pub use visual_impact_rnc2::{
+    decode_visual_impact_rnc2, decode_visual_impact_rnc2_raw, encode_visual_impact_rnc2,
+    MAGIC_VISUAL_IMPACT_RNC2, VISUAL_IMPACT_RNC2_HEADER_LEN, VISUAL_IMPACT_RNC2_MAX_OUTPUT,
 };
 pub use vv_rle::{
     decode_vv_rle_row, decode_vv_rle_tilemap, decode_vv_rle_tilemap_with_stats, encode_vv_rle,

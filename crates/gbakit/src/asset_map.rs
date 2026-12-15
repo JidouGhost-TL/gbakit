@@ -23,6 +23,7 @@ use gba_compress::{
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
     decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
+    decode_helixe_bitmask_rle, decode_visual_impact_rnc2,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_silicon_dreams_rle, decode_stellvia_f2, decode_sting_lz16,
@@ -35,6 +36,7 @@ use gba_compress::{
     EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
     HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
     SHINEN_LZSS_MAX_OUTPUT,
+    HELIXE_BITMASK_RLE_MAX_OUTPUT, VISUAL_IMPACT_RNC2_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL,
     MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -120,6 +122,7 @@ use gba_rom::{
     FORMAT_ID_IN2GAMES_LZSS, FORMAT_ID_SILICON_DREAMS_RLE,
     FORMAT_ID_BACKBONE_INDEXED_TILEBANK, FORMAT_ID_FLUID_TILEMAP_BANK,
     FORMAT_ID_SHINEN_LZSS, FORMAT_ID_VV_3D_ANIM_BANK, FORMAT_ID_SCRABBLE_DICT,
+    FORMAT_ID_VISUAL_IMPACT_RNC2, FORMAT_ID_HELIXE_3D_ANIM_BANK, FORMAT_ID_HELIXE_BITMASK_TILEBANK,
     FORMAT_ID_TOSE_70, FORMAT_ID_HUDSON_80, FORMAT_ID_COMM10_SPRITE_PACK, FORMAT_ID_SRW_E0_TEXT,
     FORMAT_ID_VIRTUCRAFT_SPRITE_BANK, FORMAT_ID_MAJESCO_BOXING_BANK,
     FORMAT_ID_METRO3D_ANIM_BANK, FORMAT_ID_MOBIUS_RLE_SPRITE_BANK,
@@ -623,11 +626,14 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
                 | FORMAT_ID_VV_3D_ANIM_BANK
                 | FORMAT_ID_SCRABBLE_DICT
-                | FORMAT_ID_AV_SPRITE_BANK,
+                | FORMAT_ID_AV_SPRITE_BANK
+                | FORMAT_ID_HELIXE_3D_ANIM_BANK
+                | FORMAT_ID_HELIXE_BITMASK_TILEBANK,
         ) => 89,
         Some(
             FORMAT_ID_IN2GAMES_LZSS
                 | FORMAT_ID_SILICON_DREAMS_RLE
+                | FORMAT_ID_VISUAL_IMPACT_RNC2
                 | FORMAT_ID_SHINEN_LZSS
                 | FORMAT_ID_EIGHTING_LZ
                 | FORMAT_ID_STELLVIA_F2,
@@ -6227,6 +6233,9 @@ fn test_decode_entry(
             | FORMAT_ID_SHINEN_LZSS
             | FORMAT_ID_VV_3D_ANIM_BANK
             | FORMAT_ID_SCRABBLE_DICT
+            | FORMAT_ID_VISUAL_IMPACT_RNC2
+            | FORMAT_ID_HELIXE_3D_ANIM_BANK
+            | FORMAT_ID_HELIXE_BITMASK_TILEBANK
             | FORMAT_ID_TOSE_70
             | FORMAT_ID_HUDSON_80
             | FORMAT_ID_COMM10_SPRITE_PACK
@@ -6773,6 +6782,16 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
             decode_shinen_lzss(slice, SHINEN_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "visual-impact-rnc2" | "visual_impact_rnc2" | "vi-rnc2" | "compress.visual-impact-rnc2" => {
+            decode_visual_impact_rnc2(slice, VISUAL_IMPACT_RNC2_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "helixe-bitmask-rle" | "helixe_bitmask_rle" | "compress.helixe-bitmask-rle" => {
+            decode_helixe_bitmask_rle(slice, HELIXE_BITMASK_RLE_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
