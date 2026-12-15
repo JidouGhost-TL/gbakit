@@ -43,6 +43,7 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod contiguous_gfx_banks;
 pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
