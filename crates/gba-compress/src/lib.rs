@@ -43,6 +43,7 @@ pub mod eighting_4bpp;
 pub mod eighting_lz;
 pub mod exient_dpcm4;
 pub mod ez00;
+pub mod ff6_lzss;
 pub mod griptonite_huff;
 pub mod griptonite_lzrle;
 pub mod griptonite_m3;
@@ -83,10 +84,12 @@ pub mod sting_lz16;
 pub mod takara_dpcm;
 pub mod tonkinhouse_lz;
 pub mod tose70;
+pub mod tose_mdtp;
 pub mod treasure_lz;
 pub mod visual_impact_rnc2;
 pub mod vv_rle;
 pub mod webfoot_lz;
+pub mod will_pack;
 pub mod winkysoft_lz;
 pub mod yaz0;
 pub mod youkaidou_lzss;
@@ -304,6 +307,19 @@ pub use tonkinhouse_lz::{
 };
 pub use youkaidou_lzss::{
     decode_youkaidou_lzss, encode_youkaidou_lzss, YOUKAIDOU_LZSS_MAX_OUTPUT,
+};
+pub use ff6_lzss::{
+    decode_ff6_lzss, decode_ff6_lzss_with_stats, encode_ff6_lzss, Ff6LzssStats,
+    FF6_LZSS_HEADER_LEN, FF6_LZSS_MAX_OUTPUT,
+};
+pub use tose_mdtp::{
+    decode_tose_mdtp, decode_tose_mdtp_with_stats, encode_tose_mdtp, ToseMdtpStats,
+    MAGIC_TOSE_MDTP, TOSE_MDTP_MAX_OUTPUT, TOSE_MDTP_MIN_LEN,
+};
+pub use will_pack::{
+    decode_will_pack, decode_will_pack16_with_stats, decode_will_pack_with_stats,
+    encode_will_pack, WillPackHeaderKind, WillPackMethod, WillPackStats, WILL_PACK_HEADER16_LEN,
+    WILL_PACK_HEADER32_LEN, WILL_PACK_MAX_OUTPUT,
 };
 pub use rnc2::{
     decode_rnc2, decode_rnc2_with_stats, detect_rnc2, encode_rnc2, parse_rnc2_header, rnc_crc16,

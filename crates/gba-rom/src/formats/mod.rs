@@ -85,6 +85,7 @@ pub mod eighting_sprite;
 pub mod eurocom_edl;
 pub mod exient_dpcm4;
 pub mod ez00;
+pub mod ff6_lzss;
 pub mod fire_emblem_huff;
 pub mod flightplan_arc;
 pub mod fluid_tilemap;
@@ -193,6 +194,7 @@ pub mod tantalus_sprite_bank;
 pub mod tose70;
 pub mod torus_dpak;
 pub mod torus_southpaw;
+pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
@@ -214,6 +216,7 @@ pub mod vv_vpx2;
 pub mod zero_based_rel_offset_bank;
 pub mod webfoot;
 pub mod webfoot_lz;
+pub mod will_pack;
 pub mod winkysoft_lz;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
@@ -581,6 +584,15 @@ pub const FORMAT_ID_TDK_BE24_LZ: &str = "compress.tdk-be24-lz";
 
 /// Canonical format ID for Shin'en Multimedia `"LZSH"` Okumura LZSS streams (`compress.shinen-lzsh`).
 pub const FORMAT_ID_SHINEN_LZSH: &str = "compress.shinen-lzsh";
+
+/// Canonical format ID for Will / comm-010 / Battle B-Daman 4-method compressed streams (`compress.will-pack`).
+pub const FORMAT_ID_WILL_PACK: &str = "compress.will-pack";
+
+/// Canonical format ID for Final Fantasy VI Advance SNES-port LZSS streams (`compress.ff6-lzss`).
+pub const FORMAT_ID_FF6_LZSS: &str = "compress.ff6-lzss";
+
+/// Canonical format ID for TOSE / Nintendo `MDTP` self-framed escape-`0xFF` RLE map planes (`compress.tose-mdtp`).
+pub const FORMAT_ID_TOSE_MDTP: &str = "compress.tose-mdtp";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1118,6 +1130,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     // Wave P2 (TDK BE24-LZSS, Banpresto FC-LZ, M4A ELF-ADPCM4 voice bank, Brownie 1A-Shift-JIS script bank)
     found.extend(tdk_be24_lz::scan_tdk_be24_lz(rom));
     found.extend(shinen_lzsh::scan_shinen_lzsh(rom));
+    // Wave R1 (Nintendo / Square-Enix / TOSE / Atlus JP engines: Will-Pack, FF6 LZSS, TOSE MDTP RLE)
+    found.extend(will_pack::scan_will_pack(rom));
+    found.extend(ff6_lzss::scan_ff6_lzss(rom));
+    found.extend(tose_mdtp::scan_tose_mdtp(rom));
     found.extend(fire_emblem_huff::scan_fire_emblem_huff(rom));
     found.extend(nintendo_bmg1::scan_nintendo_bmg1(rom));
     found.extend(banpresto_fc_lz::scan_banpresto_fc_lz(rom));
@@ -1701,6 +1717,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_TDK_BE24_LZ => tdk_be24_lz::validate(slice),
         FORMAT_ID_SHINEN_LZSH => shinen_lzsh::validate(slice),
+        FORMAT_ID_WILL_PACK => {
+            let asset = will_pack::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_FF6_LZSS => {
+            let asset = ff6_lzss::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_TOSE_MDTP => {
+            let asset = tose_mdtp::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

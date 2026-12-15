@@ -344,6 +344,12 @@ Formats:
     TDK Core / Success 24-bit big-endian length-prefixed LZSS codec with 10-bit distance / 5-bit match length (Cardcaptor Sakura, Shimura Ken no Baka Tonosama)
   - compress.shinen-lzsh [compress] (tier 3): parse, decode, reproduce
     Shin'en Multimedia LZSH Okumura LZSS compression (4096-byte 0x20-filled ring buffer, 8-bit LSB flags, Maya the Bee: The Great Adventure & Sweet Gold)
+  - compress.will-pack [compress] (tier 3): parse, decode, reproduce
+    Will / comm-010 / Battle B-Daman 4-method compression container (u24 LE size + method: 0=Raw, 1=LZSS16, 2=Raw LHA -lh5-, 3=Bit-LZ77; Battle B-Daman - Fire Spirits!, Legend of Dynamic, comm-010)
+  - compress.ff6-lzss [compress] (tier 3): parse, decode, reproduce
+    Final Fantasy VI Advance SNES-port LZSS compression (u16 LE compressed size, 2048-byte zero-filled ring @ 0x7DE, LSB-first flag byte, BZ6E)
+  - compress.tose-mdtp [compress] (tier 3): parse, decode, reproduce
+    TOSE / Nintendo MDTP self-framed escape-0xFF RLE map-plane compression (Densetsu no Stafy 2 & 3)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
