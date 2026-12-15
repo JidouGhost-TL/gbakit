@@ -49,6 +49,7 @@ pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
+pub mod crawfish_lznp;
 pub mod culture_brain_lz_pack;
 pub mod culture_brain_tile_bank;
 pub mod deflate_streams;
@@ -71,10 +72,12 @@ pub mod griptonite_sprite_lzrle;
 pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
 pub mod humansoft_lz;
+pub mod impa;
 pub mod independent_arts;
 pub mod inti_creates_gfx_bank;
 pub mod is_asc03;
 pub mod jcg_engine;
+pub mod jonfs;
 pub mod jpeg_jfif;
 pub mod jupiter_aob;
 pub mod kcej_bundle;
@@ -307,6 +310,15 @@ pub const FORMAT_ID_TREASURE_GFX: &str = "studio.treasure-gfx";
 
 /// Canonical format ID for Webfoot Technologies custom 32-bit MSB-first bitstream LZ (`compress.webfoot-lz`).
 pub const FORMAT_ID_WEBFOOT_LZ: &str = "compress.webfoot-lz";
+
+/// Canonical format ID for `JonFS1.1` / `JonFS1.2` BST VFS archives (`archive.jonfs`).
+pub const FORMAT_ID_JONFS: &str = "archive.jonfs";
+
+/// Canonical format ID for Crawfish Interactive / HotGen `LZNP` compressed streams (`compress.crawfish-lznp`).
+pub const FORMAT_ID_CRAWFISH_LZNP: &str = "compress.crawfish-lznp";
+
+/// Canonical format ID for `IMPA` bitstream LZSS compressed streams (`compress.impa`).
+pub const FORMAT_ID_IMPA: &str = "compress.impa";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -728,6 +740,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(mit_p34::scan_mit_p34(rom));
     found.extend(artoon_pack::scan_artoon_pack(rom));
     found.extend(treasure_gfx::scan_treasure_gfx(rom));
+    // Wave I3 (JonFS BST VFS Archive, Crawfish/HotGen LZNP, IMPA Bitstream LZSS)
+    found.extend(jonfs::scan_jonfs(rom));
+    found.extend(crawfish_lznp::scan_crawfish_lznp(rom));
+    found.extend(impa::scan_impa(rom));
     // Wave E2 (MTO GT-Advance Bank, AlphaDream UFB2 Archive, 2-Byte-Aligned Rel/Counted Offset Banks)
     found.extend(mto_gta_bank::scan_mto_gta_banks(rom));
     found.extend(alphadream_ufb2::scan_alphadream_ufb2(rom));
@@ -1052,6 +1068,24 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
+        FORMAT_ID_JONFS => jonfs::parse_jonfs(slice).map(|_| ()).map_err(|e| e.to_string()),
+        FORMAT_ID_CRAWFISH_LZNP => {
+            if slice.starts_with(gba_compress::MAGIC_CRAWFISH_LZNP) {
+                gba_compress::decode_crawfish_lznp(slice, gba_compress::CRAWFISH_LZNP_MAX_OUTPUT)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            } else {
+                gba_compress::decode_crawfish_lznp_raw(
+                    slice,
+                    gba_compress::CRAWFISH_LZNP_MAX_OUTPUT,
+                )
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+            }
+        }
+        FORMAT_ID_IMPA => gba_compress::decode_impa(slice, gba_compress::IMPA_MAX_OUTPUT)
+            .map(|_| ())
+            .map_err(|e| e.to_string()),
         FORMAT_ID_WEBFOOT_LZ => {
             let asset = webfoot_lz::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;

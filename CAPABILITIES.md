@@ -184,6 +184,12 @@ Formats:
     MIT / Rocket Company P3 (0x50-byte header) and P4 (0x60-byte header) compressed graphics & tilemap containers with 8 chained 4-byte-aligned section pairs and inner raw LHA -lh5- / 16-bit RLE verification
   - studio.treasure-gfx [studio] (tier 3): parse, decode, reproduce
     Treasure GBA compressed BG (40-byte header, 4 self-referencing ROM pointers) and CHR (44-byte header) graphics containers with Treasure byte-token LZSS decompression verification
+  - archive.jonfs [archive] (tier 3): parse
+    JonFS1.1 / JonFS1.2 binary-search-tree (BST) Virtual Filesystem archives (Powerhead Games / Acclaim / Digital Eclipse) with full acyclic BST traversal, ASCII filename, and payload bounds validation
+  - compress.crawfish-lznp [compress] (tier 3): parse, decode, reproduce
+    Crawfish Interactive / HotGen LZNP compression codec (framed LZNP + u32_be length and ARM-fingerprint-gated pointer-anchored headerless LSB-first LZSS with dist==0 EOF)
+  - compress.impa [compress] (tier 3): parse, decode, reproduce
+    IMPA MSB-first sentinel-bit LZSS compression codec (9-byte header + negative-offset back-references and exact EOF sentinel)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

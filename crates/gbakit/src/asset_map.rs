@@ -14,15 +14,16 @@ use crate::schema_data::{decode_schema_json, verify_schema_data, FORMAT_ID_DATA_
 use gba_compress::{
     decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_bpe_marvelous, decode_bpe_namco,
     decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
-    decode_camelot_format2, decode_camelot_lz, decode_diff_filter, decode_ez00,
-    decode_griptonite_huff, decode_griptonite_m3, decode_hudson_lz, decode_huffman,
-    decode_humansoft_lz, decode_konami_dict, decode_lha, decode_lz11, decode_lz77,
-    decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle, decode_rle_excl, decode_rnc2,
-    decode_sgga, decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz,
-    decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
-    DEFAULT_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_RLE_EXCL,
-    PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT,
-    TREASURE_LZ_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
+    decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
+    decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
+    decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_konami_dict,
+    decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
+    decode_rle, decode_rle_excl, decode_rnc2, decode_sgga, decode_shinen_mode7,
+    decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz, decode_winkysoft_lz,
+    ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT,
+    DEFAULT_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, LHA_MAX_OUTPUT,
+    MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
@@ -76,7 +77,7 @@ use gba_rom::{
     FORMAT_ID_RFX_RAR20, FORMAT_ID_RIFF_SCR,
     FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N, FORMAT_ID_ROM_DATA_TABLE, FORMAT_ID_HUMANSOFT_LZ, FORMAT_ID_GRIPTONITE_STRHUFF,
     FORMAT_ID_WINKYSOFT_LZ, FORMAT_ID_LHA_LH5, FORMAT_ID_MIT_P34, FORMAT_ID_ARTOON_PACK,
-    FORMAT_ID_TREASURE_GFX,
+    FORMAT_ID_TREASURE_GFX, FORMAT_ID_JONFS, FORMAT_ID_CRAWFISH_LZNP, FORMAT_ID_IMPA,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_SONIC_BATTLE_SPRITE_BANK,
     FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
     FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TEXT_STRING_BANK,
@@ -5478,6 +5479,9 @@ fn test_decode_entry(
             | FORMAT_ID_MIT_P34
             | FORMAT_ID_ARTOON_PACK
             | FORMAT_ID_TREASURE_GFX
+            | FORMAT_ID_JONFS
+            | FORMAT_ID_CRAWFISH_LZNP
+            | FORMAT_ID_IMPA
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -5937,6 +5941,18 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
+        "crawfish-lznp" | "crawfish_lznp" | "lznp" | "compress.crawfish-lznp" => {
+            if slice.starts_with(MAGIC_CRAWFISH_LZNP) {
+                decode_crawfish_lznp(slice, CRAWFISH_LZNP_MAX_OUTPUT)
+            } else {
+                decode_crawfish_lznp_raw(slice, CRAWFISH_LZNP_MAX_OUTPUT)
+            }
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string())
+        }
+        "impa" | "compress.impa" => decode_impa(slice, IMPA_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             gba_rom::formats::alphadream_lz::decode(slice).map_err(|e| e.to_string())
         }
