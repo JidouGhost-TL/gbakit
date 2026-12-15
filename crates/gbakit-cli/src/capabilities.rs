@@ -203,6 +203,13 @@ impl CapabilitiesManifest {
                     notes: "Pointer-indexed GBA BG screenblock tilemap banks validated via 10-bit tile-index coherence and 4-bit palette-bank distribution",
                 },
                 FormatCapability {
+                    id: "gfx.gba-font-1bpp",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed 1bpp bitmap font glyph banks validated via bit density, periodic 8B/16B zero-row glyph boundaries, and zero-code-overlap guards",
+                },
+                FormatCapability {
                     id: "audio.m4a-sappy",
                     category: "audio",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
