@@ -33,6 +33,7 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod artoon_pack;
 pub mod autodesk_flic;
+pub mod backbone_tilebank;
 pub mod bandai_mmm;
 pub mod banpresto_srw_bank;
 pub mod barking_lizards_vfs;
@@ -70,6 +71,7 @@ pub mod eurocom_edl;
 pub mod exient_dpcm4;
 pub mod ez00;
 pub mod flightplan_arc;
+pub mod fluid_tilemap;
 pub mod fullfat_audio;
 pub mod gba_video_containers;
 pub mod gif_embed;
@@ -82,6 +84,7 @@ pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
 pub mod humansoft_lz;
 pub mod impa;
+pub mod in2games_lzss;
 pub mod independent_arts;
 pub mod inti_creates_gfx_bank;
 pub mod is_asc03;
@@ -141,6 +144,7 @@ pub mod rnc2;
 pub mod rocket_2n;
 pub mod sabarasa_vfs;
 pub mod scrp;
+pub mod silicon_dreams_rle;
 pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
 pub mod sting_lz16;
@@ -403,6 +407,18 @@ pub const FORMAT_ID_KONAMI_MUGENBORG_GFX: &str = "studio.konami-mugenborg-gfx";
 
 /// Canonical format ID for Camelot negative-size M4A 4-bit DPCM voice samples (`audio.camelot-m4a-dpcm`).
 pub const FORMAT_ID_CAMELOT_M4A_DPCM: &str = "audio.camelot-m4a-dpcm";
+
+/// Canonical format ID for In2Games / Cosmigo 8-byte-headered Okumura LZSS tile streams (`compress.in2games-lzss`).
+pub const FORMAT_ID_IN2GAMES_LZSS: &str = "compress.in2games-lzss";
+
+/// Canonical format ID for Silicon Dreams / EA PackBits byte-RLE sprite banks (`compress.silicon-dreams-rle`).
+pub const FORMAT_ID_SILICON_DREAMS_RLE: &str = "compress.silicon-dreams-rle";
+
+/// Canonical format ID for Backbone Entertainment / Digital Eclipse indexed tilebanks (`studio.backbone-indexed-tilebank`).
+pub const FORMAT_ID_BACKBONE_INDEXED_TILEBANK: &str = "studio.backbone-indexed-tilebank";
+
+/// Canonical format ID for Fluid Studios 2D `u24`-indexed tilemap + compressed tile banks (`studio.fluid-tilemap-bank`).
+pub const FORMAT_ID_FLUID_TILEMAP_BANK: &str = "studio.fluid-tilemap-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -881,6 +897,12 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(mindseye_lz::scan_mindseye_lz(rom));
     found.extend(konami_mugenborg_gfx::scan_konami_mugenborg_gfx(rom));
     found.extend(camelot_m4a_dpcm::scan_camelot_m4a_dpcm(rom));
+    // Wave M2 (Western Studio Formats: In2Games Okumura LZSS, Silicon Dreams PackBits RLE,
+    // Backbone Indexed Tilebanks, Fluid Studios 2D u24-Tilemap Banks)
+    found.extend(in2games_lzss::scan_in2games_lzss(rom));
+    found.extend(silicon_dreams_rle::scan_silicon_dreams_rle(rom));
+    found.extend(backbone_tilebank::scan_backbone_indexed_tilebanks(rom));
+    found.extend(fluid_tilemap::scan_fluid_tilemap_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1335,6 +1357,10 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = sample.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..sample.consumed_end()], &repacked)
         }
+        FORMAT_ID_IN2GAMES_LZSS => in2games_lzss::validate(slice),
+        FORMAT_ID_SILICON_DREAMS_RLE => silicon_dreams_rle::validate(slice),
+        FORMAT_ID_BACKBONE_INDEXED_TILEBANK => backbone_tilebank::validate(slice),
+        FORMAT_ID_FLUID_TILEMAP_BANK => fluid_tilemap::validate(slice),
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
             let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
