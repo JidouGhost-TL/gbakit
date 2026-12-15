@@ -1186,11 +1186,9 @@ fn generate_asset_map_inner(
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
-    // 0xFF (>= 64 KiB) / 0x00 (>= 128 KiB) bank padding over remaining unclaimed gaps (prio 40).
+    // 0xFF / 0x00 bank padding & inter-asset alignment slack over remaining unclaimed gaps (prio 40).
     collect_alternating_noisy_padding_in_gaps(rom, &mut accepted, &mut free_space);
-    if depth == 0 {
-        collect_interior_uniform_padding_in_gaps(rom, &mut accepted);
-    }
+    collect_interior_uniform_padding_in_gaps(rom, &mut accepted);
 
     // Assemble 100% byte-accounted entry list with unknown gaps filled
     let mut entries: Vec<AssetEntry> = Vec::with_capacity(accepted.len() * 2 + 1);
@@ -1945,7 +1943,8 @@ fn collect_interior_uniform_padding_in_gaps(
                     if j < gap_len || !right_acc {
                         end &= !3;
                     }
-                    if end > start && end - start >= min_len {
+                    let aligned_min = if min_len >= 64 { min_len - 4 } else { min_len };
+                    if end > start && end - start >= aligned_min {
                         let kind = if touches_accepted && (end - start) <= INTER_ASSET_SLACK_MAX_BYTES
                         {
                             InteriorPadKind::InterAssetSlack(b)
