@@ -344,6 +344,12 @@ Formats:
     TDK Core / Success 24-bit big-endian length-prefixed LZSS codec with 10-bit distance / 5-bit match length (Cardcaptor Sakura, Shimura Ken no Baka Tonosama)
   - compress.shinen-lzsh [compress] (tier 3): parse, decode, reproduce
     Shin'en Multimedia LZSH Okumura LZSS compression (4096-byte 0x20-filled ring buffer, 8-bit LSB flags, Maya the Bee: The Great Adventure & Sweet Gold)
+  - compress.mobius-lz [compress] (tier 3): parse, decode, reproduce
+    Mobius Entertainment standalone u32-prefixed 9-bit sliding-window LZ streams (Bionicle, 2-in-1 Lego Bionicle + Knights' Kingdom, Max Payne, Inspector Gadget)
+  - studio.fullfat-3d-model [studio] (tier 3): parse, reproduce
+    Full Fat 3D vertex-animated model containers with 56-byte header, base/keyframe vertices, triangles, animation sequences, and triangle groups (Dave Mirra BMX 3, Backyard Skateboarding 2006, Aggressive Inline, Freekstyle)
+  - studio.mobius-skel-anim [studio] (tier 3): parse, reproduce
+    Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode

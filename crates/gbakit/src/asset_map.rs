@@ -23,7 +23,7 @@ use gba_compress::{
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz,
     decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
-    decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzsh, decode_shinen_lzss,
+    decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzsh, decode_shinen_lzss,
     decode_helixe_bitmask_rle, decode_griptonite_lzrle, decode_raylight_pucrunch, decode_refpack,
     decode_visual_impact_rnc2,
     decode_pucrunch, decode_razorback_pucrunch, decode_tose70,
@@ -41,7 +41,7 @@ use gba_compress::{
     LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, SHINEN_LZSS_MAX_OUTPUT,
     SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT,
     VISUAL_IMPACT_RNC2_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
-    MINDSEYE_LZ_MAX_OUTPUT, MOBIUS_LZ12_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT,
+    MINDSEYE_LZ_MAX_OUTPUT, MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT,
     GRIPTONITE_LZRLE_MAX_OUTPUT, RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -136,6 +136,7 @@ use gba_rom::{
     FORMAT_ID_KONAMI_LZFF, FORMAT_ID_MARVELOUS_LZ_BANK, FORMAT_ID_BROWNIE_U16_BANK,
     FORMAT_ID_TDK_BE24_LZ, FORMAT_ID_BANPRESTO_FC_LZ, FORMAT_ID_M4A_ELF_ADPCM4,
     FORMAT_ID_SHINEN_LZSH, FORMAT_ID_FIRE_EMBLEM_HUFF, FORMAT_ID_NINTENDO_BMG1,
+    FORMAT_ID_MOBIUS_LZ, FORMAT_ID_FULLFAT_3D_MODEL, FORMAT_ID_MOBIUS_SKEL_ANIM,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
     FORMAT_ID_JPEG_DQT_RAW, FORMAT_ID_GRIPTONITE_LZRLE, FORMAT_ID_VIDEO_VV_AF12_LZ77,
@@ -670,12 +671,14 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_SHINEN_LZSH
                 | FORMAT_ID_FIRE_EMBLEM_HUFF
                 | FORMAT_ID_NINTENDO_BMG1
+                | FORMAT_ID_FULLFAT_3D_MODEL
+                | FORMAT_ID_MOBIUS_SKEL_ANIM
                 | FORMAT_ID_REFPACK
                 | FORMAT_ID_RAYLIGHT_PUCRUNCH
                 | FORMAT_ID_GRIPTONITE_LZRLE
                 | FORMAT_ID_EIGHTING_KURURIN_LZ,
         ) => 88,
-        Some(FORMAT_ID_JPEG_DQT_RAW | FORMAT_ID_COMM10_KANJI_FONT) => 87,
+        Some(FORMAT_ID_JPEG_DQT_RAW | FORMAT_ID_COMM10_KANJI_FONT | FORMAT_ID_MOBIUS_LZ) => 87,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
@@ -1079,6 +1082,7 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_VIDEO_VV_AF12_LZ77
                     || ext.format_id == FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG
                     || ext.format_id == FORMAT_ID_SHINEN_LZSH
+                    || ext.format_id == FORMAT_ID_FULLFAT_3D_MODEL
                 {
                     89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
@@ -1090,6 +1094,8 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_MINDSEYE_LZ
                     || ext.format_id == FORMAT_ID_GRIPTONITE_LZRLE
                     || ext.format_id == FORMAT_ID_NINTENDO_BMG1
+                    || ext.format_id == FORMAT_ID_MOBIUS_LZ_TILESET
+                    || ext.format_id == FORMAT_ID_MOBIUS_SKEL_ANIM
                 {
                     88
                 } else {
@@ -6310,6 +6316,9 @@ fn test_decode_entry(
             | FORMAT_ID_SHINEN_LZSH
             | FORMAT_ID_FIRE_EMBLEM_HUFF
             | FORMAT_ID_NINTENDO_BMG1
+            | FORMAT_ID_MOBIUS_LZ
+            | FORMAT_ID_FULLFAT_3D_MODEL
+            | FORMAT_ID_MOBIUS_SKEL_ANIM
             | FORMAT_ID_BROWNIE_SJIS_SCRIPT
             | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
             | FORMAT_ID_REFPACK
@@ -6862,6 +6871,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "shinen-lzsh" | "shinen_lzsh" | "lzsh" | "compress.shinen-lzsh" => {
             decode_shinen_lzsh(slice, SHINEN_LZSH_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "mobius-lz" | "mobius_lz" | "compress.mobius-lz" => {
+            decode_mobius_lz(slice, MOBIUS_LZ_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
