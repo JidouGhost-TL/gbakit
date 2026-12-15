@@ -143,6 +143,10 @@ const PADDING_BARRIER_MIN_SIZE: u64 = 4096;
 /// Minimum contiguous byte length for deterministic LCG PRNG ROM padding runs (64 KiB).
 const PRNG_PADDING_MIN_BYTES: usize = 64 * 1024;
 
+/// Minimum contiguous byte length for deterministic Classic NES / Famicom Mini
+/// quadratic-polynomial anti-piracy ROM padding runs (4 KiB = 2,048 LE halfwords).
+const CLASSIC_NES_PADDING_MIN_BYTES: usize = 4 * 1024;
+
 /// Initial 16 bytes of the standard 32-bit LCG (`state = state * 214013 + 2531011`,
 /// output byte `(state >> 16) & 0xFF`, seed `1`) used by ROM filler tools.
 const PRNG_PADDING_PREFIX: [u8; 16] = [
@@ -844,6 +848,9 @@ fn generate_asset_map_inner(
         &mut free_space,
     );
 
+    // 2e. Deterministic Classic NES / Famicom Mini quadratic-polynomial anti-piracy padding (>= 4 KiB)
+    collect_classic_nes_padding_candidates(rom, &mut candidates, &mut free_space);
+
     // 3. Embedded archives (PACK, WAYFORWARD, SFCD)
     for arch in scan_archives(rom) {
         if arch.total_size > 0 && arch.rom_offset + arch.total_size <= rom.len() {
@@ -1426,6 +1433,136 @@ fn collect_periodic_trailing_padding_candidate(
         }),
         verified: Some(true),
     });
+}
+
+/// Detect contiguous ROM padding runs (`>= 4 KiB`, 2-byte aligned) matching the exact
+/// deterministic Classic NES / Famicom Mini anti-piracy quadratic-polynomial recurrence.
+///
+/// For halfword index `i` in `0..n_hw` (where `n_hw = rom.len() / 2`), let
+/// `k(i) = ((n_hw - i + 1) & 0xFFFF) as u16`. The Nintendo Classic NES ROM filler maintains
+/// a 32-bit unsigned accumulator:
+/// ```text
+/// nxt = acc + (n_hw - i + 1)
+/// acc = if nxt >= 0x1_0000_0000 { n_hw - i + 1 } else { nxt }
+/// hw[i] = (acc & 0xFFFF) as u16  (stored little-endian)
+/// ```
+/// Between `u32` overflow resets, consecutive halfwords satisfy the exact quadratic recurrence
+/// `hw[i] == hw[i - 1].wrapping_add(k(i))` (constant second difference `Δ²hw ≡ -1 mod 65536`),
+/// and at a `u32` overflow boundary `hw[i] == k(i)` followed immediately by a normal step at `i + 1`.
+/// Every halfword in an emitted span is verified deterministically.
+fn collect_classic_nes_padding_candidates(
+    rom: &[u8],
+    out: &mut Vec<CandidateExtent>,
+    free_space: &mut Vec<FreeSpaceRegion>,
+) {
+    let n_hw = rom.len() / 2;
+    let min_hw = CLASSIC_NES_PADDING_MIN_BYTES / 2;
+    if n_hw < min_hw {
+        return;
+    }
+
+    let read_hw = |idx: usize| -> u16 {
+        let off = idx * 2;
+        u16::from_le_bytes([rom[off], rom[off + 1]])
+    };
+    let step_k = |idx: usize| -> u16 { ((n_hw - idx + 1) & 0xFFFF) as u16 };
+
+    let mut i = 1usize;
+    while i < n_hw {
+        // Fast check: a run must begin with a normal quadratic step hw[i] == hw[i-1] + k(i).
+        let prev = read_hw(i - 1);
+        let cur = read_hw(i);
+        if cur != prev.wrapping_add(step_k(i)) {
+            i += 1;
+            continue;
+        }
+
+        // Extend the run across normal steps and isolated u32-overflow reset boundaries.
+        let mut start_hw = i - 1;
+        // If hw[start_hw] == 0x0000 and hw[start_hw + 1] == k(start_hw + 1), then
+        // start_hw + 1 is a fresh accumulator start (acc = 0 -> k), so do not pull a
+        // preceding zero halfword into the padding span.
+        if prev == 0 && cur == step_k(i) {
+            start_hw = i;
+        }
+
+        let mut end_hw = i + 1;
+        let mut normal_steps = if start_hw == i - 1 { 1usize } else { 0usize };
+        let mut prev_hw = cur;
+        let mut prev_was_normal = true;
+
+        while end_hw < n_hw {
+            let h = read_hw(end_hw);
+            let k = step_k(end_hw);
+            if h == prev_hw.wrapping_add(k) {
+                normal_steps += 1;
+                prev_hw = h;
+                prev_was_normal = true;
+                end_hw += 1;
+            } else if prev_was_normal
+                && h == k
+                && end_hw + 1 < n_hw
+                && read_hw(end_hw + 1) == h.wrapping_add(step_k(end_hw + 1))
+            {
+                // Exact u32-accumulator overflow reset: hw[end_hw] == k(end_hw),
+                // verified to resume normal quadratic stepping at end_hw + 1.
+                prev_hw = h;
+                prev_was_normal = false;
+                end_hw += 1;
+            } else {
+                break;
+            }
+        }
+
+        let len_hw = end_hw - start_hw;
+        // Require >= 4 KiB (>= 2,048 halfwords) and >= 99% normal quadratic steps.
+        if len_hw >= min_hw && normal_steps * 100 >= (len_hw - 1) * 99 {
+            let start = start_hw * 2;
+            let matched = len_hw * 2;
+            let end = start + matched;
+            if end == rom.len() {
+                let pad_off = start as u64;
+                let pad_sz = matched as u64;
+                if !free_space
+                    .iter()
+                    .any(|r| r.offset == pad_off && r.size == pad_sz)
+                {
+                    free_space.push(FreeSpaceRegion {
+                        offset: pad_off,
+                        size: pad_sz,
+                        bank: None,
+                        note: Some("trailing Classic NES quadratic padding".to_string()),
+                    });
+                }
+            }
+            out.push(CandidateExtent {
+                priority: 95,
+                offset: start,
+                size: matched,
+                id: format!("classic_nes_padding_{start:08x}"),
+                status: AssetStatus::Opaque,
+                format_id: None,
+                reserved_capacity: None,
+                references: Vec::new(),
+                mapping: Some(AssetMapping {
+                    kind: MappingKind::Opaque,
+                    schema_ref: None,
+                    params: None,
+                    paired_with: None,
+                    relations: BTreeMap::new(),
+                    inner_format: None,
+                    opaque_class: Some(OpaqueClass::Padding),
+                    evidence: Some(format!(
+                        "deterministic Classic NES quadratic-polynomial ROM padding ({matched} bytes)"
+                    )),
+                }),
+                verified: Some(true),
+            });
+            i = end_hw + 1;
+        } else {
+            i = end_hw.max(i + 1);
+        }
+    }
 }
 
 /// Classify a single 4 KiB page as noisy `0xFF`-dominant (`Some(0xFF)`) or
@@ -7138,6 +7275,82 @@ mod tests {
         assert!(
             !neg_map.entries.iter().any(|e| e.id.starts_with("prng_padding_")),
             "corrupted <64 KiB PRNG prefix must not emit prng_padding"
+        );
+    }
+
+    fn fill_classic_nes_quadratic_padding(rom: &mut [u8], start_byte: usize, end_byte: usize) {
+        let n_hw = rom.len() / 2;
+        let mut acc: u64 = 0;
+        for hw_idx in (start_byte / 2)..(end_byte / 2) {
+            let k = (n_hw - hw_idx + 1) as u64;
+            let nxt = acc + k;
+            acc = if nxt >= 0x1_0000_0000 { k } else { nxt };
+            let bytes = ((acc & 0xFFFF) as u16).to_le_bytes();
+            rom[hw_idx * 2] = bytes[0];
+            rom[hw_idx * 2 + 1] = bytes[1];
+        }
+    }
+
+    #[test]
+    fn classic_nes_padding_detects_tail_mid_and_u32_reset_and_rejects_short_or_corrupted() {
+        // 1 MiB synthetic ROM with Classic NES quadratic padding in tail (0x020000..0x100000),
+        // which spans multiple genuine u32-accumulator overflow resets.
+        let mut rom = vec![0xA5u8; 0x100000];
+        fill_classic_nes_quadratic_padding(&mut rom, 0x020000, 0x100000);
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let tail_entry = map
+            .entries
+            .iter()
+            .find(|e| e.id == "classic_nes_padding_00020000")
+            .expect("Classic NES tail padding entry should exist");
+        assert_eq!(tail_entry.offset, Some(0x020000));
+        assert_eq!(tail_entry.size, 0x0E0000);
+        assert_eq!(tail_entry.status, AssetStatus::Opaque);
+        assert_eq!(
+            tail_entry.mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+        assert!(
+            map.free_space
+                .iter()
+                .any(|f| f.offset == 0x020000 && f.size == 0x0E0000),
+            "trailing Classic NES padding should populate free_space"
+        );
+
+        // Mid-ROM Classic NES padding (8 KiB at 0x010000..0x012000, preceded by 0x0000)
+        let mut mid_rom = vec![0x5Au8; 0x040000];
+        mid_rom[0x00FFFE] = 0x00;
+        mid_rom[0x00FFFF] = 0x00;
+        fill_classic_nes_quadratic_padding(&mut mid_rom, 0x010000, 0x012000);
+        let mid_map = generate_asset_map(&mid_rom, &GenerateOptions::default(), None);
+        assert!(verify_asset_map(&mid_rom, &mid_map).valid);
+        let mid_entry = mid_map
+            .entries
+            .iter()
+            .find(|e| e.id == "classic_nes_padding_00010000")
+            .expect("mid-ROM Classic NES padding entry should exist at exact start");
+        assert_eq!(mid_entry.offset, Some(0x010000));
+        assert_eq!(mid_entry.size, 0x2000);
+        assert_eq!(
+            mid_entry.mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+
+        // Negative: short (< 4 KiB) or corrupted at 2 KiB must NOT emit classic_nes_padding
+        let mut neg_rom = vec![0x5Au8; 0x040000];
+        fill_classic_nes_quadratic_padding(&mut neg_rom, 0x010000, 0x011800);
+        neg_rom[0x010800] ^= 0x01; // split 6 KiB into two <4 KiB fragments
+        let neg_map = generate_asset_map(&neg_rom, &GenerateOptions::default(), None);
+        assert!(
+            !neg_map
+                .entries
+                .iter()
+                .any(|e| e.id.starts_with("classic_nes_padding_")),
+            "corrupted <4 KiB Classic NES fragments must not emit classic_nes_padding"
         );
     }
 
