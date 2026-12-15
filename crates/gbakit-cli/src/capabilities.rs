@@ -749,6 +749,20 @@ impl CapabilitiesManifest {
                     notes: "IMPA MSB-first sentinel-bit LZSS compression codec (9-byte header + negative-offset back-references and exact EOF sentinel)",
                 },
                 FormatCapability {
+                    id: "compress.rare-huff50",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Rare GBA Static Huffman (0x50) compression codec (4-byte header + RLE byte-frequency table + greedy Huffman tree + 32-bit LSB-first bitstream with 0x100 EOF)",
+                },
+                FormatCapability {
+                    id: "compress.rare-ahuff",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Rare GBA Adaptive Huffman (0x60) compression codec (4-byte header + dynamic FGK/Vitter tree with 0x8000 weight rescaling + 0x100 EOF / 0x101 NYT)",
+                },
+                FormatCapability {
                     id: "compress.camelot-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

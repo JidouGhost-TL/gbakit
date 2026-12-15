@@ -391,7 +391,173 @@ pub fn scan_griptonite_bg_m3(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         off += 4;
     }
 
+    // Pass 2: Multi-chunk Griptonite Mode-3 tile banks (e.g. LOTR: Return of the King,
+    // The Sims: Bustin' Out, The Sims JP).
+    // Header: `[0x00, bpp_mode (1=4bpp, 2=8bpp), u16 chunk_tiles]`, followed by `count`
+    // 8-byte descriptors `(u16 flags, u16 tile_count, u32 rel_offset)` where
+    // `rel_offset[0] == 4 + count * 8`, and each `flags == 6` chunk decodes cleanly via
+    // `decode_griptonite_m3` to `tile_count * tile_bytes`.
+    let banks = scan_griptonite_m3_banks(rom);
+    if !banks.is_empty() {
+        for bank in banks {
+            let b_end = bank.offset + bank.size;
+            let overlaps = found
+                .iter()
+                .any(|e| e.offset < b_end && bank.offset < e.offset + e.size);
+            if !overlaps {
+                found.push(bank);
+            }
+        }
+        found.sort_by_key(|e| e.offset);
+    }
+
     found
+}
+
+/// Scan `rom` for Griptonite multi-chunk Mode-3 tile banks (`[0x00, 1|2, u16 chunk_tiles]`).
+pub fn scan_griptonite_m3_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    let mut found = Vec::new();
+    if rom.len() < 0x100 + 28 {
+        return found;
+    }
+
+    let mut off = 0x100usize;
+    while off + 28 <= rom.len() {
+        if rom[off] == 0x00 && (rom[off + 1] == 0x01 || rom[off + 1] == 0x02) {
+            let chunk_tiles = u16::from_le_bytes([rom[off + 2], rom[off + 3]]);
+            let flags0 = u16::from_le_bytes([rom[off + 4], rom[off + 5]]);
+            let off0 = u32::from_le_bytes([rom[off + 8], rom[off + 9], rom[off + 10], rom[off + 11]])
+                as usize;
+            if (16..=2048).contains(&chunk_tiles)
+                && (flags0 == 6 || flags0 == 0)
+                && off0 >= 12
+                && (off0 - 4).is_multiple_of(8)
+            {
+                let count = (off0 - 4) / 8;
+                if (1..=64).contains(&count) && off + off0 + MIN_M3_COMP_LEN <= rom.len() {
+                    let tile_bytes = if rom[off + 1] == 0x01 { 32usize } else { 64usize };
+                    if let Some(total_size) =
+                        validate_m3_bank(&rom[off..], count, tile_bytes)
+                    {
+                        found.push(DetectedFormatExtent {
+                            format_id: FORMAT_ID_GRIPTONITE_BG_M3,
+                            subkind: "griptonite_m3_bank",
+                            offset: off,
+                            size: total_size,
+                        });
+                        off = align_up_4(off + total_size.max(4));
+                        continue;
+                    }
+                }
+            }
+        }
+        off += 4;
+    }
+
+    found
+}
+
+/// Validate a Griptonite multi-chunk Mode-3 tile bank starting at `slice[0]`, returning its
+/// exact consumed byte length on success.
+pub fn validate_m3_bank_slice(slice: &[u8]) -> Result<usize> {
+    if slice.len() < 28 || slice[0] != 0x00 || (slice[1] != 0x01 && slice[1] != 0x02) {
+        return Err(Error::InvalidField {
+            what: "Griptonite M3 bank header",
+            value: u64::from(slice.first().copied().unwrap_or(0)),
+        });
+    }
+    let chunk_tiles = u16_at(slice, 2)?;
+    let off0 = u32_at(slice, 8)? as usize;
+    if !(16..=2048).contains(&chunk_tiles) || off0 < 12 || !(off0 - 4).is_multiple_of(8) {
+        return Err(Error::InvalidField {
+            what: "Griptonite M3 bank table offset",
+            value: off0 as u64,
+        });
+    }
+    let count = (off0 - 4) / 8;
+    if !(1..=64).contains(&count) {
+        return Err(Error::InvalidField {
+            what: "Griptonite M3 bank chunk count",
+            value: count as u64,
+        });
+    }
+    let tile_bytes = if slice[1] == 0x01 { 32usize } else { 64usize };
+    validate_m3_bank(slice, count, tile_bytes).ok_or(Error::InvalidField {
+        what: "Griptonite M3 bank payload validation",
+        value: count as u64,
+    })
+}
+
+fn validate_m3_bank(slice: &[u8], count: usize, tile_bytes: usize) -> Option<usize> {
+    let mut prev_off = 0usize;
+    let mut m3_chunks = 0usize;
+    let mut entries: Vec<(u16, usize, usize)> = Vec::with_capacity(count);
+
+    for i in 0..count {
+        let base = 4 + i * 8;
+        let flags = u16_at(slice, base).ok()?;
+        let tiles = usize::from(u16_at(slice, base + 2).ok()?);
+        let rel_off = u32_at(slice, base + 4).ok()? as usize;
+        if (flags != 6 && flags != 0) || tiles == 0 || tiles > 4096 {
+            return None;
+        }
+        if i == 0 {
+            if rel_off != 4 + count * 8 {
+                return None;
+            }
+        } else if rel_off <= prev_off {
+            return None;
+        }
+        if rel_off >= slice.len() {
+            return None;
+        }
+        prev_off = rel_off;
+        entries.push((flags, tiles, rel_off));
+    }
+
+    let mut bank_end = 0usize;
+    for i in 0..count {
+        let (flags, tiles, rel_off) = entries[i];
+        let expected_uncomp = tiles.checked_mul(tile_bytes)?;
+        if expected_uncomp > GRIPTONITE_M3_MAX_OUTPUT {
+            return None;
+        }
+        let next_off = if i + 1 < count {
+            entries[i + 1].2
+        } else {
+            slice.len()
+        };
+        if flags == 6 {
+            let chunk = slice.get(rel_off..next_off)?;
+            if !prefilter_raw_m3(chunk) {
+                return None;
+            }
+            let outcome = decode_griptonite_m3(chunk, expected_uncomp).ok()?;
+            if outcome.bytes.len() != expected_uncomp || outcome.consumed < MIN_M3_COMP_LEN {
+                return None;
+            }
+            let consumed_end = align_up_4(rel_off + outcome.consumed).min(slice.len());
+            if i + 1 < count && consumed_end != next_off {
+                return None;
+            }
+            bank_end = consumed_end;
+            m3_chunks += 1;
+        } else {
+            let raw_end = align_up_4(rel_off + expected_uncomp);
+            if raw_end > slice.len() {
+                return None;
+            }
+            if i + 1 < count && raw_end != next_off {
+                return None;
+            }
+            bank_end = raw_end;
+        }
+    }
+
+    if m3_chunks == 0 || bank_end < 32 {
+        return None;
+    }
+    Some(bank_end)
 }
 
 #[cfg(test)]
@@ -500,5 +666,47 @@ mod tests {
         assert!(parse(&[0x00; 64]).is_err());
         assert!(scan_griptonite_bg_m3(&[]).is_empty());
         assert!(scan_griptonite_bg_m3(&vec![0u8; 4096]).is_empty());
+    }
+
+    #[test]
+    fn scans_and_validates_multichunk_m3_tile_bank() {
+        let chunk0_tiles = [0x11u8, 0x22, 0x33, 0x44].repeat(32); // 128 B = 4 4bpp tiles
+        let chunk1_tiles = [0xAAu8, 0xBB, 0xCC, 0xDD].repeat(24); // 96 B = 3 4bpp tiles
+        let m3_0 = encode_griptonite_m3(&chunk0_tiles).expect("encode m3 0");
+        let m3_1 = encode_griptonite_m3(&chunk1_tiles).expect("encode m3 1");
+
+        let off0 = 4 + 2 * 8; // 0x14
+        let off1 = align_up_4(off0 + m3_0.len());
+        let mut bank = Vec::new();
+        bank.extend_from_slice(&[0x00, 0x01]); // 4bpp mode
+        bank.extend_from_slice(&1024u16.to_le_bytes()); // chunk_tiles
+        // entry 0
+        bank.extend_from_slice(&6u16.to_le_bytes());
+        bank.extend_from_slice(&4u16.to_le_bytes());
+        bank.extend_from_slice(&(off0 as u32).to_le_bytes());
+        // entry 1
+        bank.extend_from_slice(&6u16.to_le_bytes());
+        bank.extend_from_slice(&3u16.to_le_bytes());
+        bank.extend_from_slice(&(off1 as u32).to_le_bytes());
+        assert_eq!(bank.len(), off0);
+        bank.extend_from_slice(&m3_0);
+        while bank.len() < off1 {
+            bank.push(0);
+        }
+        bank.extend_from_slice(&m3_1);
+        while !bank.len().is_multiple_of(4) {
+            bank.push(0);
+        }
+
+        let mut rom = vec![0u8; 0x200];
+        rom.extend_from_slice(&bank);
+        rom.extend_from_slice(&[0u8; 0x40]);
+
+        let found = scan_griptonite_bg_m3(&rom);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].offset, 0x200);
+        assert_eq!(found[0].size, bank.len());
+        assert_eq!(found[0].subkind, "griptonite_m3_bank");
+        assert_eq!(validate_m3_bank_slice(&bank).expect("validate"), bank.len());
     }
 }

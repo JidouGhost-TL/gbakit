@@ -14,19 +14,21 @@ use gbakit::compress::{
     decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_konami_dict,
     decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
-    decode_rle, decode_rle_excl, decode_rnc2, decode_sgga, decode_shinen_mode7,
-    decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz, decode_winkysoft_lz,
-    encode_a2m_lzss, encode_artoon_pack, encode_at4p, encode_bpe, encode_camelot_format0,
-    encode_camelot_format1, encode_camelot_format1_raw, encode_camelot_format2,
-    encode_crawfish_lznp, encode_diff16, encode_diff8, encode_ez00, encode_griptonite_huff,
-    encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
-    encode_humansoft_lz, encode_impa, encode_konami_dict, encode_lha_lh5, encode_lz11,
-    encode_lz77, encode_lz77_vram, encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped,
-    encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
+    decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
+    decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz,
+    decode_winkysoft_lz, encode_a2m_lzss, encode_artoon_pack, encode_at4p, encode_bpe,
+    encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
+    encode_camelot_format2, encode_crawfish_lznp, encode_diff16, encode_diff8, encode_ez00,
+    encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
+    encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_konami_dict, encode_lha_lh5,
+    encode_lz11, encode_lz77, encode_lz77_vram, encode_natsume_le, encode_nsp8,
+    encode_pucrunch_wrapped, encode_rare_ahuff, encode_rare_huff50, encode_rle,
+    encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
     encode_shinen_mode7, encode_sting_lz16, encode_treasure_lz, encode_webfoot_lz_hdr8,
     encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT,
     CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
-    IMPA_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
+    IMPA_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, PUCRUNCH_MAX_OUTPUT,
+    RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gbakit::rom::formats::{
@@ -220,6 +222,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["impa"],
         description: "IMPA MSB-first sentinel-bit LZSS (9-byte header + negative-offset back-refs)",
+    },
+    CodecDescriptor {
+        id: "compress.rare-huff50",
+        decode: true,
+        encode: true,
+        aliases: &["rare-huff50", "rare_huff50"],
+        description: "Rare GBA Static Huffman (0x50 + u24_le size + RLE frequency table + LSB-first bitstream)",
+    },
+    CodecDescriptor {
+        id: "compress.rare-ahuff",
+        decode: true,
+        encode: true,
+        aliases: &["rare-ahuff", "rare_ahuff"],
+        description: "Rare GBA Adaptive Huffman (0x60 + u24_le size + dynamic FGK/Vitter tree + 0x100 EOF)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -570,6 +586,14 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             let out = decode_impa(slice, IMPA_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.impa", out.bytes, out.consumed))
         }
+        "rare-huff50" | "rare_huff50" | "compress.rare-huff50" => {
+            let out = decode_rare_huff50(slice, RARE_HUFF_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.rare-huff50", out.bytes, out.consumed))
+        }
+        "rare-ahuff" | "rare_ahuff" | "compress.rare-ahuff" => {
+            let out = decode_rare_ahuff(slice, RARE_HUFF_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.rare-ahuff", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -735,6 +759,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "impa" | "compress.impa" => {
             let bytes = encode_impa(data).map_err(|e| e.to_string())?;
             Ok(("compress.impa", bytes))
+        }
+        "rare-huff50" | "rare_huff50" | "compress.rare-huff50" => {
+            let bytes = encode_rare_huff50(data).map_err(|e| e.to_string())?;
+            Ok(("compress.rare-huff50", bytes))
+        }
+        "rare-ahuff" | "rare_ahuff" | "compress.rare-ahuff" => {
+            let bytes = encode_rare_ahuff(data).map_err(|e| e.to_string())?;
+            Ok(("compress.rare-ahuff", bytes))
         }
         "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
             let bytes = encode_webfoot_lz_hdr8(data).map_err(|e| e.to_string())?;

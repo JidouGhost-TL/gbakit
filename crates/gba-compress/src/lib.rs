@@ -47,6 +47,7 @@ pub mod lha_lh5;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
+pub mod rare_huff;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
@@ -143,6 +144,11 @@ pub use pucrunch::{
     encode_pucrunch_raw, encode_pucrunch_wrapped, parse_pucrunch_header, PuCrunchHeader,
     PuCrunchStats, MAGIC_PUCRUNCH, PUCRUNCH_GBA_CONST, PUCRUNCH_MAX_OUTPUT,
     PUCRUNCH_MAX_RLE_TABLE, PUCRUNCH_RAW_HEADER_LEN, PUCRUNCH_WRAPPER_LEN,
+};
+pub use rare_huff::{
+    decode_rare_ahuff, decode_rare_huff50, encode_rare_ahuff, encode_rare_huff50,
+    RARE_AHUFF_ARM_FINGERPRINT, RARE_AHUFF_TAG, RARE_HUFF50_ARM_FINGERPRINT, RARE_HUFF50_TAG,
+    RARE_HUFF_HEADER_LEN, RARE_HUFF_MAX_OUTPUT,
 };
 pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,

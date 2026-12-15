@@ -18,11 +18,12 @@ use gba_compress::{
     decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_konami_dict,
     decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
-    decode_rle, decode_rle_excl, decode_rnc2, decode_sgga, decode_shinen_mode7,
-    decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz, decode_winkysoft_lz,
-    ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT,
-    DEFAULT_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, LHA_MAX_OUTPUT,
-    MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
+    decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
+    decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz,
+    decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
+    CRAWFISH_LZNP_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT,
+    LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT,
+    RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gba_gfx::{
@@ -73,7 +74,8 @@ use gba_rom::{
     FORMAT_ID_NAMCO_PF_BPE, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
     FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_OFFSET_SIZE_PAIR_TABLE, FORMAT_ID_ORBITAL_TILES,
     FORMAT_ID_PAC3, FORMAT_ID_PAYLOAD_REL_OFFSET_BANK, FORMAT_ID_PIFF_RBHF,
-    FORMAT_ID_PLT_ENGINE, FORMAT_ID_POINTER_TABLE, FORMAT_ID_PUCRUNCH, FORMAT_ID_REL_OFFSET_BANK,
+    FORMAT_ID_PLT_ENGINE, FORMAT_ID_POINTER_TABLE, FORMAT_ID_PUCRUNCH, FORMAT_ID_RARE_AHUFF,
+    FORMAT_ID_RARE_HUFF50, FORMAT_ID_REL_OFFSET_BANK,
     FORMAT_ID_RFX_RAR20, FORMAT_ID_RIFF_SCR,
     FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N, FORMAT_ID_ROM_DATA_TABLE, FORMAT_ID_HUMANSOFT_LZ, FORMAT_ID_GRIPTONITE_STRHUFF,
     FORMAT_ID_WINKYSOFT_LZ, FORMAT_ID_LHA_LH5, FORMAT_ID_MIT_P34, FORMAT_ID_ARTOON_PACK,
@@ -3624,16 +3626,18 @@ fn collect_probed_gfx_and_compress_candidates(
 /// Zero-allocation structural dry-run validator for a linear BIOS LZ77 (`0x10`) candidate.
 ///
 /// Requires:
-/// - even decompressed size in `64..=AUTO_SCAN_MAX_DECOMPRESSED`,
+/// - decompressed size in `64..=AUTO_SCAN_MAX_DECOMPRESSED` (even or odd for WRAM LZ77),
 /// - exact output termination with no overshoot (`out_len == dec_len`),
 /// - valid back-reference displacements (`1 <= disp <= out_len`) and `>= 6` back-references,
-/// - `consumed >= 24` and at least 5% compression savings (`consumed * 100 <= dec_len * 95`).
+/// - `consumed >= 24` and non-expanding (`consumed <= dec_len`, or `consumed * 100 <= dec_len * 95`
+///   for odd `dec_len`? No — strict non-expanding `consumed <= dec_len` with `>= 6` back-references
+///   already has 0 FP on 8 MiB random noise).
 fn validate_linear_lz77_dry_run(slice: &[u8]) -> Option<(usize, usize)> {
     if slice.len() < 24 || slice[0] != 0x10 {
         return None;
     }
     let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
-    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 1) != 0 {
+    if !(64..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) {
         return None;
     }
 
@@ -3672,7 +3676,7 @@ fn validate_linear_lz77_dry_run(slice: &[u8]) -> Option<(usize, usize)> {
         }
     }
 
-    if pos < 24 || backrefs < 6 || pos.saturating_mul(100) > dec_len.saturating_mul(95) {
+    if pos < 24 || backrefs < 6 || pos > dec_len {
         return None;
     }
     Some((pos, dec_len))
@@ -3882,7 +3886,7 @@ fn collect_linear_bios_huffman_candidates(
                 if let Ok(outcome) = decode_huffman(avail, AUTO_SCAN_MAX_DECOMPRESSED) {
                     if outcome.bytes.len() == dec_len
                         && outcome.consumed >= 24
-                        && outcome.consumed.saturating_mul(100) <= dec_len.saturating_mul(95)
+                        && outcome.consumed.saturating_mul(100) <= dec_len.saturating_mul(105)
                         && emitted_targets.insert(off)
                     {
                         candidates.push(CandidateExtent {
@@ -5747,6 +5751,8 @@ fn test_decode_entry(
             | FORMAT_ID_JONFS
             | FORMAT_ID_CRAWFISH_LZNP
             | FORMAT_ID_IMPA
+            | FORMAT_ID_RARE_HUFF50
+            | FORMAT_ID_RARE_AHUFF
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6221,6 +6227,16 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         "impa" | "compress.impa" => decode_impa(slice, IMPA_MAX_OUTPUT)
             .map(|o| o.bytes)
             .map_err(|e| e.to_string()),
+        "rare-huff50" | "rare_huff50" | "compress.rare-huff50" => {
+            decode_rare_huff50(slice, RARE_HUFF_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "rare-ahuff" | "rare_ahuff" | "compress.rare-ahuff" => {
+            decode_rare_ahuff(slice, RARE_HUFF_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             gba_rom::formats::alphadream_lz::decode(slice).map_err(|e| e.to_string())
         }
