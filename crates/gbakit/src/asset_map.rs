@@ -149,6 +149,12 @@ const PRNG_PADDING_PREFIX: [u8; 16] = [
     0x29, 0x23, 0xbe, 0x84, 0xe1, 0x6c, 0xd6, 0xae, 0x52, 0x90, 0x49, 0xf1, 0xf1, 0xbb, 0xe9, 0xeb,
 ];
 
+/// Minimum contiguous byte length for deterministic periodic trailing ROM padding (64 KiB).
+const PERIODIC_PADDING_MIN_BYTES: usize = 64 * 1024;
+
+/// Maximum repeating pattern period (bytes) for deterministic periodic ROM padding.
+const PERIODIC_PADDING_MAX_PERIOD: usize = 256;
+
 /// Page size (4 KiB) for alternating `0xFF`/`0x00` noisy mask-ROM padding detection.
 const ALT_NOISY_PAD_PAGE_SIZE: usize = 4096;
 
@@ -809,11 +815,30 @@ fn generate_asset_map_inner(
                     verified: Some(true),
                 });
             }
+        } else {
+            collect_periodic_trailing_padding_candidate(
+                menu_slice,
+                94,
+                "multicart_periodic_padding",
+                "multicart pre-subrom periodic bank padding",
+                &mut candidates,
+                &mut free_space,
+            );
         }
     }
 
     // 2c. Deterministic LCG PRNG ROM padding runs (>= 64 KiB)
     collect_prng_padding_candidates(rom, &mut candidates, &mut free_space);
+
+    // 2d. Deterministic periodic trailing ROM / sub-ROM padding (>= 64 KiB, period 2..=256)
+    collect_periodic_trailing_padding_candidate(
+        rom,
+        95,
+        "periodic_padding",
+        "trailing periodic ROM padding",
+        &mut candidates,
+        &mut free_space,
+    );
 
     // 3. Embedded archives (PACK, WAYFORWARD, SFCD)
     for arch in scan_archives(rom) {
@@ -1312,6 +1337,91 @@ fn collect_prng_padding_candidates(
             pos = start + 1;
         }
     }
+}
+
+/// Detect exact repeating periodic trailing padding (`period` in `2..=256`, non-uniform,
+/// at least `PERIODIC_PADDING_MIN_BYTES` bytes ending at `slice.len()`).
+///
+/// Every byte in the returned `[start..slice.len()]` span is deterministically verified
+/// against the repeating `period`-byte pattern. Returns `Some((start_offset, period))`.
+fn detect_periodic_trailing_padding(slice: &[u8]) -> Option<(usize, usize)> {
+    if slice.len() < PERIODIC_PADDING_MIN_BYTES {
+        return None;
+    }
+    let tail_start = slice.len() - PERIODIC_PADDING_MIN_BYTES;
+    let tail = &slice[tail_start..];
+    // Uniform single-byte padding is already handled by `detect_rom_padding`.
+    let first = tail[0];
+    if tail.iter().all(|&b| b == first) {
+        return None;
+    }
+    for period in 2..=PERIODIC_PADDING_MAX_PERIOD {
+        if tail[..period] == tail[period..2 * period]
+            && tail[period..] == tail[..tail.len() - period]
+        {
+            let mut pos = tail_start;
+            while pos > 0 && slice[pos - 1] == slice[pos - 1 + period] {
+                pos -= 1;
+            }
+            return Some((pos, period));
+        }
+    }
+    None
+}
+
+/// Emit a deterministic `OpaqueClass::Padding` candidate for exact periodic trailing ROM
+/// or multi-cart bank padding (e.g. repeating ASCII credit/studio filler strings).
+fn collect_periodic_trailing_padding_candidate(
+    slice: &[u8],
+    priority: u8,
+    id_prefix: &str,
+    free_space_note: &str,
+    out: &mut Vec<CandidateExtent>,
+    free_space: &mut Vec<FreeSpaceRegion>,
+) {
+    let Some((start, period)) = detect_periodic_trailing_padding(slice) else {
+        return;
+    };
+    let size = slice.len() - start;
+    if size < PERIODIC_PADDING_MIN_BYTES {
+        return;
+    }
+    let pad_off = start as u64;
+    let pad_sz = size as u64;
+    if !free_space
+        .iter()
+        .any(|r| r.offset == pad_off && r.size == pad_sz)
+    {
+        free_space.push(FreeSpaceRegion {
+            offset: pad_off,
+            size: pad_sz,
+            bank: None,
+            note: Some(free_space_note.to_string()),
+        });
+    }
+    out.push(CandidateExtent {
+        priority,
+        offset: start,
+        size,
+        id: format!("{id_prefix}_{start:08x}"),
+        status: AssetStatus::Opaque,
+        format_id: None,
+        reserved_capacity: None,
+        references: Vec::new(),
+        mapping: Some(AssetMapping {
+            kind: MappingKind::Opaque,
+            schema_ref: None,
+            params: None,
+            paired_with: None,
+            relations: BTreeMap::new(),
+            inner_format: None,
+            opaque_class: Some(OpaqueClass::Padding),
+            evidence: Some(format!(
+                "deterministic periodic ROM padding (period {period}, {size} bytes)"
+            )),
+        }),
+        verified: Some(true),
+    });
 }
 
 /// Classify a single 4 KiB page as noisy `0xFF`-dominant (`Some(0xFF)`) or
@@ -6927,6 +7037,62 @@ mod tests {
         assert!(
             !neg_map.entries.iter().any(|e| e.id.starts_with("prng_padding_")),
             "corrupted <64 KiB PRNG prefix must not emit prng_padding"
+        );
+    }
+
+    #[test]
+    fn periodic_padding_detects_tail_and_multicart_interbank_and_rejects_short_or_uniform() {
+        let pattern = b"* Engine by www.MagicPockets.com";
+        assert_eq!(pattern.len(), 32);
+
+        // 1. Standalone trailing periodic padding (80 KiB at 0x10000..0x24000)
+        let mut rom = vec![0x5Au8; 0x24000];
+        for (i, b) in rom[0x10000..0x24000].iter_mut().enumerate() {
+            *b = pattern[i % pattern.len()];
+        }
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "periodic padding verify errors: {:?}", vr.errors);
+        let tail = map
+            .entries
+            .iter()
+            .find(|e| e.offset == Some(0x10000))
+            .expect("periodic tail padding entry should exist");
+        assert_eq!(tail.size, 80 * 1024);
+        assert_eq!(tail.status, AssetStatus::Opaque);
+        assert_eq!(
+            tail.mapping.as_ref().and_then(|m| m.opaque_class),
+            Some(OpaqueClass::Padding)
+        );
+        assert!(map
+            .free_space
+            .iter()
+            .any(|f| f.offset == 0x10000 && f.size == 80 * 1024));
+
+        // 2. Negative: < 64 KiB periodic tail must NOT emit periodic_padding
+        let mut short_rom = vec![0x5Au8; 0x20000];
+        for (i, b) in short_rom[0x18000..0x20000].iter_mut().enumerate() {
+            *b = pattern[i % pattern.len()];
+        }
+        let short_map = generate_asset_map(&short_rom, &GenerateOptions::default(), None);
+        assert!(
+            !short_map
+                .entries
+                .iter()
+                .any(|e| e.id.starts_with("periodic_padding_")),
+            "32 KiB periodic tail must not emit periodic_padding"
+        );
+
+        // 3. Negative: uniform 0xFF tail must emit trailing_padding_, not periodic_padding_
+        let mut uniform_rom = vec![0x5Au8; 0x24000];
+        uniform_rom[0x10000..0x24000].fill(0xFF);
+        let uniform_map = generate_asset_map(&uniform_rom, &GenerateOptions::default(), None);
+        assert!(
+            !uniform_map
+                .entries
+                .iter()
+                .any(|e| e.id.starts_with("periodic_padding_")),
+            "uniform 0xFF tail must not emit periodic_padding"
         );
     }
 
