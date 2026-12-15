@@ -41,6 +41,7 @@ pub mod broccoli;
 pub mod brow;
 pub mod brownie_bank;
 pub mod camelot_archive;
+pub mod camelot_m4a_dpcm;
 pub mod camelot_text_bank;
 pub mod capcom_mmbn;
 pub mod chunsoft_at3p;
@@ -64,6 +65,7 @@ pub mod digitaleclipse_crs;
 pub mod dimps_sprite_bank;
 pub mod dimps_stage;
 pub mod ecd_lzss;
+pub mod eighting_sprite;
 pub mod eurocom_edl;
 pub mod exient_dpcm4;
 pub mod ez00;
@@ -94,6 +96,7 @@ pub mod konami_kce_lz2bit;
 pub mod konami_kce_lz2bit_table;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
+pub mod konami_mugenborg_gfx;
 pub mod konami_pawapoke_rle;
 pub mod lha_lh5;
 pub mod low_entropy_struct;
@@ -104,6 +107,7 @@ pub mod marker_bundles;
 pub mod mass_media_adpcm;
 pub mod mass_media_bolt;
 pub mod mbm_mcm;
+pub mod mindseye_lz;
 pub mod mistic_burp;
 pub mod mit_p34;
 pub mod mobius;
@@ -387,6 +391,18 @@ pub const FORMAT_ID_EXIENT_DPCM4: &str = "audio.exient-dpcm4";
 
 /// Canonical format ID for Razorback Developments Palette + Compressed-Frame FMV banks (`studio.razorback-fmv`).
 pub const FORMAT_ID_RAZORBACK_FMV: &str = "studio.razorback-fmv";
+
+/// Canonical format ID for Eighting 4bpp column-nibble compressed sprite frames (`studio.eighting-sprite-frame`).
+pub const FORMAT_ID_EIGHTING_SPRITE_FRAME: &str = "studio.eighting-sprite-frame";
+
+/// Canonical format ID for Mind's Eye dynamic-window bitstream LZ streams (`compress.mindseye-lz`).
+pub const FORMAT_ID_MINDSEYE_LZ: &str = "compress.mindseye-lz";
+
+/// Canonical format ID for Konami Mugenborg LSB-BE16 LZSS graphics containers (`studio.konami-mugenborg-gfx`).
+pub const FORMAT_ID_KONAMI_MUGENBORG_GFX: &str = "studio.konami-mugenborg-gfx";
+
+/// Canonical format ID for Camelot negative-size M4A 4-bit DPCM voice samples (`audio.camelot-m4a-dpcm`).
+pub const FORMAT_ID_CAMELOT_M4A_DPCM: &str = "audio.camelot-m4a-dpcm";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -859,6 +875,12 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(vv_rle_tilemap::scan_vv_rle_tilemap(rom));
     found.extend(exient_dpcm4::scan_exient_dpcm4(rom));
     found.extend(razorback_fmv::scan_razorback_fmv(rom));
+    // Wave M1 (Nintendo & Japanese Flagship Engines: Eighting 4bpp sprites, Mind's Eye LZ,
+    // Konami Mugenborg gfx+LZ, Camelot negative-size M4A DPCM)
+    found.extend(eighting_sprite::scan_eighting_sprite_frames(rom));
+    found.extend(mindseye_lz::scan_mindseye_lz(rom));
+    found.extend(konami_mugenborg_gfx::scan_konami_mugenborg_gfx(rom));
+    found.extend(camelot_m4a_dpcm::scan_camelot_m4a_dpcm(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1292,6 +1314,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let bank = razorback_fmv::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_EIGHTING_SPRITE_FRAME => {
+            let frame = eighting_sprite::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = frame.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..frame.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MINDSEYE_LZ => {
+            let asset = mindseye_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KONAMI_MUGENBORG_GFX => {
+            let gfx = konami_mugenborg_gfx::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = gfx.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..gfx.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CAMELOT_M4A_DPCM => {
+            let sample = camelot_m4a_dpcm::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = sample.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..sample.consumed_end()], &repacked)
         }
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
             let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;

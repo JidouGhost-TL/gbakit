@@ -15,18 +15,19 @@ use gba_compress::{
     decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_bpe_marvelous, decode_bpe_namco,
     decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
-    decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_exient_dpcm4,
-    decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
+    decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
+    decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_jorudan_lz,
-    decode_konami_dict,
-    decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
+    decode_konami_dict, decode_konami_mugenborg_lz, decode_lha, decode_lz11, decode_lz77,
+    decode_mindseye_lz, decode_natsume_le, decode_nsp8, decode_pucrunch,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_vv_rle_tilemap,
     decode_webfoot_lz,
     decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
-    EXIENT_DPCM4_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
-    LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT,
+    EIGHTING_4BPP_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT,
+    JORUDAN_LZ_MAX_OUTPUT, KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
+    MAGIC_RLE_EXCL, MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
@@ -48,7 +49,9 @@ use gba_rom::{
     FORMAT_ID_BROW,
     FORMAT_ID_BROWNIE_OFFSET_BANK,
     FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_DATA_BANK, FORMAT_ID_CAMELOT_LZ,
-    FORMAT_ID_CAMELOT_SPRITE_BANK, FORMAT_ID_CAMELOT_TEXT_BANK, FORMAT_ID_CAPCOM_MMBN_SPRITE,
+    FORMAT_ID_CAMELOT_M4A_DPCM, FORMAT_ID_CAMELOT_SPRITE_BANK, FORMAT_ID_CAMELOT_TEXT_BANK,
+    FORMAT_ID_CAPCOM_MMBN_SPRITE, FORMAT_ID_EIGHTING_SPRITE_FRAME, FORMAT_ID_KONAMI_MUGENBORG_GFX,
+    FORMAT_ID_MINDSEYE_LZ,
     FORMAT_ID_CRAWFISH_SFA3_BANK, FORMAT_ID_VV_S3D,
     FORMAT_ID_CHUNSOFT_AT3P_STANDALONE, FORMAT_ID_CHUNSOFT_SIRO, FORMAT_ID_CLIMAX_AGB,
     FORMAT_ID_CLIMAX_GFX_BUNDLE, FORMAT_ID_COUNTED_OFFSET_BANK, FORMAT_ID_COUNTED_OFFSET_BANK_U16,
@@ -963,12 +966,17 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
                 {
                     90
-                } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM {
+                } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM
+                    || ext.format_id == FORMAT_ID_CAMELOT_M4A_DPCM
+                {
                     89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
                     || ext.format_id == FORMAT_ID_CULTURE_BRAIN_LZ_PACK
                     || ext.format_id == FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
                     || ext.format_id == FORMAT_ID_MASS_MEDIA_BOLT
+                    || ext.format_id == FORMAT_ID_EIGHTING_SPRITE_FRAME
+                    || ext.format_id == FORMAT_ID_KONAMI_MUGENBORG_GFX
+                    || ext.format_id == FORMAT_ID_MINDSEYE_LZ
                 {
                     88
                 } else {
@@ -6584,6 +6592,22 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "exient-dpcm4" | "exient_dpcm4" | "audio.exient-dpcm4" => {
             decode_exient_dpcm4(slice, EXIENT_DPCM4_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "eighting-4bpp" | "eighting_4bpp" | "compress.eighting-4bpp" => {
+            decode_eighting_4bpp_framed(slice, EIGHTING_4BPP_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "mindseye-lz" | "mindseye_lz" | "compress.mindseye-lz" => {
+            decode_mindseye_lz(slice, MINDSEYE_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "konami-mugenborg-lz" | "konami_mugenborg_lz" | "mugenborg-lz"
+        | "compress.konami-mugenborg-lz" => {
+            decode_konami_mugenborg_lz(slice, KONAMI_MUGENBORG_LZ_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
