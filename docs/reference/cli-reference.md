@@ -1,6 +1,6 @@
 # gbakit CLI Reference
 
-Complete command-line reference for `gbakit` (`0.2.9`, FormatKit `0.2.3`). Every command, subcommand, argument, and option below is verified against `gbakit --help` and `crates/gbakit-cli/src/`.
+Complete command-line reference for `gbakit` (`0.2.9`, FormatKit `0.2.3`). Every command, subcommand, argument, exit code, and option below is verified against `gbakit --help` and `crates/gbakit-cli/src/`.
 
 ## Global Options and Contract
 
@@ -11,11 +11,28 @@ gbakit [OPTIONS] [COMMAND]
 | Option | Short | Description |
 |---|---|---|
 | `--version` | `-V` | Print version string. Combine with `--json` to emit `formatkit.build-identity.v1`. |
-| `--json` | — | Emit deterministic JSON on `stdout` and structured JSON error envelopes on `stderr`. |
+| `--json` | — | Global flag forwarded to all commands. Emits deterministic JSON on `stdout` (where supported) and structured JSON error envelopes on `stderr`. |
 | `--quiet` | `-q` | Suppress non-essential informational output on `stderr`. |
 | `--help` | `-h` | Print help for `gbakit` or any subcommand. |
 
-**Output safety:** Commands that write files or directories refuse to overwrite existing files or non-empty directories unless `--force` is passed.
+### Scope of `--json` and `--force`
+
+- **`--json`:** Accepted globally before or after the subcommand and always switches `stderr` errors to the JSON error envelope below. Commands that write only binary/image/audio files without a JSON summary (such as `sound wav`, `compress decode-*`, `ereader decode/encode/render/vpk-*`, and `patch apply/create`) emit human text on `stdout` even when `--json` is passed globally.
+- **`--force`:** Output-safety guard enforced by file- and directory-writing commands that refuse to overwrite existing files or non-empty directories (`checksum --fix`, `map generate`, `map markdown`, `assets export`, `assets extract`, `assets replace`, `assets replace-batch`, `ppu split`, `save trim`). Passing `--force` permits overwriting existing outputs (or in-place modification for `checksum --fix`).
+
+### Exit Codes & JSON Error Envelope
+
+| Exit Code | Error `code` | Meaning |
+| --- | --- | --- |
+| `0` | — | Success (`--help`, `--version`, passing checks, completed writes). |
+| `1` | `checksum_mismatch` \| `io_error` \| `runtime_error` | Runtime, file I/O, verification, or checksum/CRC-32 mismatch error. |
+| `2` | `cli_usage` | CLI usage error, invalid flag/value, or output overwrite refused without `--force`. |
+
+When `--json` is active and an error occurs, `gbakit` writes a single-line JSON envelope to `stderr`:
+
+```json
+{"ok":false,"error":{"code":"cli_usage","message":"refusing to overwrite existing file ...","exit_code":2}}
+```
 
 ---
 
@@ -23,11 +40,15 @@ gbakit [OPTIONS] [COMMAND]
 
 ### `gbakit capabilities`
 
-Emit the code-generated `formatkit.capabilities.v1` manifest covering all 149 registered formats.
+Emit the code-generated `formatkit.capabilities.v1` manifest covering all 149 registered formats (see [CAPABILITIES.md](../../CAPABILITIES.md)).
 
 ```bash
 gbakit capabilities [--json]
 ```
+
+**`CAPABILITIES.md` Tier & Verb Legend:**
+- **Tiers:** `tier 3` (135 formats) = production-verified parser/decoder/repacker; `tier 2` (14 formats) = umbrella or multi-variant scanner (verify with `gbakit map verify` before patching).
+- **Verbs:** `parse` (identify headers/bounds), `decode` (export usable assets), `reproduce` (re-encode/repack binary bytes), `edit` (in-ROM or in-save write-back), `author` (create standalone format files from scratch).
 
 ### `gbakit detect`
 
@@ -151,6 +172,8 @@ gbakit map markdown <MAP> [--rom <ROM>] [-o <OUTPUT>] [--force] [--json]
 
 ## Map-Driven Asset Pipeline (`gbakit assets`)
 
+> **`assets export` vs. `assets extract`:** `assets export` dumps all identified/mapped ROM assets to a directory with an `export-manifest.json` index; `assets extract` extracts mapped assets — or a single entry via `--id` — including `gba.data.schema` tables as editable JSON.
+
 ### `gbakit assets export`
 
 Export identified and mapped assets from a ROM using a declarative asset map, writing `export-manifest.json`.
@@ -239,6 +262,7 @@ gbakit assets replace-batch <ROM> <MAP> --spec <SPEC> -o <OUTPUT> [--ips <IPS>] 
 - `allow_overlap`: `boolean` (default `false`).
 - `code_mods`: array of raw hunks (`offset` as integer or `"0x..."`, `bytes` as hex string or byte array, optional `expected` guard, optional `label`/`name`) and/or patch entries (`patch` path to `.ips` or `.bps`, optional `label`/`name`).
 - `replacements`: array of `{ "id": "<entry_id>", "input": "<path>" }` (`"from"` accepted as an alias for `"input"`).
+- **Relative path resolution:** Relative `input` (or `from`) and `patch` paths resolve relative to **`spec.json`'s parent directory**, not the current working directory.
 
 ### `gbakit assets tile-usage`
 
@@ -279,6 +303,8 @@ gbakit table export-schema <ROM> --offset <HEX_OR_DEC> --count <N> [--stride <BY
 ## Battery Saves (`gbakit save`)
 
 Covers 1,451 embedded GBA battery-save definitions across 54+ checksum algorithms.
+
+> **Positional vs. flag forms:** `verify`, `decode`, and `fix` take `<DEF_OR_CODE>` as the **first positional argument** before `<SAVE_SAV>`. `inspect`, `set`, `export`, and `import` take the file path first and accept `--format <CODE_OR_ID>` (alias `--def`). `trim` accepts `--game <CODE>` (alias `--def`).
 
 ```bash
 gbakit save probe         <FILE_SAV> [--json]
@@ -345,6 +371,8 @@ gbakit ppu split --vram <VRAM> --pram <PRAM> --oam <OAM> [--io <IO>] -o <OUT_DIR
 
 ## Audio, Video, Compression, Archives & e-Reader
 
+> **`gbakit audio` vs. `gbakit sound`:** `gbakit audio` is the high-level 21-engine pipeline (auto-detect engine, export sequences/WAVs, compile `.sf2`, replace ROM samples); `gbakit sound` provides low-level single-offset PCM WAV dumping and raw M4A song-header inspection.
+
 ### `gbakit audio`
 
 ```bash
@@ -374,11 +402,13 @@ gbakit video export <ROM> -o <OUT_DIR> [--max-frames <N>]
 
 ### `gbakit compress`
 
-Decode GBA BIOS and studio compression streams.
+Decode GBA BIOS and major studio compression streams directly at a known offset:
 
 ```bash
 gbakit compress decode-<lz77|lz11|hudson|konami|shinen|rle|huffman|diff> <FILE> <HEX_OFFSET> <OUT_FILE>
 ```
+
+Additional studio codecs listed in [CAPABILITIES.md](../../CAPABILITIES.md) (such as `a2m-lzss`, `natsume-le`, `at4p`/`at3p`, `sgga`, `griptonite`, `sting-lz16`, `ez00`, and `nsp8`) are decoded automatically via `gbakit map generate` / `gbakit assets export` and exposed in the `gba-compress` Rust crate.
 
 ### `gbakit archive`
 
@@ -440,3 +470,4 @@ gbakit cheat verify <GAME_CODE> [--json]
 - [How to edit and repair GBA saves](../guides/how-to-edit-and-repair-saves.md)
 - [How to inspect and patch GBA ROM assets](../guides/how-to-inspect-and-patch-assets.md)
 - [Architecture: How gbakit Works](../concepts/architecture.md)
+- [GBA & Preservation Glossary](./glossary.md)

@@ -2,6 +2,8 @@
 
 Build the `gbakit` CLI from source, inspect a Game Boy Advance ROM's hardware header and checksum, generate a declarative asset map, and export its identified assets into a local folder.
 
+> **Zero-Install Option:** Want to inspect a ROM, browse graphics/audio, or edit a `.sav` file without installing Rust? Open the **[Offline GBA Browser Workbench](https://jidoughost-tl.github.io/gbakit/workbench/)** (100% local WebAssembly, 0 bytes uploaded). If you want the CLI without compiling from source, check **[GitHub Releases](https://github.com/JidouGhost-TL/gbakit/releases)** for prebuilt binaries when published.
+
 ## What you'll build
 
 By the end of this tutorial, you will have a working `gbakit` binary, a verified `formatkit.asset-map.v1` JSON map of a GBA ROM, a Markdown coverage report, and a directory of exported ROM assets ready for inspection or editing.
@@ -25,6 +27,8 @@ Before starting, make sure you have:
 - **Git** installed to clone the repository.
 - A legal Game Boy Advance ROM image on disk (this tutorial refers to it as `mygame.gba`).
 
+New to GBA hardware terms like `AGB header`, `0xBD checksum`, or `BGR555`? Keep the [GBA & Preservation Glossary](../reference/glossary.md) handy.
+
 ## Step 1: Build the gbakit CLI
 
 Clone the repository and compile the release binary.
@@ -41,7 +45,7 @@ Confirm the binary runs and reports its build identity.
 ./target/release/gbakit --version --json
 ```
 
-You should see:
+Expected output:
 
 ```json
 {
@@ -53,15 +57,23 @@ You should see:
 }
 ```
 
-For shorter commands in the remaining steps, add `./target/release` to your `PATH` (or invoke `./target/release/gbakit` directly).
+Add `./target/release` to your `PATH` for shorter commands in the remaining steps (or invoke `./target/release/gbakit` directly).
+
+**Linux / macOS (bash/zsh):**
 
 ```bash
 export PATH="$PWD/target/release:$PATH"
 ```
 
+**Windows (PowerShell):**
+
+```powershell
+$env:PATH = "$PWD\target\release;$env:PATH"
+```
+
 ## Step 2: Inspect the ROM header and checksum
 
-Run `gbakit info` on your ROM to decode the 192-byte AGB header, game code, maker code, SDK backup-memory tags, and detected peripherals.
+Run `gbakit info` on your ROM to decode the 192-byte AGB header, 4-character game code, maker code, SDK backup-memory tags, and detected peripherals.
 
 ```bash
 gbakit info mygame.gba
@@ -75,7 +87,7 @@ Next, verify the 8-bit header complement checksum at offset `0xBD` in machine-re
 gbakit checksum mygame.gba --json
 ```
 
-You should see:
+Expected output:
 
 ```json
 {
@@ -85,16 +97,32 @@ You should see:
   "checksum_header_hex": "0xA1",
   "checksum_computed": 161,
   "checksum_computed_hex": "0xA1",
-  "valid": true
+  "valid": true,
+  "fixed": false
 }
 ```
 
 ## Step 3: Generate a declarative asset map
 
-Scan the ROM and write a `formatkit.asset-map.v1` JSON file. This command runs `gbakit`'s clean-room format detectors across the cartridge and accounts for every byte range.
+Scan the ROM and write a `formatkit.asset-map.v1` JSON file. This command runs `gbakit`'s clean-room format detectors across the cartridge, maps every detected format extent, and marks remaining gaps explicitly (zero silent omissions).
 
 ```bash
 gbakit map generate mygame.gba -o mygame.map.json
+```
+
+> **Overwrite safety (`--force`):** By default, `gbakit` refuses to overwrite existing output files or non-empty directories (exiting with code `2`). Pass `--force` whenever you want to re-run a command over an existing output path.
+
+Each entry in `mygame.map.json` records an exact byte extent, format ID, status, and SHA-256 hash:
+
+```json
+{
+  "id": "rom_header",
+  "format": "rom.agb-header",
+  "status": "mapped",
+  "offset": 0,
+  "length": 192,
+  "sha256": "8f3a...c21e"
+}
 ```
 
 Verify that every entry in the generated map matches the ROM's SHA-256 hashes, byte bounds, and codec decoders.
@@ -129,11 +157,18 @@ List the output directory to confirm the exported files and manifest.
 ls out_assets/
 ```
 
-You should see `export-manifest.json` alongside subdirectories or files for each exported asset entry.
+Expected output (exact filenames vary by ROM):
+
+```text
+export-manifest.json
+audio_m4a_0001.bin
+gfx_lz77_0001.png
+palette_0001.pal
+```
 
 ## Complete example
 
-Here is the full shell sequence from this tutorial:
+Here is the full shell sequence from this tutorial (using `--force` so it is safe to re-run):
 
 ```bash
 #!/usr/bin/env bash
@@ -169,7 +204,8 @@ By completing this tutorial, you can now:
 
 ## Next steps
 
-- Ready to localize text, fonts, and tilemaps atomically? Follow [How to translate a GBA ROM](../guides/how-to-translate-a-rom.md).
-- Working with `.sav` files? Follow [How to edit and repair GBA saves](../guides/how-to-edit-and-repair-saves.md).
-- Want to understand how asset maps, schemas, and relocation work under the hood? Read [Architecture](../concepts/architecture.md).
-- Need a specific flag or subcommand? Look it up in the [CLI Reference](../reference/cli-reference.md).
+- **Quick wins:** Unlock a hidden developer menu (`gbakit patch debug-menu mygame.gba`), rip sprites/palettes (`gbakit gfx rip mygame.gba -o out_gfx/`), or export music/SoundFonts (`gbakit audio export mygame.gba -o out_audio/`).
+- **Translate a ROM:** Follow [How to translate a GBA ROM](../guides/how-to-translate-a-rom.md).
+- **Edit or repair saves:** Follow [How to edit and repair GBA saves](../guides/how-to-edit-and-repair-saves.md).
+- **Inspect and patch individual assets:** Follow [How to inspect and patch GBA ROM assets](../guides/how-to-inspect-and-patch-assets.md).
+- **Understand the design:** Read [Architecture: How gbakit Works](../concepts/architecture.md) or browse the [CLI Reference](../reference/cli-reference.md).

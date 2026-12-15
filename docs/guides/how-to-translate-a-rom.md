@@ -1,6 +1,8 @@
 # How to translate a GBA ROM
 
-Localize text scripts, variable-width fonts, tilemap graphics, and assembly code mods in a single atomic build pipeline that guards against byte collisions and produces a distributable IPS patch.
+Localize text scripts, variable-width fonts, tilemap graphics, structured data tables, and assembly code mods in a single atomic build pipeline that guards against byte collisions and produces a distributable IPS patch.
+
+> **Workflow scope:** `gbakit text extract` and `text replace` handle targeted single-offset strings with automatic pointer relocation. For bulk structured tables (items, moves, menus), use `gbakit table scan` → `export-schema` → `schema decode --csv` → `schema patch --csv` (or `gba.data.schema` JSON entries inside `replace-batch`). Assembly/VWF hooks in `code_mods` are assembled externally (for example, with `armips` or `devkitARM`) and applied safely by `gbakit` with `expected` byte guards.
 
 ### Learning objectives
 
@@ -24,13 +26,38 @@ Generate an asset map with `--with-code-refs` so `gbakit` records 4-byte-aligned
 gbakit map generate base.gba --with-code-refs -o base.map.json
 ```
 
-If you already maintain a curated map with named entries (for example, `title_tilemap` or `item_names`), merge it non-destructively:
+If you maintain a curated map with named entries (such as `title_tilemap` or `item_table`), merge it non-destructively so `gbakit` keeps your labels and schemas alongside auto-detected extents:
 
 ```bash
 gbakit map generate base.gba --with-code-refs --merge curated.map.json -o base.map.json --force
 ```
 
-## 2. Scan and extract text and VWF fonts
+Example `curated.map.json` defining a named tilemap and a `gba.data.schema` table:
+
+```json
+{
+  "schema": "formatkit.asset-map.v1",
+  "entries": [
+    {
+      "id": "title_tilemap",
+      "format": "gfx.gba-tilemap",
+      "status": "mapped",
+      "offset": 2097152,
+      "length": 2048,
+      "relations": { "tileset": "title_tiles", "palette": "title_pal", "width": 32 }
+    },
+    {
+      "id": "item_table",
+      "format": "gba.data.schema",
+      "status": "mapped",
+      "offset": 3932160,
+      "length": 4200
+    }
+  ]
+}
+```
+
+## 2. Scan and edit text, tables, and VWF fonts
 
 List the built-in charmaps or pass your own `.tbl` file to scan pointer tables for dialogue strings.
 
@@ -45,7 +72,7 @@ gbakit text scan base.gba --table custom.tbl --min-entries 10 --json
 gbakit text extract base.gba --offset 0x1C582D --table custom.tbl --json
 ```
 
-If your translation adds glyphs (such as Latin characters or accented letters), dump the 1bpp/2bpp font sheet, edit the PNG, and re-inject both the glyphs and recalculated VWF width table:
+Start a working copy (`work.gba`) if you are editing VWF font sheets or individual strings directly:
 
 ```bash
 # Dump a 128-glyph 8x16 2bpp VWF font sheet to PNG
@@ -53,7 +80,7 @@ gbakit text font-dump base.gba \
   --offset 0x200000 --count 128 --width 8 --height 16 --bpp 2 \
   -o font.png
 
-# After editing font.png, re-inject the font sheet
+# After editing font.png, re-inject the font sheet into work.gba
 gbakit text font-replace base.gba \
   --offset 0x200000 --image font.png --count 128 --width 8 --height 16 --bpp 2 \
   -o work.gba
@@ -65,7 +92,7 @@ gbakit text font-widths work.gba \
   -o work.gba
 ```
 
-For individual string edits outside a batch spec, replace raw, LZ77, Intelligent Systems Huffman, or Camelot Huffman text directly with automatic pointer relocation:
+To replace a single raw, LZ77, Intelligent Systems Huffman, or Camelot Huffman string directly (with automatic pointer relocation into `0xFF` free space):
 
 ```bash
 gbakit text replace work.gba \
@@ -74,14 +101,20 @@ gbakit text replace work.gba \
   --allow-relocate -o work.gba --json
 ```
 
+> **Keep your ROM and asset map in sync:** If you modified `work.gba` in this step (especially with `--allow-relocate`), regenerate or refresh `work.map.json` against `work.gba` before running `replace-batch` in Step 6:
+> ```bash
+> gbakit map generate work.gba --with-code-refs --merge curated.map.json -o work.map.json --force
+> ```
+> If you do **not** run direct Step 2 edits and instead place all edits in `batch.json`, pass `base.gba` and `base.map.json` straight through to Step 6.
+
 ## 3. Audit shared tiles before editing localized graphics
 
-GBA text background tilemaps often reuse a single 8x8 tile index across multiple screen cells. Editing a PNG that changes only one copy of a shared tile can corrupt other cells unless `gbakit` allocates a new tile slot.
+GBA text background tilemaps often reuse a single 8×8 tile index across multiple screen cells. Editing a PNG that changes only one copy of a shared tile can corrupt other cells unless `gbakit` allocates a new tile slot.
 
 Audit a mapped tilemap entry before editing its exported PNG:
 
 ```bash
-gbakit assets tile-usage base.gba base.map.json --id title_tilemap --json
+gbakit assets tile-usage work.gba work.map.json --id title_tilemap --json
 ```
 
 Inspect the JSON report for shared vs. unique 10-bit tile indices and available free tile slots. When shared tiles are present, pass `--allocate` during replacement so `gbakit` allocates free tile slots automatically when edited cells diverge.
@@ -91,12 +124,14 @@ Inspect the JSON report for shared vs. unique 10-bit tile indices and available 
 If relocated scripts, fonts, or graphics exceed existing `0xFF` trailing space, expand the ROM to the next power of two (up to 32 MiB) before running your final batch build.
 
 ```bash
-gbakit rom expand base.gba --next-pow2 -o expanded.gba --fill 0xff --json
+gbakit rom expand work.gba --next-pow2 -o work.gba --fill 0xff --force --json
 ```
 
 ## 5. Author an atomic batch specification
 
-Create a `batch.json` file that combines assembly `code_mods` (raw hex hunks with `expected` byte guards, or external `.ips`/`.bps` patches) and declarative asset `replacements` (edited tilemap PNGs, `gba.data.schema` JSON files, or raw binaries).
+Create a `batch.json` file that combines externally assembled `code_mods` (raw hex hunks with `expected` byte guards, or external `.ips`/`.bps` patches) and declarative asset `replacements` (edited tilemap PNGs, `gba.data.schema` JSON files, or raw binaries).
+
+> **Path resolution:** Relative `input` and `patch` paths inside `batch.json` resolve relative to **`batch.json`'s parent directory**, not your current working directory.
 
 ```json
 {
@@ -127,12 +162,25 @@ Create a `batch.json` file that combines assembly `code_mods` (raw hex hunks wit
 }
 ```
 
-## 6. Run the atomic batch build and emit an IPS patch
+Example `edits/items_en.json` extracted via `gbakit assets extract` and edited for localization:
+
+```json
+{
+  "schema": "gba.data.schema",
+  "id": "item_table",
+  "records": [
+    { "index": 0, "name": "Potion", "price": 300 },
+    { "index": 1, "name": "Antidote", "price": 100 }
+  ]
+}
+```
+
+## 6. Run the atomic batch build and emit a patch
 
 Apply all code mods and asset replacements in one atomic pass. `gbakit` checks for byte-range collisions (including against the `0x00..0xC0` GBA header), allocates free tiles if `--allocate` is set, relocates resized extents if `--allow-relocate` is set, recomputes the `0xBD` header checksum once, and optionally writes an `.ips` patch and updated asset map.
 
 ```bash
-gbakit assets replace-batch base.gba base.map.json \
+gbakit assets replace-batch work.gba work.map.json \
   --spec batch.json \
   --allocate \
   --allow-relocate \
@@ -142,6 +190,11 @@ gbakit assets replace-batch base.gba base.map.json \
   --force \
   --json
 ```
+
+> **32 MiB ROMs or pre-step edits:** If `work.gba` already differs from `base.gba` (from Step 2 or Step 4) or exceeds 16 MiB (the IPS format ceiling), generate your final distributable patch directly from `base.gba` to `translated.gba` in BPS format:
+> ```bash
+> gbakit patch create base.gba translated.gba -o translation.bps --format bps
+> ```
 
 ## Verify it worked
 
@@ -157,14 +210,20 @@ Expected output from `gbakit checksum`:
 ```json
 {
   "rom": "translated.gba",
-  "valid": true
+  "bytes": 16777216,
+  "checksum_header": 184,
+  "checksum_header_hex": "0xB8",
+  "checksum_computed": 184,
+  "checksum_computed_hex": "0xB8",
+  "valid": true,
+  "fixed": false
 }
 ```
 
-Test the distributable `.ips` patch against the clean base ROM to confirm it reproduces `translated.gba` byte-for-byte:
+Test your distributable patch against the clean base ROM to confirm it reproduces `translated.gba` byte-for-byte:
 
 ```bash
-gbakit patch apply translation.ips base.gba rebuilt.gba
+gbakit patch apply translation.bps base.gba rebuilt.gba
 cmp translated.gba rebuilt.gba && echo "Exact match"
 ```
 
@@ -182,10 +241,12 @@ Exact match
 | Byte-range overlap error during `replace-batch` | Two `code_mods`, two `replacements`, or a mod and the GBA header (`0x00..0xC0`) touch the same bytes. | Resolve the conflicting offset in `batch.json`, or pass `--allow-overlap` only when intentional. |
 | Replacement fails because new data is larger than original slot | Resized extent cannot fit in place without relocation. | Pass `--allow-relocate` (and expand the ROM with `gbakit rom expand --next-pow2` if free space is exhausted). |
 | Edited tilemap PNG alters unrelated cells | Two screen cells shared the same 10-bit tile index. | Run `gbakit assets tile-usage` to inspect shared tiles, and pass `--allocate` to `replace-batch` or `assets replace`. |
+| `input` or `patch` file not found in `replace-batch` | Relative paths in `batch.json` are resolved relative to `batch.json`'s parent directory, not `CWD`. | Adjust the relative paths in `batch.json` relative to the directory containing `batch.json`. |
 | Hardware or emulator rejects patched ROM at boot | `0xBD` header checksum is stale after manual hex edits. | Run `gbakit checksum translated.gba --fix -o translated.gba --force`. |
 
 ## Related
 
 - [CLI Reference: `assets`, `text`, `checksum`, `rom`](../reference/cli-reference.md)
 - [How to inspect and patch ROM assets](./how-to-inspect-and-patch-assets.md)
+- [GBA & Preservation Glossary](../reference/glossary.md)
 - [Architecture: Safe In-ROM Write-Back and Atomic Batching](../concepts/architecture.md#safe-in-rom-write-back-and-atomic-batching)
