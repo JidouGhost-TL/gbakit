@@ -42,6 +42,7 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
 pub mod crave_bible_huff;
 pub mod culture_brain_lz_pack;
@@ -474,6 +475,10 @@ pub const FORMAT_ID_REL_OFFSET_BANK: &str = "studio.rel-offset-bank";
 
 /// Canonical format ID for count-prefixed 4-byte-aligned relative-offset archives (`studio.counted-offset-bank`).
 pub const FORMAT_ID_COUNTED_OFFSET_BANK: &str = "studio.counted-offset-bank";
+
+pub use contiguous_typed_banks::{
+    FORMAT_ID_AUDIO_PCM8_POOL, FORMAT_ID_ROM_DATA_TABLE, FORMAT_ID_TEXT_STRING_BANK,
+};
 
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

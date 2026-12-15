@@ -12,6 +12,8 @@ Formats:
     Wait State 0 (0x08000000) ROM pointer-table discovery with zero-FP guards, sparse-NULL support, and formatkit.schema/1 export
   - rom.record-table [rom] (tier 3): parse, decode, edit
     Fixed-stride ROM data-table discovery via RuntimeFixedRecords column-entropy drop, automatic column inference, and formatkit.schema/1 CSV round-trip patching
+  - rom.data-table [rom] (tier 3): parse, decode
+    Unclaimed fixed-stride (8..=128 B even, >=16 rows, >=1 KiB) structured ROM record tables validated via dual-coprime column-entropy drop and strict code/tile rejection
   - code.arm-thumb-analysis [code] (tier 2): parse, decode
     ARM/Thumb pointer-table scanning, boot reachability trace, and callgraph extraction
   - compress.bios-lz77 [compress] (tier 3): parse, decode, reproduce
@@ -236,6 +238,8 @@ Formats:
     Standalone Chunsoft AT3PX / AT3PN LZ77 + 4bpp nibble-pattern compressed streams outside SIR0 containers with full decompression and byte-identical repacking
   - audio.ubisoft-milan-soundbank [audio] (tier 3): parse, decode, reproduce
     Ubisoft Milan C_SOUNDBANK v1/v2 audio banks (instrument table, sample offset table, DirectSound signed 8-bit PCM samples, and PSG/envelope descriptors) with PCM decoding and byte-identical repacking
+  - audio.gba-pcm8-pool [audio] (tier 3): parse, decode
+    Contiguous standalone signed/unsigned 8-bit DirectSound PCM waveform pools (>=4 KiB) validated via smooth autocorrelation, amplitude, zero-crossing rate, and code/tile rejection
   - compress.rfx-rar20 [compress] (tier 3): parse, decode, reproduce
     RFX Interactive embedded RAR 2.0 (Unpack20) canonical Huffman + LZ77 compressed blocks with exact bit-consumption verification and byte-identical repacking
   - compress.eurocom-edl [compress] (tier 3): parse, decode, reproduce
@@ -286,6 +290,8 @@ Formats:
     Pointer-guided null-terminated printable ASCII string pools discovered via verified Wait State 0 pointer tables
   - text.sjis-table [text] (tier 3): parse, decode
     Pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools discovered via verified Wait State 0 pointer tables
+  - text.gba-string-bank [text] (tier 3): parse, decode
+    Standalone contiguous NUL-terminated printable ASCII and strict JIS X 0208 Shift-JIS string banks (>=6 strings, >=256 B) in unclaimed ROM gaps
   - save.gba-schema-v2 [save] (tier 3): parse, decode, reproduce, edit
     Declarative Schema v2 save inspection, JSON export/import, field editing, checksum verification/repair, and canonical trimming across EEPROM 512B/8KB, SRAM 32KB, and Flash 64KB/128KB
   - patch.ips-bps-ups [patch] (tier 3): parse, decode, reproduce, author
