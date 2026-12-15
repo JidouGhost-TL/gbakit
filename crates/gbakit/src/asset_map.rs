@@ -2355,11 +2355,13 @@ fn collect_low_entropy_struct_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::low_entropy_struct::{
-        scan_low_entropy_fonts_1bpp_in_range, scan_low_entropy_pointer_tables_in_range,
-        scan_low_entropy_record_and_lut_tables_in_range, scan_low_entropy_tilemaps_in_range,
-        scan_low_entropy_tiles_4bpp_in_range, scan_low_entropy_tiles_8bpp_in_range,
+        scan_2d_metatile_grids_in_range, scan_low_entropy_fonts_1bpp_in_range,
+        scan_low_entropy_pointer_tables_in_range, scan_low_entropy_record_and_lut_tables_in_range,
+        scan_low_entropy_tilemaps_in_range, scan_low_entropy_tiles_4bpp_in_range,
+        scan_low_entropy_tiles_8bpp_in_range, scan_uniform_tilemaps_in_range, MetatileGridKind,
         MIN_LE_FONT_1BPP_BYTES, MIN_LE_PTR_TABLE_BYTES, MIN_LE_TILEMAP_BYTES,
-        MIN_LE_TILES_4BPP_BYTES, MIN_LE_TILES_8BPP_BYTES,
+        MIN_LE_TILES_4BPP_BYTES, MIN_LE_TILES_8BPP_BYTES, MIN_METATILE_GRID_2D_BYTES,
+        MIN_UNIFORM_TILEMAP_BYTES,
     };
 
     // Pass 1: Pointer-bearing fixed-stride & mixed-stride struct tables (`rom.data-table`, prio 41)
@@ -2550,6 +2552,96 @@ fn collect_low_entropy_struct_in_gaps(
                         id: format!("le_table_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 7: 8-bit & 16-bit 2D level metatile / collision grids (`rom.data-table` / `gfx.gba-tilemap`, prio 41)
+    let grid_gaps = unclaimed_gaps(rom.len(), accepted, MIN_METATILE_GRID_2D_BYTES);
+    let mut grid_extents = Vec::new();
+    for (gs, ge) in grid_gaps {
+        for g in scan_2d_metatile_grids_in_range(rom, gs, ge) {
+            grid_extents.push(g);
+        }
+    }
+    for g in grid_extents {
+        let start = g.offset;
+        let end = start + g.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            let (id_prefix, fmt_id) = match g.kind {
+                MetatileGridKind::Grid16BitTilemap => ("grid2d_tm", FORMAT_ID_GFX_TILEMAP),
+                MetatileGridKind::Grid8Bit | MetatileGridKind::Grid16BitTable => {
+                    ("grid2d_tbl", FORMAT_ID_ROM_DATA_TABLE)
+                }
+            };
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: g.size,
+                        id: format!("{id_prefix}_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(fmt_id.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 8: Validated uniform / repeating 16-bit screenblock tilemaps (`gfx.gba-tilemap`, prio 41)
+    let is_gfx_neighbor = |ext: &CandidateExtent| -> bool {
+        matches!(
+            ext.format_id.as_deref(),
+            Some(FORMAT_ID_GFX_TILEMAP | FORMAT_ID_GFX_TILES_4BPP | FORMAT_ID_GFX_TILES_8BPP)
+        )
+    };
+    let utm_gaps = unclaimed_gaps(rom.len(), accepted, MIN_UNIFORM_TILEMAP_BYTES);
+    let mut utm_extents = Vec::new();
+    for (gs, ge) in utm_gaps {
+        let adj_start = accepted
+            .range(..=gs)
+            .next_back()
+            .is_some_and(|(_, (prev_end, ext))| {
+                *prev_end <= gs && gs - *prev_end <= 16 && is_gfx_neighbor(ext)
+            });
+        let adj_end = accepted
+            .range(ge..)
+            .next()
+            .is_some_and(|(&next_start, (_, ext))| {
+                next_start >= ge && next_start - ge <= 16 && is_gfx_neighbor(ext)
+            });
+        for utm in scan_uniform_tilemaps_in_range(rom, gs, ge, adj_start, adj_end) {
+            utm_extents.push(utm);
+        }
+    }
+    for utm in utm_extents {
+        let start = utm.offset;
+        let end = start + utm.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: utm.size,
+                        id: format!("uniform_tm_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILEMAP.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
