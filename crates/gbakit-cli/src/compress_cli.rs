@@ -11,18 +11,20 @@ use gbakit::compress::{
     decode_a2m_lzss, decode_at4p, decode_bpe_marvelous, decode_bpe_namco, decode_camelot_format0,
     decode_camelot_format1, decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz,
     decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
-    decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
-    decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle, decode_rle_excl, decode_rnc2,
-    decode_sgga, decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz, encode_a2m_lzss,
-    encode_at4p, encode_bpe, encode_camelot_format0, encode_camelot_format1,
-    encode_camelot_format1_raw, encode_camelot_format2, encode_diff16, encode_diff8, encode_ez00,
-    encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
-    encode_huffman_8bit, encode_konami_dict, encode_lz11, encode_lz77, encode_lz77_vram,
-    encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rle, encode_rle_excl_byte,
-    encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw, encode_shinen_mode7,
-    encode_sting_lz16, encode_webfoot_lz_hdr8, BpeSizeMode, Nsp8Mode, BPE_MAX_OUTPUT,
-    CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
-    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+    decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_konami_dict, decode_lha,
+    decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle,
+    decode_rle_excl, decode_rnc2, decode_sgga, decode_shinen_mode7, decode_sting_lz16,
+    decode_webfoot_lz, decode_winkysoft_lz, encode_a2m_lzss, encode_at4p, encode_bpe,
+    encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
+    encode_camelot_format2, encode_diff16, encode_diff8, encode_ez00, encode_griptonite_huff,
+    encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
+    encode_humansoft_lz, encode_konami_dict, encode_lha_lh5, encode_lz11, encode_lz77,
+    encode_lz77_vram, encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rle,
+    encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
+    encode_shinen_mode7, encode_sting_lz16, encode_webfoot_lz_hdr8, encode_winkysoft_lz,
+    BpeSizeMode, Nsp8Mode, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT,
+    HUMANSOFT_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gbakit::rom::formats::{
     alphadream_lz, deflate_streams, eurocom_edl, rfx_rar20, visual_impact,
@@ -166,6 +168,27 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["rnc2"],
         description: "Rob Northen Compression v2 (RNC\\x02)",
+    },
+    CodecDescriptor {
+        id: "compress.humansoft-lz",
+        decode: true,
+        encode: true,
+        aliases: &["humansoft-lz", "humansoft_lz"],
+        description: "Human Soft prefix-code LZ77 (Kraft-complete length/distance tables)",
+    },
+    CodecDescriptor {
+        id: "compress.winkysoft-lz",
+        decode: true,
+        encode: true,
+        aliases: &["winkysoft-lz", "winkysoft_lz"],
+        description: "Winkysoft / Konami 13-bit dual-mode LZSS",
+    },
+    CodecDescriptor {
+        id: "compress.lha-lh5",
+        decode: true,
+        encode: true,
+        aliases: &["lha-lh5", "lha_lh5", "lh5"],
+        description: "Level-0 LHA / LZH (-lh5-/-lh4-/-lh0-) canonical-Huffman LZSS with CRC-16",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -479,6 +502,20 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             let out = decode_rnc2(slice, RNC2_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.rnc2", out.bytes, out.consumed))
         }
+        "humansoft-lz" | "humansoft_lz" | "compress.humansoft-lz" => {
+            let out =
+                decode_humansoft_lz(slice, HUMANSOFT_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.humansoft-lz", out.bytes, out.consumed))
+        }
+        "winkysoft-lz" | "winkysoft_lz" | "compress.winkysoft-lz" => {
+            let out =
+                decode_winkysoft_lz(slice, WINKYSOFT_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.winkysoft-lz", out.bytes, out.consumed))
+        }
+        "lha-lh5" | "lha_lh5" | "lh5" | "compress.lha-lh5" => {
+            let out = decode_lha(slice, LHA_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.lha-lh5", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -616,6 +653,18 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "rnc2" | "compress.rnc2" => {
             let bytes = encode_rnc2(data).map_err(|e| e.to_string())?;
             Ok(("compress.rnc2", bytes))
+        }
+        "humansoft-lz" | "humansoft_lz" | "compress.humansoft-lz" => {
+            let bytes = encode_humansoft_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.humansoft-lz", bytes))
+        }
+        "winkysoft-lz" | "winkysoft_lz" | "compress.winkysoft-lz" => {
+            let bytes = encode_winkysoft_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.winkysoft-lz", bytes))
+        }
+        "lha-lh5" | "lha_lh5" | "lh5" | "compress.lha-lh5" => {
+            let bytes = encode_lha_lh5(data).map_err(|e| e.to_string())?;
+            Ok(("compress.lha-lh5", bytes))
         }
         "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
             let bytes = encode_webfoot_lz_hdr8(data).map_err(|e| e.to_string())?;

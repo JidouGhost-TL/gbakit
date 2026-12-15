@@ -37,8 +37,10 @@ pub mod camelot_lz;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
+pub mod humansoft_lz;
 pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
+pub mod lha_lh5;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
@@ -47,6 +49,7 @@ pub mod rnc2;
 pub mod sgga;
 pub mod sting_lz16;
 pub mod webfoot_lz;
+pub mod winkysoft_lz;
 pub mod yaz0;
 
 pub use a2m_lzss::{
@@ -85,6 +88,11 @@ pub use griptonite_m3::{
     decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,
     GriptoniteM3Header, GRIPTONITE_M3_MAX_DICT, GRIPTONITE_M3_MAX_OUTPUT,
 };
+pub use humansoft_lz::{
+    decode_humansoft_lz, decode_humansoft_lz_with_stats, detect_humansoft_lz, encode_humansoft_lz,
+    parse_humansoft_lz_header, HumanSoftLzHeader, HumanSoftLzStats, HumanSoftPrefixEntry,
+    HUMANSOFT_LZ_ARM_SIG, HUMANSOFT_LZ_MAX_OUTPUT, HUMANSOFT_LZ_MIN_LEN,
+};
 pub use konami_kceo_f0::{
     decode_konami_kceo_f0, decode_konami_kceo_f0_chunk_into, decode_konami_kceo_f0_with_stats,
     encode_konami_kceo_f0, encode_konami_kceo_f0_with_history, parse_konami_kceo_f0_header,
@@ -96,6 +104,11 @@ pub use konami_kceo_f0::{
 pub use konami_lz2bit::{
     decode_konami_lz2bit, encode_konami_lz2bit, validate_konami_lz2bit, KONAMI_LZ2BIT_ARM_SIG,
     KONAMI_LZ2BIT_MAX_OUTPUT, KONAMI_LZ2BIT_THUMB_SIG,
+};
+pub use lha_lh5::{
+    decode_lha, decode_lha_with_stats, detect_lha, encode_lha_lh5, lha_crc16, parse_lha_header,
+    LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT, LHA_MIN_HEADER_LEN, MAGIC_LH0,
+    MAGIC_LH4, MAGIC_LH5,
 };
 pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_with_stats, detect_natsume_le, encode_natsume_le,
@@ -135,6 +148,10 @@ pub use webfoot_lz::{
     decode_webfoot_lz_raw_with_options, decode_webfoot_lz_with_stats, encode_webfoot_lz_hdr8,
     encode_webfoot_lz_raw, parse_webfoot_lz_hdr8, WebfootLzHdr8, WebfootLzStats, WebfootLzWrapper,
     WEBFOOT_LZ_ARM_SIG, WEBFOOT_LZ_HDR4_LEN, WEBFOOT_LZ_HDR8_LEN, WEBFOOT_LZ_MAX_OUTPUT,
+};
+pub use winkysoft_lz::{
+    decode_winkysoft_lz, decode_winkysoft_lz_with_stats, encode_winkysoft_lz, WinkysoftLzStats,
+    WINKYSOFT_LZ_MAX_OUTPUT, WINKYSOFT_LZ_THUMB_SIG,
 };
 pub use yaz0::{
     decode_yaz0_raw, encode_yaz0_raw, encode_yaz0_raw_literal, YAZ0_MAX_MATCH, YAZ0_MAX_OUTPUT,

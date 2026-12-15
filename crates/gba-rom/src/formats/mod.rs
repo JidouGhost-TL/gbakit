@@ -63,7 +63,9 @@ pub mod griptonite_gfx;
 pub mod griptonite_huff;
 pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
+pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
+pub mod humansoft_lz;
 pub mod independent_arts;
 pub mod inti_creates_gfx_bank;
 pub mod is_asc03;
@@ -76,6 +78,7 @@ pub mod konami_kce_lz2bit;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_pawapoke_rle;
+pub mod lha_lh5;
 pub mod lv_dir;
 pub mod magicpockets_vfs;
 pub mod map0;
@@ -124,6 +127,7 @@ pub mod vv_tiles;
 pub mod vv_vpx2;
 pub mod webfoot;
 pub mod webfoot_lz;
+pub mod winkysoft_lz;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
 pub const FORMAT_ID_PLT_ENGINE: &str = "studio.plt-engine";
@@ -265,6 +269,18 @@ pub const FORMAT_ID_MISTIC_BURP: &str = "studio.mistic-burp";
 
 /// Canonical format ID for standalone `RNC\x02` CRC-16 compressed streams (`compress.rnc2`).
 pub const FORMAT_ID_RNC2: &str = "compress.rnc2";
+
+/// Canonical format ID for Human Soft Prefix-Code LZ77 compressed streams (`compress.humansoft-lz`).
+pub const FORMAT_ID_HUMANSOFT_LZ: &str = "compress.humansoft-lz";
+
+/// Canonical format ID for Griptonite Games / Amaze Huffman String Tables (`studio.griptonite-strhuff`).
+pub const FORMAT_ID_GRIPTONITE_STRHUFF: &str = "studio.griptonite-strhuff";
+
+/// Canonical format ID for Winkysoft / Konami 13-bit Dual-Mode LZSS streams (`compress.winkysoft-lz`).
+pub const FORMAT_ID_WINKYSOFT_LZ: &str = "compress.winkysoft-lz";
+
+/// Canonical format ID for Level-0 LHA / LZH (`-lh5-` / `-lh4-` / `-lh0-`) archive members (`compress.lha-lh5`).
+pub const FORMAT_ID_LHA_LH5: &str = "compress.lha-lh5";
 
 /// Canonical format ID for Webfoot Technologies custom 32-bit MSB-first bitstream LZ (`compress.webfoot-lz`).
 pub const FORMAT_ID_WEBFOOT_LZ: &str = "compress.webfoot-lz";
@@ -637,6 +653,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(morgen_vfs::scan_morgen_vfs(rom));
     found.extend(rel_offset_bank::scan_rel_offset_banks(rom));
     found.extend(counted_offset_bank::scan_counted_offset_banks(rom));
+    // Wave E1 (Bucket 2 High-Entropy Custom Compression Codecs)
+    found.extend(humansoft_lz::scan_humansoft_lz(rom));
+    found.extend(griptonite_strhuff::scan_griptonite_strhuff(rom));
+    found.extend(winkysoft_lz::scan_winkysoft_lz(rom));
+    found.extend(lha_lh5::scan_lha_lh5(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -899,6 +920,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_RNC2 => {
             let asset = rnc2::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_HUMANSOFT_LZ => {
+            let asset = humansoft_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_GRIPTONITE_STRHUFF => {
+            let asset = griptonite_strhuff::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_WINKYSOFT_LZ => {
+            let asset = winkysoft_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_LHA_LH5 => {
+            let asset = lha_lh5::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
