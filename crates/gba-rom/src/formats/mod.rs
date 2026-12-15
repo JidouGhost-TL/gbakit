@@ -85,6 +85,8 @@ pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
 pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
+pub mod helixe_3d_anim_bank;
+pub mod helixe_bitmask_tilebank;
 pub mod hudson80;
 pub mod humansoft_lz;
 pub mod impa;
@@ -171,6 +173,7 @@ pub mod vanguard_pack;
 pub mod vd_dev_vc;
 pub mod virtucraft_sprite;
 pub mod visual_impact;
+pub mod visual_impact_rnc2;
 pub mod visual_impact_v1;
 pub mod vv_3d_anim_bank;
 pub mod vv_anim_bank;
@@ -442,6 +445,15 @@ pub const FORMAT_ID_VV_3D_ANIM_BANK: &str = "studio.vv-3d-anim-bank";
 
 /// Canonical format ID for Ubisoft / Hasbro Scrabble Multi-Tier Prefix-Compressed Bitstream Word Dictionaries (`studio.scrabble-dict`).
 pub const FORMAT_ID_SCRABBLE_DICT: &str = "studio.scrabble-dict";
+
+/// Canonical format ID for Visual Impact `0x12345678`-prefixed headerless RNC Method 2 streams (`compress.visual-impact-rnc2`).
+pub const FORMAT_ID_VISUAL_IMPACT_RNC2: &str = "compress.visual-impact-rnc2";
+
+/// Canonical format ID for Helixe Studios 3D Character Model + Vertex Animation Clip Banks (`studio.helixe-3d-anim-bank`).
+pub const FORMAT_ID_HELIXE_3D_ANIM_BANK: &str = "studio.helixe-3d-anim-bank";
+
+/// Canonical format ID for Helixe Studios 64-bit / 32-bit Bitmask-RLE Level Tilebank Containers (`studio.helixe-bitmask-tilebank`).
+pub const FORMAT_ID_HELIXE_BITMASK_TILEBANK: &str = "studio.helixe-bitmask-tilebank";
 
 /// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
 pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
@@ -973,6 +985,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(shinen_lzss::scan_shinen_lzss(rom));
     found.extend(vv_3d_anim_bank::scan_vv_3d_anim_banks(rom));
     found.extend(scrabble_dict::scan_scrabble_dicts(rom));
+    // Wave O1 (Western Studio Formats & Codecs: Visual Impact RNC2, Helixe 3D Anim Bank, Helixe Bitmask-RLE Tilebank)
+    found.extend(visual_impact_rnc2::scan_visual_impact_rnc2(rom));
+    found.extend(helixe_3d_anim_bank::scan_helixe_3d_anim_banks(rom));
+    found.extend(helixe_bitmask_tilebank::scan_helixe_bitmask_tilebanks(rom));
     // Wave N3 (JP Flagship Engines: Eighting LZ, Stellvia F2 bitmask tiles, Amusement Vision sprite banks)
     found.extend(eighting_lz::scan_eighting_lz(rom));
     found.extend(stellvia_f2::scan_stellvia_f2(rom));
@@ -1438,6 +1454,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_SHINEN_LZSS => shinen_lzss::validate(slice),
         FORMAT_ID_VV_3D_ANIM_BANK => vv_3d_anim_bank::validate(slice),
         FORMAT_ID_SCRABBLE_DICT => scrabble_dict::validate(slice),
+        FORMAT_ID_VISUAL_IMPACT_RNC2 => visual_impact_rnc2::validate(slice),
+        FORMAT_ID_HELIXE_3D_ANIM_BANK => helixe_3d_anim_bank::validate(slice),
+        FORMAT_ID_HELIXE_BITMASK_TILEBANK => helixe_bitmask_tilebank::validate(slice),
         FORMAT_ID_TOSE_70 => {
             let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
