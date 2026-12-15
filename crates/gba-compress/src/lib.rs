@@ -53,6 +53,7 @@ pub mod in2games_lzss;
 pub mod jorudan_lz;
 pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
+pub mod konami_lzff;
 pub mod konami_mugenborg_lz;
 pub mod lha_lh5;
 pub mod majesco_nibble_rle;
@@ -134,6 +135,12 @@ pub use eighting_4bpp::{
     decode_eighting_4bpp, decode_eighting_4bpp_framed, decode_eighting_4bpp_with_stats,
     encode_eighting_4bpp, encode_eighting_4bpp_framed, Eighting4bppStats,
     EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_4BPP_MAX_TILES, EIGHTING_TILE_BYTES,
+};
+pub use konami_lzff::{
+    decode_konami_lzff, decode_konami_lzff_with_stats, encode_konami_lzff, KonamiLzffStats,
+    KONAMI_LZFF_MAX_LIT_RUN, KONAMI_LZFF_MAX_LONG_DISP, KONAMI_LZFF_MAX_LONG_LEN,
+    KONAMI_LZFF_MAX_OUTPUT, KONAMI_LZFF_MAX_SHORT_DISP, KONAMI_LZFF_MAX_SHORT_LEN,
+    KONAMI_LZFF_MIN_LIT_RUN,
 };
 pub use eighting_lz::{
     decode_eighting_lz, decode_eighting_lz_until_is_end, encode_eighting_lz,

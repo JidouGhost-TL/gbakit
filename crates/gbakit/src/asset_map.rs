@@ -20,7 +20,8 @@ use gba_compress::{
     decode_eighting_lz,
     decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
-    decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
+    decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
+    decode_konami_mugenborg_lz,
     decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
     decode_helixe_bitmask_rle, decode_visual_impact_rnc2,
@@ -35,10 +36,10 @@ use gba_compress::{
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
     EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
     HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
-    HELIXE_BITMASK_RLE_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SPD1_RLE_MAX_OUTPUT,
-    TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT, VISUAL_IMPACT_RNC2_MAX_OUTPUT,
-    YOUKAIDOU_LZSS_MAX_OUTPUT,
-    KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL,
+    HELIXE_BITMASK_RLE_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT, KONAMI_MUGENBORG_LZ_MAX_OUTPUT,
+    LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, SHINEN_LZSS_MAX_OUTPUT,
+    SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT,
+    VISUAL_IMPACT_RNC2_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
     MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
@@ -129,6 +130,7 @@ use gba_rom::{
     FORMAT_ID_METRO3D_ANIM_BANK, FORMAT_ID_MOBIUS_RLE_SPRITE_BANK,
     FORMAT_ID_EIGHTING_LZ, FORMAT_ID_STELLVIA_F2, FORMAT_ID_AV_SPRITE_BANK,
     FORMAT_ID_SPD1_RLE, FORMAT_ID_YOUKAIDOU_LZSS, FORMAT_ID_TAKARA_DPCM, FORMAT_ID_TONKINHOUSE_LZ,
+    FORMAT_ID_KONAMI_LZFF, FORMAT_ID_MARVELOUS_LZ_BANK, FORMAT_ID_BROWNIE_U16_BANK,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -630,7 +632,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_SCRABBLE_DICT
                 | FORMAT_ID_AV_SPRITE_BANK
                 | FORMAT_ID_HELIXE_3D_ANIM_BANK
-                | FORMAT_ID_HELIXE_BITMASK_TILEBANK,
+                | FORMAT_ID_HELIXE_BITMASK_TILEBANK
+                | FORMAT_ID_MARVELOUS_LZ_BANK
+                | FORMAT_ID_BROWNIE_U16_BANK,
         ) => 89,
         Some(
             FORMAT_ID_IN2GAMES_LZSS
@@ -642,7 +646,8 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_SPD1_RLE
                 | FORMAT_ID_YOUKAIDOU_LZSS
                 | FORMAT_ID_TAKARA_DPCM
-                | FORMAT_ID_TONKINHOUSE_LZ,
+                | FORMAT_ID_TONKINHOUSE_LZ
+                | FORMAT_ID_KONAMI_LZFF,
         ) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
@@ -6257,6 +6262,9 @@ fn test_decode_entry(
             | FORMAT_ID_YOUKAIDOU_LZSS
             | FORMAT_ID_TAKARA_DPCM
             | FORMAT_ID_TONKINHOUSE_LZ
+            | FORMAT_ID_KONAMI_LZFF
+            | FORMAT_ID_MARVELOUS_LZ_BANK
+            | FORMAT_ID_BROWNIE_U16_BANK
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6869,6 +6877,10 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
             decode_av_chas(slice, AV_CHAS_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
+        }
+        "konami-lzff" | "konami_lzff" | "compress.konami-lzff" => {
+            decode_konami_lzff(slice, KONAMI_LZFF_MAX_OUTPUT)
+                .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {

@@ -296,6 +296,20 @@ Formats:
     Amusement Vision CHAR (raw) / CHAC (byte RLE) / CHAS (Okumura 4096-byte ring-buffer LZSS) character compression codec (Shining Force: Resurrection of the Dark Dragon)
   - studio.av-sprite-bank [studio] (tier 3): parse, reproduce
     Amusement Vision CHAR/CHAC/CHAS + MEMP/FORM/ANIM sprite containers with full CHAS/CHAC decompression verification (Shining Force: Resurrection of the Dark Dragon)
+  - compress.spd1-rle [compress] (tier 3): parse, decode, reproduce
+    Nintendo SPD1 / WarioWare 2-stage DMA3-RLE + 4bpp palette-indexed 1bpp/2bpp bitpack compression (WarioWare: Twisted!, WarioWare Inc., Rhythm Tengoku, Nintendo MP3 Player)
+  - compress.youkaidou-lzss [compress] (tier 3): parse, decode, reproduce
+    Starfish / Youkaidou BE-u32 MSB-bitstream 4096-byte Okumura ring-buffer LZSS compression streams
+  - compress.takara-dpcm [compress] (tier 3): parse, decode, reproduce
+    Takara / Winkysoft 4-mode 128-sample-block bitstream DPCM/RLE voice compression streams (Inuyasha: Naraku no Wana!)
+  - compress.tonkinhouse-lz [compress] (tier 3): parse, decode, reproduce
+    Tonkin House variable-width MSB-bitstream LZ77 compression streams (Hime Kishi Monogatari: Princess Blue)
+  - compress.konami-lzff [compress] (tier 3): parse, decode, reproduce
+    Konami KCE self-terminating (0xFF) LZSS codec with 10-bit/4-bit backrefs and literal runs (Kinniku Banzuke - Kongou-kun no Daibouken!)
+  - studio.marvelous-lz-bank [studio] (tier 3): parse, decode, reproduce
+    Marvelous Entertainment multi-chunk GBA BIOS LZ77 graphics bank container (Galaxy Angel, Sister Princess)
+  - studio.brownie-u16-bank [studio] (tier 3): parse, decode, reproduce
+    Brownie Brown wrapping-u16 offset-table dialogue and asset archive (Sword of Mana, Magical Vacation, Mother 3)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce
