@@ -35,10 +35,12 @@ pub mod artoon_pack;
 pub mod at4p;
 pub mod bpe;
 pub mod camelot_lz;
+pub mod crawfish_lznp;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
 pub mod humansoft_lz;
+pub mod impa;
 pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
 pub mod lha_lh5;
@@ -81,6 +83,11 @@ pub use camelot_lz::{
     encode_camelot_format1, encode_camelot_format1_raw, encode_camelot_format2,
     reverse_camelot_thumb_bl_bcj, CamelotLzFormat, CamelotLzStats, CAMELOT_LZ_MAX_OUTPUT,
 };
+pub use crawfish_lznp::{
+    decode_crawfish_lznp, decode_crawfish_lznp_raw, decode_crawfish_lznp_raw_with_stats,
+    encode_crawfish_lznp, encode_crawfish_lznp_raw, CrawfishLznpStats, CRAWFISH_LZNP_HEADER_LEN,
+    CRAWFISH_LZNP_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
+};
 pub use ez00::{
     decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
     Ez00Stats, EZ00_HEADER_LEN, EZ00_MAX_BLOCKS, EZ00_MAX_OUTPUT, MAGIC_EZ00,
@@ -99,6 +106,9 @@ pub use humansoft_lz::{
     decode_humansoft_lz, decode_humansoft_lz_with_stats, detect_humansoft_lz, encode_humansoft_lz,
     parse_humansoft_lz_header, HumanSoftLzHeader, HumanSoftLzStats, HumanSoftPrefixEntry,
     HUMANSOFT_LZ_ARM_SIG, HUMANSOFT_LZ_MAX_OUTPUT, HUMANSOFT_LZ_MIN_LEN,
+};
+pub use impa::{
+    decode_impa, decode_impa_raw, encode_impa, IMPA_HEADER_LEN, IMPA_MAX_OUTPUT, MAGIC_IMPA,
 };
 pub use konami_kceo_f0::{
     decode_konami_kceo_f0, decode_konami_kceo_f0_chunk_into, decode_konami_kceo_f0_with_stats,

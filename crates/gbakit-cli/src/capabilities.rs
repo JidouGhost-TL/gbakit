@@ -728,6 +728,27 @@ impl CapabilitiesManifest {
                     notes: "Treasure GBA compressed BG (40-byte header, 4 self-referencing ROM pointers) and CHR (44-byte header) graphics containers with Treasure byte-token LZSS decompression verification",
                 },
                 FormatCapability {
+                    id: "archive.jonfs",
+                    category: "archive",
+                    capabilities: vec!["parse"],
+                    tier: 3,
+                    notes: "JonFS1.1 / JonFS1.2 binary-search-tree (BST) Virtual Filesystem archives (Powerhead Games / Acclaim / Digital Eclipse) with full acyclic BST traversal, ASCII filename, and payload bounds validation",
+                },
+                FormatCapability {
+                    id: "compress.crawfish-lznp",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Crawfish Interactive / HotGen LZNP compression codec (framed LZNP + u32_be length and ARM-fingerprint-gated pointer-anchored headerless LSB-first LZSS with dist==0 EOF)",
+                },
+                FormatCapability {
+                    id: "compress.impa",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "IMPA MSB-first sentinel-bit LZSS compression codec (9-byte header + negative-offset back-references and exact EOF sentinel)",
+                },
+                FormatCapability {
                     id: "compress.camelot-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

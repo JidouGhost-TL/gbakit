@@ -66,11 +66,23 @@ pub struct MulticartSubRom {
     pub maker_code: String,
 }
 
-/// Scan `rom` at `>= 0x10000` on 64 KiB (`0x10000`) bank-aligned boundaries for embedded
-/// full GBA sub-ROMs matching the exact 156-byte boot logo (`+0x04..+0xA0`), fixed `0x96`
-/// byte (`+0xB2`), and either a valid header complement checksum (`+0xBD`) or a standard
-/// ARM branch entry opcode (`0xEAxxxxxx`, for compilation carts that patch header metadata
-/// without recomputing `+0xBD`).
+/// Minimum alignment (64 bytes) for non-64KiB multi-cart sub-ROM boundaries.
+pub const MULTICART_SUB_ALIGN: usize = 0x40;
+/// Minimum separation (16 KiB) between consecutive non-64KiB multi-cart sub-ROMs
+/// (prevents matching duplicate in-ROM header copies such as `+0xC0` or `+0x32C`).
+pub const MULTICART_MIN_SEPARATION: usize = 0x4000;
+
+/// Scan `rom` at `>= 0x10000` for embedded full GBA sub-ROMs matching the exact 156-byte
+/// boot logo (`+0x04..+0xA0`), fixed `0x96` byte (`+0xB2`), and either a valid header
+/// complement checksum (`+0xBD`) or a standard ARM branch entry opcode (`0xEAxxxxxx`, for
+/// compilation carts that patch header metadata without recomputing `+0xBD`).
+///
+/// Accepts:
+/// - All 64 KiB (`0x10000`) bank-aligned sub-ROMs unconditionally.
+/// - Non-64KiB sub-ROMs on 64-byte (`0x40`) boundaries when they are cartridge ROMs
+///   (non-MultiBoot: opcode at `+0xC0` is not an unconditional ARM `B` `0xEAxxxxxx`),
+///   separated by at least `16 KiB` from the previous sub-ROM, and either 4 KiB (`0x1000`)
+///   aligned or carrying a non-stub ASCII title (`>= 4` chars, not `AGBJ`/`TEST`).
 ///
 /// Each discovered sub-ROM spans `[sub_base .. next_sub_base_or_end]`.
 pub fn scan_multicart_subroms(rom: &[u8]) -> Vec<MulticartSubRom> {
@@ -82,14 +94,40 @@ pub fn scan_multicart_subroms(rom: &[u8]) -> Vec<MulticartSubRom> {
     let mut found: Vec<(usize, AgbHeader)> = Vec::new();
     let mut off = MULTICART_BANK_ALIGN;
     while off.checked_add(HEADER_SIZE).is_some_and(|end| end <= effective_len) {
-        if rom[off + 0xB2] == FIXED_VALUE && has_agb_nintendo_logo(&rom[off..]) {
+        // Fast 3-byte pre-filter before full 156-byte logo comparison.
+        if rom[off + 0xB2] == FIXED_VALUE
+            && rom[off + AGB_LOGO_OFFSET] == AGB_NINTENDO_LOGO[0]
+            && rom[off + AGB_LOGO_OFFSET + 1] == AGB_NINTENDO_LOGO[1]
+            && has_agb_nintendo_logo(&rom[off..])
+        {
             if let Ok(hdr) = AgbHeader::parse(&rom[off..]) {
                 if hdr.is_valid() || (hdr.entry_opcode >> 24) == 0xEA {
-                    found.push((off, hdr));
+                    let is_64k = off.is_multiple_of(MULTICART_BANK_ALIGN);
+                    let accept = if is_64k {
+                        true
+                    } else {
+                        let separated = found
+                            .last()
+                            .is_none_or(|&(prev, _)| off.saturating_sub(prev) >= MULTICART_MIN_SEPARATION);
+                        let is_multiboot_entry = off
+                            .checked_add(MULTIBOOT_ENTRY_OFFSET + 4)
+                            .is_some_and(|end| {
+                                end <= effective_len
+                                    && rom[off + MULTIBOOT_ENTRY_OFFSET + 3] == 0xEA
+                            });
+                        let is_4k = off.is_multiple_of(0x1000);
+                        let has_real_title = hdr.title.len() >= 4
+                            && hdr.game_code != "AGBJ"
+                            && hdr.game_code != "TEST";
+                        separated && !is_multiboot_entry && (is_4k || has_real_title)
+                    };
+                    if accept {
+                        found.push((off, hdr));
+                    }
                 }
             }
         }
-        off = off.saturating_add(MULTICART_BANK_ALIGN);
+        off = off.saturating_add(MULTICART_SUB_ALIGN);
     }
 
     let mut subroms = Vec::with_capacity(found.len());
@@ -98,7 +136,12 @@ pub fn scan_multicart_subroms(rom: &[u8]) -> Vec<MulticartSubRom> {
             .get(idx + 1)
             .map_or(effective_len, |&(next_off, _)| next_off);
         let length = next_base.saturating_sub(*base);
-        if length >= HEADER_SIZE {
+        let min_len = if base.is_multiple_of(MULTICART_BANK_ALIGN) {
+            HEADER_SIZE
+        } else {
+            MAX_MULTIBOOT_SIZE
+        };
+        if length >= min_len {
             subroms.push(MulticartSubRom {
                 offset: *base,
                 length,
@@ -342,7 +385,8 @@ pub use formats::{
     FORMAT_ID_KCEJ_SPRITE_BUNDLE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_KONAMI_KCE_LZ2BIT,
     FORMAT_ID_KONAMI_KCEO_F0, FORMAT_ID_KONAMI_PAWAPOKE_RLE, FORMAT_ID_KRAWALL_VOICE,
-    FORMAT_ID_ARTOON_PACK, FORMAT_ID_LHA_LH5, FORMAT_ID_LV_DIR, FORMAT_ID_MIT_P34,
+    FORMAT_ID_ARTOON_PACK, FORMAT_ID_CRAWFISH_LZNP, FORMAT_ID_IMPA, FORMAT_ID_JONFS,
+    FORMAT_ID_LHA_LH5, FORMAT_ID_LV_DIR, FORMAT_ID_MIT_P34,
     FORMAT_ID_TREASURE_GFX,
     FORMAT_ID_MAGICPOCKETS_VFS, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MARVELOUS_BPE_DATA, FORMAT_ID_MBM_MCM,
@@ -888,5 +932,49 @@ mod tests {
         assert_eq!(subs2[2].offset, 0x40000);
         assert_eq!(subs2[2].length, 0x10000);
         assert_eq!(subs2[2].game_code, "BS3E");
+    }
+
+    #[test]
+    fn scans_non_64k_multicart_subroms_and_filters_multiboot_and_duplicates() {
+        let mut rom = vec![0xFFu8; 0x100000];
+        let mut outer = synthetic_rom();
+        outer[AGB_LOGO_OFFSET..AGB_LOGO_OFFSET + AGB_LOGO_LEN]
+            .copy_from_slice(&AGB_NINTENDO_LOGO);
+        rom[..outer.len()].copy_from_slice(&outer);
+
+        // 4 KiB-aligned cartridge sub-ROM at 0x1F000 (cartridge crt0 at +0xC0: mov r0, #0x12)
+        let mut sub_4k = outer.clone();
+        sub_4k[0xA0..0xAC].copy_from_slice(b"CRASH2\0\0\0\0\0\0");
+        sub_4k[0xAC..0xB0].copy_from_slice(b"AC8P");
+        sub_4k[0xBD] = compute_header_complement(&sub_4k[0xA0..0xBD]);
+        rom[0x1F000..0x1F000 + sub_4k.len()].copy_from_slice(&sub_4k);
+        rom[0x1F000 + 0xC0..0x1F000 + 0xC4].copy_from_slice(&0xE3A0_0012u32.to_le_bytes());
+
+        // Duplicate header copy at 0x1F100 (< 16 KiB separation) — must be ignored
+        rom[0x1F100..0x1F100 + sub_4k.len()].copy_from_slice(&sub_4k);
+        rom[0x1F100 + 0xC0..0x1F100 + 0xC4].copy_from_slice(&0xE3A0_0012u32.to_le_bytes());
+
+        // MultiBoot payload at 0x38000 (+0xC0 is ARM B 0xEA000011) — must be ignored
+        let mut mb = outer.clone();
+        mb[0xA0..0xAC].copy_from_slice(b"MULTIBOOT   ");
+        mb[0xAC..0xB0].copy_from_slice(b"AMBE");
+        mb[0xBD] = compute_header_complement(&mb[0xA0..0xBD]);
+        rom[0x38000..0x38000 + mb.len()].copy_from_slice(&mb);
+        rom[0x38000 + 0xC0..0x38000 + 0xC4].copy_from_slice(&0xEA00_0011u32.to_le_bytes());
+
+        // 128-byte aligned cartridge sub-ROM at 0x63F80 with real title — must be accepted
+        let mut sub_128 = outer;
+        sub_128[0xA0..0xAC].copy_from_slice(b"RAYMAN\0\0\0\0\0\0");
+        sub_128[0xAC..0xB0].copy_from_slice(b"ARYE");
+        sub_128[0xBD] = compute_header_complement(&sub_128[0xA0..0xBD]);
+        rom[0x63F80..0x63F80 + sub_128.len()].copy_from_slice(&sub_128);
+        rom[0x63F80 + 0xC0..0x63F80 + 0xC4].copy_from_slice(&0xE3A0_0012u32.to_le_bytes());
+
+        let subs = scan_multicart_subroms(&rom);
+        assert_eq!(subs.len(), 2);
+        assert_eq!(subs[0].offset, 0x1F000);
+        assert_eq!(subs[0].game_code, "AC8P");
+        assert_eq!(subs[1].offset, 0x63F80);
+        assert_eq!(subs[1].game_code, "ARYE");
     }
 }
