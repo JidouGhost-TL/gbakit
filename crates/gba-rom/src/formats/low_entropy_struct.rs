@@ -40,21 +40,23 @@ use crate::{HEADER_SIZE, MAX_ROM_SIZE, ROM_BUS_BASE};
 /// Minimum ROM offset scanned by gap-only low-entropy scanners (skips GBA boot/CRT0 `0x00C0..0x1000`).
 const MIN_LE_SCAN_OFFSET: usize = 0x1000;
 
-/// Minimum byte size for pointer-bearing low-entropy data tables (512 B).
-pub const MIN_LE_PTR_TABLE_BYTES: usize = 512;
-/// Minimum byte size for non-pointer low-entropy fixed-stride data tables (1 KiB).
-pub const MIN_LE_STRUCT_TABLE_BYTES: usize = 1024;
-/// Minimum byte size for sparse / low-entropy 16-bit GBA tilemaps (1 KiB).
-pub const MIN_LE_TILEMAP_BYTES: usize = 1024;
-/// Minimum byte size for low-color / sparse 8bpp tile banks (2 KiB = 32 tiles).
-pub const MIN_LE_TILES_8BPP_BYTES: usize = 2048;
-/// Minimum byte size for low-color / sparse 4bpp tile banks (1 KiB = 32 tiles).
-pub const MIN_LE_TILES_4BPP_BYTES: usize = 1024;
+/// Minimum byte size for pointer-bearing low-entropy data tables (256 B).
+pub const MIN_LE_PTR_TABLE_BYTES: usize = 256;
+/// Minimum byte size for non-pointer low-entropy fixed-stride data tables (512 B).
+pub const MIN_LE_STRUCT_TABLE_BYTES: usize = 512;
+/// Minimum byte size for sparse / low-entropy 16-bit GBA tilemaps (512 B).
+pub const MIN_LE_TILEMAP_BYTES: usize = 512;
+/// Minimum byte size for low-color / sparse 8bpp tile banks (1 KiB = 16 tiles).
+pub const MIN_LE_TILES_8BPP_BYTES: usize = 1024;
+/// Minimum byte size for low-color / sparse 4bpp tile banks (512 B = 16 tiles).
+pub const MIN_LE_TILES_4BPP_BYTES: usize = 512;
 /// Minimum byte size for standalone 1bpp bitmap fonts (512 B = 64 8×8 glyphs).
 pub const MIN_LE_FONT_1BPP_BYTES: usize = 512;
 
-/// Candidate 4-byte-aligned strides for low-entropy record / pointer tables.
-const LE_TABLE_STRIDES: &[usize] = &[4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48, 64];
+/// Candidate 2-byte and 4-byte-aligned strides for low-entropy record / pointer tables.
+const LE_TABLE_STRIDES: &[usize] = &[
+    4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64,
+];
 
 /// Maximum interior contiguous pure `0x00` or `0xFF` run allowed inside a single bank.
 const MAX_INTERIOR_PAD_RUN: usize = 3072;
@@ -175,19 +177,28 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
         return false;
     }
 
-    // ARM32 checks
+    // ARM32 checks (whole block + 128-byte sliding sub-windows to catch unrolled ARM32 blitters
+    // sitting at the boundary of a 512B/1024B tile or table block)
     let words = blk.as_chunks::<4>().0;
+    let is_arm_al_word = |wb: [u8; 4]| -> bool {
+        let w = u32::from_le_bytes(wb);
+        (w & 0xF000_0000) == 0xE000_0000
+            && w != 0xEEEE_EEEE
+            && w != 0xE000_0000
+            && !(wb[0] >= 0xE0 && wb[1] >= 0xE0 && wb[2] >= 0xE0)
+    };
     let mut al_cond = 0usize;
     let mut arm_bx_any = 0usize;
     for &wb in words {
         let w = u32::from_le_bytes(wb);
-        if (w & 0xF000_0000) == 0xE000_0000 && w != 0xEEEE_EEEE && w != 0xE000_0000 {
+        if is_arm_al_word(wb) {
             al_cond += 1;
         }
-        // STMFD sp!, {..., lr} | LDMFD sp!, {..., pc} | BX lr
+        // STMFD sp!, {..., lr} | LDMFD sp!, {..., pc} | BX lr | MOV pc, lr
         if (w & 0xFFFF_4000) == 0xE92D_4000
             || (w & 0xFFFF_8000) == 0xE8BD_8000
             || w == 0xE12F_FF1E
+            || w == 0xE1A0_F00E
         {
             return true;
         }
@@ -198,6 +209,19 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
     }
     if arm_bx_any >= 2 || (words.len() >= 16 && al_cond * 100 >= words.len() * 32) {
         return true;
+    }
+    if words.len() >= 32 {
+        let mut sub_start = 0usize;
+        while sub_start + 32 <= words.len() {
+            let sub_al = words[sub_start..sub_start + 32]
+                .iter()
+                .filter(|&&wb| is_arm_al_word(wb))
+                .count();
+            if sub_al >= 20 {
+                return true;
+            }
+            sub_start += 16;
+        }
     }
 
     // Thumb16 checks
@@ -328,21 +352,61 @@ fn is_ascii_text_block(blk: &[u8]) -> bool {
         && alpha * 100 >= blk.len() * 35
 }
 
-/// Returns `true` if `blk` is pure constant or `>= 98%` a single byte (or `>= 95%` `0xFF`).
+/// Returns `true` if `blk` looks like UTF-16LE / wide-char ASCII text (e.g. `45 00 53 00 ...`),
+/// preventing false hits in 16-bit tilemap and smooth-LUT scanners.
+fn is_utf16le_ascii_text(blk: &[u8]) -> bool {
+    let pairs = blk.as_chunks::<2>().0;
+    if pairs.len() < 32 {
+        return false;
+    }
+    let mut hi_zero = 0usize;
+    let mut printable_lo = 0usize;
+    let mut alpha_lo = 0usize;
+    let mut letter_mask = 0u64;
+    for &[lo, hi] in pairs {
+        if hi == 0x00 {
+            hi_zero += 1;
+            if (0x20..=0x7E).contains(&lo) || matches!(lo, 0x00 | 0x09 | 0x0A | 0x0D) {
+                printable_lo += 1;
+            }
+            if lo.is_ascii_alphabetic() {
+                alpha_lo += 1;
+                let idx = (lo.to_ascii_lowercase() - b'a') as u32;
+                letter_mask |= 1u64 << idx;
+            }
+        }
+    }
+    hi_zero * 100 >= pairs.len() * 70
+        && printable_lo * 100 >= hi_zero * 75
+        && alpha_lo * 100 >= hi_zero * 42
+        && letter_mask.count_ones() >= 8
+}
+
+/// Returns `true` if `blk` is pure constant, `>= 98%` a single byte, `>= 75%` `0xFF`,
+/// or contains a contiguous `>= 128 B` run of `0xFF` (erased flash / noisy padding).
 fn is_pure_padding_block(blk: &[u8]) -> bool {
     if blk.is_empty() {
         return true;
     }
     let mut counts = [0usize; 256];
     let mut max_c = 0usize;
+    let mut ff_run = 0usize;
     for &b in blk {
         let c = &mut counts[b as usize];
         *c += 1;
         if *c > max_c {
             max_c = *c;
         }
+        if b == 0xFF {
+            ff_run += 1;
+            if ff_run >= 128 {
+                return true;
+            }
+        } else {
+            ff_run = 0;
+        }
     }
-    max_c * 100 >= blk.len() * 98 || counts[0xFF] * 100 >= blk.len() * 95
+    max_c * 100 >= blk.len() * 98 || counts[0xFF] * 100 >= blk.len() * 75
 }
 
 /// Returns `true` if `blk` is a simple repeating 1, 2, or 4-byte fill pattern (`>= 95%` match).
@@ -391,22 +455,32 @@ fn has_large_interior_pad_run(slice: &[u8], max_run: usize) -> bool {
     false
 }
 
-/// Returns `true` if `blk` contains a significant density of Wait State 0 (`0x08xxxxxx`) ROM pointers.
+/// Returns `true` if `blk` contains a significant density of Wait State 0 (`0x08xxxxxx`/`0x09xxxxxx`) ROM pointers
+/// at either 4-byte or 2-byte alignment.
 fn has_rom_pointer_cluster(blk: &[u8], effective_rom_len: usize) -> bool {
-    let words = blk.as_chunks::<4>().0;
-    if words.len() < 16 {
+    if blk.len() < 64 {
         return false;
     }
     let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
     let max_bus = ROM_BUS_BASE.saturating_add(effective_rom_len as u32);
-    let ptrs = words
-        .iter()
-        .filter(|&&w| {
-            let v = u32::from_le_bytes(w);
-            v >= min_bus && v < max_bus
-        })
-        .count();
-    ptrs * 100 >= words.len() * 15
+    for phase in [0usize, 2] {
+        let sub = &blk[phase..];
+        let words = sub.as_chunks::<4>().0;
+        if words.len() < 16 {
+            continue;
+        }
+        let ptrs = words
+            .iter()
+            .filter(|&&w| {
+                let v = u32::from_le_bytes(w);
+                v >= min_bus && v < max_bus
+            })
+            .count();
+        if ptrs * 100 >= words.len() * 15 {
+            return true;
+        }
+    }
+    false
 }
 
 /// Returns `true` if `blk` looks like a smooth signed or unsigned 8-bit PCM audio waveform.
@@ -575,6 +649,9 @@ fn is_valid_rom_or_wram_ptr(v: u32, min_rom_bus: u32, max_rom_bus: u32) -> bool 
 // ---------------------------------------------------------------------------
 
 /// Evaluate whether `window` is a pointer-bearing fixed-stride table at `stride`.
+///
+/// Checks both 4-byte-aligned and 2-byte-aligned pointer columns within `stride`,
+/// and distinguishes real data pointer tables from compiler Thumb/ARM switch jump tables.
 fn eval_pointer_struct_stride(
     window: &[u8],
     table_offset: usize,
@@ -583,7 +660,13 @@ fn eval_pointer_struct_stride(
     effective_rom_len: usize,
 ) -> Option<f64> {
     let rows = window.len() / stride;
-    let min_rows = if stride <= 32 { 16 } else { 8 };
+    let min_rows = if stride <= 16 {
+        12
+    } else if stride <= 32 {
+        8
+    } else {
+        6
+    };
     if rows < min_rows || rows * stride < MIN_LE_PTR_TABLE_BYTES {
         return None;
     }
@@ -599,12 +682,11 @@ fn eval_pointer_struct_stride(
     let mut max_distinct_ptrs = 0usize;
     let mut ptr_col_mask = vec![false; stride];
 
-    for col in (0..stride).step_by(4) {
-        if col + 4 > stride {
-            break;
-        }
+    let mut col = 0usize;
+    while col + 4 <= stride {
         let mut valid_ptrs = 0usize;
         let mut local_forward_ptrs = 0usize;
+        let mut thumb_odd_ptrs = 0usize;
         let mut nulls = 0usize;
         let mut distinct: HashSet<u32> = HashSet::new();
         for row in records.iter() {
@@ -614,6 +696,9 @@ fn eval_pointer_struct_stride(
                 if v >= local_switch_lo && v < local_switch_hi {
                     local_forward_ptrs += 1;
                 }
+                if (v & 1) == 1 && (min_rom_bus..max_rom_bus).contains(&v) {
+                    thumb_odd_ptrs += 1;
+                }
                 if distinct.len() < 64 {
                     distinct.insert(v);
                 }
@@ -621,11 +706,15 @@ fn eval_pointer_struct_stride(
                 nulls += 1;
             }
         }
-        // Reject compiler switch jump tables whose targets all land within +16 KiB right after the table
-        if valid_ptrs > 0 && local_forward_ptrs * 100 >= valid_ptrs * 50 {
+        // Reject compiler switch jump tables (stride == 4 with local forward targets)
+        // and Thumb function-pointer jump tables (high rate of odd-bit ROM pointers).
+        if valid_ptrs > 0 && thumb_odd_ptrs * 100 >= valid_ptrs * 40 {
             return None;
         }
-        if valid_ptrs * 100 >= rows * 55
+        if stride == 4 && valid_ptrs > 0 && local_forward_ptrs * 100 >= valid_ptrs * 50 {
+            return None;
+        }
+        if valid_ptrs * 100 >= rows * 45
             && (valid_ptrs + nulls) * 100 >= rows * 85
             && distinct.len() >= 3
         {
@@ -634,6 +723,9 @@ fn eval_pointer_struct_stride(
             for m in &mut ptr_col_mask[col..col + 4] {
                 *m = true;
             }
+            col += 4;
+        } else {
+            col += 2;
         }
     }
 
@@ -641,18 +733,18 @@ fn eval_pointer_struct_stride(
         return None;
     }
 
-    // For stride >= 8 with a single pointer column, require non-pointer columns to be structured
+    // For stride >= 6 with a single pointer column, require non-pointer columns to be structured
     let col_h = column_entropies(&records);
     let mean_col = col_h.iter().sum::<f64>() / stride as f64;
-    if stride >= 8 && ptr_cols == 1 {
+    if stride >= 6 && ptr_cols == 1 {
         let mut structured_non_ptr = 0usize;
         let non_ptr_cols = stride - 4;
         for (c, &h) in col_h.iter().enumerate() {
-            if !ptr_col_mask[c] && h <= 1.8 {
+            if !ptr_col_mask[c] && h <= 2.2 {
                 structured_non_ptr += 1;
             }
         }
-        if mean_col > h_overall * 0.88 && structured_non_ptr * 4 < non_ptr_cols {
+        if mean_col > h_overall * 0.90 && structured_non_ptr * 4 < non_ptr_cols {
             return None;
         }
     }
@@ -663,6 +755,51 @@ fn eval_pointer_struct_stride(
     Some(ptr_density * 4.0 + drop)
 }
 
+/// Fallback detector for mixed-stride / variable-spacing pointer-rich struct tables
+/// (e.g. alternating 10B/12B OAM+pointer descriptors or sparse 32B records).
+fn eval_mixed_pointer_struct(
+    window: &[u8],
+    h_overall: f64,
+    effective_rom_len: usize,
+) -> bool {
+    if window.len() < 512 || h_overall > 5.80 {
+        return false;
+    }
+    let min_rom_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
+    let max_rom_bus = ROM_BUS_BASE.saturating_add(effective_rom_len as u32);
+
+    let mut valid_ptrs = 0usize;
+    let mut thumb_odd_ptrs = 0usize;
+    let mut distinct: HashSet<u32> = HashSet::new();
+    let mut i = 0usize;
+    while i + 4 <= window.len() {
+        let v = u32::from_le_bytes([window[i], window[i + 1], window[i + 2], window[i + 3]]);
+        if is_valid_rom_or_wram_ptr(v, min_rom_bus, max_rom_bus) {
+            valid_ptrs += 1;
+            if (v & 1) == 1 && (min_rom_bus..max_rom_bus).contains(&v) {
+                thumb_odd_ptrs += 1;
+            }
+            if distinct.len() < 64 {
+                distinct.insert(v);
+            }
+            i += 4;
+        } else {
+            i += 2;
+        }
+    }
+    let total_words = window.len() / 4;
+    if valid_ptrs < 10
+        || distinct.len() < 4
+        || valid_ptrs * 100 < total_words * 12
+        || thumb_odd_ptrs * 100 >= valid_ptrs * 35
+    {
+        return false;
+    }
+    // Require structured non-pointer bytes (high zero/small-int rate or low entropy)
+    let zero_or_small = window.iter().filter(|&&b| b <= 0x10 || b == 0xFF).count();
+    h_overall <= 4.60 || zero_or_small * 100 >= window.len() * 42
+}
+
 /// Evaluate whether `window` is a low-entropy multi-column fixed-stride record table at `stride`.
 fn eval_low_entropy_record_stride(
     window: &[u8],
@@ -671,10 +808,10 @@ fn eval_low_entropy_record_stride(
     min_rows: usize,
     min_bytes: usize,
 ) -> Option<f64> {
-    if stride < 8 {
+    if stride < 4 {
         return None;
     }
-    if !(0.25..=4.50).contains(&h_overall) {
+    if !(0.25..=5.20).contains(&h_overall) {
         return None;
     }
     let rows = window.len() / stride;
@@ -689,17 +826,26 @@ fn eval_low_entropy_record_stride(
     let max_col = col_h.iter().copied().fold(0.0f64, f64::max);
 
     let entropy_drop = h_overall - mean_col;
-    // Relative + absolute drop suitable for low-entropy tables (H in 0.25..4.5)
-    if entropy_drop < 0.25 || mean_col > h_overall * 0.72 || max_col < 0.80 || max_col - min_col < 0.80
-    {
-        return None;
-    }
-
     // Coprime periodicity check: stride must clearly beat both stride+1 and stride-1
     let h_plus = mean_col_entropy_at(aligned, stride + 1)?;
     let h_minus = mean_col_entropy_at(aligned, stride - 1)?;
     let coprime_drop = (h_plus - mean_col).min(h_minus - mean_col);
-    if coprime_drop < 0.20 || coprime_drop < entropy_drop * 0.60 {
+
+    // For H in 4.80..=5.20, require strong unmistakable periodicity
+    if h_overall > 4.80 && (coprime_drop < 0.45 || mean_col > h_overall * 0.75) {
+        return None;
+    }
+
+    // Relative + absolute drop suitable for low-entropy tables (H in 0.25..5.20)
+    let rel_ok = mean_col <= h_overall * 0.74
+        || (mean_col <= h_overall * 0.82 && coprime_drop >= 0.30);
+    if entropy_drop < 0.25 || !rel_ok || max_col < 0.80 || max_col - min_col < 0.80 {
+        return None;
+    }
+    if coprime_drop < 0.20 || coprime_drop < entropy_drop * 0.55 {
+        return None;
+    }
+    if stride == 4 && (coprime_drop < 0.30 || entropy_drop < 0.35 || max_col - min_col < 1.00) {
         return None;
     }
 
@@ -724,27 +870,20 @@ fn eval_low_entropy_record_stride(
                 distinct_c += 1;
             }
         }
-        if col_h[col] <= 1.0 || zero_or_ff * 100 >= rows * 90 {
+        if col_h[col] <= 1.2 || zero_or_ff * 100 >= rows * 88 {
             constrained_cols += 1;
         }
         if col_h[col] >= 0.80 && distinct_c >= 4 {
             varying_cols += 1;
         }
     }
-    if constrained_cols * 2 < stride || varying_cols < 1 {
-        return None;
-    }
-
-    // Reject 16-bit screenblock tilemaps (all odd bytes <= 0x0F with high zero rate and stride <= 16)
-    let odd_le_0f = aligned
-        .iter()
-        .skip(1)
-        .step_by(2)
-        .filter(|&&b| b <= 0x0F)
-        .count();
-    let total_odd = aligned.len() / 2;
-    if odd_le_0f * 100 >= total_odd * 92 && stride <= 8 {
-        // Let the tilemap or smooth LUT scanner handle pure 16-bit hi<=0x0F streams
+    let strong_periodicity = coprime_drop >= 0.45 && mean_col <= h_overall * 0.72;
+    let constr_ok = if strong_periodicity {
+        constrained_cols >= 1 || min_col <= 1.50
+    } else {
+        constrained_cols * 4 >= stride
+    };
+    if !constr_ok || varying_cols < 1 {
         return None;
     }
 
@@ -765,16 +904,22 @@ fn eval_low_entropy_record_stride(
     Some(coprime_drop)
 }
 
-/// Evaluate whether `window` is a smooth 32-bit or 16-bit LUT / offset / heightmap table.
+/// Evaluate whether `window` is a smooth 32-bit or 16-bit LUT / offset / heightmap / small-int index table.
 fn eval_smooth_lut(window: &[u8], h_overall: f64) -> Option<usize> {
-    if window.len() < MIN_LE_PTR_TABLE_BYTES || !(0.30..=4.50).contains(&h_overall) {
+    if window.len() < MIN_LE_PTR_TABLE_BYTES
+        || !(0.25..=4.80).contains(&h_overall)
+        || is_utf16le_ascii_text(window)
+    {
         return None;
     }
-    // Mode A: 32-bit LE entries where upper 16 bits are 0x0000 or 0xFFFF in >= 95% of entries
+    // Mode A: 32-bit LE entries where upper 16 bits (or top sign-extension byte) are 0x00/0xFF in >= 95% of entries
     let words = window.as_chunks::<4>().0;
-    if words.len() >= 128 {
+    if words.len() >= 64 {
         let mut hi_ext = 0usize;
+        let mut top_ext = 0usize;
         let mut smooth_pairs = 0usize;
+        let mut smooth_24 = 0usize;
+        let mut non_const_pairs = 0usize;
         let mut non_zero = 0usize;
         let mut distinct: HashSet<i32> = HashSet::new();
         let mut prev: Option<i32> = None;
@@ -784,6 +929,9 @@ fn eval_smooth_lut(window: &[u8], h_overall: f64) -> Option<usize> {
             if hi == 0x0000 || hi == 0xFFFF {
                 hi_ext += 1;
             }
+            if wb[3] == 0x00 || wb[3] == 0xFF {
+                top_ext += 1;
+            }
             if v != 0 {
                 non_zero += 1;
             }
@@ -791,8 +939,15 @@ fn eval_smooth_lut(window: &[u8], h_overall: f64) -> Option<usize> {
                 distinct.insert(v);
             }
             if let Some(p) = prev {
-                if (v as i64 - p as i64).abs() <= 16 {
+                let d = (v as i64 - p as i64).abs();
+                if d != 0 {
+                    non_const_pairs += 1;
+                }
+                if d <= 16 {
                     smooth_pairs += 1;
+                }
+                if d <= 0x10000 {
+                    smooth_24 += 1;
                 }
             }
             prev = Some(v);
@@ -800,23 +955,131 @@ fn eval_smooth_lut(window: &[u8], h_overall: f64) -> Option<usize> {
         if hi_ext * 100 >= words.len() * 95
             && non_zero * 100 >= words.len() * 20
             && distinct.len() >= 8
+            && non_const_pairs * 4 >= words.len()
             && smooth_pairs * 100 >= (words.len() - 1) * 78
         {
             return Some(4);
         }
+        // Mode A2: 24-bit / 16.8 signed fixed-point 32-bit LE table (e.g. BFBP `0xbdf8c4`)
+        if top_ext * 100 >= words.len() * 95
+            && non_zero * 100 >= words.len() * 40
+            && distinct.len() >= 12
+            && non_const_pairs * 3 >= words.len()
+            && smooth_24 * 100 >= (words.len() - 1) * 75
+        {
+            return Some(4);
+        }
     }
+
+    // Mode B: 16-bit LE monotone / piecewise-linear / small-int LUT & index arrays (`>= 256 B`)
+    let hws = window.as_chunks::<2>().0;
+    if hws.len() >= 128 {
+        let mut hi_bounded = 0usize;
+        let mut non_zero = 0usize;
+        let mut distinct: HashSet<u16> = HashSet::new();
+        let mut smooth_u16 = 0usize;
+        let mut smooth_i16 = 0usize;
+        let mut smooth_d2 = 0usize;
+        let mut non_const_pairs = 0usize;
+        let mut asc_nz = 0usize;
+        let mut desc_nz = 0usize;
+        let mut nz_pairs = 0usize;
+
+        let mut prev_u: Option<u16> = None;
+        let mut prev_i: Option<i32> = None;
+        let mut prev2_i: Option<i32> = None;
+
+        for &pair in hws {
+            let u = u16::from_le_bytes(pair);
+            let s = i32::from(u as i16);
+            let hi = pair[1];
+            if hi <= 0x0F || hi == 0xFF {
+                hi_bounded += 1;
+            }
+            if u != 0 {
+                non_zero += 1;
+            }
+            if distinct.len() < 64 {
+                distinct.insert(u);
+            }
+            if let Some(pu) = prev_u {
+                if u != pu {
+                    non_const_pairs += 1;
+                }
+                if u.abs_diff(pu) <= 16 {
+                    smooth_u16 += 1;
+                }
+                if u != 0 && pu != 0 {
+                    nz_pairs += 1;
+                    if u >= pu && u.abs_diff(pu) <= 64 {
+                        asc_nz += 1;
+                    }
+                    if u <= pu && u.abs_diff(pu) <= 64 {
+                        desc_nz += 1;
+                    }
+                }
+            }
+            if let Some(pi) = prev_i {
+                if (s - pi).abs() <= 256 {
+                    smooth_i16 += 1;
+                }
+                if let Some(p2i) = prev2_i {
+                    let d2 = s - 2 * pi + p2i;
+                    if d2.abs() <= 64 {
+                        smooth_d2 += 1;
+                    }
+                }
+                prev2_i = Some(pi);
+            }
+            prev_u = Some(u);
+            prev_i = Some(s);
+        }
+
+        let pairs = hws.len() - 1;
+        let triples = hws.len() - 2;
+        // B1: Bounded 16-bit LE small-int / index / monotone LUT (e.g. ALIE `0c00 0c00 0e00 0e00...`)
+        let mono_ok = nz_pairs >= 32
+            && (asc_nz * 100 >= nz_pairs * 80 || desc_nz * 100 >= nz_pairs * 80);
+        if hi_bounded * 100 >= hws.len() * 88
+            && non_zero * 100 >= hws.len() * 20
+            && distinct.len() >= 6
+            && non_const_pairs * 4 >= hws.len()
+            && (smooth_u16 * 100 >= pairs * 72 || mono_ok)
+        {
+            return Some(4);
+        }
+        // B2: Smooth signed 16-bit curve / sine / physics LUT
+        if non_zero * 100 >= hws.len() * 40
+            && distinct.len() >= 12
+            && non_const_pairs * 3 >= hws.len()
+            && smooth_i16 * 100 >= pairs * 82
+            && smooth_d2 * 100 >= triples * 75
+        {
+            return Some(4);
+        }
+    }
+
     None
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TableScanMode {
+    All,
+    PointerOnly,
+    RecordAndLutOnly,
 }
 
 fn detect_low_entropy_table_window(
     window: &[u8],
     table_offset: usize,
     effective_rom_len: usize,
+    mode: TableScanMode,
 ) -> Option<(usize, LowEntropyTableKind)> {
     if window.len() < MIN_LE_PTR_TABLE_BYTES
         || is_pure_padding_block(window)
         || is_repeating_fill_pattern(window)
         || is_ascii_text_block(window)
+        || is_utf16le_ascii_text(window)
         || le_region_has_code_signature(window)
         || looks_like_pcm8_block(window)
     {
@@ -828,42 +1091,54 @@ fn detect_low_entropy_table_window(
     }
 
     // 1. Pointer-bearing struct/pointer tables (highest confidence)
-    let mut best_ptr: Option<(usize, f64)> = None;
-    for &stride in LE_TABLE_STRIDES {
-        if let Some(score) =
-            eval_pointer_struct_stride(window, table_offset, stride, h_overall, effective_rom_len)
-        {
-            if best_ptr.is_none_or(|(bs, bsc)| {
-                score > bsc + 0.05 || ((score - bsc).abs() <= 0.05 && stride < bs)
-            }) {
-                best_ptr = Some((stride, score));
-            }
-        }
-    }
-    if let Some((stride, best_score)) = best_ptr {
-        // Prefer a smaller exact divisor if its score is nearly tied
-        let mut chosen = stride;
-        for &s in LE_TABLE_STRIDES {
-            if s < chosen && chosen.is_multiple_of(s) {
-                if let Some(sc) =
-                    eval_pointer_struct_stride(window, table_offset, s, h_overall, effective_rom_len)
-                {
-                    if sc >= best_score * 0.90 {
-                        chosen = s;
-                        break;
-                    }
+    if mode != TableScanMode::RecordAndLutOnly {
+        let mut best_ptr: Option<(usize, f64)> = None;
+        for &stride in LE_TABLE_STRIDES {
+            if let Some(score) =
+                eval_pointer_struct_stride(window, table_offset, stride, h_overall, effective_rom_len)
+            {
+                if best_ptr.is_none_or(|(bs, bsc)| {
+                    score > bsc + 0.05 || ((score - bsc).abs() <= 0.05 && stride < bs)
+                }) {
+                    best_ptr = Some((stride, score));
                 }
             }
         }
-        return Some((chosen, LowEntropyTableKind::PointerStruct));
+        if let Some((stride, best_score)) = best_ptr {
+            // Prefer a smaller exact divisor if its score is nearly tied
+            let mut chosen = stride;
+            for &s in LE_TABLE_STRIDES {
+                if s < chosen && chosen.is_multiple_of(s) {
+                    if let Some(sc) =
+                        eval_pointer_struct_stride(window, table_offset, s, h_overall, effective_rom_len)
+                    {
+                        if sc >= best_score * 0.90 {
+                            chosen = s;
+                            break;
+                        }
+                    }
+                }
+            }
+            return Some((chosen, LowEntropyTableKind::PointerStruct));
+        }
+
+        // Mixed-stride / variable-spacing pointer-rich struct blocks
+        if eval_mixed_pointer_struct(window, h_overall, effective_rom_len) {
+            return Some((4, LowEntropyTableKind::PointerStruct));
+        }
+    }
+
+    if mode == TableScanMode::PointerOnly {
+        return None;
     }
 
     // 2. Low-entropy multi-column fixed-stride record tables
-    if window.len() >= MIN_LE_STRUCT_TABLE_BYTES && h_overall <= 4.50 {
+    if window.len() >= MIN_LE_STRUCT_TABLE_BYTES && h_overall <= 5.20 {
         let mut best_rec: Option<(usize, f64)> = None;
         for &stride in LE_TABLE_STRIDES {
+            let min_rows = if stride <= 16 { 12 } else { 8 };
             if let Some(drop) =
-                eval_low_entropy_record_stride(window, stride, h_overall, 16, MIN_LE_STRUCT_TABLE_BYTES)
+                eval_low_entropy_record_stride(window, stride, h_overall, min_rows, MIN_LE_STRUCT_TABLE_BYTES)
             {
                 if best_rec.is_none_or(|(bs, bd)| drop > bd || (drop == bd && stride < bs)) {
                     best_rec = Some((stride, drop));
@@ -874,9 +1149,10 @@ fn detect_low_entropy_table_window(
             // Prefer a smaller exact divisor if its coprime drop is nearly tied
             let mut chosen = stride;
             for &s in LE_TABLE_STRIDES {
-                if s >= 8 && s < chosen && chosen.is_multiple_of(s) {
+                if s >= 4 && s < chosen && chosen.is_multiple_of(s) {
+                    let min_rows = if s <= 16 { 12 } else { 8 };
                     if let Some(d) =
-                        eval_low_entropy_record_stride(window, s, h_overall, 16, MIN_LE_STRUCT_TABLE_BYTES)
+                        eval_low_entropy_record_stride(window, s, h_overall, min_rows, MIN_LE_STRUCT_TABLE_BYTES)
                     {
                         if d >= best_drop * 0.88 {
                             chosen = s;
@@ -889,7 +1165,7 @@ fn detect_low_entropy_table_window(
         }
     }
 
-    // 3. Smooth 32-bit LUT / heightmap / offset arrays
+    // 3. Smooth 32-bit or 16-bit LUT / heightmap / offset / small-int index arrays
     if let Some(stride) = eval_smooth_lut(window, h_overall) {
         return Some((stride, LowEntropyTableKind::SmoothLut));
     }
@@ -897,28 +1173,26 @@ fn detect_low_entropy_table_window(
     None
 }
 
-/// Scan an unclaimed byte range `[range_start, range_end)` for pointer-bearing
-/// and low-entropy fixed-stride record/LUT tables (`rom.data-table`).
-#[must_use]
-pub fn scan_low_entropy_data_tables_in_range(
+fn scan_low_entropy_tables_with_mode(
     rom: &[u8],
     range_start: usize,
     range_end: usize,
+    mode: TableScanMode,
 ) -> Vec<LowEntropyDataTable> {
     let effective_len = rom.len().min(MAX_ROM_SIZE);
     let end = range_end.min(effective_len);
     let start = range_start.max(MIN_LE_SCAN_OFFSET);
-    let mut pos = (start.saturating_add(3)) & !3;
+    let mut pos = (start.saturating_add(1)) & !1;
     if pos >= end || end - pos < MIN_LE_PTR_TABLE_BYTES {
         return Vec::new();
     }
 
     const WIN_SIZE: usize = 1024;
-    const STEP: usize = 256;
+    const STEP: usize = 128;
 
     let mut out = Vec::new();
     while pos + MIN_LE_PTR_TABLE_BYTES <= end {
-        if rom[pos..pos + 4].iter().all(|&b| b == 0xFF) {
+        if pos + 4 <= end && rom[pos..pos + 4].iter().all(|&b| b == 0xFF) {
             pos += 4;
             continue;
         }
@@ -927,22 +1201,30 @@ pub fn scan_low_entropy_data_tables_in_range(
             break;
         }
         let Some((stride, kind)) =
-            detect_low_entropy_table_window(&rom[pos..pos + wlen], pos, effective_len)
+            detect_low_entropy_table_window(&rom[pos..pos + wlen], pos, effective_len, mode)
         else {
             pos += STEP;
             continue;
         };
 
-        // Extend forward in chunks of `ext_step` (multiple of stride, ~512 B)
-        let ext_step = ((512 / stride).max(4)) * stride;
+        // Ensure emitted size is a multiple of both `stride` and `4` (required by `validate_data_table_slice`)
+        let unit = if stride.is_multiple_of(4) {
+            stride
+        } else {
+            stride * 2
+        };
+
+        // Extend forward in chunks of `ext_step` (multiple of `unit`, ~512 B)
+        let ext_step = ((512 / unit).max(2)) * unit;
         let run_start = pos;
-        let mut run_end = pos + (wlen / stride) * stride;
+        let mut run_end = pos + (wlen / unit) * unit;
         let mut cursor = run_end;
         while cursor + ext_step <= end {
             let blk = &rom[cursor..cursor + ext_step];
             let ok = if is_pure_padding_block(blk)
                 || is_repeating_fill_pattern(blk)
                 || is_ascii_text_block(blk)
+                || is_utf16le_ascii_text(blk)
                 || le_block_has_code_signature(blk)
                 || looks_like_pcm8_block(blk)
             {
@@ -952,6 +1234,8 @@ pub fn scan_low_entropy_data_tables_in_range(
                 match kind {
                     LowEntropyTableKind::PointerStruct => {
                         eval_pointer_struct_stride(blk, cursor, stride, h, effective_len).is_some()
+                            || (stride == 4
+                                && eval_mixed_pointer_struct(blk, h, effective_len))
                     }
                     LowEntropyTableKind::LowEntropyRecords => {
                         eval_low_entropy_record_stride(blk, stride, h, 8, ext_step).is_some()
@@ -967,10 +1251,10 @@ pub fn scan_low_entropy_data_tables_in_range(
             }
         }
 
-        // Trim leading/trailing padding on `stride` boundaries
+        // Trim leading/trailing padding on `unit` boundaries (preserves both stride and 4-byte multiple)
         let (trim_start, trim_end) =
-            trim_padding_aligned(&rom[run_start..run_end], run_start, stride.max(4), 128);
-        let run_len = (trim_end.saturating_sub(trim_start) / stride) * stride;
+            trim_padding_aligned(&rom[run_start..run_end], run_start, unit.max(4), 128);
+        let run_len = (trim_end.saturating_sub(trim_start) / unit) * unit;
         let min_bytes = match kind {
             LowEntropyTableKind::PointerStruct | LowEntropyTableKind::SmoothLut => {
                 MIN_LE_PTR_TABLE_BYTES
@@ -991,7 +1275,7 @@ pub fn scan_low_entropy_data_tables_in_range(
                     row_count: run_len / stride,
                     kind,
                 });
-                pos = (trim_start + run_len + 3) & !3;
+                pos = (trim_start + run_len + 1) & !1;
                 continue;
             }
         }
@@ -1001,12 +1285,45 @@ pub fn scan_low_entropy_data_tables_in_range(
     out
 }
 
+/// Scan an unclaimed byte range `[range_start, range_end)` for pointer-bearing
+/// and low-entropy fixed-stride record/LUT tables (`rom.data-table`).
+#[must_use]
+pub fn scan_low_entropy_data_tables_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+) -> Vec<LowEntropyDataTable> {
+    scan_low_entropy_tables_with_mode(rom, range_start, range_end, TableScanMode::All)
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for pointer-bearing
+/// fixed-stride and mixed-stride struct tables (`rom.data-table`) only.
+#[must_use]
+pub fn scan_low_entropy_pointer_tables_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+) -> Vec<LowEntropyDataTable> {
+    scan_low_entropy_tables_with_mode(rom, range_start, range_end, TableScanMode::PointerOnly)
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for non-pointer
+/// low-entropy fixed-stride record tables and 16-bit/32-bit smooth LUTs (`rom.data-table`).
+#[must_use]
+pub fn scan_low_entropy_record_and_lut_tables_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+) -> Vec<LowEntropyDataTable> {
+    scan_low_entropy_tables_with_mode(rom, range_start, range_end, TableScanMode::RecordAndLutOnly)
+}
+
 // ---------------------------------------------------------------------------
 // Scanner 2: Sparse / Low-Entropy 16-bit GBA Tilemaps (`gfx.gba-tilemap`)
 // ---------------------------------------------------------------------------
 
-const LE_TM_BLOCK_BYTES: usize = 512;
-const LE_TM_SCAN_STEP: usize = 256;
+const LE_TM_BLOCK_BYTES: usize = 256;
+const LE_TM_SCAN_STEP: usize = 128;
 
 fn block_passes_le_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
     if blk.len() < LE_TM_BLOCK_BYTES || !blk.len().is_multiple_of(2) {
@@ -1015,6 +1332,7 @@ fn block_passes_le_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
     if is_pure_padding_block(blk)
         || le_block_has_code_signature(blk)
         || is_ascii_text_block(blk)
+        || is_utf16le_ascii_text(blk)
         || has_rom_pointer_cluster(blk, effective_rom_len)
         || looks_like_pcm8_block(blk)
     {
@@ -1022,17 +1340,18 @@ fn block_passes_le_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
     }
 
     let h = shannon_entropy(blk);
-    if !(0.10..4.50).contains(&h) {
+    if !(0.10..4.85).contains(&h) {
         return false;
     }
 
     let entries = blk.as_chunks::<2>().0;
     let count = entries.len();
-    if count < 256 {
+    if count < 128 {
         return false;
     }
 
     let mut pal_nz = [0usize; 16];
+    let mut flip_pat = [0usize; 4];
     let mut nz_count = 0usize;
     let mut ffff_count = 0usize;
     let mut flip_nz = 0usize;
@@ -1058,7 +1377,9 @@ fn block_passes_le_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
         } else if w != 0x0000 {
             nz_count += 1;
             pal_nz[(w >> 12) as usize] += 1;
-            if (w & 0x0C00) != 0 {
+            let fp = ((w >> 10) & 0x03) as usize;
+            flip_pat[fp] += 1;
+            if fp != 0 {
                 flip_nz += 1;
             }
             if w >= 0xF800 {
@@ -1090,8 +1411,11 @@ fn block_passes_le_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
         return false;
     }
 
-    // Sparse flip bits on non-zero entries
-    if flip_nz * 100 > nz_count * 45 {
+    // Sparse flip bits on non-zero entries, OR uniform consistent flip-bit pattern
+    // (e.g. horizontally-flipped / descending GBA screenblock where 100% of tiles have 0x0400).
+    let max_flip_pat = flip_pat.into_iter().max().unwrap_or(0);
+    let uniform_flip = max_flip_pat * 100 >= nz_count * 85;
+    if flip_nz * 100 > nz_count * 45 && !uniform_flip {
         return false;
     }
 
@@ -1102,8 +1426,13 @@ fn block_passes_le_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
         return false;
     }
 
-    // 1D horizontal coherence OR 2D row-stride coherence (stride 16, 32, or 64 tiles)
-    let h_ok = nz_pairs_h >= 8 && coherent_h * 100 >= nz_pairs_h * 45;
+    // 1D horizontal coherence (handles both ascending & descending tile indices) OR 2D row-stride coherence
+    let min_h_pct = if uniform_flip && flip_nz * 100 > nz_count * 45 {
+        60
+    } else {
+        45
+    };
+    let h_ok = nz_pairs_h >= 8 && coherent_h * 100 >= nz_pairs_h * min_h_pct;
     if h_ok {
         return true;
     }
@@ -1167,6 +1496,17 @@ fn validate_le_tilemap_slice(slice: &[u8], effective_rom_len: usize) -> bool {
             valid_blocks += 1;
         }
         pos += LE_TM_BLOCK_BYTES;
+    }
+    if total_blocks == 1 {
+        // For short 256..511 B tilemaps, require strong hi<=0x0F concentration and >= 6 distinct tiles
+        let hi_le_0f = entries
+            .iter()
+            .filter(|&&p| p[1] <= 0x0F)
+            .count();
+        return valid_blocks == 1
+            && distinct_nz.len() >= 6
+            && nz_count >= 24
+            && hi_le_0f * 100 >= entries.len() * 92;
     }
     total_blocks >= 2 && valid_blocks * 100 >= total_blocks * 60
 }
@@ -1287,6 +1627,7 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         || is_repeating_fill_pattern(blk)
         || le_block_has_code_signature(blk)
         || is_ascii_text_block(blk)
+        || is_utf16le_ascii_text(blk)
         || has_rom_pointer_cluster(blk, effective_rom_len)
         || looks_like_pcm8_block(blk)
     {
@@ -1294,7 +1635,7 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     }
 
     let h = shannon_entropy(blk);
-    if !(0.35..4.50).contains(&h) {
+    if !(0.35..4.85).contains(&h) {
         return false;
     }
 
@@ -1305,23 +1646,33 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         return false;
     }
 
-    let mut seen = [false; 256];
+    // Identify dominant background byte (supports both 0x00 and non-zero solid backgrounds)
+    let mut byte_counts = [0usize; 256];
     let mut distinct_bytes = 0usize;
-    let mut non_zero_bytes = 0usize;
-    let mut same_nib_nz = 0usize;
+    let mut bg_byte = 0u8;
+    let mut bg_count = 0usize;
     for &b in blk {
-        if !seen[b as usize] {
-            seen[b as usize] = true;
+        let c = &mut byte_counts[b as usize];
+        if *c == 0 {
             distinct_bytes += 1;
         }
-        if b != 0 {
-            non_zero_bytes += 1;
+        *c += 1;
+        if *c > bg_count {
+            bg_count = *c;
+            bg_byte = b;
+        }
+    }
+    let mut non_bg_bytes = 0usize;
+    let mut same_nib_nbg = 0usize;
+    for &b in blk {
+        if b != bg_byte {
+            non_bg_bytes += 1;
             if (b & 0x0F) == (b >> 4) {
-                same_nib_nz += 1;
+                same_nib_nbg += 1;
             }
         }
     }
-    if distinct_bytes < 4 || non_zero_bytes * 100 < blk.len() * 6 {
+    if distinct_bytes < 3 || non_bg_bytes * 100 < blk.len() * 6 || bg_byte == 0xFF {
         return false;
     }
 
@@ -1335,7 +1686,7 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
             for c in 0..7 {
                 let a = row[c];
                 let b = row[c + 1];
-                if a != 0 || b != 0 {
+                if a != bg_byte || b != bg_byte {
                     hb8_t += 1;
                     if a == b {
                         hb8_m += 1;
@@ -1347,7 +1698,7 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
                 for c in 0..8 {
                     let a = row[c];
                     let b = nr[c];
-                    if a != 0 || b != 0 {
+                    if a != bg_byte || b != bg_byte {
                         vb8_t += 1;
                         if a == b {
                             vb8_m += 1;
@@ -1365,7 +1716,7 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
             let r0 = &tile[r * 4..r * 4 + 4];
             let r1 = &tile[(r + 1) * 4..(r + 1) * 4 + 4];
             for c in 0..4 {
-                if r0[c] != 0 || r1[c] != 0 {
+                if r0[c] != bg_byte || r1[c] != bg_byte {
                     vb4_t += 1;
                     if r0[c] == r1[c] {
                         vb4_m += 1;
@@ -1378,32 +1729,32 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     let hb8 = if hb8_t > 0 { hb8_m as f64 / hb8_t as f64 } else { 0.0 };
     let vb8 = if vb8_t > 0 { vb8_m as f64 / vb8_t as f64 } else { 0.0 };
     let vb4 = if vb4_t > 0 { vb4_m as f64 / vb4_t as f64 } else { 0.0 };
-    let hn = if non_zero_bytes > 0 {
-        same_nib_nz as f64 / non_zero_bytes as f64
+    let hn = if non_bg_bytes > 0 {
+        same_nib_nbg as f64 / non_bg_bytes as f64
     } else {
         0.0
     };
 
     // Estimate 4bpp per-32B unique-nibble count (8bpp uses palette indices spread across nibbles)
     let mut sum_nib32 = 0usize;
-    let mut nz_t32 = 0usize;
+    let mut nbg_t32 = 0usize;
     for tile in blk.as_chunks::<32>().0 {
         let mut mask = 0u16;
-        let mut nz = false;
+        let mut nbg = false;
         for &b in tile {
-            if b != 0 {
-                nz = true;
+            if b != bg_byte {
+                nbg = true;
             }
             mask |= 1u16 << (b & 0x0F);
             mask |= 1u16 << (b >> 4);
         }
-        if nz {
-            nz_t32 += 1;
+        if nbg {
+            nbg_t32 += 1;
             sum_nib32 += mask.count_ones() as usize;
         }
     }
-    let mean_nib32 = if nz_t32 > 0 {
-        sum_nib32 as f64 / nz_t32 as f64
+    let mean_nib32 = if nbg_t32 > 0 {
+        sum_nib32 as f64 / nbg_t32 as f64
     } else {
         0.0
     };
@@ -1430,7 +1781,7 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
             for i in 0..(blk.len() - row_stride) {
                 let a = blk[i];
                 let b = blk[i + row_stride];
-                if a != 0 || b != 0 {
+                if a != bg_byte || b != bg_byte {
                     vr_t += 1;
                     if a == b {
                         vr_m += 1;
@@ -1548,6 +1899,7 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         || is_repeating_fill_pattern(blk)
         || le_block_has_code_signature(blk)
         || is_ascii_text_block(blk)
+        || is_utf16le_ascii_text(blk)
         || has_rom_pointer_cluster(blk, effective_rom_len)
         || looks_like_pcm8_block(blk)
     {
@@ -1555,7 +1907,7 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     }
 
     let h = shannon_entropy(blk);
-    if !(0.35..4.50).contains(&h) {
+    if !(0.30..4.85).contains(&h) {
         return false;
     }
 
@@ -1575,16 +1927,37 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     let mut seen = [false; 256];
     let mut distinct_bytes = 0usize;
     let mut block_nib_mask = 0u16;
+    let mut nib_counts = [0usize; 16];
     for &b in blk {
         if !seen[b as usize] {
             seen[b as usize] = true;
             distinct_bytes += 1;
         }
-        block_nib_mask |= 1u16 << (b & 0x0F);
-        block_nib_mask |= 1u16 << (b >> 4);
+        let lo = (b & 0x0F) as usize;
+        let hi = (b >> 4) as usize;
+        nib_counts[lo] += 1;
+        nib_counts[hi] += 1;
+        block_nib_mask |= 1u16 << lo;
+        block_nib_mask |= 1u16 << hi;
     }
-    // Require at least 3 distinct bytes and at least 3 distinct nibble values (rejects 1-bit 0/1 grids)
-    if distinct_bytes < 3 || block_nib_mask.count_ones() < 3 {
+    let distinct_nibbles = block_nib_mask.count_ones();
+    // Allow 2-color 4bpp fonts & sparse tiles (`distinct_nibbles >= 2`, `distinct_bytes >= 3`),
+    // e.g. `{0, 1}` in AOGE and `{0, 0xF}` in BW6P.
+    if distinct_bytes < 3 || distinct_nibbles < 2 {
+        return false;
+    }
+
+    // Dominant background nibble (supports both 0x00 and non-zero solid backgrounds like 0x77/0xEE)
+    let mut bg_nib = 0u8;
+    let mut bg_nib_count = 0usize;
+    for (n, &c) in nib_counts.iter().enumerate() {
+        if c > bg_nib_count {
+            bg_nib_count = c;
+            bg_nib = n as u8;
+        }
+    }
+    let bg_byte = (bg_nib << 4) | bg_nib;
+    if bg_byte == 0xFF {
         return false;
     }
 
@@ -1601,15 +1974,15 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     for tile in blk.as_chunks::<32>().0 {
         total_tiles += 1;
         let mut nib_mask = 0u16;
-        let mut non_zero = false;
+        let mut non_bg = false;
         for &b in tile {
-            if b != 0 {
-                non_zero = true;
+            if b != bg_byte {
+                non_bg = true;
             }
             nib_mask |= 1u16 << (b & 0x0F);
             nib_mask |= 1u16 << (b >> 4);
         }
-        if non_zero {
+        if non_bg {
             non_empty_tiles += 1;
             sum_unique_nibbles += nib_mask.count_ones() as usize;
         }
@@ -1620,7 +1993,7 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
                 let b = row[c];
                 let lo = b & 0x0F;
                 let hi = b >> 4;
-                if lo != 0 || hi != 0 {
+                if lo != bg_nib || hi != bg_nib {
                     hn_t += 1;
                     if lo == hi {
                         hn_m += 1;
@@ -1628,7 +2001,7 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
                 }
                 if c < 3 {
                     let nlo = row[c + 1] & 0x0F;
-                    if hi != 0 || nlo != 0 {
+                    if hi != bg_nib || nlo != bg_nib {
                         hn_t += 1;
                         if hi == nlo {
                             hn_m += 1;
@@ -1644,14 +2017,14 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
             for c in 0..4 {
                 let a = r0[c];
                 let b = r1[c];
-                if a != 0 || b != 0 {
+                if a != bg_byte || b != bg_byte {
                     vb4_t += 1;
                     if a == b {
                         vb4_m += 1;
                     }
                     let a_lo = a & 0x0F;
                     let b_lo = b & 0x0F;
-                    if a_lo != 0 || b_lo != 0 {
+                    if a_lo != bg_nib || b_lo != bg_nib {
                         vn_t += 1;
                         if a_lo == b_lo {
                             vn_m += 1;
@@ -1659,7 +2032,7 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
                     }
                     let a_hi = a >> 4;
                     let b_hi = b >> 4;
-                    if a_hi != 0 || b_hi != 0 {
+                    if a_hi != bg_nib || b_hi != bg_nib {
                         vn_t += 1;
                         if a_hi == b_hi {
                             vn_m += 1;
@@ -1682,18 +2055,18 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     let vn = if vn_t > 0 { vn_m as f64 / vn_t as f64 } else { 0.0 };
     let vb4 = if vb4_t > 0 { vb4_m as f64 / vb4_t as f64 } else { 0.0 };
 
-    if hn < 0.16 || vn < 0.20 || vb4 < 0.10 {
+    if hn < 0.14 || vn < 0.18 || vb4 < 0.10 {
         return false;
     }
 
     // Disambiguate against 8bpp and non-4B-stride data by checking stride 3, 5, and 8
-    let stride_match_nz = |stride: usize| -> f64 {
+    let stride_match_nbg = |stride: usize| -> f64 {
         let mut t = 0usize;
         let mut m = 0usize;
         for i in 0..(blk.len() - stride) {
             let a = blk[i];
             let b = blk[i + stride];
-            if a != 0 || b != 0 {
+            if a != bg_byte || b != bg_byte {
                 t += 1;
                 if a == b {
                     m += 1;
@@ -1703,27 +2076,48 @@ fn block_passes_le_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         if t > 0 { m as f64 / t as f64 } else { 0.0 }
     };
 
-    let vb3 = stride_match_nz(3);
-    let vb5 = stride_match_nz(5);
-    let vb8 = stride_match_nz(8);
-    let hb1 = stride_match_nz(1);
+    let vb3 = stride_match_nbg(3);
+    let vb5 = stride_match_nbg(5);
+    let vb8 = stride_match_nbg(8);
+    let hb1 = stride_match_nbg(1);
 
     // Reject if 8bpp dominates
     if hb1 > hn + 0.08 && vb8 > vb4 + 0.08 {
         return false;
     }
 
-    // 4-byte row stride must actually beat off-stride 3 & 5 (rejects 1D runs and 8bpp false hits)
+    // Strict gate for 2-color 4bpp fonts (`distinct_nibbles == 2`): require clear 4B row-stride
+    // dominance OR solid-background 2-color 4bpp tiles with strong 2D nibble coherence.
+    let stride4_dominant = vb4 >= vb3 * 1.25 + 0.03 && vb4 >= vb5 * 1.25 + 0.03;
+    if distinct_nibbles == 2 {
+        let font_2col_ok = stride4_dominant && vb4 >= 0.12 && non_empty_tiles >= 4;
+        let solid_bg_2col_ok = bg_nib != 0
+            && hn >= 0.45
+            && vn >= 0.45
+            && vb4 >= 0.35
+            && vb4 >= vb3 * 0.92
+            && vb4 >= vb5 * 0.92
+            && hb1 <= hn + 0.08;
+        return font_2col_ok || solid_bg_2col_ok;
+    }
+
+    // 4-byte row stride must beat off-stride 3 & 5 (or flat non-zero-background 4bpp tiles)
     let off_stride_max = vb3.max(vb5);
-    if vb4 < off_stride_max * 1.05 {
+    let non_zero_bg_flat = bg_nib != 0
+        && mean_unique_nibs <= 6.5
+        && hn >= 0.42
+        && vn >= 0.42
+        && vb4 >= 0.32
+        && vb4 >= vb3 * 0.92
+        && vb4 >= vb5 * 0.92
+        && hb1 <= hn + 0.08;
+    if vb4 < off_stride_max * 1.05 && !non_zero_bg_flat {
         return false;
     }
 
     // Either strong overall 4bpp correlation OR clear 4-byte row-stride dominance over stride 3 & 5
     let strong_4bpp = hn >= 0.26 && vn >= 0.26 && vb4 >= 0.14;
-    let stride4_dominant = vb4 >= vb3 * 1.25 + 0.03 && vb4 >= vb5 * 1.25 + 0.03;
-
-    strong_4bpp || stride4_dominant
+    strong_4bpp || stride4_dominant || non_zero_bg_flat
 }
 
 /// Scan an unclaimed byte range `[range_start, range_end)` for low-color / sparse
@@ -2172,5 +2566,113 @@ mod tests {
         assert!(scan_low_entropy_tiles_8bpp_in_range(&rom_c, off_c, off_c + thumb.len()).is_empty());
         assert!(scan_low_entropy_tiles_4bpp_in_range(&rom_c, off_c, off_c + thumb.len()).is_empty());
         assert!(scan_low_entropy_fonts_1bpp_in_range(&rom_c, off_c, off_c + thumb.len()).is_empty());
+    }
+
+    #[test]
+    fn detects_two_color_4bpp_font_and_nonzero_bg_4bpp_tiles() {
+        // 2-color 4bpp font ({0, 1}, like AOGE bitmap font glyphs)
+        let mut font4 = Vec::with_capacity(32 * 32);
+        for t in 0..32u8 {
+            let col0 = if t % 2 == 0 { 0x10 } else { 0x01 };
+            let col2 = if t % 3 == 0 { 0x11 } else { 0x10 };
+            for r in 0..8 {
+                let row = if r == 0 || r == 5 {
+                    [0x11, 0x11, 0x11, 0x01]
+                } else if r == 7 {
+                    [0x00, 0x00, 0x00, 0x00]
+                } else {
+                    [col0, 0x10, col2, 0x01]
+                };
+                font4.extend_from_slice(&row);
+            }
+        }
+        let (rom_f, off_f) = wrap_in_rom(&font4);
+        let hits_f = scan_low_entropy_tiles_4bpp_in_range(&rom_f, off_f, off_f + font4.len());
+        assert!(!hits_f.is_empty(), "should detect 2-color 4bpp font");
+
+        // Non-zero-background 4bpp tiles (bg nibble = 7 -> 0x77, fg = 0xA, like A84E)
+        let mut nz4 = Vec::with_capacity(32 * 32);
+        for t in 0..32u8 {
+            for r in 0..8 {
+                let row = if r == 0 || r == 7 {
+                    [0x77, 0x77, 0x77, 0x77]
+                } else if t % 2 == 0 {
+                    [0x77, 0xA7, 0xAA, 0x77]
+                } else {
+                    [0x7A, 0xAA, 0xA7, 0x77]
+                };
+                nz4.extend_from_slice(&row);
+            }
+        }
+        let (rom_nz, off_nz) = wrap_in_rom(&nz4);
+        let hits_nz = scan_low_entropy_tiles_4bpp_in_range(&rom_nz, off_nz, off_nz + nz4.len());
+        assert!(!hits_nz.is_empty(), "should detect non-zero-background 4bpp tiles");
+    }
+
+    #[test]
+    fn detects_2byte_aligned_pointer_structs_and_local_forward_dual_ptr() {
+        // 10-byte records with a 2-byte-aligned ROM pointer at col +2 (like BFBP)
+        let mut tbl2 = Vec::with_capacity(64 * 10);
+        for i in 0u32..64 {
+            tbl2.extend_from_slice(&0x0818u16.to_le_bytes());
+            let ptr = ROM_BUS_BASE + 0x0200 + i * 0x10;
+            tbl2.extend_from_slice(&ptr.to_le_bytes());
+            tbl2.extend_from_slice(&[0x00, 0x10, 0x01, 0x06]);
+        }
+        let (rom2, off2) = wrap_in_rom(&tbl2);
+        let hits2 = scan_low_entropy_pointer_tables_in_range(&rom2, off2, off2 + tbl2.len());
+        assert!(!hits2.is_empty(), "should detect 2-byte-aligned pointer struct table");
+        assert_eq!(hits2[0].size % 4, 0, "emitted table size must be 4-byte multiple");
+
+        // 12-byte dual-pointer structs whose targets lie right after the table (within +16 KiB, like AVSE)
+        let mut tbl12 = Vec::with_capacity(48 * 12);
+        for i in 0u32..48 {
+            let p1 = ROM_BUS_BASE + 0x1000 + 0x0400 + i * 16;
+            let p2 = ROM_BUS_BASE + 0x1000 + 0x0800 + i * 16;
+            tbl12.extend_from_slice(&p1.to_le_bytes());
+            tbl12.extend_from_slice(&p2.to_le_bytes());
+            tbl12.extend_from_slice(&i.to_le_bytes());
+        }
+        let (rom12, off12) = wrap_in_rom(&tbl12);
+        let hits12 = scan_low_entropy_pointer_tables_in_range(&rom12, off12, off12 + tbl12.len());
+        assert!(!hits12.is_empty(), "should detect 12B local-forward dual-ptr struct table");
+        assert_eq!(hits12[0].stride, 12);
+    }
+
+    #[test]
+    fn detects_descending_flipped_tilemap_and_16bit_smooth_lut() {
+        // Horizontally-flipped descending GBA screenblock (`f004 ef04 ee04...`, like ALIE)
+        let mut tm = Vec::with_capacity(1024);
+        for i in 0u16..512 {
+            let tile = 0x0400 | (0x02F0u16.wrapping_sub(i) & 0x03FF);
+            tm.extend_from_slice(&tile.to_le_bytes());
+        }
+        let (rom_tm, off_tm) = wrap_in_rom(&tm);
+        let hits_tm = scan_low_entropy_tilemaps_in_range(&rom_tm, off_tm, off_tm + tm.len());
+        assert!(!hits_tm.is_empty(), "should detect descending H-flipped GBA tilemap");
+
+        // 16-bit LE ascending small-int LUT (`0c00 0c00 0e00 0e00...`, like ALIE)
+        let mut lut = Vec::with_capacity(512);
+        for i in 0u16..256 {
+            let v = 0x000C + (i / 2) * 2;
+            lut.extend_from_slice(&v.to_le_bytes());
+        }
+        let (rom_l, off_l) = wrap_in_rom(&lut);
+        let hits_l = scan_low_entropy_record_and_lut_tables_in_range(&rom_l, off_l, off_l + lut.len());
+        assert!(!hits_l.is_empty(), "should detect 16-bit LE monotone smooth LUT");
+    }
+
+    #[test]
+    fn rejects_unrolled_arm32_blitter_at_block_boundary() {
+        // 128 B of unrolled ARM32 LDRB/STRB blitter (`0xE4DB9001`, `0xE4CA9002`) followed by 896 B of 8bpp tiles
+        let mut mixed = Vec::with_capacity(1024);
+        for _ in 0..16 {
+            mixed.extend_from_slice(&0xE4DB_9001u32.to_le_bytes());
+            mixed.extend_from_slice(&0xE4CA_9002u32.to_le_bytes());
+        }
+        while mixed.len() < 1024 {
+            mixed.extend_from_slice(&[0x00, 0x48, 0x48, 0x48, 0x48, 0x48, 0x48, 0x00]);
+        }
+        assert!(le_block_has_code_signature(&mixed));
     }
 }
