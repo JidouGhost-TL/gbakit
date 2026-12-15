@@ -86,6 +86,8 @@ gbakit checksum <ROM> [--fix] [-o <OUTPUT>] [--force] [--json]
 | `-o, --output` | `path` | ❌ | — | Output path for the repaired ROM (requires `--fix`). |
 | `--force` | `flag` | ❌ | `false` | Overwrite an existing file or modify `<ROM>` in place with `--fix`. |
 
+- **Exit code note:** `gbakit checksum <ROM>` exits `0` even when `"valid": false` (it reports the computed vs. header checksum rather than failing the process). CI gates should parse `"valid": true` from `--json` output.
+
 ---
 
 ## ROM Structure, Analysis & MultiBoot
@@ -451,6 +453,9 @@ gbakit patch classic-nes-unlock <ROM> -o <OUT_IPS_OR_GBA> [--ips] [--mirror-only
 gbakit patch apply              <PATCH> <INPUT> <NEW_OUTPUT>
 gbakit patch create             <ORIG> <MODIFIED> -o <OUT_PATCH> [--format bps|ups|ips]
 ```
+
+- `patch debug-menu`: When `-o` is omitted, writes to `<ROM>.debug.gba` (replacing the `.gba` extension with `.debug.gba`).
+- `patch apply`: Does not accept `--json` (passes output status as plain text; fails with exit code `1` on CRC-32/bounds mismatch).
 
 ### `gbakit cheat`
 

@@ -12,15 +12,17 @@ By the end of this guide, you will be able to:
 
 ---
 
+> **Backup & mGBA / EverDrive / Flashcart Save Size Warning:** Always keep a backup copy of your original `.sav`/`.srm`/`.eep` file before editing. Emulators (such as mGBA) and flashcarts (such as EverDrive GBA) often expect fixed `64 KiB` or `128 KiB` padded `.sav`/`.srm` files even when the original cartridge used a `512 B` EEPROM or `32 KiB` SRAM chip. The Browser Workbench preserves your save's existing file geometry on export; in the CLI, **skip `save trim`** if you plan to load the edited save directly back into the same emulator or flashcart (only run `save trim` when targeting native cartridge chip size or sharing raw dumps).
+
 ## Option 0: Edit or repair in your browser (no install)
 
 If you just want to edit fields or fix a checksum without installing Rust or using a terminal:
 
 1. Open the **[Offline GBA Browser Workbench](https://jidoughost-tl.github.io/gbakit/workbench/)** (runs 100% locally in WebAssembly — 0 bytes uploaded).
 2. Switch to the **Save Editor** tab and drop your `.sav`, `.srm`, or `.eep` file onto the page.
-3. Let the workbench auto-probe the game, or pick the 4-character Game Code (for example, `BPEE` or `AHRE`) from the dropdown.
-4. Inspect or edit any decoded field, or click **Repair Checksums** to re-sign damaged blocks and sync mirror slots.
-5. Click **Download** to save the repaired file, then copy it back to your emulator or flashcart (keeping the original filename and extension).
+3. Let the workbench auto-probe the game, or use **Search Save Definitions (Game Code or Title)** to pick your 4-character Game Code (for example, `BPEE` or `AHRE`).
+4. Inspect or edit any decoded field, or click **Fix Checksums** to re-sign damaged blocks and sync mirror slots without changing field values.
+5. Click **Apply Edits & Download .sav** to write your changes, recalculate all checksums/mirrors, and download the repaired file, then copy it back to your emulator or flashcart (keeping the original filename and extension).
 
 ---
 
@@ -28,8 +30,6 @@ If you just want to edit fields or fix a checksum without installing Rust or usi
 
 - `gbakit` CLI (`0.2.9+`) on your `PATH`. See the [Quickstart](../getting-started/quickstart.md) to build it.
 - A GBA battery-save file (`.sav`, `.srm`, or `.eep`). Always keep a backup copy of your original save before editing.
-
-> **mGBA / EverDrive / Flashcart Save Size Warning:** Emulators (such as mGBA) and flashcarts (such as EverDrive GBA) often expect fixed `64 KiB` or `128 KiB` padded `.sav`/`.srm` files even when the original cartridge used a `512 B` EEPROM or `32 KiB` SRAM chip. **Skip `save trim`** if you plan to load the edited save directly back into the same emulator or flashcart; only run `save trim` when targeting native cartridge chip size or sharing raw dumps.
 
 > **Scripting tip:** Every `gbakit save` subcommand prints human-readable output by default. Append `--json` when piping output into scripts or CI.
 

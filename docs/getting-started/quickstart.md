@@ -117,11 +117,12 @@ Each entry in `mygame.map.json` records an exact byte extent, format ID, status,
 ```json
 {
   "id": "rom_header",
-  "format": "rom.agb-header",
-  "status": "mapped",
   "offset": 0,
-  "length": 192,
-  "sha256": "8f3a...c21e"
+  "size": 192,
+  "sha256": "8f3a...c21e",
+  "status": "identified",
+  "format_id": "gba.rom-header",
+  "verified": true
 }
 ```
 
@@ -204,7 +205,7 @@ By completing this tutorial, you can now:
 
 ## Next steps
 
-- **Quick wins:** Unlock a hidden developer menu (`gbakit patch debug-menu mygame.gba`), rip sprites/palettes (`gbakit gfx rip mygame.gba -o out_gfx/`), or export music/SoundFonts (`gbakit audio export mygame.gba -o out_audio/`).
+- **Quick wins:** Unlock a hidden developer menu (`gbakit patch debug-menu mygame.gba -o mygame-debug.gba`, or omit `-o` to default to `mygame.debug.gba`), rip sprites/palettes (`gbakit gfx rip mygame.gba -o out_gfx/`), or export music/SoundFonts (`gbakit audio export mygame.gba -o out_audio/`).
 - **Translate a ROM:** Follow [How to translate a GBA ROM](../guides/how-to-translate-a-rom.md).
 - **Edit or repair saves:** Follow [How to edit and repair GBA saves](../guides/how-to-edit-and-repair-saves.md).
 - **Inspect and patch individual assets:** Follow [How to inspect and patch GBA ROM assets](../guides/how-to-inspect-and-patch-assets.md).

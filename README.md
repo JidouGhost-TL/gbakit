@@ -9,7 +9,7 @@ A clean-room Game Boy Advance (GBA) format toolkit in Rust. Inspect and map GBA 
   ```sh
   cargo build --release -p gbakit-cli
   ```
-- **Rust library:** Add `gbakit` to your project (`cargo add gbakit`; workspace crates are built on `formatkit =0.2.3`):
+- **Rust library:** Add `gbakit` from Git (`cargo add --git https://github.com/JidouGhost-TL/gbakit gbakit`; workspace crates are currently `publish = false` and built on `formatkit =0.2.3`, while the 23 standalone audio/e-Reader/Mobiclip crates below are published on `crates.io`):
   ```rust
   let rom = std::fs::read("mygame.gba")?;
   let header = gbakit::rom::AgbHeader::parse(&rom)?;

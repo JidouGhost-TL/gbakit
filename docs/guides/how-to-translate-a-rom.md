@@ -37,21 +37,35 @@ Example `curated.map.json` defining a named tilemap and a `gba.data.schema` tabl
 ```json
 {
   "schema": "formatkit.asset-map.v1",
+  "schema_version": 1,
+  "kit": "gbakit",
+  "media": {
+    "kind": "flat-rom",
+    "fingerprint": {}
+  },
   "entries": [
     {
       "id": "title_tilemap",
-      "format": "gfx.gba-tilemap",
-      "status": "mapped",
       "offset": 2097152,
-      "length": 2048,
-      "relations": { "tileset": "title_tiles", "palette": "title_pal", "width": 32 }
+      "size": 2048,
+      "status": "mapped",
+      "format_id": "gfx.gba-tilemap",
+      "mapping": {
+        "kind": "raw-image",
+        "params": { "width": 32, "height": 32 },
+        "relations": { "tiles": "title_tiles", "palette": "title_pal" }
+      }
     },
     {
       "id": "item_table",
-      "format": "gba.data.schema",
-      "status": "mapped",
       "offset": 3932160,
-      "length": 4200
+      "size": 4200,
+      "status": "mapped",
+      "format_id": "gba.data.schema",
+      "mapping": {
+        "kind": "schema",
+        "schema_ref": "item_table_schema"
+      }
     }
   ]
 }
@@ -72,7 +86,7 @@ gbakit text scan base.gba --table custom.tbl --min-entries 10 --json
 gbakit text extract base.gba --offset 0x1C582D --table custom.tbl --json
 ```
 
-Start a working copy (`work.gba`) if you are editing VWF font sheets or individual strings directly:
+Use distinct output filenames at each step so you never overwrite your input ROM in place:
 
 ```bash
 # Dump a 128-glyph 8x16 2bpp VWF font sheet to PNG
@@ -80,30 +94,30 @@ gbakit text font-dump base.gba \
   --offset 0x200000 --count 128 --width 8 --height 16 --bpp 2 \
   -o font.png
 
-# After editing font.png, re-inject the font sheet into work.gba
+# After editing font.png, re-inject the font sheet into work-font.gba
 gbakit text font-replace base.gba \
   --offset 0x200000 --image font.png --count 128 --width 8 --height 16 --bpp 2 \
-  -o work.gba
+  -o work-font.gba
 
-# Auto-compute and write the updated VWF width table from the edited PNG
-gbakit text font-widths work.gba \
-  --offset 0x633B03 --count 256 \
+# Auto-compute and write the updated 128-entry VWF width table from the edited PNG
+gbakit text font-widths work-font.gba \
+  --offset 0x633B03 --count 128 \
   --from-image font.png --width 8 --height 16 --pad 1 \
-  -o work.gba
+  -o work-widths.gba
 ```
 
 To replace a single raw, LZ77, Intelligent Systems Huffman, or Camelot Huffman string directly (with automatic pointer relocation into `0xFF` free space):
 
 ```bash
-gbakit text replace work.gba \
+gbakit text replace work-widths.gba \
   --offset 0x1C582D --table custom.tbl \
   --text "New translated dialogue!" \
-  --allow-relocate -o work.gba --json
+  --allow-relocate -o work-text.gba --json
 ```
 
-> **Keep your ROM and asset map in sync:** If you modified `work.gba` in this step (especially with `--allow-relocate`), regenerate or refresh `work.map.json` against `work.gba` before running `replace-batch` in Step 6:
+> **Keep your ROM and asset map in sync:** If you modified the ROM in this step (especially with `--allow-relocate`), regenerate or refresh `work.map.json` against `work-text.gba` before running `tile-usage` or `replace-batch`:
 > ```bash
-> gbakit map generate work.gba --with-code-refs --merge curated.map.json -o work.map.json --force
+> gbakit map generate work-text.gba --with-code-refs --merge curated.map.json -o work.map.json --force
 > ```
 > If you do **not** run direct Step 2 edits and instead place all edits in `batch.json`, pass `base.gba` and `base.map.json` straight through to Step 6.
 
@@ -114,17 +128,18 @@ GBA text background tilemaps often reuse a single 8×8 tile index across multipl
 Audit a mapped tilemap entry before editing its exported PNG:
 
 ```bash
-gbakit assets tile-usage work.gba work.map.json --id title_tilemap --json
+gbakit assets tile-usage work-text.gba work.map.json --id title_tilemap --json
 ```
 
 Inspect the JSON report for shared vs. unique 10-bit tile indices and available free tile slots. When shared tiles are present, pass `--allocate` during replacement so `gbakit` allocates free tile slots automatically when edited cells diverge.
 
 ## 4. Expand the ROM if your translation needs free space
 
-If relocated scripts, fonts, or graphics exceed existing `0xFF` trailing space, expand the ROM to the next power of two (up to 32 MiB) before running your final batch build.
+If relocated scripts, fonts, or graphics exceed existing `0xFF` trailing space, expand the ROM to the next power of two (up to 32 MiB) into a new output file before running your final batch build:
 
 ```bash
-gbakit rom expand work.gba --next-pow2 -o work.gba --fill 0xff --force --json
+gbakit rom expand work-text.gba --next-pow2 -o work-expanded.gba --fill 0xff --json
+gbakit map generate work-expanded.gba --with-code-refs --merge curated.map.json -o work.map.json --force
 ```
 
 ## 5. Author an atomic batch specification
@@ -180,7 +195,7 @@ Example `edits/items_en.json` extracted via `gbakit assets extract` and edited f
 Apply all code mods and asset replacements in one atomic pass. `gbakit` checks for byte-range collisions (including against the `0x00..0xC0` GBA header), allocates free tiles if `--allocate` is set, relocates resized extents if `--allow-relocate` is set, recomputes the `0xBD` header checksum once, and optionally writes an `.ips` patch and updated asset map.
 
 ```bash
-gbakit assets replace-batch work.gba work.map.json \
+gbakit assets replace-batch work-expanded.gba work.map.json \
   --spec batch.json \
   --allocate \
   --allow-relocate \
@@ -191,7 +206,7 @@ gbakit assets replace-batch work.gba work.map.json \
   --json
 ```
 
-> **32 MiB ROMs or pre-step edits:** If `work.gba` already differs from `base.gba` (from Step 2 or Step 4) or exceeds 16 MiB (the IPS format ceiling), generate your final distributable patch directly from `base.gba` to `translated.gba` in BPS format:
+> **32 MiB ROMs or pre-step edits:** If your working ROM already differs from `base.gba` (from Step 2 or Step 4) or exceeds 16 MiB (the IPS format ceiling), generate your final distributable patch directly from `base.gba` to `translated.gba` in BPS format:
 > ```bash
 > gbakit patch create base.gba translated.gba -o translation.bps --format bps
 > ```

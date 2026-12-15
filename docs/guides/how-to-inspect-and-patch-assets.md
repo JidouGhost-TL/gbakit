@@ -35,7 +35,7 @@ Before patching any graphic, sample, or table, scan the ROM to find real offsets
 gbakit map generate mygame.gba -o mygame.map.json --force
 
 # 2. Rip graphics to PNGs + a JSON manifest (gives --offset and --palette-offset)
-gbakit gfx rip mygame.gba -o ripped_gfx/ --palettes --tilesets --tilemaps --sprites --force --json
+gbakit gfx rip mygame.gba -o ripped_gfx/ --palettes --tilesets --tilemaps --sprites --json
 
 # 3. Scan audio engines and sample pools (gives sample --offset values)
 gbakit audio scan mygame.gba --json
@@ -70,7 +70,7 @@ gbakit gfx replace mygame.gba \
   --palette-offset 0x137488 \
   --write-palette \
   --allow-relocate \
-  -o modded.gba --json
+  -o modded-gfx.gba --json
 ```
 
 To replace a screenblock tilemap from a Tiled `.tmx` or raw `.scr` file:
@@ -81,7 +81,7 @@ gbakit gfx replace-map mygame.gba \
   --map edited_map.tmx \
   --palette-bank 0 \
   --allow-relocate \
-  -o modded.gba --json
+  -o modded-map.gba --json
 ```
 
 For map-driven tilemap PNG editing (including automatic free-tile allocation for shared 10-bit tile indices), use `gbakit assets replace` with an `--id` from `mygame.map.json`:
@@ -93,20 +93,20 @@ gbakit assets replace mygame.gba \
   --input edited_title.png \
   --allocate \
   --allow-relocate \
-  -o modded.gba --force --json
+  -o modded-tilemap.gba --force --json
 ```
 
 ---
 
 ## 3. Export and replace audio samples
 
-Export sequences/WAVs or compile a SoundFont 2 (`.sf2`) bank from any of the 21 shipped GBA audio engines, or replace an individual DirectSound sample at an `--offset` reported by `gbakit audio scan`:
+Export sequences/WAVs across all 21 shipped GBA audio engines, compile an M4A/Sappy ROM's instrument bank as a playable SoundFont 2 (`.sf2`), or replace an individual DirectSound sample at an `--offset` reported by `gbakit audio scan`:
 
 ```bash
 # Export sequences (MIDI/MOD/S3M) and 16-bit WAV samples
 gbakit audio export mygame.gba -o out_audio/
 
-# Compile a SoundFont 2 bank directly from the ROM
+# Export an M4A / Sappy ROM's instrument bank as a SoundFont 2 (.sf2)
 gbakit audio soundfont mygame.gba -o mygame.sf2 --json
 
 # Replace a sample from a 16-bit WAV (pcm8, dpcm, pcm8-unsigned, ima-adpcm, ima-adpcm-arm)
@@ -115,7 +115,7 @@ gbakit audio replace mygame.gba \
   --wav custom_sfx.wav \
   --codec pcm8 \
   --allow-relocate \
-  -o modded.gba --json
+  -o modded-audio.gba --json
 ```
 
 ---
@@ -139,7 +139,7 @@ gbakit schema decode mygame.gba --schema stats.schema.json --csv stats.csv --jso
 # Patch edited CSV back into a new ROM
 gbakit schema patch mygame.gba --schema stats.schema.json \
   --csv stats.csv \
-  -o modded.gba --json
+  -o modded-schema.gba --json
 ```
 
 For ROMs with a declarative asset map containing `gba.data.schema` entries (including the 49 bundled flagship packs across 22 titles), extract and replace by entry `--id`:
@@ -147,7 +147,7 @@ For ROMs with a declarative asset map containing `gba.data.schema` entries (incl
 ```bash
 gbakit assets extract mygame.gba --asset-map mygame.map.json --id item_table -o items.json --force
 # Edit items.json
-gbakit assets replace mygame.gba --asset-map mygame.map.json --id item_table --input items.json -o modded.gba --force --json
+gbakit assets replace mygame.gba --asset-map mygame.map.json --id item_table --input items.json -o modded-items.gba --force --json
 ```
 
 ---
@@ -183,20 +183,20 @@ gbakit ppu split \
 
 ## 6. Package your changes as a BPS, IPS, or UPS patch
 
-Generate a distributable patch from the original ROM to your modified ROM (prefer `--format bps` for 32 MiB ROMs and built-in CRC-32 checks):
+Generate a distributable patch from the original ROM to your modified ROM (for example `modded-gfx.gba`; prefer `--format bps` for 32 MiB ROMs and built-in CRC-32 checks):
 
 ```bash
-gbakit patch create mygame.gba modded.gba -o my_mod.bps --format bps
+gbakit patch create mygame.gba modded-gfx.gba -o my_mod.bps --format bps
 ```
 
 ## Verify it worked
 
-Verify the modified ROM's `0xBD` header checksum and confirm the patch reproduces `modded.gba` cleanly:
+Verify the modified ROM's `0xBD` header checksum and confirm the patch reproduces `modded-gfx.gba` cleanly:
 
 ```bash
-gbakit checksum modded.gba --json
+gbakit checksum modded-gfx.gba --json
 gbakit patch apply my_mod.bps mygame.gba rebuilt.gba
-cmp modded.gba rebuilt.gba && echo "Verified byte-identical rebuild"
+cmp modded-gfx.gba rebuilt.gba && echo "Verified byte-identical rebuild"
 ```
 
 Expected output:
