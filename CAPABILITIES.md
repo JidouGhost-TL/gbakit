@@ -260,6 +260,14 @@ Formats:
     Shared comm-010 4-section sprite/palette/OAM/animation archive packs (01 00 CC CC 44 00 00 00 header with monotonic palette/tile/OAM/anim offsets across Pluster World, SMT Devil Children, Legend of Dynamic, PukuPuku Tennen Kairanban)
   - text.srw-e0 [text] (tier 3): parse, reproduce
     Banpresto Super Robot Taisen 0xE0..0xEF 12-bit glyph-encoded 0xFF-terminated dialogue and script text banks
+  - compress.eighting-lz [compress] (tier 3): parse, decode, reproduce
+    Eighting byte-run / 8-bit-displacement LZ compression streams wrapping IS-ACG03 graphics (Eyeshield 21 - DevilBats DevilDays)
+  - compress.stellvia-f2 [compress] (tier 3): parse, decode, reproduce
+    Uchuu no Stellvia "F2" zero-byte bitmask 4bpp tile compression streams (4-byte LE mask per tile + strictly non-zero payload bytes)
+  - compress.av-chas [compress] (tier 3): parse, decode, reproduce
+    Amusement Vision CHAR (raw) / CHAC (byte RLE) / CHAS (Okumura 4096-byte ring-buffer LZSS) character compression codec (Shining Force: Resurrection of the Dark Dragon)
+  - studio.av-sprite-bank [studio] (tier 3): parse, reproduce
+    Amusement Vision CHAR/CHAC/CHAS + MEMP/FORM/ANIM sprite containers with full CHAS/CHAC decompression verification (Shining Force: Resurrection of the Dark Dragon)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

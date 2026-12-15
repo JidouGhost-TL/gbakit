@@ -20,11 +20,11 @@ use super::{DetectedFormatExtent, FORMAT_ID_BANPRESTO_SRW_BANK};
 use crate::ROM_BUS_BASE;
 
 /// Minimum entries required in a Banpresto SRW animation bank.
-const MIN_ENTRIES: usize = 8;
+const MIN_ENTRIES: usize = 6;
 /// Maximum entries accepted in a single bank.
 const MAX_ENTRIES: usize = 4_096;
 /// Minimum byte length of a single frame payload.
-const MIN_PAYLOAD_LEN: usize = 8;
+const MIN_PAYLOAD_LEN: usize = 4;
 /// Maximum byte length of a single frame payload.
 const MAX_PAYLOAD_LEN: usize = 0x2000;
 /// Maximum valid `count` field in a record.
@@ -97,7 +97,7 @@ impl BanprestoSrwBank {
                 }
                 let delta = (np - ptr) as usize;
                 if !(MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&delta)
-                    || usize::from(count) > delta
+                    || usize::from(count) > delta.saturating_mul(4)
                 {
                     break;
                 }
@@ -115,7 +115,7 @@ impl BanprestoSrwBank {
                     if last_rel < table_off {
                         let tail_sz = table_off - last_rel;
                         if (MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&tail_sz)
-                            && usize::from(rev_entries[0].count) <= tail_sz
+                            && usize::from(rev_entries[0].count) <= tail_sz.saturating_mul(4)
                         {
                             let mut entries = rev_entries.clone();
                             entries.reverse();
@@ -178,7 +178,9 @@ fn validate_payload_invariants(
             return false;
         }
         let sz = end - rel;
-        if !(MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&sz) || usize::from(ent.count) > sz {
+        if !(MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&sz)
+            || usize::from(ent.count) > sz.saturating_mul(4)
+        {
             return false;
         }
         let first = data[rel];
@@ -193,7 +195,7 @@ fn validate_payload_invariants(
         }
     }
 
-    zero_end * 100 >= cnt * 85 && has_7f * 100 >= cnt * 30
+    zero_end * 100 >= cnt * 85 && has_7f * 100 >= cnt * 20
 }
 
 /// Parse a Banpresto SRW Animation/OAM Frame Bank slice.
@@ -225,7 +227,7 @@ pub fn scan_banpresto_srw_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
             && p1 < cur_bus
             && (MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&((p1 - p0) as usize))
             && a0 > 0
-            && usize::from(a0) <= (p1 - p0) as usize
+            && usize::from(a0) <= ((p1 - p0) as usize).saturating_mul(4)
             && b0 < MAX_FLAGS
             && a1 > 0
             && a1 < MAX_COUNT
@@ -251,7 +253,7 @@ pub fn scan_banpresto_srw_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 }
                 let sz = (p - prev_p) as usize;
                 if !(MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&sz)
-                    || usize::from(prev_a) > sz
+                    || usize::from(prev_a) > sz.saturating_mul(4)
                     || a == 0
                     || a >= MAX_COUNT
                     || b >= MAX_FLAGS
@@ -274,7 +276,7 @@ pub fn scan_banpresto_srw_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
             let tail_sz = i.saturating_sub(last_off);
             if entries.len() >= MIN_ENTRIES
                 && (MIN_PAYLOAD_LEN..=MAX_PAYLOAD_LEN).contains(&tail_sz)
-                && usize::from(prev_a) <= tail_sz
+                && usize::from(prev_a) <= tail_sz.saturating_mul(4)
                 && validate_payload_invariants(&rom[first_off..j], i - first_off, &entries)
             {
                 raw_spans.push((first_off, j));
