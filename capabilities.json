@@ -1246,6 +1246,69 @@
       "notes": "Razorback Developments interleaved 256-color BGR555 palette and compressed-frame FMV banks anchored by strictly-increasing ROM pointer tables"
     },
     {
+      "id": "compress.eighting-4bpp",
+      "category": "compress",
+      "capabilities": [
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Eighting 4bpp column-nibble tile compression (tile presence bitmask + per-column low/high nibble delta bitmasks)"
+    },
+    {
+      "id": "studio.eighting-sprite-frame",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Eighting OAM-descriptor + 4bpp column-nibble compressed sprite frames (Tekken Advance; verified via OAM tile sums and exact pointer-chaining)"
+    },
+    {
+      "id": "compress.mindseye-lz",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Mind's Eye dynamic-window (0..12-bit) bitstream LZ with interleaved gamma match lengths (Sheep AEPP/AHIJ; gated on Thumb decompressor prologue)"
+    },
+    {
+      "id": "compress.konami-mugenborg-lz",
+      "category": "compress",
+      "capabilities": [
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Konami Mugenborg LSB-BE16 LZSS (short 2..5 + long 3..256 backrefs with 0x0000 EOF sentinel)"
+    },
+    {
+      "id": "studio.konami-mugenborg-gfx",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Konami Mugenborg 16-byte palette + multi-chunk tile graphics containers (compressed via compress.konami-mugenborg-lz)"
+    },
+    {
+      "id": "audio.camelot-m4a-dpcm",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Camelot extended M4A negative-size 4-bit DPCM voice samples (16-byte WaveData header with negative sample count + 4-byte state + 4-bit nibble payload; contiguous chain verified)"
+    },
+    {
       "id": "compress.camelot-lz",
       "category": "compress",
       "capabilities": [

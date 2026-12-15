@@ -390,11 +390,11 @@ fn assets_replace_batch_with_pokemon_charmap_strings_and_code_mod() {
 // =============================================================================
 
 #[test]
-fn compress_list_reports_all_40_codecs() {
+fn compress_list_reports_all_43_codecs() {
     let payload = run_ok_json(&["--json", "compress", "list"]);
-    assert_eq!(payload["count"], 40);
+    assert_eq!(payload["count"], 43);
     let codecs = payload["codecs"].as_array().expect("codecs array");
-    assert_eq!(codecs.len(), 40);
+    assert_eq!(codecs.len(), 43);
 
     let ids: Vec<&str> = codecs
         .iter()
@@ -432,6 +432,9 @@ fn compress_list_reports_all_40_codecs() {
         "compress.culture-brain-lz",
         "studio.vv-rle-tilemap",
         "audio.exient-dpcm4",
+        "compress.eighting-4bpp",
+        "compress.mindseye-lz",
+        "compress.konami-mugenborg-lz",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -492,6 +495,9 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("visual-impact-lz87", "compress.visual-impact-lz87"),
         ("gzip", "compress.gzip"),
         ("zlib", "compress.zlib"),
+        ("eighting-4bpp", "compress.eighting-4bpp"),
+        ("mindseye-lz", "compress.mindseye-lz"),
+        ("konami-mugenborg-lz", "compress.konami-mugenborg-lz"),
     ];
 
     for (codec_arg, expected_canonical) in codecs_to_test {

@@ -232,6 +232,18 @@ Formats:
     Exient XGS 4-bit quadratic DPCM audio banks (low-nibble-first signed quadratic delta decoded to clamped 8-bit PCM across FIFA Soccer 06/07 and 2006 FIFA World Cup)
   - studio.razorback-fmv [studio] (tier 3): parse, reproduce
     Razorback Developments interleaved 256-color BGR555 palette and compressed-frame FMV banks anchored by strictly-increasing ROM pointer tables
+  - compress.eighting-4bpp [compress] (tier 3): decode, reproduce
+    Eighting 4bpp column-nibble tile compression (tile presence bitmask + per-column low/high nibble delta bitmasks)
+  - studio.eighting-sprite-frame [studio] (tier 3): parse, decode, reproduce
+    Eighting OAM-descriptor + 4bpp column-nibble compressed sprite frames (Tekken Advance; verified via OAM tile sums and exact pointer-chaining)
+  - compress.mindseye-lz [compress] (tier 3): parse, decode, reproduce
+    Mind's Eye dynamic-window (0..12-bit) bitstream LZ with interleaved gamma match lengths (Sheep AEPP/AHIJ; gated on Thumb decompressor prologue)
+  - compress.konami-mugenborg-lz [compress] (tier 3): decode, reproduce
+    Konami Mugenborg LSB-BE16 LZSS (short 2..5 + long 3..256 backrefs with 0x0000 EOF sentinel)
+  - studio.konami-mugenborg-gfx [studio] (tier 3): parse, decode, reproduce
+    Konami Mugenborg 16-byte palette + multi-chunk tile graphics containers (compressed via compress.konami-mugenborg-lz)
+  - audio.camelot-m4a-dpcm [audio] (tier 3): parse, reproduce
+    Camelot extended M4A negative-size 4-bit DPCM voice samples (16-byte WaveData header with negative sample count + 4-byte state + 4-bit nibble payload; contiguous chain verified)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

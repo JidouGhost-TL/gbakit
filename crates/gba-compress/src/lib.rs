@@ -38,6 +38,7 @@ pub mod camelot_lz;
 pub mod crawfish_lznp;
 pub mod culture_brain_lz;
 pub mod ecd_lzss;
+pub mod eighting_4bpp;
 pub mod exient_dpcm4;
 pub mod ez00;
 pub mod griptonite_huff;
@@ -47,7 +48,9 @@ pub mod impa;
 pub mod jorudan_lz;
 pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
+pub mod konami_mugenborg_lz;
 pub mod lha_lh5;
+pub mod mindseye_lz;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
@@ -104,6 +107,11 @@ pub use ecd_lzss::{
     ECD_LZSS_MAX_MATCH, ECD_LZSS_MAX_OUTPUT, ECD_LZSS_RING_INIT, ECD_LZSS_RING_MASK,
     ECD_LZSS_RING_SIZE, MAGIC_ECD_LZSS, MAGIC_ECD_RAW,
 };
+pub use eighting_4bpp::{
+    decode_eighting_4bpp, decode_eighting_4bpp_framed, decode_eighting_4bpp_with_stats,
+    encode_eighting_4bpp, encode_eighting_4bpp_framed, Eighting4bppStats,
+    EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_4BPP_MAX_TILES, EIGHTING_TILE_BYTES,
+};
 pub use exient_dpcm4::{
     decode_exient_dpcm4, decode_exient_dpcm4_from, encode_exient_dpcm4, nibble_quadratic_delta,
     EXIENT_DPCM4_MAX_OUTPUT,
@@ -147,10 +155,18 @@ pub use konami_lz2bit::{
     decode_konami_lz2bit, encode_konami_lz2bit, validate_konami_lz2bit, KONAMI_LZ2BIT_ARM_SIG,
     KONAMI_LZ2BIT_MAX_OUTPUT, KONAMI_LZ2BIT_THUMB_SIG,
 };
+pub use konami_mugenborg_lz::{
+    decode_konami_mugenborg_lz, decode_konami_mugenborg_lz_with_stats, encode_konami_mugenborg_lz,
+    KonamiMugenborgLzStats, KONAMI_MUGENBORG_LZ_MAX_OUTPUT,
+};
 pub use lha_lh5::{
     decode_lh5_raw, decode_lha, decode_lha_with_stats, detect_lha, encode_lha_lh5, lha_crc16,
     parse_lha_header, LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT,
     LHA_MIN_HEADER_LEN, MAGIC_LH0, MAGIC_LH4, MAGIC_LH5,
+};
+pub use mindseye_lz::{
+    decode_mindseye_lz, decode_mindseye_lz_with_stats, encode_mindseye_lz, MindseyeLzStats,
+    MINDSEYE_LZ_HEADER_LEN, MINDSEYE_LZ_MAX_OUTPUT,
 };
 pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_raw_with_stats, decode_natsume_le_with_stats,
