@@ -69,6 +69,10 @@ pub mod dimps_sprite_bank;
 pub mod dimps_stage;
 pub mod ecd_lzss;
 pub mod eighting_lz;
+pub mod spd1_rle;
+pub mod takara_dpcm;
+pub mod tonkinhouse_lz;
+pub mod youkaidou_lzss;
 pub mod eighting_sprite;
 pub mod eurocom_edl;
 pub mod exient_dpcm4;
@@ -487,6 +491,18 @@ pub const FORMAT_ID_STELLVIA_F2: &str = "compress.stellvia-f2";
 
 /// Canonical format ID for Amusement Vision `CHAR`/`CHAC`/`CHAS` + `MEMP`/`FORM`/`ANIM` sprite containers (`studio.av-sprite-bank`).
 pub const FORMAT_ID_AV_SPRITE_BANK: &str = "studio.av-sprite-bank";
+
+/// Canonical format ID for Nintendo SPD1 / WarioWare 2-stage DMA3-RLE + 4bpp bitpack streams (`compress.spd1-rle`).
+pub const FORMAT_ID_SPD1_RLE: &str = "compress.spd1-rle";
+
+/// Canonical format ID for Starfish / Youkaidou BE-u32 MSB-bitstream Okumura LZSS streams (`compress.youkaidou-lzss`).
+pub const FORMAT_ID_YOUKAIDOU_LZSS: &str = "compress.youkaidou-lzss";
+
+/// Canonical format ID for Takara / Winkysoft 4-mode bitstream DPCM/RLE voice streams (`compress.takara-dpcm`).
+pub const FORMAT_ID_TAKARA_DPCM: &str = "compress.takara-dpcm";
+
+/// Canonical format ID for Tonkin House variable-width MSB-bitstream LZ77 streams (`compress.tonkinhouse-lz`).
+pub const FORMAT_ID_TONKINHOUSE_LZ: &str = "compress.tonkinhouse-lz";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -993,6 +1009,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(eighting_lz::scan_eighting_lz(rom));
     found.extend(stellvia_f2::scan_stellvia_f2(rom));
     found.extend(av_sprite_bank::scan_av_sprite_banks(rom));
+    // Wave O2 (Nintendo/JP High-Dark Engines: SPD1/WarioWare RLE+Bitpack, Youkaidou LZSS, Takara DPCM, Tonkin House LZ)
+    found.extend(spd1_rle::scan_spd1_rle(rom));
+    found.extend(youkaidou_lzss::scan_youkaidou_lzss(rom));
+    found.extend(takara_dpcm::scan_takara_dpcm(rom));
+    found.extend(tonkinhouse_lz::scan_tonkinhouse_lz(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1478,6 +1499,10 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         FORMAT_ID_EIGHTING_LZ => eighting_lz::validate(slice),
+        FORMAT_ID_SPD1_RLE => spd1_rle::validate(slice),
+        FORMAT_ID_YOUKAIDOU_LZSS => youkaidou_lzss::validate(slice),
+        FORMAT_ID_TAKARA_DPCM => takara_dpcm::validate(slice),
+        FORMAT_ID_TONKINHOUSE_LZ => tonkinhouse_lz::validate(slice),
         FORMAT_ID_STELLVIA_F2 => stellvia_f2::validate(slice),
         FORMAT_ID_AV_SPRITE_BANK => {
             let bank = av_sprite_bank::parse(slice).map_err(|e| e.to_string())?;
