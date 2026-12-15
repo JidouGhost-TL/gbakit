@@ -84,6 +84,7 @@ pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_pawapoke_rle;
 pub mod lha_lh5;
+pub mod low_entropy_struct;
 pub mod lv_dir;
 pub mod magicpockets_vfs;
 pub mod map0;
