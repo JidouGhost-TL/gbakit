@@ -1022,6 +1022,27 @@ impl CapabilitiesManifest {
                     notes: "Barking Lizards hash-bucketed named ROM VFS archives (verified from BXFE::FUN_080001ca and B4ME::FUN_080001ca) with exact filename extraction and byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.morgen-vfs",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Morgen Studios / Kiddinx sectioned ROM VFS archives (verified from BUXD::FUN_08117930, BWUD::FUN_08125688, BBXD::FUN_080d0f8c) with empty-section support and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.rel-offset-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Self-sized 4-byte-aligned relative-offset archives (verified from AROP::FUN_080026d6, AFPE::FUN_08037c10, A88E::FUN_0805d8dc, BS5J::FUN_0802aeea) with anti-LUT/pow2 guards and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.counted-offset-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Count-prefixed 4-byte-aligned relative-offset archives (verified from AUCJ::FUN_08000628 and BWFJ::DAT_0800e734 across Namco, Konami, Hudson, Nextech, Banpresto, and Kemco) with byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

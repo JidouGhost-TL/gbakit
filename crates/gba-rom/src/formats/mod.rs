@@ -42,6 +42,7 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod counted_offset_bank;
 pub mod crave_bible_huff;
 pub mod culture_brain_lz_pack;
 pub mod culture_brain_tile_bank;
@@ -82,6 +83,7 @@ pub mod marker_bundles;
 pub mod mbm_mcm;
 pub mod mistic_burp;
 pub mod mobius;
+pub mod morgen_vfs;
 pub mod mto0;
 pub mod mto_lzpack;
 pub mod natsume_le;
@@ -97,6 +99,7 @@ pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod ptr_text;
 pub mod pucrunch;
+pub mod rel_offset_bank;
 pub mod rfx_rar20;
 pub mod riff_scr;
 pub mod rnc2;
@@ -463,6 +466,15 @@ pub const FORMAT_ID_INTI_CREATES_GFX_BANK: &str = "studio.inti-creates-gfx-bank"
 /// Canonical format ID for Barking Lizards hash-bucketed named ROM VFS archives (`studio.barking-lizards-vfs`).
 pub const FORMAT_ID_BARKING_LIZARDS_VFS: &str = "studio.barking-lizards-vfs";
 
+/// Canonical format ID for Morgen Studios / Kiddinx sectioned ROM VFS archives (`studio.morgen-vfs`).
+pub const FORMAT_ID_MORGEN_VFS: &str = "studio.morgen-vfs";
+
+/// Canonical format ID for self-sized 4-byte-aligned relative-offset archives (`studio.rel-offset-bank`).
+pub const FORMAT_ID_REL_OFFSET_BANK: &str = "studio.rel-offset-bank";
+
+/// Canonical format ID for count-prefixed 4-byte-aligned relative-offset archives (`studio.counted-offset-bank`).
+pub const FORMAT_ID_COUNTED_OFFSET_BANK: &str = "studio.counted-offset-bank";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -621,6 +633,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(vv_anim_bank::scan_vv_anim_banks(rom));
     found.extend(inti_creates_gfx_bank::scan_inti_creates_gfx_banks(rom));
     found.extend(barking_lizards_vfs::scan_barking_lizards_vfs(rom));
+    // Wave 17 (Morgen Studios VFS, Self-Sized Rel-Offset Bank, Counted Rel-Offset Bank)
+    found.extend(morgen_vfs::scan_morgen_vfs(rom));
+    found.extend(rel_offset_bank::scan_rel_offset_banks(rom));
+    found.extend(counted_offset_bank::scan_counted_offset_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1181,6 +1197,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let vfs = barking_lizards_vfs::parse(slice).map_err(|e| e.to_string())?;
             let repacked = vfs.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..vfs.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MORGEN_VFS => {
+            let vfs = morgen_vfs::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = vfs.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..vfs.consumed_end()], &repacked)
+        }
+        FORMAT_ID_REL_OFFSET_BANK => {
+            let bank = rel_offset_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_COUNTED_OFFSET_BANK => {
+            let bank = counted_offset_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         other => Err(format!("unknown studio format_id {other:?}")),
     }
