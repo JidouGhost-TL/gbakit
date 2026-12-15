@@ -1151,7 +1151,7 @@
         "reproduce"
       ],
       "tier": 3,
-      "notes": "Vicarious Visions S3D 3D Skater/Model & Animation Containers (versions 6, 7, 8, and 11 across THPS4, Jet Grind Radio, Disney Skate, THUG 1/2, American Sk8land)"
+      "notes": "Vicarious Visions S3D 3D skater/model/animation banks (versions 6, 7, 8, 11 across Tony Hawk's Pro Skater 4, Underground 1/2, American Sk8land, Extreme Skate Adventure, and Jet Grind Radio)"
     },
     {
       "id": "studio.camelot-text-bank",
@@ -1182,6 +1182,68 @@
       ],
       "tier": 3,
       "notes": "Crawfish Interactive Fighter Sprite Banks (8-byte u24-offset + 0x6094 metadata directories and contiguous compressed frame payloads, ARM-fingerprint gated)"
+    },
+    {
+      "id": "studio.konami-kce-lz2bit-table",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Code-anchored Konami KCE 2-bit-tag LZ detached pointer-table archives (6-byte, detached 5-byte, and 11-byte dual-pointer tables with full decompression and byte-exact pointer-chain verification)"
+    },
+    {
+      "id": "audio.mass-media-adpcm",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Code-anchored Mass Media 4-bit IMA ADPCM audio streams (12-byte 0x02 0x04 header + high-nibble-first IMA ADPCM payload, anchored by 89-entry u16 IMA step table)"
+    },
+    {
+      "id": "archive.mass-media-bolt",
+      "category": "archive",
+      "capabilities": [
+        "parse"
+      ],
+      "tier": 3,
+      "notes": "Mass Media BOLT VFS archives (v1 'e' and v2 'f' 16-byte root group tables and 16-byte hashed leaf asset directories with contiguous chaining verification)"
+    },
+    {
+      "id": "studio.vv-rle-tilemap",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Vicarious Visions standalone 16-bit row-indexed RLE tilemap layers (0x8000 repeat / 0xC000 literal run tokens with full row-by-row decompression verification)"
+    },
+    {
+      "id": "audio.exient-dpcm4",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Exient XGS 4-bit quadratic DPCM audio banks (low-nibble-first signed quadratic delta decoded to clamped 8-bit PCM across FIFA Soccer 06/07 and 2006 FIFA World Cup)"
+    },
+    {
+      "id": "studio.razorback-fmv",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Razorback Developments interleaved 256-color BGR555 palette and compressed-frame FMV banks anchored by strictly-increasing ROM pointer tables"
     },
     {
       "id": "compress.camelot-lz",

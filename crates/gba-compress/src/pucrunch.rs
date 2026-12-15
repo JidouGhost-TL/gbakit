@@ -18,8 +18,9 @@ pub const PUCRUNCH_RAW_HEADER_LEN: usize = 16;
 /// Length of the optional Full Fat `u32 LE` uncompressed-size wrapper prefix.
 pub const PUCRUNCH_WRAPPER_LEN: usize = 4;
 
-/// Maximum number of entries in the 1-indexed RLE lookup table (`1..=31`).
-pub const PUCRUNCH_MAX_RLE_TABLE: usize = 31;
+/// Maximum number of entries in the 1-indexed RLE lookup table (`1..=32`; retail GBA PuCrunch
+/// streams such as *The Lord of the Rings: The Two Towers* and *Daredevil* emit `rle_count == 32`).
+pub const PUCRUNCH_MAX_RLE_TABLE: usize = 32;
 
 /// Default maximum decompressed output size (4 MiB) for PuCrunch streams.
 pub const PUCRUNCH_MAX_OUTPUT: usize = 4 * 1024 * 1024;

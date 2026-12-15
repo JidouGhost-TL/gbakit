@@ -213,13 +213,25 @@ Formats:
   - studio.camelot-data-bank [studio] (tier 3): parse
     Camelot GBA before-T u32 relative-offset data banks anchored by the Camelot Master Asset Table
   - studio.vv-s3d [studio] (tier 3): parse, reproduce
-    Vicarious Visions S3D 3D Skater/Model & Animation Containers (versions 6, 7, 8, and 11 across THPS4, Jet Grind Radio, Disney Skate, THUG 1/2, American Sk8land)
+    Vicarious Visions S3D 3D skater/model/animation banks (versions 6, 7, 8, 11 across Tony Hawk's Pro Skater 4, Underground 1/2, American Sk8land, Extreme Skate Adventure, and Jet Grind Radio)
   - studio.camelot-text-bank [studio] (tier 3): parse, reproduce
     Camelot GBA Huffman-Compressed Text Banks (256-string blocks with exact per-string length sum tables across Golden Sun 1/2, Mario Golf, and Mario Tennis)
   - studio.banpresto-srw-bank [studio] (tier 3): parse, reproduce
     Banpresto Super Robot Taisen (ptr, count, flags) Animation/OAM Frame Banks with verified NUL-terminated bitmask payloads
   - studio.crawfish-sfa3-bank [studio] (tier 3): parse, reproduce
     Crawfish Interactive Fighter Sprite Banks (8-byte u24-offset + 0x6094 metadata directories and contiguous compressed frame payloads, ARM-fingerprint gated)
+  - studio.konami-kce-lz2bit-table [studio] (tier 3): parse, decode
+    Code-anchored Konami KCE 2-bit-tag LZ detached pointer-table archives (6-byte, detached 5-byte, and 11-byte dual-pointer tables with full decompression and byte-exact pointer-chain verification)
+  - audio.mass-media-adpcm [audio] (tier 3): parse, decode, reproduce
+    Code-anchored Mass Media 4-bit IMA ADPCM audio streams (12-byte 0x02 0x04 header + high-nibble-first IMA ADPCM payload, anchored by 89-entry u16 IMA step table)
+  - archive.mass-media-bolt [archive] (tier 3): parse
+    Mass Media BOLT VFS archives (v1 'e' and v2 'f' 16-byte root group tables and 16-byte hashed leaf asset directories with contiguous chaining verification)
+  - studio.vv-rle-tilemap [studio] (tier 3): parse, decode, reproduce
+    Vicarious Visions standalone 16-bit row-indexed RLE tilemap layers (0x8000 repeat / 0xC000 literal run tokens with full row-by-row decompression verification)
+  - audio.exient-dpcm4 [audio] (tier 3): parse, decode, reproduce
+    Exient XGS 4-bit quadratic DPCM audio banks (low-nibble-first signed quadratic delta decoded to clamped 8-bit PCM across FIFA Soccer 06/07 and 2006 FIFA World Cup)
+  - studio.razorback-fmv [studio] (tier 3): parse, reproduce
+    Razorback Developments interleaved 256-color BGR555 palette and compressed-frame FMV banks anchored by strictly-increasing ROM pointer tables
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce
