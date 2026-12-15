@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jidoughost-tl.github.io/gbakit/schemas/batch-spec.schema.json",
+  "title": "gbakit BatchSpec",
+  "description": "Atomic batch replacement specification for `gbakit assets replace-batch --spec` (bare array or wrapped object form).",
+  "oneOf": [
+    {
+      "type": "array",
+      "description": "Bare array of asset replacement entries.",
+      "items": { "$ref": "#/$defs/batch_spec_entry" }
+    },
+    {
+      "type": "object",
+      "description": "Wrapped batch object combining optional code_mods and asset replacements.",
+      "properties": {
+        "replacements": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/batch_spec_entry" },
+          "default": []
+        },
+        "code_mods": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/code_mod_spec" },
+          "default": []
+        },
+        "patches": {
+          "type": "array",
+          "description": "Alias for code_mods.",
+          "items": { "$ref": "#/$defs/code_mod_spec" }
+        },
+        "hunks": {
+          "type": "array",
+          "description": "Alias for code_mods.",
+          "items": { "$ref": "#/$defs/code_mod_spec" }
+        },
+        "order": {
+          "type": "string",
+          "enum": ["code-mods-first", "replacements-first"],
+          "default": "code-mods-first"
+        },
+        "allow_overlap": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "anyOf": [
+        { "required": ["replacements"] },
+        { "required": ["code_mods"] },
+        { "required": ["patches"] },
+        { "required": ["hunks"] }
+      ]
+    }
+  ],
+  "$defs": {
+    "offset_spec": {
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        {
+          "type": "string",
+          "pattern": "^\\s*(?:0[xX][0-9a-fA-F]+|[0-9]+)\\s*$"
+        }
+      ]
+    },
+    "hex_or_bytes": {
+      "oneOf": [
+        {
+          "type": "string",
+          "description": "Hex byte string (spaces, commas, underscores, and 0x prefixes allowed)."
+        },
+        {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        }
+      ]
+    },
+    "batch_spec_entry": {
+      "type": "object",
+      "required": ["id"],
+      "oneOf": [
+        { "required": ["input"] },
+        { "required": ["from"] }
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "input": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Path to replacement file, resolved relative to the spec JSON parent directory."
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alias for input."
+        }
+      }
+    },
+    "code_mod_spec": {
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "Raw byte hunk at an explicit ROM offset with optional expected-byte guard.",
+          "required": ["offset", "bytes"],
+          "properties": {
+            "label": { "type": "string" },
+            "name": { "type": "string", "description": "Alias for label." },
+            "offset": { "$ref": "#/$defs/offset_spec" },
+            "bytes": { "$ref": "#/$defs/hex_or_bytes" },
+            "expected": { "$ref": "#/$defs/hex_or_bytes" }
+          }
+        },
+        {
+          "type": "object",
+          "description": "External .ips or .bps patch file path resolved relative to the spec JSON parent directory.",
+          "required": ["patch"],
+          "properties": {
+            "label": { "type": "string" },
+            "name": { "type": "string", "description": "Alias for label." },
+            "patch": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    }
+  }
+}

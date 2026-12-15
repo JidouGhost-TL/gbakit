@@ -16,6 +16,12 @@ A clean-room Game Boy Advance (GBA) format toolkit in Rust. Inspect and map GBA 
   println!("{} [{}] valid={}", header.title, header.game_code, header.is_valid());
   ```
 - **Wiki & Community:** **[GBA Reference Wiki](https://jidoughost-tl.github.io/gbakit/)** · **[GitHub Wiki](https://github.com/JidouGhost-TL/gbakit/wiki)** · **[Community Discord](https://discord.gg/khwxFSVNrS)**
+- **Zero-ROM Synthetic Smoke Test:** Verify any local install with zero retail ROMs:
+  ```sh
+  gbakit --version --json
+  gbakit capabilities --json
+  python3 tools/release-smoke.py --bin target/release/gbakit --json
+  ```
 
 ## Quick CLI Recipes
 
@@ -64,8 +70,22 @@ gbakit patch create mygame.gba translated.gba -o mod.bps --format bps
 | [How to inspect and patch GBA ROM assets](docs/guides/how-to-inspect-and-patch-assets.md) | **How-To** | Discover offsets, rip/replace graphics and audio, patch `gba.data.schema` tables, split PPU dumps, and build BPS/IPS patches. |
 | [Architecture: How gbakit Works](docs/concepts/architecture.md) | **Explanation** | Layered crates, FormatKit contracts, ROM cartography, atomic batching, and slim WASM design tradeoffs. |
 | [CLI Reference](docs/reference/cli-reference.md) | **Reference** | Complete, verified reference for all `gbakit` commands, exit codes, JSON error envelopes, flags, and `BatchSpec` JSON. |
+| [Asset Maps & Batch Replacement](docs/reference/asset-maps.md) | **Reference** | Full specification of `formatkit.asset-map.v1`, extent/relocation rules, `BatchSpec`, and `gbakit map` commands. |
+| [Save Definitions (`gba-save` v2)](docs/reference/save-definitions.md) | **Reference** | Specification of declarative GBA save JSON, 55 checksum algorithms, reversible transforms, and `formatkit-schema` bridge. |
+| [Text Definitions & VWF Fonts](docs/reference/text-definitions.md) | **Reference** | Specification of `.tbl` charmaps, 8 built-in presets, IS/Camelot 16-bit Huffman text, and 1bpp/2bpp VWF fonts. |
+| [GBA Hardware Rules Reference](docs/reference/hardware.md) | **Reference** | Clean-room GBA memory map, 192-byte AGB header & `0xBD` checksum, PPU, BIOS SWIs `0x10..0x18`, audio, and save media. |
+| [JSON Schemas](docs/schemas/formatkit.asset-map.v1.schema.json) | **Schema** | Machine-validated Draft 2020-12 schemas for [asset maps](docs/schemas/formatkit.asset-map.v1.schema.json), [save definitions](docs/schemas/save-definition.schema.json), and [batch specs](docs/schemas/batch-spec.schema.json). |
 | [GBA & Preservation Glossary](docs/reference/glossary.md) | **Reference** | Plain-English definitions of GBA hardware, PPU, audio, save, and FormatKit terms. |
+| [Contributing](CONTRIBUTING.md) & [Release Pipeline](docs/reference/release.md) | **Contributor** | Dev setup, FormatKit boundaries, `#![forbid(unsafe_code)]`, privacy/clean-room gates, WASM + Playwright E2E, and offline bundles. |
 | [CAPABILITIES.md](CAPABILITIES.md) & [FORMATKIT-CHEATSHEET.md](FORMATKIT-CHEATSHEET.md) | **Reference** | Code-generated manifest of all 149 registered formats and FormatKit workflow cheatsheet. |
+
+### Public JSON API & AI Agent Skills
+
+The hosted [GBA Reference Wiki](https://jidoughost-tl.github.io/gbakit/) also serves machine-readable static JSON endpoints and ready-to-load AI agent skill playbooks (100% static, zero ROM bytes):
+
+- **ROM Catalog Index:** `https://jidoughost-tl.github.io/gbakit/data/rom-index.json`
+- **Per-Title Asset Maps (gzipped `formatkit.asset-map.v1`):** `https://jidoughost-tl.github.io/gbakit/data/asset-maps/<slug>.json.gz`
+- **AI Agent Skills:** `https://jidoughost-tl.github.io/gbakit/skills/gbakit-*.md`
 
 ## Verification
 
