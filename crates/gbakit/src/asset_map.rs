@@ -606,6 +606,29 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
         Some(FORMAT_ID_POINTER_TABLE) => 54,
         Some(FORMAT_ID_TEXT_STRING_BANK) => 46,
         Some(FORMAT_ID_ROM_DATA_TABLE) => 42,
+        Some(
+            FORMAT_ID_GFX_TILES_4BPP
+            | FORMAT_ID_GFX_TILES_8BPP
+            | FORMAT_ID_GFX_TILEMAP
+            | FORMAT_ID_GFX_FONT_1BPP
+            | FORMAT_ID_GFX_BITMAP_RGB555,
+        ) => {
+            if entry_id.starts_with("le_")
+                || entry_id.starts_with("gfx_")
+                || entry_id.starts_with("grid2d_")
+                || entry_id.starts_with("uniform_tm_")
+                || entry_id.starts_with("solid_tiles")
+            {
+                41
+            } else if entry_id.starts_with("ptr_")
+                || entry_id.starts_with("sorted_ptr_")
+                || entry_id.starts_with("sibling_")
+            {
+                47
+            } else {
+                58
+            }
+        }
         _ => 75,
     }
 }
@@ -1204,7 +1227,9 @@ fn generate_asset_map_inner(
 
     // 7e. Standalone contiguous string banks, PCM8 wave pools, and unclaimed fixed-stride
     // record tables over remaining unclaimed ROM gaps (Wave D3, prio 42..46).
-    if depth == 0 {
+    // Also runs at depth == 1 for bank-switched (`base_bus_addr == ROM_BUS_BASE`) multi-cart
+    // sub-ROMs so step 7h (`collect_ptr_sibling_consensus_in_gaps`) can propagate their spans.
+    if depth == 0 || base_bus_addr == ROM_BUS_BASE {
         collect_contiguous_typed_banks_in_gaps(rom, &mut accepted);
         // 7f. Contiguous unclaimed-gap raw 4bpp/8bpp tilesets and BG screenblock tilemaps
         // (Goal-95 G2, prio 41 — strictly after all specialized/D1/D3 scanners, before padding at 40).
@@ -2394,9 +2419,10 @@ fn collect_low_entropy_struct_in_gaps(
         scan_2d_metatile_grids_in_range, scan_low_entropy_fonts_1bpp_in_range,
         scan_low_entropy_pointer_tables_in_range, scan_low_entropy_record_and_lut_tables_in_range,
         scan_low_entropy_tilemaps_in_range, scan_low_entropy_tiles_4bpp_in_range,
-        scan_low_entropy_tiles_8bpp_in_range, scan_uniform_tilemaps_in_range, MetatileGridKind,
-        MIN_LE_FONT_1BPP_BYTES, MIN_LE_PTR_TABLE_BYTES, MIN_LE_TILEMAP_BYTES,
-        MIN_LE_TILES_4BPP_BYTES, MIN_LE_TILES_8BPP_BYTES, MIN_METATILE_GRID_2D_BYTES,
+        scan_low_entropy_tiles_8bpp_in_range, scan_solid_color_tile_blocks_in_range,
+        scan_uniform_tilemaps_in_range, MetatileGridKind, SolidTileKind, MIN_LE_FONT_1BPP_BYTES,
+        MIN_LE_PTR_TABLE_BYTES, MIN_LE_TILEMAP_BYTES, MIN_LE_TILES_4BPP_BYTES,
+        MIN_LE_TILES_8BPP_BYTES, MIN_METATILE_GRID_2D_BYTES, MIN_SOLID_TILE_BYTES,
         MIN_UNIFORM_TILEMAP_BYTES,
     };
 
@@ -2678,6 +2704,60 @@ fn collect_low_entropy_struct_in_gaps(
                         id: format!("uniform_tm_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_GFX_TILEMAP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 9: Adjacency-validated solid-color non-zero 4bpp/8bpp tile blocks (`b1a`, prio 41)
+    // ONLY emitted when directly adjacent (<= 32 B) to a verified `gfx.gba-tiles-4bpp` or `gfx.gba-tiles-8bpp`.
+    let solid_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SOLID_TILE_BYTES);
+    let mut solid_extents = Vec::new();
+    for (gs, ge) in solid_gaps {
+        let prev_fmt = accepted
+            .range(..=gs)
+            .next_back()
+            .filter(|(_, (prev_end, _))| *prev_end <= gs && gs - *prev_end <= 32)
+            .and_then(|(_, (_, ext))| ext.format_id.as_deref());
+        let next_fmt = accepted
+            .range(ge..)
+            .next()
+            .filter(|(&next_start, _)| next_start >= ge && next_start - ge <= 32)
+            .and_then(|(_, (_, ext))| ext.format_id.as_deref());
+        let adj_s4 = prev_fmt == Some(FORMAT_ID_GFX_TILES_4BPP);
+        let adj_e4 = next_fmt == Some(FORMAT_ID_GFX_TILES_4BPP);
+        let adj_s8 = prev_fmt == Some(FORMAT_ID_GFX_TILES_8BPP);
+        let adj_e8 = next_fmt == Some(FORMAT_ID_GFX_TILES_8BPP);
+        for blk in scan_solid_color_tile_blocks_in_range(
+            rom, gs, ge, adj_s4, adj_e4, adj_s8, adj_e8,
+        ) {
+            solid_extents.push(blk);
+        }
+    }
+    for blk in solid_extents {
+        let start = blk.offset;
+        let end = start + blk.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            let (id_prefix, fmt_id) = match blk.kind {
+                SolidTileKind::Tiles4bpp => ("solid_tiles4", FORMAT_ID_GFX_TILES_4BPP),
+                SolidTileKind::Tiles8bpp => ("solid_tiles8", FORMAT_ID_GFX_TILES_8BPP),
+            };
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: blk.size,
+                        id: format!("{id_prefix}_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(fmt_id.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
