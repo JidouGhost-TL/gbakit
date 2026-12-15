@@ -312,7 +312,8 @@ pub mod ppu_xfer;
 pub use ppu_xfer::{scan_ppu_transfers, PpuTargetKind, PpuTransferExtent, PpuTransferMechanism};
 pub mod formats;
 pub use formats::{
-    scan_all_studio_formats, scan_all_wave1_formats, validate_studio_format_slice,
+    scan_all_studio_formats, scan_all_wave1_formats, scan_offset_table_archives,
+    validate_studio_format_slice,
     validate_wave1_format_slice, DetectedFormatExtent, FORMAT_ID_A2M_ARCHIVE,
     FORMAT_ID_ALPHADREAM_LZ, FORMAT_ID_ANIM_FRAM,
     FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BARKING_LIZARDS_VFS,
@@ -345,8 +346,8 @@ pub use formats::{
     FORMAT_ID_NAMCO_KW_BPE,
     FORMAT_ID_NAMCO_PF_BPE,
     FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA, FORMAT_ID_NSP8, FORMAT_ID_NSQ0,
-    FORMAT_ID_NST_SOUNDBANK,
-    FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE,
+    FORMAT_ID_NST_SOUNDBANK, FORMAT_ID_OFFSET_SIZE_PAIR_TABLE,
+    FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PAYLOAD_REL_OFFSET_BANK, FORMAT_ID_PIFF_RBHF, FORMAT_ID_PLT_ENGINE,
     FORMAT_ID_PUCRUNCH, FORMAT_ID_REL_OFFSET_BANK, FORMAT_ID_RFX_RAR20, FORMAT_ID_RIFF_SCR, FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N,
     FORMAT_ID_SABARASA_VFS,
     FORMAT_ID_SCRP, FORMAT_ID_SONIC_BATTLE_SPRITE_BANK, FORMAT_ID_STING_LZ16,
@@ -360,7 +361,7 @@ pub use formats::{
     FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT,
-    FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZLIB,
+    FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
 };
 pub use formatkit_layout::tables::{FixedStrideOffsetTable, TableSizeMode};
 

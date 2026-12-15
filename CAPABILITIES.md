@@ -276,6 +276,12 @@ Formats:
     Self-sized 4-byte-aligned relative-offset archives (verified from AROP::FUN_080026d6, AFPE::FUN_08037c10, A88E::FUN_0805d8dc, BS5J::FUN_0802aeea) with anti-LUT/pow2 guards and byte-identical repacking
   - studio.counted-offset-bank [studio] (tier 3): parse, decode, reproduce
     Count-prefixed 4-byte-aligned relative-offset archives (verified from AUCJ::FUN_08000628 and BWFJ::DAT_0800e734 across Namco, Konami, Hudson, Nextech, Banpresto, and Kemco) with byte-identical repacking
+  - studio.offset-size-pair-table [studio] (tier 3): parse, decode, reproduce
+    Generalized (offset, size) contiguous pair-table archives (table-start relative, table-end relative, and absolute 0x08xxxxxx ROM pointer tables) with code-prologue rejection and byte-identical repacking
+  - studio.payload-rel-offset-bank [studio] (tier 3): parse, decode, reproduce
+    Payload-relative and small-count 4-byte-aligned relative-offset archives with anti-LUT/tilemap/code-prologue guards and byte-identical repacking
+  - studio.zero-based-rel-offset-bank [studio] (tier 3): parse, decode, reproduce
+    Zero-based uncounted 4-byte-aligned relative-offset archives with anti-LUT/tilemap/constant-stride/code-prologue guards and byte-identical repacking
   - text.charmap-scripts [text] (tier 2): parse, decode, reproduce, edit
     Charmap table scanning, string extraction, and pointer-aware in-ROM replacement
   - text.huffman-scripts [text] (tier 2): parse, decode, reproduce, edit

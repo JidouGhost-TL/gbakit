@@ -1043,6 +1043,27 @@ impl CapabilitiesManifest {
                     notes: "Count-prefixed 4-byte-aligned relative-offset archives (verified from AUCJ::FUN_08000628 and BWFJ::DAT_0800e734 across Namco, Konami, Hudson, Nextech, Banpresto, and Kemco) with byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "studio.offset-size-pair-table",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Generalized (offset, size) contiguous pair-table archives (table-start relative, table-end relative, and absolute 0x08xxxxxx ROM pointer tables) with code-prologue rejection and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.payload-rel-offset-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Payload-relative and small-count 4-byte-aligned relative-offset archives with anti-LUT/tilemap/code-prologue guards and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "studio.zero-based-rel-offset-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Zero-based uncounted 4-byte-aligned relative-offset archives with anti-LUT/tilemap/constant-stride/code-prologue guards and byte-identical repacking",
+                },
+                FormatCapability {
                     id: "text.charmap-scripts",
                     category: "text",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

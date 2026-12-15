@@ -119,7 +119,131 @@ pub(crate) fn is_synthetic_lut_sequence(offsets: &[u32]) -> bool {
     false
 }
 
-fn payload_is_non_trivial(payload: &[u8]) -> bool {
+/// Reject 16-bit tilemaps or index tables misread as `u32` offsets
+/// (e.g. `0x00010000, 0x00030002, 0x00050004` or `0x00080004, 0x0010000c, ...`).
+pub(crate) fn is_u16_ramp_table(offsets: &[u32]) -> bool {
+    let n = offsets.len();
+    if n < 6 {
+        return false;
+    }
+    let limit = n.min(32);
+    let mut close_hilo = 0usize;
+    for &v in &offsets[1..limit] {
+        let hi = (v >> 16) & 0xFFFF;
+        let lo = v & 0xFFFF;
+        if hi > 0 && hi.abs_diff(lo) <= 64 {
+            close_hilo += 1;
+        }
+    }
+    let checked = limit - 1;
+    if checked >= 4 && close_hilo * 2 >= checked {
+        return true;
+    }
+
+    let mut ramp_diffs = 0usize;
+    let mut total_diffs = 0usize;
+    for pair in offsets[..limit].windows(2) {
+        if pair[1] > pair[0] {
+            let d = pair[1] - pair[0];
+            total_diffs += 1;
+            let hi = (d >> 16) & 0xFFFF;
+            let lo = d & 0xFFFF;
+            if (1..=32).contains(&hi) && (lo <= 32 || lo >= 0xFFE0) {
+                ramp_diffs += 1;
+            }
+        }
+    }
+    total_diffs >= 4 && ramp_diffs * 2 >= total_diffs
+}
+
+/// Reject constant-stride arithmetic progression LUTs (e.g. `0, 100000, 200000, ...` XP tables)
+/// where at least 90% of positive steps share the exact same stride.
+pub(crate) fn is_constant_stride_lut(offsets: &[u32]) -> bool {
+    let mut first_pos: Option<u32> = None;
+    let mut same_as_first = 0usize;
+    let mut total_pos = 0usize;
+    for pair in offsets.windows(2) {
+        if pair[1] > pair[0] {
+            let d = pair[1] - pair[0];
+            total_pos += 1;
+            match first_pos {
+                None => {
+                    first_pos = Some(d);
+                    same_as_first = 1;
+                }
+                Some(f) if d == f => {
+                    same_as_first += 1;
+                }
+                _ => {}
+            }
+        }
+    }
+    total_pos >= 6 && same_as_first * 10 >= total_pos * 9
+}
+
+/// Reject payloads containing ARM/Thumb function prologues or ARM `BX rN` call-via stubs
+/// so generalized offset-table scanners maintain strictly 0 overlap with executable code.
+pub(crate) fn has_arm_thumb_code_prologues(payload: &[u8]) -> bool {
+    let n = payload.len();
+    if n < 64 {
+        return false;
+    }
+
+    // Check head, middle, and tail windows (up to 16 KiB each) for Thumb/ARM prologues
+    // and ARM __call_via_rN (`BX rN`: 0xE12FFF10..=0xE12FFF1E) stubs.
+    let mut windows = [(&payload[..n.min(16_384)]), &[][..], &[][..]];
+    let mut n_win = 1usize;
+    if n > 32_768 {
+        let mid = (n / 2) & !3;
+        let mid_end = (mid + 16_384).min(n);
+        windows[n_win] = &payload[mid..mid_end];
+        n_win += 1;
+    }
+    if n > 16_384 {
+        let tail = (n - 16_384) & !3;
+        windows[n_win] = &payload[tail..n];
+        n_win += 1;
+    }
+
+    let mut total_bytes = 0usize;
+    let mut prologues = 0usize;
+    let mut bx_stubs = 0usize;
+
+    for &win in &windows[..n_win] {
+        total_bytes += win.len();
+        let mut i = 0usize;
+        while i + 2 <= win.len() {
+            let b0 = win[i];
+            let b1 = win[i + 1];
+            // Thumb PUSH {.., lr}: 0xB500, 0xB510, 0xB530, 0xB570, 0xB5F0
+            if b1 == 0xB5 && matches!(b0, 0x00 | 0x10 | 0x30 | 0x70 | 0xF0) {
+                prologues += 1;
+            }
+            if (i & 3) == 0 && i + 4 <= win.len() {
+                let b2 = win[i + 2];
+                let b3 = win[i + 3];
+                // ARM STMFD sp!, {.., lr}: 0xE92D4xxx
+                if b2 == 0x2D && b3 == 0xE9 && (b1 & 0x40) != 0 {
+                    prologues += 1;
+                }
+                // ARM BX rN (__call_via_rN): 0xE12FFF10..=0xE12FFF1E
+                if b3 == 0xE1 && b2 == 0x2F && b1 == 0xFF && (b0 & 0xF0) == 0x10 && b0 != 0x1F {
+                    bx_stubs += 1;
+                }
+            }
+            i += 2;
+        }
+    }
+
+    // Two or more ARM BX rN stubs (e.g. __call_via_r0..r3) strongly indicates an ARM .text section.
+    if bx_stubs >= 2 {
+        return true;
+    }
+    // >= 0.75 prologues per KiB => prologues * 1024 * 4 >= total_bytes * 3
+    total_bytes > 0 && prologues.saturating_mul(4096) >= total_bytes.saturating_mul(3)
+}
+
+pub(crate) fn payload_is_non_trivial(payload: &[u8]) -> bool {
     if payload.len() < 16 {
         return false;
     }
