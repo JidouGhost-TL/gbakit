@@ -116,7 +116,7 @@ impl CapabilitiesManifest {
                     category: "rom",
                     capabilities: vec!["parse", "decode"],
                     tier: 3,
-                    notes: "Pointer-indexed fixed-stride ROM data record banks (4..=512 B uniform stride, >= 8 slices, non-code, non-padding) discovered via monotonic 0x08xxxxxx pointer tables",
+                    notes: "Pointer-indexed fixed-stride ROM data record banks (4..=512 B stride, >=8 slices) and unclaimed contiguous fixed-stride (8..=128 B even, >=16 rows, >=1 KiB) structured ROM record tables validated via dual-coprime column-entropy drop and code/tile rejection",
                 },
                 FormatCapability {
                     id: "rom.record-table",
@@ -966,6 +966,13 @@ impl CapabilitiesManifest {
                     notes: "Ubisoft Milan C_SOUNDBANK v1/v2 audio banks (instrument table, sample offset table, DirectSound signed 8-bit PCM samples, and PSG/envelope descriptors) with PCM decoding and byte-identical repacking",
                 },
                 FormatCapability {
+                    id: "audio.gba-pcm8-pool",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Contiguous standalone signed/unsigned 8-bit DirectSound PCM waveform pools (>=4 KiB) validated via smooth autocorrelation, amplitude, zero-crossing rate, and code/tile rejection",
+                },
+                FormatCapability {
                     id: "compress.rfx-rar20",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
@@ -1195,6 +1202,13 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode"],
                     tier: 3,
                     notes: "Pointer-indexed NUL-terminated printable ASCII and JIS X 0208 Shift-JIS string pools discovered via monotonic 0x08xxxxxx pointer tables",
+                },
+                FormatCapability {
+                    id: "text.gba-string-bank",
+                    category: "text",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Standalone contiguous NUL-terminated printable ASCII and strict JIS X 0208 Shift-JIS string banks (>=6 strings, >=256 B) in unclaimed ROM gaps",
                 },
                 FormatCapability {
                     id: "save.gba-schema-v2",

@@ -33,7 +33,8 @@ use gba_rom::{
     validate_studio_format_slice, AgbHeader,
     ArchiveFormat, PointerTableScanOptions, PpuTargetKind,
     FORMAT_ID_A2M_ARCHIVE, FORMAT_ID_ALPHADREAM_LZ,
-    FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BARKING_LIZARDS_VFS,
+    FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_AUDIO_PCM8_POOL, FORMAT_ID_BANDAI_MMM,
+    FORMAT_ID_BARKING_LIZARDS_VFS,
     FORMAT_ID_BROCCOLI_DMS,
     FORMAT_ID_BROCCOLI_DSC, FORMAT_ID_BROCCOLI_MCM_PIPELINE, FORMAT_ID_BROCCOLI_MMM,
     FORMAT_ID_BROW,
@@ -75,7 +76,8 @@ use gba_rom::{
     FORMAT_ID_WINKYSOFT_LZ, FORMAT_ID_LHA_LH5,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_SONIC_BATTLE_SPRITE_BANK,
     FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
-    FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TEXT_STRING_POOL,
+    FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TEXT_STRING_BANK,
+    FORMAT_ID_TEXT_STRING_POOL,
     FORMAT_ID_TORUS_DPAK,
     FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_UBISOFT_MILAN_SOUNDBANK,
     FORMAT_ID_UBISOFT_MONTREAL_TILEBANK, FORMAT_ID_VANGUARD_SPRITE_PACK, FORMAT_ID_VD_DEV_VC,
@@ -573,12 +575,15 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>) -> u8 {
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
         Some(f) if f.starts_with("video.") => 85,
+        Some(FORMAT_ID_AUDIO_PCM8_POOL) => 44,
         Some(f) if f.starts_with("audio.") => 80,
         Some(f) if f.starts_with("compress.") => 70,
         Some("gfx.gba-palette") => 60,
         Some(f) if f.starts_with("gfx.gba-vram-") => 58,
         Some(FORMAT_ID_TEXT_ASCII_TABLE | FORMAT_ID_TEXT_SJIS_TABLE) => 56,
         Some(FORMAT_ID_POINTER_TABLE) => 54,
+        Some(FORMAT_ID_TEXT_STRING_BANK) => 46,
+        Some(FORMAT_ID_ROM_DATA_TABLE) => 42,
         _ => 75,
     }
 }
@@ -1156,10 +1161,13 @@ fn generate_asset_map_inner(
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
-    // 0xFF (>= 64 KiB) / 0x00 (>= 128 KiB) bank padding over unclaimed gaps
+    // 0xFF (>= 64 KiB) / 0x00 (>= 128 KiB) bank padding over unclaimed gaps,
+    // followed by 8b: standalone contiguous string banks, PCM8 wave pools, and
+    // unclaimed fixed-stride record tables over remaining unclaimed gaps.
     collect_alternating_noisy_padding_in_gaps(rom, &mut accepted, &mut free_space);
     if depth == 0 {
         collect_interior_uniform_padding_in_gaps(rom, &mut accepted);
+        collect_contiguous_typed_banks_in_gaps(rom, &mut accepted);
     }
 
     // Assemble 100% byte-accounted entry list with unknown gaps filled
@@ -1987,6 +1995,139 @@ fn collect_interior_uniform_padding_in_gaps(
                 },
             ),
         );
+    }
+}
+
+/// Helper to collect unclaimed gaps of at least `min_bytes` from `accepted`.
+fn unclaimed_gaps(
+    rom_len: usize,
+    accepted: &BTreeMap<usize, (usize, CandidateExtent)>,
+    min_bytes: usize,
+) -> Vec<(usize, usize)> {
+    let mut gaps = Vec::new();
+    let mut cursor = HEADER_SIZE.min(rom_len);
+    for (&start, &(end, _)) in accepted.iter() {
+        if start > cursor && start - cursor >= min_bytes {
+            gaps.push((cursor, start));
+        }
+        cursor = cursor.max(end);
+    }
+    if rom_len > cursor && rom_len - cursor >= min_bytes {
+        gaps.push((cursor, rom_len));
+    }
+    gaps
+}
+
+/// Scan unclaimed ROM gaps for standalone contiguous string banks
+/// (`text.gba-string-bank`), raw 8-bit PCM wave pools (`audio.gba-pcm8-pool`),
+/// and fixed-stride record tables (`rom.data-table`).
+fn collect_contiguous_typed_banks_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::contiguous_typed_banks::{
+        scan_contiguous_data_tables_in_range, scan_contiguous_pcm8_pools_in_range,
+        scan_contiguous_string_banks_in_range, MIN_DATA_TABLE_BYTES, MIN_PCM8_POOL_BYTES,
+        MIN_STRING_BANK_BYTES,
+    };
+
+    // Pass 1: Contiguous ASCII / Shift-JIS string banks (`text.gba-string-bank`, prio 46)
+    let text_gaps = unclaimed_gaps(rom.len(), accepted, MIN_STRING_BANK_BYTES);
+    let mut text_extents = Vec::new();
+    for (gs, ge) in text_gaps {
+        for bank in scan_contiguous_string_banks_in_range(rom, gs, ge) {
+            text_extents.push(bank);
+        }
+    }
+    for bank in text_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 46,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("text_bank_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_TEXT_STRING_BANK.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 2: Contiguous raw PCM8 audio wave pools (`audio.gba-pcm8-pool`, prio 44)
+    let pcm_gaps = unclaimed_gaps(rom.len(), accepted, MIN_PCM8_POOL_BYTES);
+    let mut pcm_extents = Vec::new();
+    for (gs, ge) in pcm_gaps {
+        for pool in scan_contiguous_pcm8_pools_in_range(rom, gs, ge) {
+            pcm_extents.push(pool);
+        }
+    }
+    for pool in pcm_extents {
+        let start = pool.offset;
+        let end = start + pool.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 44,
+                        offset: start,
+                        size: pool.size,
+                        id: format!("pcm8_pool_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_AUDIO_PCM8_POOL.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 3: Unclaimed fixed-stride record tables (`rom.data-table`, prio 42)
+    let table_gaps = unclaimed_gaps(rom.len(), accepted, MIN_DATA_TABLE_BYTES);
+    let mut table_extents = Vec::new();
+    for (gs, ge) in table_gaps {
+        for tbl in scan_contiguous_data_tables_in_range(rom, gs, ge) {
+            table_extents.push(tbl);
+        }
+    }
+    for tbl in table_extents {
+        let start = tbl.offset;
+        let end = start + tbl.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 42,
+                        offset: start,
+                        size: tbl.size,
+                        id: format!("data_table_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
     }
 }
 
@@ -5396,8 +5537,22 @@ fn test_decode_entry(
             FORMAT_ID_AUDIO_PCM8 => {
                 gba_rom::formats::ptr_typed_bank::validate_pcm8_slice(slice)?;
             }
+            FORMAT_ID_TEXT_STRING_BANK => {
+                gba_rom::formats::contiguous_typed_banks::validate_string_bank_slice(slice)?;
+            }
+            FORMAT_ID_AUDIO_PCM8_POOL => {
+                gba_rom::formats::contiguous_typed_banks::validate_pcm8_pool_slice(
+                    slice,
+                    rom.len(),
+                )?;
+            }
             FORMAT_ID_ROM_DATA_TABLE => {
-                gba_rom::formats::ptr_typed_bank::validate_data_table_slice(slice)?;
+                gba_rom::formats::contiguous_typed_banks::validate_data_table_slice(
+                    slice,
+                    rom.len(),
+                )
+                .map(|_| ())
+                .or_else(|_| gba_rom::formats::ptr_typed_bank::validate_data_table_slice(slice))?;
             }
             _ => {}
         }

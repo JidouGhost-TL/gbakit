@@ -43,6 +43,7 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
@@ -537,6 +538,8 @@ pub const FORMAT_ID_AUDIO_PCM8: &str = "audio.gba-pcm8";
 
 /// Canonical format ID for pointer-indexed fixed-stride ROM data record tables (`rom.data-table`).
 pub const FORMAT_ID_ROM_DATA_TABLE: &str = "rom.data-table";
+
+pub use contiguous_typed_banks::{FORMAT_ID_AUDIO_PCM8_POOL, FORMAT_ID_TEXT_STRING_BANK};
 
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
