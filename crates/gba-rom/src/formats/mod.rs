@@ -32,6 +32,7 @@ pub mod alphadream_ufb2;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod artoon_pack;
+pub mod autodesk_flic;
 pub mod bandai_mmm;
 pub mod barking_lizards_vfs;
 pub mod bpe_archives;
@@ -50,6 +51,7 @@ pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
 pub mod crawfish_lznp;
+pub mod culture_brain_lz;
 pub mod culture_brain_lz_pack;
 pub mod culture_brain_tile_bank;
 pub mod deflate_streams;
@@ -131,6 +133,7 @@ pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
 pub mod sting_lz16;
 pub mod stream53_audio;
+pub mod tantalus_sprite_bank;
 pub mod torus_dpak;
 pub mod torus_southpaw;
 pub mod treasure_gfx;
@@ -344,6 +347,15 @@ pub const FORMAT_ID_CAMELOT_SPRITE_BANK: &str = "studio.camelot-sprite-bank";
 
 /// Canonical format ID for Camelot GBA `before_T` `u32` relative-offset data banks (`studio.camelot-data-bank`).
 pub const FORMAT_ID_CAMELOT_DATA_BANK: &str = "studio.camelot-data-bank";
+
+/// Canonical format ID for Culture Brain standalone/bank-chained MSB-flag LZ77 streams (`compress.culture-brain-lz`).
+pub const FORMAT_ID_CULTURE_BRAIN_LZ: &str = "compress.culture-brain-lz";
+
+/// Canonical format ID for Autodesk FLIC (`FLI` `0xAF11` / `FLC` `0xAF12`) animations (`video.autodesk-flic`).
+pub const FORMAT_ID_AUTODESK_FLIC: &str = "video.autodesk-flic";
+
+/// Canonical format ID for Tantalus 3D scanline-offset sprite banks (`studio.tantalus-sprite-bank`).
+pub const FORMAT_ID_TANTALUS_SPRITE_BANK: &str = "studio.tantalus-sprite-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -788,6 +800,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(natsume_le::scan_natsume_sprite_banks(rom));
     found.extend(camelot_archive::scan_camelot_sprite_banks(rom));
     found.extend(camelot_archive::scan_camelot_data_banks(rom));
+    // Wave L1 (Culture Brain standalone LZ77, Autodesk FLIC animations, Tantalus 3D sprite banks)
+    found.extend(culture_brain_lz::scan_culture_brain_lz(rom));
+    found.extend(autodesk_flic::scan_autodesk_flic(rom));
+    found.extend(tantalus_sprite_bank::scan_tantalus_sprite_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1146,6 +1162,22 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_ECD_LZSS => {
             let asset = ecd_lzss::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_CULTURE_BRAIN_LZ => {
+            let asset = culture_brain_lz::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_AUTODESK_FLIC => {
+            let asset = autodesk_flic::AutodeskFlic::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_TANTALUS_SPRITE_BANK => {
+            let asset =
+                tantalus_sprite_bank::TantalusSpriteBank::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
