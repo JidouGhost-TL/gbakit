@@ -230,8 +230,9 @@ pub use konami_mugenborg_lz::{
     KonamiMugenborgLzStats, KONAMI_MUGENBORG_LZ_MAX_OUTPUT,
 };
 pub use lha_lh5::{
-    decode_lh5_raw, decode_lha, decode_lha_with_stats, detect_lha, encode_lha_lh5, lha_crc16,
-    parse_lha_header, LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT,
+    decode_lh5_raw, decode_lh5_raw_framed, decode_lh5_raw_with_consumed, decode_lha,
+    decode_lha_with_stats, detect_lha, encode_lh5_raw, encode_lh5_raw_framed, encode_lha_lh5,
+    lha_crc16, parse_lha_header, LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT,
     LHA_MIN_HEADER_LEN, MAGIC_LH0, MAGIC_LH4, MAGIC_LH5,
 };
 pub use majesco_nibble_rle::{

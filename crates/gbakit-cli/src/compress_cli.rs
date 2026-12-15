@@ -16,7 +16,7 @@ use gbakit::compress::{
     decode_eighting_lz, decode_exient_dpcm4, decode_ez00, decode_griptonite_huff,
     decode_griptonite_lzrle, decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
     decode_impa, decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
-    decode_konami_mugenborg_lz, decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
+    decode_konami_mugenborg_lz, decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_raylight_pucrunch,
     decode_razorback_pucrunch, decode_refpack, decode_rle, decode_rle_excl,
@@ -33,7 +33,7 @@ use gbakit::compress::{
     encode_exient_dpcm4, encode_ez00, encode_griptonite_huff, encode_griptonite_lzrle, encode_griptonite_m3,
     encode_hudson80, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
     encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz, encode_konami_dict,
-    encode_konami_lzff, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lz11, encode_lz77, encode_lz77_vram,
+    encode_konami_lzff, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lh5_raw_framed, encode_lz11, encode_lz77, encode_lz77_vram,
     encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_lz12, encode_mobius_rle,
     encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
     encode_rare_huff50, encode_raylight_pucrunch, encode_razorback_pucrunch, encode_refpack,
@@ -495,6 +495,13 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["griptonite-lzrle", "griptonite_lzrle"],
         description: "Griptonite Games 0x70-headed LZ-RLE compression (Harry Potter, Lord of the Rings, Lemony Snicket)",
+    },
+    CodecDescriptor {
+        id: "compress.raw-lh5",
+        decode: true,
+        encode: true,
+        aliases: &["raw-lh5", "raw_lh5", "lh5-raw"],
+        description: "Headerless raw LHA -lh5- (8 KiB canonical-Huffman LZSS) with u32 LE size framing (comm-010, MIT P3/P4)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -1011,6 +1018,10 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 .map_err(|e| e.to_string())?;
             Ok(("compress.griptonite-lzrle", out.bytes, out.consumed))
         }
+        "raw-lh5" | "raw_lh5" | "lh5-raw" | "compress.raw-lh5" => {
+            let out = decode_lh5_raw_framed(slice, LHA_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.raw-lh5", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1326,6 +1337,10 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "griptonite-lzrle" | "griptonite_lzrle" | "compress.griptonite-lzrle" => {
             let bytes = encode_griptonite_lzrle(data).map_err(|e| e.to_string())?;
             Ok(("compress.griptonite-lzrle", bytes))
+        }
+        "raw-lh5" | "raw_lh5" | "lh5-raw" | "compress.raw-lh5" => {
+            let bytes = encode_lh5_raw_framed(data).map_err(|e| e.to_string())?;
+            Ok(("compress.raw-lh5", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;

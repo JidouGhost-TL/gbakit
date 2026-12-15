@@ -214,6 +214,7 @@ struct BitReader<'a> {
     pos: usize,
     bit_buf: u32,
     bits_in: u8,
+    bits_consumed: usize,
 }
 
 impl<'a> BitReader<'a> {
@@ -223,6 +224,7 @@ impl<'a> BitReader<'a> {
             pos: 0,
             bit_buf: 0,
             bits_in: 0,
+            bits_consumed: 0,
         }
     }
 
@@ -251,12 +253,21 @@ impl<'a> BitReader<'a> {
     fn drop_bits(&mut self, n: u8) {
         self.ensure(n);
         self.bits_in -= n;
+        self.bits_consumed += usize::from(n);
     }
 
     fn get_bits(&mut self, n: u8) -> u32 {
         let v = self.peek(n);
         self.drop_bits(n);
         v
+    }
+
+    fn bytes_consumed(&self) -> usize {
+        self.bits_consumed.div_ceil(8)
+    }
+
+    fn overread(&self) -> bool {
+        self.bits_consumed > self.data.len().saturating_mul(8)
     }
 }
 
@@ -503,7 +514,11 @@ fn read_c_len(br: &mut BitReader<'_>, pt_table: &HuffTable) -> Result<HuffTable>
     HuffTable::build(NC, &c_len, 12)
 }
 
-fn decode_lh_payload(payload: &[u8], orig_size: usize, np: usize) -> Result<Vec<u8>> {
+fn decode_lh_payload_with_consumed(
+    payload: &[u8],
+    orig_size: usize,
+    np: usize,
+) -> Result<DecodeOutcome> {
     let mut br = BitReader::new(payload);
     let mut out = Vec::with_capacity(orig_size);
     let mut blocksize: usize = 0;
@@ -548,24 +563,64 @@ fn decode_lh_payload(payload: &[u8], orig_size: usize, np: usize) -> Result<Vec<
                 out.push(b);
             }
         }
+        if br.overread() {
+            return Err(Error::Truncated {
+                offset: payload.len(),
+                needed: br.bytes_consumed(),
+                available: payload.len(),
+            });
+        }
     }
 
-    Ok(out)
+    let consumed = br.bytes_consumed().min(payload.len());
+    Ok(DecodeOutcome { bytes: out, consumed })
 }
 
-/// Decode a raw `-lh5-` (8 KiB canonical-Huffman LZSS) payload without a Level-0 LHA header.
-///
-/// Used by studio containers (such as MIT / Rocket Company `P3`/`P4` graphics blocks) that frame
-/// raw `-lh5-` streams with their own uncompressed-size header.
-pub fn decode_lh5_raw(payload: &[u8], orig_size: usize, max_output: usize) -> Result<Vec<u8>> {
-    if orig_size > max_output {
+fn decode_lh_payload(payload: &[u8], orig_size: usize, np: usize) -> Result<Vec<u8>> {
+    decode_lh_payload_with_consumed(payload, orig_size, np).map(|o| o.bytes)
+}
+
+/// Decode a raw `-lh5-` (8 KiB canonical-Huffman LZSS) payload without a Level-0 LHA header,
+/// returning both the uncompressed bytes and the exact compressed byte count consumed.
+pub fn decode_lh5_raw_with_consumed(
+    payload: &[u8],
+    orig_size: usize,
+    max_output: usize,
+) -> Result<DecodeOutcome> {
+    if orig_size == 0 || orig_size > max_output {
         return Err(Error::ResourceLimit {
             resource: "lha_max_output",
             requested: orig_size as u64,
             limit: max_output as u64,
         });
     }
-    decode_lh_payload(payload, orig_size, LhaMethod::Lh5.np())
+    decode_lh_payload_with_consumed(payload, orig_size, LhaMethod::Lh5.np())
+}
+
+/// Decode a raw `-lh5-` (8 KiB canonical-Huffman LZSS) payload without a Level-0 LHA header.
+///
+/// Used by studio containers (such as MIT / Rocket Company `P3`/`P4` graphics blocks and
+/// `comm-010` indexed text archives) that frame raw `-lh5-` streams with their own
+/// uncompressed-size header.
+pub fn decode_lh5_raw(payload: &[u8], orig_size: usize, max_output: usize) -> Result<Vec<u8>> {
+    decode_lh5_raw_with_consumed(payload, orig_size, max_output).map(|o| o.bytes)
+}
+
+/// Decode a `u32` little-endian size-prefixed raw `-lh5-` stream (used by `gbakit compress`).
+pub fn decode_lh5_raw_framed(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
+    if input.len() < 4 {
+        return Err(Error::Truncated {
+            offset: 0,
+            needed: 4,
+            available: input.len(),
+        });
+    }
+    let orig_size = u32::from_le_bytes([input[0], input[1], input[2], input[3]]) as usize;
+    let outcome = decode_lh5_raw_with_consumed(&input[4..], orig_size, max_output)?;
+    Ok(DecodeOutcome {
+        bytes: outcome.bytes,
+        consumed: 4 + outcome.consumed,
+    })
 }
 
 /// Decode a Level-0 LHA (`-lh5-` / `-lh4-` / `-lh0-`) archive member, verifying header checksum
@@ -624,18 +679,12 @@ fn build_lha_member(method: LhaMethod, filename: &[u8], orig_size: usize, crc16:
     Ok(out)
 }
 
-/// Encode raw bytes into a valid Level-0 `-lh5-` LHA archive member (fixed 8-bit literal Huffman
-/// block with CRC-16-IBM and valid header checksum).
-pub fn encode_lha_lh5(data: &[u8]) -> Result<Vec<u8>> {
+/// Encode raw bytes into a headerless `-lh5-` payload (fixed 8-bit literal Huffman blocks).
+pub fn encode_lh5_raw(data: &[u8]) -> Result<Vec<u8>> {
     if data.is_empty() || data.len() > LHA_MAX_OUTPUT {
         return Err(Error::Malformed("lha_encode_len: input must be 1..=LHA_MAX_OUTPUT".into()));
     }
 
-    // Emit chunks of up to 32768 literals using a canonical 8-bit uniform code for bytes 0..256:
-    // - t_table: single symbol 10 (meaning c_len = 10 - 2 = 8 for every symbol)
-    // - c_table: n = 256 (0x100), followed by 0 bits per symbol (since t_table has single sym!)
-    // - p_table: single symbol 0
-    // - literals: 8 bits each!
     let mut payload = Vec::with_capacity(data.len() + 32);
     let mut cur_byte: u8 = 0;
     let mut bits: u8 = 0;
@@ -653,12 +702,9 @@ pub fn encode_lha_lh5(data: &[u8]) -> Result<Vec<u8>> {
 
     for chunk in data.chunks(32_768) {
         push_bits(chunk.len() as u32, 16, &mut payload);
-        // t_table: n=0 (5 bits), single sym = 10 (5 bits -> c_len = 8)
         push_bits(0, TBIT as u8, &mut payload);
         push_bits(10, TBIT as u8, &mut payload);
-        // c_table: n=256 (9 bits); each of 256 symbols decodes from single-sym t_table in 0 bits!
         push_bits(256, CBIT as u8, &mut payload);
-        // p_table: n=0 (4 bits), single sym = 0 (4 bits)
         push_bits(0, PBIT as u8, &mut payload);
         push_bits(0, PBIT as u8, &mut payload);
         for &b in chunk {
@@ -668,7 +714,22 @@ pub fn encode_lha_lh5(data: &[u8]) -> Result<Vec<u8>> {
     if bits > 0 {
         payload.push(cur_byte << (8 - bits));
     }
+    Ok(payload)
+}
 
+/// Encode raw bytes into a `u32` little-endian size-prefixed raw `-lh5-` stream (used by `gbakit compress`).
+pub fn encode_lh5_raw_framed(data: &[u8]) -> Result<Vec<u8>> {
+    let payload = encode_lh5_raw(data)?;
+    let mut out = Vec::with_capacity(4 + payload.len());
+    out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    out.extend_from_slice(&payload);
+    Ok(out)
+}
+
+/// Encode raw bytes into a valid Level-0 `-lh5-` LHA archive member (fixed 8-bit literal Huffman
+/// block with CRC-16-IBM and valid header checksum).
+pub fn encode_lha_lh5(data: &[u8]) -> Result<Vec<u8>> {
+    let payload = encode_lh5_raw(data)?;
     let crc = lha_crc16(data);
     build_lha_member(LhaMethod::Lh5, b"data.bin", data.len(), crc, &payload)
 }

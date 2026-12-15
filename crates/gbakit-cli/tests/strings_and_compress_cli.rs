@@ -460,6 +460,7 @@ fn compress_list_reports_all_68_codecs() {
         "compress.refpack",
         "compress.raylight-pucrunch",
         "compress.griptonite-lzrle",
+        "compress.raw-lh5",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -533,6 +534,7 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("refpack", "compress.refpack"),
         ("raylight-pucrunch", "compress.raylight-pucrunch"),
         ("griptonite-lzrle", "compress.griptonite-lzrle"),
+        ("raw-lh5", "compress.raw-lh5"),
     ];
 
     for (codec_arg, expected_canonical) in codecs_to_test {
