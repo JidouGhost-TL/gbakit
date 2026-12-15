@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::asset_map::{is_schema_entry, schema_entry_params, sha256_hex, AssetEntry, AssetMap};
 use crate::schema_data::{patch_schema_json, verify_schema_data};
+use crate::strings_bundle::{patch_strings_bundle, StringsBundle};
 
 /// GBA header complement checksum byte offset (`0xBD`).
 const GBA_CHECKSUM_OFFSET: usize = 0xBD;
@@ -254,6 +255,12 @@ pub enum BatchReplaceInput {
     Image(Image),
     /// Structured JSON (for `gba.data.schema` entries).
     Json(serde_json::Value),
+    /// Delimited string bundle (`gbakit.strings.v1`, `.strings.json`) with optional base dir
+    /// for resolving relative `.tbl` charmap paths.
+    Strings {
+        bundle: StringsBundle,
+        base_dir: Option<std::path::PathBuf>,
+    },
     /// Raw binary payload bytes.
     Bytes(Vec<u8>),
 }
@@ -1386,6 +1393,39 @@ fn apply_one_asset_replacement(
                 relocated: reloc,
                 approximated_pixels: 0,
                 actions: vec![format!("{}: schema patched {new_b} bytes at {w_off:#x}", rep.id)],
+            })
+        }
+        BatchReplaceInput::Strings { bundle, base_dir } => {
+            let (orig_payload, codec, _, _) = decode_entry_payload(rom, &entry)?;
+            let patched_payload =
+                patch_strings_bundle(&orig_payload, bundle, base_dir.as_deref())
+                    .map_err(|e| format!("{}: {e}", rep.id))?;
+            let stored = match codec {
+                GfxCompression::Raw => patched_payload,
+                other => compress_gfx(&patched_payload, other)
+                    .map_err(|e| format!("{}: recompress strings payload: {e}", rep.id))?,
+            };
+            let (old_b, new_b, w_off, reloc) = write_entry_bytes(
+                rom,
+                map,
+                &rep.id,
+                &stored,
+                options.allow_relocate,
+                written_spans,
+            )?;
+            Ok(BatchReplaceEntry {
+                id: rep.id.clone(),
+                old_bytes: old_b,
+                new_bytes: new_b,
+                delta_bytes: new_b as isize - old_b as isize,
+                written_offset: w_off,
+                relocated: reloc,
+                approximated_pixels: 0,
+                actions: vec![format!(
+                    "{}: patched {} string record(s) ({new_b} bytes at {w_off:#x})",
+                    rep.id,
+                    bundle.strings.len()
+                )],
             })
         }
         BatchReplaceInput::Bytes(bytes) => {

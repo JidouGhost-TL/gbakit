@@ -58,6 +58,7 @@ use gbakit::sound::{
 
 mod archive;
 mod capabilities;
+mod compress_cli;
 mod detect;
 mod ereader;
 mod link;
@@ -4147,10 +4148,10 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Decode GBA BIOS and studio compression streams
+    /// List, decode, and encode GBA BIOS and studio compression streams (26 codecs)
     Compress {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
+        #[command(subcommand)]
+        command: compress_cli::CompressCommands,
     },
     /// Create, apply, and test IPS/BPS/UPS and debug-menu patches
     Patch {
@@ -5035,9 +5036,8 @@ fn main() -> ExitCode {
             let (full, json) = build_legacy_args("multiboot", args, cli.json);
             (dispatch_legacy(&full), json)
         }
-        Commands::Compress { args } => {
-            let (full, json) = build_legacy_args("compress", args, cli.json);
-            (dispatch_legacy(&full), json)
+        Commands::Compress { command } => {
+            (compress_cli::dispatch_compress(command, cli.json), cli.json)
         }
         Commands::Patch { args } => {
             let (full, json) = build_legacy_args("patch", args, cli.json);

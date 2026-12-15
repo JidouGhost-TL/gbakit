@@ -25,3 +25,4 @@ pub mod replace_batch;
 pub mod rfu;
 pub mod schema_csv;
 pub mod schema_data;
+pub mod strings_bundle;

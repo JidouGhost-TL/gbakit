@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use clap::Subcommand;
 use formatkit_patch::ips;
 use gbakit::asset_map::{
-    export_assets_with_map, generate_asset_map, is_schema_entry, render_asset_map_markdown,
-    schema_entry_params, verify_asset_map, AssetMap, GenerateOptions,
+    decode_compressed_slice, export_assets_with_map, generate_asset_map, is_schema_entry,
+    render_asset_map_markdown, schema_entry_params, verify_asset_map, AssetMap, GenerateOptions,
 };
 use gbakit::gfx::decode_image_rgba;
 use gbakit::replace_batch::{
@@ -18,6 +18,9 @@ use gbakit::replace_batch::{
 use gbakit::rom::{replace_extent_in_rom, ExtentReplaceOptions};
 use gbakit::schema_data::{
     decode_schema_json, patch_schema_json, verify_schema_data, FORMAT_ID_DATA_SCHEMA,
+};
+use gbakit::strings_bundle::{
+    detect_strings_bundle, extract_strings_bundle, load_charmap_spec, parse_terminator_hex,
 };
 
 #[derive(Subcommand, Debug)]
@@ -95,7 +98,7 @@ pub enum AssetsCommands {
         #[arg(long = "force")]
         force: bool,
     },
-    /// Replace a mapped asset in a ROM (supports schema JSON, tilemap PNG with --allocate, or raw binary)
+    /// Replace a mapped asset in a ROM (supports .strings.json, schema JSON, tilemap PNG with --allocate, or raw binary)
     Replace {
         /// Path to the GBA ROM image
         rom: PathBuf,
@@ -105,8 +108,8 @@ pub enum AssetsCommands {
         /// Entry ID in the asset map to replace
         #[arg(long = "id")]
         id: String,
-        /// Replacement input file (schema JSON, tilemap PNG/PPM, or raw binary)
-        #[arg(long = "input")]
+        /// Replacement input file (.strings.json, schema JSON, tilemap PNG/PPM, or raw binary)
+        #[arg(long = "input", alias = "from")]
         input: PathBuf,
         /// Output path for the patched GBA ROM
         #[arg(short = 'o', long = "output")]
@@ -117,6 +120,28 @@ pub enum AssetsCommands {
         /// Allow relocating the replaced extent into ROM free space if resized
         #[arg(long = "allow-relocate")]
         allow_relocate: bool,
+        /// Overwrite an existing output file
+        #[arg(long = "force")]
+        force: bool,
+    },
+    /// Split a mapped ROM entry into delimited string records (.strings.json)
+    Strings {
+        /// Path to the GBA ROM image
+        rom: PathBuf,
+        /// Path to the formatkit.asset-map.v1 JSON file
+        map: PathBuf,
+        /// Entry ID in the asset map to split into strings
+        #[arg(long = "id")]
+        id: String,
+        /// Charmap preset name or path to a custom .tbl file (default: entry table or ascii)
+        #[arg(long = "table")]
+        table: Option<String>,
+        /// Hex byte sequence terminator (e.g. 00, FF, 00FF; defaults to charmap terminator or 00)
+        #[arg(long = "terminator")]
+        terminator: Option<String>,
+        /// Write .strings.json to this file instead of stdout
+        #[arg(short = 'o', long = "output")]
+        output: Option<PathBuf>,
         /// Overwrite an existing output file
         #[arg(long = "force")]
         force: bool,
@@ -587,6 +612,60 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 return Ok(());
             }
 
+            if let Some(bundle) = detect_strings_bundle(&input, &raw_input)? {
+                let base_dir = input.parent().map(|p| p.to_path_buf());
+                let outcome = replace_batch_with_code_mods(
+                    &rom_bytes,
+                    &map,
+                    &[BatchReplacement {
+                        id: id.clone(),
+                        input: BatchReplaceInput::Strings { bundle, base_dir },
+                    }],
+                    &[],
+                    BatchOrder::CodeModsFirst,
+                    &BatchReplaceOptions {
+                        allocate,
+                        allow_overlap: false,
+                        allow_relocate,
+                    },
+                )?;
+                if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)
+                        .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+                }
+                fs::write(&output, &outcome.rom)
+                    .map_err(|e| format!("write {}: {e}", output.display()))?;
+                let rep = &outcome.entries[0];
+                if as_json {
+                    let summary = serde_json::json!({
+                        "id": id,
+                        "format_id": entry.format_id,
+                        "written_offset": rep.written_offset,
+                        "written_bytes": rep.new_bytes,
+                        "relocated": rep.relocated,
+                        "checksum": outcome.checksum,
+                        "checksum_hex": format!("0x{:02X}", outcome.checksum),
+                        "actions": rep.actions,
+                        "output": output.display().to_string(),
+                    });
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "Replaced {} ({} bytes at 0x{:08X}, relocated={}, checksum=0x{:02X}) -> {}",
+                        id,
+                        rep.new_bytes,
+                        rep.written_offset,
+                        rep.relocated,
+                        outcome.checksum,
+                        output.display()
+                    );
+                }
+                return Ok(());
+            }
+
             let off = entry
                 .offset
                 .ok_or_else(|| format!("entry {id:?} is missing offset"))?
@@ -779,6 +858,9 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                     let img = decode_image_rgba(&raw)
                         .map_err(|e| format!("decode image {}: {e}", in_path.display()))?;
                     BatchReplaceInput::Image(img)
+                } else if let Some(bundle) = detect_strings_bundle(&in_path, &raw)? {
+                    let base_dir = in_path.parent().map(|p| p.to_path_buf());
+                    BatchReplaceInput::Strings { bundle, base_dir }
                 } else if is_schema_entry(entry) {
                     let text = std::str::from_utf8(&raw)
                         .map_err(|e| format!("read {}: {e}", in_path.display()))?;
@@ -865,6 +947,113 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 for action in &outcome.actions {
                     println!("  - {action}");
                 }
+            }
+            Ok(())
+        }
+        AssetsCommands::Strings {
+            rom,
+            map,
+            id,
+            table,
+            terminator,
+            output,
+            force,
+        } => {
+            if let Some(ref out_path) = output {
+                check_file_overwrite(out_path, force)?;
+            }
+            let rom_bytes =
+                fs::read(&rom).map_err(|e| format!("read {}: {e}", rom.display()))?;
+            let asset_map = read_asset_map(&map)?;
+            let entry = asset_map
+                .entries
+                .iter()
+                .find(|e| e.id == id)
+                .ok_or_else(|| format!("entry {id:?} not found in asset map"))?;
+            let off = entry
+                .offset
+                .ok_or_else(|| format!("entry {id:?} is missing offset"))?
+                as usize;
+            let size = entry.size as usize;
+            let end = off
+                .checked_add(size)
+                .filter(|&e| e <= rom_bytes.len())
+                .ok_or_else(|| format!("entry {id:?} out of ROM bounds"))?;
+            let raw_slice = &rom_bytes[off..end];
+
+            let (payload, entry_rom_offset) = match entry.format_id.as_deref() {
+                Some(fmt) if fmt.starts_with("compress.") => {
+                    let decoded = decode_compressed_slice(fmt, raw_slice)
+                        .map_err(|e| format!("{id}: decompress {fmt}: {e}"))?;
+                    (decoded, None)
+                }
+                _ => (raw_slice.to_vec(), Some(off)),
+            };
+
+            let table_from_map = entry
+                .mapping
+                .as_ref()
+                .and_then(|m| m.params.as_ref())
+                .and_then(|p| {
+                    p.get("table")
+                        .or_else(|| p.get("charmap"))
+                        .and_then(|v| v.as_str())
+                });
+            let effective_table = table.as_deref().or(table_from_map);
+            let map_dir = map.parent();
+            let (charmap, table_label) = load_charmap_spec(effective_table, map_dir)?;
+
+            let term_override = match terminator.as_deref() {
+                Some(spec) => Some(parse_terminator_hex(spec)?),
+                None => None,
+            };
+
+            let bundle = extract_strings_bundle(
+                &id,
+                &payload,
+                entry_rom_offset,
+                &charmap,
+                &table_label,
+                term_override.as_deref(),
+            )?;
+
+            let json_text = serde_json::to_string_pretty(&bundle)
+                .map_err(|e| format!("serialize strings bundle: {e}"))?;
+
+            if let Some(out_path) = output {
+                if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                    fs::create_dir_all(parent)
+                        .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+                }
+                fs::write(&out_path, &json_text)
+                    .map_err(|e| format!("write {}: {e}", out_path.display()))?;
+                if as_json {
+                    let receipt = serde_json::json!({
+                        "schema": bundle.schema,
+                        "entry_id": bundle.entry_id,
+                        "table": bundle.table,
+                        "terminator": bundle.terminator,
+                        "entry_offset": bundle.entry_offset,
+                        "entry_size": bundle.entry_size,
+                        "string_count": bundle.strings.len(),
+                        "output": out_path.display().to_string(),
+                    });
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&receipt).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "Extracted {} string(s) from {} (table={}, terminator=0x{}) -> {}",
+                        bundle.strings.len(),
+                        bundle.entry_id,
+                        bundle.table,
+                        bundle.terminator,
+                        out_path.display()
+                    );
+                }
+            } else {
+                println!("{json_text}");
             }
             Ok(())
         }
