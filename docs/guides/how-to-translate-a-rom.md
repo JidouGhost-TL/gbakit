@@ -2,7 +2,7 @@
 
 Localize text scripts, variable-width fonts, tilemap graphics, structured data tables, and assembly code mods in a single atomic build pipeline that guards against byte collisions and produces a distributable IPS patch.
 
-> **Workflow scope:** `gbakit text extract` and `text replace` handle targeted single-offset strings with automatic pointer relocation. For bulk structured tables (items, moves, menus), use `gbakit table scan` → `export-schema` → `schema decode --csv` → `schema patch --csv` (or `gba.data.schema` JSON entries inside `replace-batch`). Assembly/VWF hooks in `code_mods` are assembled externally (for example, with `armips` or `devkitARM`) and applied safely by `gbakit` with `expected` byte guards.
+> **Workflow scope:** Use `gbakit assets strings` → edit `.strings.json` → `gbakit assets replace` / `replace-batch` for bulk delimited dialogue banks (including custom `.tbl` charmaps and compressed entries). Use `gbakit text extract` / `text replace` for targeted single-offset strings (including IS/Camelot Huffman), and `gbakit table scan` → `export-schema` → `schema decode --csv` → `schema patch --csv` (or `gba.data.schema` JSON entries inside `replace-batch`) for structured data tables (items, moves, menus). Assembly/VWF hooks in `code_mods` are assembled externally (for example, with `armips` or `devkitARM`) and applied safely by `gbakit` with `expected` byte guards.
 
 ### Learning objectives
 
@@ -106,6 +106,20 @@ gbakit text font-widths work-font.gba \
   -o work-widths.gba
 ```
 
+To bulk-extract a mapped text bank (raw or compressed) into an editable `.strings.json` bundle, edit the strings in place, and re-inject via `assets replace` (or include it in `batch.json` in Step 5):
+
+```bash
+# Split a mapped ROM entry into delimited string records (.strings.json)
+gbakit assets strings base.gba base.map.json \
+  --id dialogue_bank --table custom.tbl --terminator 00 \
+  -o edits/dialogue_en.strings.json
+
+# After editing edits/dialogue_en.strings.json, patch a single bank directly (or put it in batch.json)
+gbakit assets replace base.gba --asset-map base.map.json \
+  --id dialogue_bank --input edits/dialogue_en.strings.json \
+  --allow-relocate -o work-dialogue.gba --json
+```
+
 To replace a single raw, LZ77, Intelligent Systems Huffman, or Camelot Huffman string directly (with automatic pointer relocation into `0xFF` free space):
 
 ```bash
@@ -144,7 +158,7 @@ gbakit map generate work-expanded.gba --with-code-refs --merge curated.map.json 
 
 ## 5. Author an atomic batch specification
 
-Create a `batch.json` file that combines externally assembled `code_mods` (raw hex hunks with `expected` byte guards, or external `.ips`/`.bps` patches) and declarative asset `replacements` (edited tilemap PNGs, `gba.data.schema` JSON files, or raw binaries).
+Create a `batch.json` file that combines externally assembled `code_mods` (raw hex hunks with `expected` byte guards, or external `.ips`/`.bps` patches) and declarative asset `replacements` (edited `.strings.json` bundles, tilemap PNGs, `gba.data.schema` JSON files, or raw binaries).
 
 > **Path resolution:** Relative `input` and `patch` paths inside `batch.json` resolve relative to **`batch.json`'s parent directory**, not your current working directory.
 
@@ -165,6 +179,10 @@ Create a `batch.json` file that combines externally assembled `code_mods` (raw h
     }
   ],
   "replacements": [
+    {
+      "id": "dialogue_bank",
+      "input": "edits/dialogue_en.strings.json"
+    },
     {
       "id": "title_tilemap",
       "input": "edits/title_en.png"
@@ -216,7 +234,7 @@ gbakit assets replace-batch work-expanded.gba work.map.json \
 Check both the `0xBD` header complement checksum and the updated asset map against `translated.gba`.
 
 ```bash
-gbakit checksum translated.gba --json
+gbakit checksum translated.gba --check --json
 gbakit map verify translated.gba translated.map.json --json
 ```
 

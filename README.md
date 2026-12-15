@@ -26,9 +26,9 @@ A clean-room Game Boy Advance (GBA) format toolkit in Rust. Inspect and map GBA 
 ## Quick CLI Recipes
 
 ```sh
-# Inspect header, backup tags, and 0xBD checksum
+# Inspect header, backup tags, and 0xBD checksum (use --check for CI exit-1 gating)
 gbakit info mygame.gba
-gbakit checksum mygame.gba --json
+gbakit checksum mygame.gba --check --json
 
 # Generate and verify a declarative ROM asset map
 gbakit map generate mygame.gba -o mygame.map.json
@@ -40,25 +40,32 @@ gbakit save decode BPEE clean.sav
 gbakit save set clean.sav play_time_hours 123 -o edited.sav --format BPEE
 gbakit save fix AHRE damaged.sav -o repaired.sav
 
-# Rip graphics, export audio/SoundFont, apply atomic translations, or unlock debug menus
+# Discover & render 21-engine soundtracks, decode/encode 26 compression codecs, or rip graphics/SF2
+gbakit sound list mygame.gba --json
+gbakit sound render mygame.gba --track 0 -o track_000.wav --seconds 30
+gbakit compress list --json
+gbakit compress decode --codec bios-lz77 mygame.gba --offset 0x100000 -o raw.bin
+gbakit compress encode --codec bios-lz77-vram raw.bin -o repacked.lz77
 gbakit gfx rip mygame.gba -o out_gfx/
-gbakit audio export mygame.gba -o out_audio/
 gbakit audio soundfont mygame.gba -o mygame.sf2
+
+# Bulk-extract delimited strings (.strings.json), apply atomic translations, or unlock debug menus
+gbakit assets strings base.gba base.map.json --id dialogue_bank -o dialogue.strings.json
 gbakit assets replace-batch base.gba base.map.json --spec batch.json -o translated.gba --allocate --allow-relocate
-gbakit patch debug-menu mygame.gba -o mygame.debug.gba
-gbakit patch create mygame.gba translated.gba -o mod.bps --format bps
+gbakit patch debug-menu mygame.gba -o mygame.debug.gba --json
+gbakit patch create mygame.gba translated.gba -o mod.bps --format bps --json
 ```
 
 ## Supported Operations and Limits
 
 | Area | Capabilities | Limits |
 | --- | --- | --- |
-| **ROM Inspection & Maps** | 192-byte AGB header, `0xBD` checksum verify/fix, SDK backup tags, power-of-2 expansion up to 32 MiB, `formatkit.asset-map.v1` generate/merge/verify/export across 149 registered formats. | `gbakit` is a format toolkit, not an emulator; runtime verification requires an emulator (such as mGBA) or real hardware. |
+| **ROM Inspection & Maps** | 192-byte AGB header, `0xBD` checksum verify/`--check`/fix, SDK backup tags, power-of-2 expansion up to 32 MiB, `formatkit.asset-map.v1` generate/merge/verify/export across 149 registered formats. | `gbakit` is a format toolkit, not an emulator; runtime verification requires an emulator (such as mGBA) or real hardware. |
 | **Battery Saves** | 1,451 embedded save definitions across 54+ checksum algorithms, reversible transforms (`XorKeyMask`, `DynamicRotate`, EEPROM `rev8`), geometry trimming, JSON/CSV schema export, and transactional checksum repair. | `save fix` recomputes checksums and syncs `CopyGroup` mirrors; it refuses blank `0x00`/`0xFF` or broken-magic files and cannot reconstruct overwritten gameplay bytes or prove in-game menu acceptance. |
 | **Graphics & PPU** | Rip and replace 4bpp/8bpp tilesets, BGR555 palettes, screenblock tilemaps (`.tmx`/`.scr`/PNG with `--allocate`), BIOS recompression (`lz77`, `rle`, `huff4`/`huff8`), and emulator VRAM/PRAM/OAM/I/O layer splitting (`ppu split`). | Automatic relocation (`--allow-relocate`) patches literal `0x08xxxxxx` ROM pointers; dynamic base-plus-offset pointer arithmetic in ARM/Thumb code requires keeping original size or adding a `code_mod`. |
-| **Text & Translation** | 8 built-in charmaps + custom `.tbl`, pointer-table scanning, raw/LZ77/Intelligent Systems Huffman/Camelot Huffman extract & replace, 1bpp/2bpp VWF font sheets + width tables, and atomic `assets replace-batch --spec` builds. | `text replace` edits one offset at a time; bulk structured tables use `table` / `schema --csv` or `gba.data.schema` JSON in `replace-batch`. Assembly `code_mods` are assembled externally (e.g., `armips`/`devkitARM`) and applied safely with `expected` byte guards. |
-| **Audio, Video & e-Reader** | 21 GBA sound engines (MIDI/MOD/S3M/WAV/SF2 export + PCM8/DPCM/IMA-ADPCM sample write-back), Mobiclip v1/v2 & SFCD video export, studio archives (`PACK`/`WAYFORWARD`/`SFCD`), and e-Reader DotCode/`vpk0` encode/decode/render. | `audio replace` targets DirectSound sample pools; full sequence re-compilation across all 21 engines is not included. |
-| **Patches & Cheats** | Unified IPS/UPS/BPS create/apply, 90 live-verified debug-menu micro-patches, 193 verified retail button-combo cheats, and Classic NES / Famicom Mini Stage 2 unlocker. | IPS has a 16 MiB (`24-bit`) address ceiling; use `--format bps` for 32 MiB ROMs and public releases. |
+| **Text & Translation** | 8 built-in charmaps + custom `.tbl`, pointer-table scanning, bulk delimited string extraction/re-injection (`assets strings` → `.strings.json` → `assets replace` / `replace-batch`), raw/LZ77/Intelligent Systems Huffman/Camelot Huffman extract & replace, 1bpp/2bpp VWF font sheets + width tables, and atomic `assets replace-batch --spec` builds. | Assembly `code_mods` are assembled externally (e.g., `armips`/`devkitARM`) and applied safely with `expected` byte guards. |
+| **Audio, Compression, Video & e-Reader** | 21 GBA sound engines (`sound list/render/render-all` PCM WAV synthesis with channel mute/solo, MIDI/MOD/S3M/WAV/SF2 export, PCM8/DPCM/IMA-ADPCM sample write-back), 26 BIOS & studio compression codecs (`compress list/decode/encode`), Mobiclip v1/v2 & SFCD video export, studio archives (`PACK`/`WAYFORWARD`/`SFCD`), and e-Reader DotCode/`vpk0` encode/decode/render. | `audio replace` targets DirectSound sample pools; full sequence re-compilation across all 21 engines is not included. Two studio codecs (`rfx-rar20`, `eurocom-edl`) are decode-only. |
+| **Patches & Cheats** | Unified IPS/UPS/BPS create/apply (with `--json` and `--force`), 90 live-verified debug-menu micro-patches, 193 verified retail button-combo cheats, and Classic NES / Famicom Mini Stage 2 unlocker. | IPS has a 16 MiB (`24-bit`) address ceiling; use `--format bps` for 32 MiB ROMs and public releases. |
 
 ## Documentation
 
