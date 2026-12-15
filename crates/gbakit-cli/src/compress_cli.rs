@@ -14,7 +14,7 @@ use gbakit::compress::{
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
     decode_eighting_lz, decode_exient_dpcm4, decode_ez00, decode_griptonite_huff,
-    decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
+    decode_griptonite_lzrle, decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
     decode_impa, decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz, decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8,
@@ -30,7 +30,7 @@ use gbakit::compress::{
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
     encode_diff8, encode_ecd_lzss, encode_eighting_4bpp_framed, encode_eighting_lz,
-    encode_exient_dpcm4, encode_ez00, encode_griptonite_huff, encode_griptonite_m3,
+    encode_exient_dpcm4, encode_ez00, encode_griptonite_huff, encode_griptonite_lzrle, encode_griptonite_m3,
     encode_hudson80, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
     encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz, encode_konami_dict,
     encode_konami_lzff, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lz11, encode_lz77, encode_lz77_vram,
@@ -46,7 +46,7 @@ use gbakit::compress::{
     AV_CHAS_MAX_OUTPUT, BANPRESTO_FC_LZ_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT,
     CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT,
-    EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
+    EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, GRIPTONITE_LZRLE_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
     IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
     MOBIUS_LZ12_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
@@ -488,6 +488,13 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["raylight-pucrunch", "raylight_pucrunch"],
         description: "Raylight Studios Blue Roses 9-byte Compact PuCrunch (Street Racing Syndicate, Big Mutha Truckers)",
+    },
+    CodecDescriptor {
+        id: "compress.griptonite-lzrle",
+        decode: true,
+        encode: true,
+        aliases: &["griptonite-lzrle", "griptonite_lzrle"],
+        description: "Griptonite Games 0x70-headed LZ-RLE compression (Harry Potter, Lord of the Rings, Lemony Snicket)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -999,6 +1006,11 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 .map_err(|e| e.to_string())?;
             Ok(("compress.raylight-pucrunch", out.bytes, out.consumed))
         }
+        "griptonite-lzrle" | "griptonite_lzrle" | "compress.griptonite-lzrle" => {
+            let out = decode_griptonite_lzrle(slice, GRIPTONITE_LZRLE_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-lzrle", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1310,6 +1322,10 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "raylight-pucrunch" | "raylight_pucrunch" | "compress.raylight-pucrunch" => {
             let bytes = encode_raylight_pucrunch(data).map_err(|e| e.to_string())?;
             Ok(("compress.raylight-pucrunch", bytes))
+        }
+        "griptonite-lzrle" | "griptonite_lzrle" | "compress.griptonite-lzrle" => {
+            let bytes = encode_griptonite_lzrle(data).map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-lzrle", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;

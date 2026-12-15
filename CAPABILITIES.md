@@ -278,6 +278,12 @@ Formats:
     EA RefPack / QFS (0x10/0x11/0x90/0x91 0xFB) byte-aligned LZ77 compression (Pinky and the Brain, Robot Wars: Extreme Destruction, Looney Tunes: Back in Action)
   - compress.raylight-pucrunch [compress] (tier 3): parse, decode, reproduce
     Raylight Studios Blue Roses 9-byte Compact PuCrunch (u24 uncompressed size + PuCrunch parameters + RLE table; Street Racing Syndicate, Big Mutha Truckers)
+  - compress.griptonite-lzrle [compress] (tier 3): parse, decode, reproduce
+    Griptonite Games 0x70-headed LZ-RLE byte-oriented compression (Harry Potter and the Prisoner of Azkaban, Harry Potter Collection, Lord of the Rings: The Return of the King, Lemony Snicket)
+  - video.vv-af12-lz77 [video] (tier 3): parse, decode, reproduce
+    Vicarious Visions GBA BIOS-LZ77-wrapped Autodesk FLIC (0xAF12) cutscene video containers (Crash & Spyro, Spyro Orange, Shark Tale, Finding Nemo, Shrek 2, SpongeBob, Spider-Man 2)
+  - audio.griptonite-mod-song [audio] (tier 3): parse, reproduce
+    Griptonite Games tracker/module song & u16-channel-indexed pattern banks with 364-byte song header and pattern pointer table (The Sims 2, Harry Potter, The Sims Bustin' Out, The Urbz, Star Wars Episode III)
   - gfx.jpeg-dqt-raw [gfx] (tier 3): parse, reproduce
     SOI-less Baseline DCT JPEG streams starting directly at DQT (FF DB 00 43 00) through EOI (FF D9) (Raylight Blue Roses: Street Racing Syndicate, Big Mutha Truckers)
   - compress.tose-70 [compress] (tier 3): parse, decode, reproduce

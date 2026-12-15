@@ -89,6 +89,8 @@ pub mod gif_embed;
 pub mod griptonite_bg_m3;
 pub mod griptonite_gfx;
 pub mod griptonite_huff;
+pub mod griptonite_lzrle;
+pub mod griptonite_mod_song;
 pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
 pub mod griptonite_strhuff;
@@ -194,6 +196,7 @@ pub mod visual_impact;
 pub mod visual_impact_rnc2;
 pub mod visual_impact_v1;
 pub mod vv_3d_anim_bank;
+pub mod vv_af12_lz77;
 pub mod vv_anim_bank;
 pub mod vv_iso_level;
 pub mod vv_rle_tilemap;
@@ -490,6 +493,15 @@ pub const FORMAT_ID_RAYLIGHT_PUCRUNCH: &str = "compress.raylight-pucrunch";
 
 /// Canonical format ID for SOI-less Baseline DCT JPEG streams starting at DQT (`gfx.jpeg-dqt-raw`).
 pub const FORMAT_ID_JPEG_DQT_RAW: &str = "gfx.jpeg-dqt-raw";
+
+/// Canonical format ID for Griptonite Games `0x70`-headed LZ-RLE compressed streams (`compress.griptonite-lzrle`).
+pub const FORMAT_ID_GRIPTONITE_LZRLE: &str = "compress.griptonite-lzrle";
+
+/// Canonical format ID for Vicarious Visions BIOS-LZ77-wrapped Autodesk FLIC (`0xAF12`) cutscenes (`video.vv-af12-lz77`).
+pub const FORMAT_ID_VIDEO_VV_AF12_LZ77: &str = "video.vv-af12-lz77";
+
+/// Canonical format ID for Griptonite Games tracker/module song & pattern banks (`audio.griptonite-mod-song`).
+pub const FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG: &str = "audio.griptonite-mod-song";
 
 /// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
 pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
@@ -1085,6 +1097,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(refpack::scan_refpack(rom));
     found.extend(raylight_pucrunch::scan_raylight_pucrunch(rom));
     found.extend(jpeg_dqt_raw::scan_jpeg_dqt_raw(rom));
+    // Wave Q1 (Multi-ROM Western Studios: Griptonite 0x70 LZ-RLE, VV 0xAF12 LZ77 FLIC, Griptonite Mod Song Bank)
+    found.extend(griptonite_lzrle::scan_griptonite_lzrle(rom));
+    found.extend(vv_af12_lz77::scan_vv_af12_lz77(rom));
+    found.extend(griptonite_mod_song::scan_griptonite_mod_songs(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1576,6 +1592,17 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         FORMAT_ID_JPEG_DQT_RAW => jpeg_dqt_raw::validate(slice),
+        FORMAT_ID_GRIPTONITE_LZRLE => {
+            let asset = griptonite_lzrle::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VIDEO_VV_AF12_LZ77 => {
+            let container = vv_af12_lz77::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = container.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..container.consumed_end()], &repacked)
+        }
+        FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG => griptonite_mod_song::validate(slice),
         FORMAT_ID_TOSE_70 => {
             let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
