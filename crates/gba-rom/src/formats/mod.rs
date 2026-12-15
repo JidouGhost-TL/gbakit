@@ -31,6 +31,7 @@ pub mod alphadream_lz;
 pub mod alphadream_ufb2;
 pub mod anim_fram;
 pub mod anp_engine;
+pub mod artoon_pack;
 pub mod bandai_mmm;
 pub mod barking_lizards_vfs;
 pub mod bpe_archives;
@@ -89,6 +90,7 @@ pub mod map0;
 pub mod marker_bundles;
 pub mod mbm_mcm;
 pub mod mistic_burp;
+pub mod mit_p34;
 pub mod mobius;
 pub mod morgen_vfs;
 pub mod mto0;
@@ -124,6 +126,7 @@ pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod torus_dpak;
 pub mod torus_southpaw;
+pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
 pub mod vanguard_pack;
@@ -292,6 +295,15 @@ pub const FORMAT_ID_WINKYSOFT_LZ: &str = "compress.winkysoft-lz";
 
 /// Canonical format ID for Level-0 LHA / LZH (`-lh5-` / `-lh4-` / `-lh0-`) archive members (`compress.lha-lh5`).
 pub const FORMAT_ID_LHA_LH5: &str = "compress.lha-lh5";
+
+/// Canonical format ID for MIT / Rocket Company `P3` / `P4` compressed graphics & tilemap containers (`studio.mit-p34`).
+pub const FORMAT_ID_MIT_P34: &str = "studio.mit-p34";
+
+/// Canonical format ID for Artoon `0x753x` compressed streams (`compress.artoon-pack`).
+pub const FORMAT_ID_ARTOON_PACK: &str = "compress.artoon-pack";
+
+/// Canonical format ID for Treasure compressed BG & CHR graphics containers (`studio.treasure-gfx`).
+pub const FORMAT_ID_TREASURE_GFX: &str = "studio.treasure-gfx";
 
 /// Canonical format ID for Webfoot Technologies custom 32-bit MSB-first bitstream LZ (`compress.webfoot-lz`).
 pub const FORMAT_ID_WEBFOOT_LZ: &str = "compress.webfoot-lz";
@@ -713,6 +725,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(griptonite_strhuff::scan_griptonite_strhuff(rom));
     found.extend(winkysoft_lz::scan_winkysoft_lz(rom));
     found.extend(lha_lh5::scan_lha_lh5(rom));
+    found.extend(mit_p34::scan_mit_p34(rom));
+    found.extend(artoon_pack::scan_artoon_pack(rom));
+    found.extend(treasure_gfx::scan_treasure_gfx(rom));
     // Wave E2 (MTO GT-Advance Bank, AlphaDream UFB2 Archive, 2-Byte-Aligned Rel/Counted Offset Banks)
     found.extend(mto_gta_bank::scan_mto_gta_banks(rom));
     found.extend(alphadream_ufb2::scan_alphadream_ufb2(rom));
@@ -1019,6 +1034,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_LHA_LH5 => {
             let asset = lha_lh5::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MIT_P34 => {
+            let asset = mit_p34::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ARTOON_PACK => {
+            let asset = artoon_pack::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_TREASURE_GFX => {
+            let asset = treasure_gfx::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }

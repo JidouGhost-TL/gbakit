@@ -176,6 +176,14 @@ Formats:
     Winkysoft / Konami 13-bit dual-mode LZSS codec (MSB-first flag bits, 8-bit short / 13-bit long back-references, 3-byte EOF sentinel) with Thumb-signature-gated self-relative bank scanner
   - compress.lha-lh5 [compress] (tier 3): parse, decode, reproduce
     Level-0 LHA / LZH (-lh5- / -lh4- / -lh0-) canonical-Huffman LZSS archive members with 8-bit header checksum and CRC-16-IBM (0xA001) verification
+  - compress.artoon-pack [compress] (tier 3): parse, decode, reproduce
+    Artoon 0x753x GBA compression codec (Mode 3 0x7533 split-plane 16-bit bitflag RLE/ramp and Mode 4 0x7534 Kosinski-variant LSB-first LZSS with 24-bit BE size and 0x0000 EOF sentinel)
+  - compress.treasure-lz [compress] (tier 3): parse, decode, reproduce
+    Treasure GBA 4-class byte-token LZSS codec (0x80 1-byte short ref, 0x40 2-byte far ref, 0x20 2-byte long near ref, 0x01..0x1F literal runs, 0x00 chunk EOF)
+  - studio.mit-p34 [studio] (tier 3): parse, decode, reproduce
+    MIT / Rocket Company P3 (0x50-byte header) and P4 (0x60-byte header) compressed graphics & tilemap containers with 8 chained 4-byte-aligned section pairs and inner raw LHA -lh5- / 16-bit RLE verification
+  - studio.treasure-gfx [studio] (tier 3): parse, decode, reproduce
+    Treasure GBA compressed BG (40-byte header, 4 self-referencing ROM pointers) and CHR (44-byte header) graphics containers with Treasure byte-token LZSS decompression verification
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce
