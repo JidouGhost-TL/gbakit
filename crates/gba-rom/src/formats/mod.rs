@@ -148,7 +148,9 @@ pub mod riff_scr;
 pub mod rnc2;
 pub mod rocket_2n;
 pub mod sabarasa_vfs;
+pub mod scrabble_dict;
 pub mod scrp;
+pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
 pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
@@ -167,6 +169,7 @@ pub mod vd_dev_vc;
 pub mod virtucraft_sprite;
 pub mod visual_impact;
 pub mod visual_impact_v1;
+pub mod vv_3d_anim_bank;
 pub mod vv_anim_bank;
 pub mod vv_iso_level;
 pub mod vv_rle_tilemap;
@@ -427,6 +430,15 @@ pub const FORMAT_ID_BACKBONE_INDEXED_TILEBANK: &str = "studio.backbone-indexed-t
 
 /// Canonical format ID for Fluid Studios 2D `u24`-indexed tilemap + compressed tile banks (`studio.fluid-tilemap-bank`).
 pub const FORMAT_ID_FLUID_TILEMAP_BANK: &str = "studio.fluid-tilemap-bank";
+
+/// Canonical format ID for Shin'en Multimedia `u32_le`-length Okumura 4096-byte ring-buffer LZSS (`compress.shinen-lzss`).
+pub const FORMAT_ID_SHINEN_LZSS: &str = "compress.shinen-lzss";
+
+/// Canonical format ID for Vicarious Visions 3D Skater Model + Vertex Animation Frame Banks (`studio.vv-3d-anim-bank`).
+pub const FORMAT_ID_VV_3D_ANIM_BANK: &str = "studio.vv-3d-anim-bank";
+
+/// Canonical format ID for Ubisoft / Hasbro Scrabble Multi-Tier Prefix-Compressed Bitstream Word Dictionaries (`studio.scrabble-dict`).
+pub const FORMAT_ID_SCRABBLE_DICT: &str = "studio.scrabble-dict";
 
 /// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
 pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
@@ -945,6 +957,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(majesco_boxing::scan_majesco_boxing_banks(rom));
     found.extend(metro3d_anim::scan_metro3d_anim_banks(rom));
     found.extend(mobius_rle_sprite::scan_mobius_rle_sprite_banks(rom));
+    // Wave N2 (Western b2 Studio Formats & Codecs: Shin'en Okumura LZSS, VV 3D Anim Bank, Scrabble Dict)
+    found.extend(shinen_lzss::scan_shinen_lzss(rom));
+    found.extend(vv_3d_anim_bank::scan_vv_3d_anim_banks(rom));
+    found.extend(scrabble_dict::scan_scrabble_dicts(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1403,6 +1419,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_SILICON_DREAMS_RLE => silicon_dreams_rle::validate(slice),
         FORMAT_ID_BACKBONE_INDEXED_TILEBANK => backbone_tilebank::validate(slice),
         FORMAT_ID_FLUID_TILEMAP_BANK => fluid_tilemap::validate(slice),
+        FORMAT_ID_SHINEN_LZSS => shinen_lzss::validate(slice),
+        FORMAT_ID_VV_3D_ANIM_BANK => vv_3d_anim_bank::validate(slice),
+        FORMAT_ID_SCRABBLE_DICT => scrabble_dict::validate(slice),
         FORMAT_ID_TOSE_70 => {
             let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
