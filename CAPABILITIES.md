@@ -280,6 +280,16 @@ Formats:
     Raylight Studios Blue Roses 9-byte Compact PuCrunch (u24 uncompressed size + PuCrunch parameters + RLE table; Street Racing Syndicate, Big Mutha Truckers)
   - gfx.jpeg-dqt-raw [gfx] (tier 3): parse, reproduce
     SOI-less Baseline DCT JPEG streams starting directly at DQT (FF DB 00 43 00) through EOI (FF D9) (Raylight Blue Roses: Street Racing Syndicate, Big Mutha Truckers)
+  - compress.raw-lh5 [compress] (tier 3): parse, decode, reproduce
+    Headerless raw LHA -lh5- (8 KiB canonical-Huffman LZSS) framed with u32 LE uncompressed size (comm-010 text archives, MIT P3/P4 blocks)
+  - studio.comm10-lh5-text-bank [studio] (tier 3): parse, reproduce
+    comm-010 Indexed 100-String-Per-Block Raw LHA -lh5- Text Archive (u16 id_map + block offset/size table + raw -lh5- Shift-JIS string blocks; Princess Blue, Pluster World, Devil Children Messiah Riser, Dynamic, PukuPuku)
+  - studio.comm10-huff-text-bank [studio] (tier 3): parse, reproduce
+    comm-010 Binary-Tree Huffman Indexed Text Bank (8-byte and 16-byte tree nodes + u24/u16 offset table + MSB-first Huffman-coded Shift-JIS strings; Pluster World, Messiah Riser, Silent Hill, Suikoden Card Stories, Princess Blue, PukuPuku)
+  - studio.eighting-kururin-lz [studio] (tier 3): parse, reproduce
+    Eighting Kururin 04 <u16> 00 self-terminating (w, h) compressed tilemaps and pointer-bounded eighting-lz graphics streams (Kururin Paradise, Kuru Kuru Kururin, Eyeshield 21)
+  - studio.comm10-kanji-font [studio] (tier 3): parse, reproduce
+    comm-010 Shared 1bpp JIS Kanji Bitmap Font (3,378 x 16-byte glyphs = 54,048 B shared across 11 Japanese comm-010 titles)
   - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
     TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
   - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce

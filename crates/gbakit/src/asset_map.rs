@@ -22,7 +22,7 @@ use gba_compress::{
     decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz,
-    decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
+    decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
     decode_helixe_bitmask_rle, decode_raylight_pucrunch, decode_refpack,
     decode_visual_impact_rnc2,
@@ -137,7 +137,8 @@ use gba_rom::{
     FORMAT_ID_TDK_BE24_LZ, FORMAT_ID_BANPRESTO_FC_LZ, FORMAT_ID_M4A_ELF_ADPCM4,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
-    FORMAT_ID_JPEG_DQT_RAW,
+    FORMAT_ID_JPEG_DQT_RAW, FORMAT_ID_COMM10_LH5_TEXT_BANK, FORMAT_ID_COMM10_HUFF_TEXT_BANK,
+    FORMAT_ID_EIGHTING_KURURIN_LZ, FORMAT_ID_COMM10_KANJI_FONT,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -644,7 +645,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_BROWNIE_U16_BANK
                 | FORMAT_ID_M4A_ELF_ADPCM4
                 | FORMAT_ID_BROWNIE_SJIS_SCRIPT
-                | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN,
+                | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
+                | FORMAT_ID_COMM10_LH5_TEXT_BANK
+                | FORMAT_ID_COMM10_HUFF_TEXT_BANK,
         ) => 89,
         Some(
             FORMAT_ID_IN2GAMES_LZSS
@@ -661,9 +664,10 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_TDK_BE24_LZ
                 | FORMAT_ID_BANPRESTO_FC_LZ
                 | FORMAT_ID_REFPACK
-                | FORMAT_ID_RAYLIGHT_PUCRUNCH,
+                | FORMAT_ID_RAYLIGHT_PUCRUNCH
+                | FORMAT_ID_EIGHTING_KURURIN_LZ,
         ) => 88,
-        Some(FORMAT_ID_JPEG_DQT_RAW) => 87,
+        Some(FORMAT_ID_JPEG_DQT_RAW | FORMAT_ID_COMM10_KANJI_FONT) => 87,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
@@ -6288,6 +6292,10 @@ fn test_decode_entry(
             | FORMAT_ID_REFPACK
             | FORMAT_ID_RAYLIGHT_PUCRUNCH
             | FORMAT_ID_JPEG_DQT_RAW
+            | FORMAT_ID_COMM10_LH5_TEXT_BANK
+            | FORMAT_ID_COMM10_HUFF_TEXT_BANK
+            | FORMAT_ID_EIGHTING_KURURIN_LZ
+            | FORMAT_ID_COMM10_KANJI_FONT
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6838,6 +6846,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "raylight-pucrunch" | "raylight_pucrunch" | "compress.raylight-pucrunch" => {
             decode_raylight_pucrunch(slice, RAYLIGHT_PUCRUNCH_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "raw-lh5" | "raw_lh5" | "lh5-raw" | "compress.raw-lh5" => {
+            decode_lh5_raw_framed(slice, LHA_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }

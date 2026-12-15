@@ -54,6 +54,9 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod comm10_huff_text;
+pub mod comm10_kanji_font;
+pub mod comm10_lh5_text;
 pub mod comm10_sprite;
 pub mod contiguous_gfx_banks;
 pub mod contiguous_typed_banks;
@@ -72,6 +75,7 @@ pub mod digitaleclipse_crs;
 pub mod dimps_sprite_bank;
 pub mod dimps_stage;
 pub mod ecd_lzss;
+pub mod eighting_kururin_lz;
 pub mod eighting_lz;
 pub mod spd1_rle;
 pub mod takara_dpcm;
@@ -490,6 +494,18 @@ pub const FORMAT_ID_RAYLIGHT_PUCRUNCH: &str = "compress.raylight-pucrunch";
 
 /// Canonical format ID for SOI-less Baseline DCT JPEG streams starting at DQT (`gfx.jpeg-dqt-raw`).
 pub const FORMAT_ID_JPEG_DQT_RAW: &str = "gfx.jpeg-dqt-raw";
+
+/// Canonical format ID for `comm-010` Indexed 100-String-Per-Block Raw LHA `-lh5-` Text Archives (`studio.comm10-lh5-text-bank`).
+pub const FORMAT_ID_COMM10_LH5_TEXT_BANK: &str = "studio.comm10-lh5-text-bank";
+
+/// Canonical format ID for `comm-010` Binary-Tree Huffman Indexed Text Banks (`studio.comm10-huff-text-bank`).
+pub const FORMAT_ID_COMM10_HUFF_TEXT_BANK: &str = "studio.comm10-huff-text-bank";
+
+/// Canonical format ID for Eighting Kururin `04 <u16> 00` Compressed Tilemaps & Pointer-Bounded LZ Streams (`studio.eighting-kururin-lz`).
+pub const FORMAT_ID_EIGHTING_KURURIN_LZ: &str = "studio.eighting-kururin-lz";
+
+/// Canonical format ID for `comm-010` Shared 1bpp JIS Kanji Bitmap Font (`studio.comm10-kanji-font`).
+pub const FORMAT_ID_COMM10_KANJI_FONT: &str = "studio.comm10-kanji-font";
 
 /// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
 pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
@@ -1085,6 +1101,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(refpack::scan_refpack(rom));
     found.extend(raylight_pucrunch::scan_raylight_pucrunch(rom));
     found.extend(jpeg_dqt_raw::scan_jpeg_dqt_raw(rom));
+    // Wave Q2 (Multi-ROM Japanese Studio Formats: comm-010 LH5/Huffman text banks, Eighting Kururin LZ, comm-010 Kanji font)
+    found.extend(comm10_lh5_text::scan_comm10_lh5_text_banks(rom));
+    found.extend(comm10_huff_text::scan_comm10_huff_text_banks(rom));
+    found.extend(eighting_kururin_lz::scan_eighting_kururin_lz(rom));
+    found.extend(comm10_kanji_font::scan_comm10_kanji_fonts(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1576,6 +1597,24 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         FORMAT_ID_JPEG_DQT_RAW => jpeg_dqt_raw::validate(slice),
+        FORMAT_ID_COMM10_LH5_TEXT_BANK => {
+            let asset = comm10_lh5_text::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_COMM10_HUFF_TEXT_BANK => {
+            let asset = comm10_huff_text::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_EIGHTING_KURURIN_LZ => {
+            eighting_kururin_lz::validate(slice).map_err(|e| e.to_string())
+        }
+        FORMAT_ID_COMM10_KANJI_FONT => {
+            let asset = comm10_kanji_font::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
         FORMAT_ID_TOSE_70 => {
             let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
