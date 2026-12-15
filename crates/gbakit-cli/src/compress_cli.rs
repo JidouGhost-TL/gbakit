@@ -1,0 +1,908 @@
+//! Full 26-codec compression CLI (`gbakit compress list | decode | encode`)
+//! plus 100% backward-compatible legacy `decode-*` subcommands.
+
+#![forbid(unsafe_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use clap::Subcommand;
+use gbakit::compress::{
+    decode_a2m_lzss, decode_at4p, decode_bpe_marvelous, decode_bpe_namco, decode_camelot_format0,
+    decode_camelot_format1, decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz,
+    decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
+    decode_hudson_lz, decode_huffman, decode_konami_dict, decode_lz11, decode_lz77,
+    decode_natsume_le, decode_nsp8, decode_pucrunch, decode_rle, decode_rle_excl, decode_rnc2,
+    decode_sgga, decode_shinen_mode7, decode_sting_lz16, decode_webfoot_lz, encode_a2m_lzss,
+    encode_at4p, encode_bpe, encode_camelot_format0, encode_camelot_format1,
+    encode_camelot_format1_raw, encode_camelot_format2, encode_diff16, encode_diff8, encode_ez00,
+    encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
+    encode_huffman_8bit, encode_konami_dict, encode_lz11, encode_lz77, encode_lz77_vram,
+    encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rle, encode_rle_excl_byte,
+    encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw, encode_shinen_mode7,
+    encode_sting_lz16, encode_webfoot_lz_hdr8, BpeSizeMode, Nsp8Mode, BPE_MAX_OUTPUT,
+    CAMELOT_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT,
+};
+use gbakit::rom::formats::{
+    alphadream_lz, deflate_streams, eurocom_edl, rfx_rar20, visual_impact,
+};
+use serde::Serialize;
+
+use super::parse_offset;
+
+/// Metadata for one registered `compress.*` codec.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct CodecDescriptor {
+    /// Canonical `compress.*` format ID.
+    pub id: &'static str,
+    /// Whether `gbakit compress decode --codec <id>` is supported.
+    pub decode: bool,
+    /// Whether `gbakit compress encode --codec <id>` is supported.
+    pub encode: bool,
+    /// Accepted short aliases (case-insensitive).
+    pub aliases: &'static [&'static str],
+    /// Concise human-readable description.
+    pub description: &'static str,
+}
+
+/// All 26 registered `compress.*` codecs supported by `gbakit compress`.
+pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
+    CodecDescriptor {
+        id: "compress.bios-lz77",
+        decode: true,
+        encode: true,
+        aliases: &["lz77", "bios-lz77", "bios-lz77-vram", "lz77-vram"],
+        description: "GBA BIOS LZ77 (0x10, SWI 0x11 WRAM / 0x12 VRAM)",
+    },
+    CodecDescriptor {
+        id: "compress.bios-lz11",
+        decode: true,
+        encode: true,
+        aliases: &["lz11", "bios-lz11"],
+        description: "Capcom / Nintendo Extended LZ11 (0x11)",
+    },
+    CodecDescriptor {
+        id: "compress.bios-rle",
+        decode: true,
+        encode: true,
+        aliases: &["rle", "bios-rle"],
+        description: "GBA BIOS RLE (0x30, SWI 0x14 / 0x15)",
+    },
+    CodecDescriptor {
+        id: "compress.bios-huffman",
+        decode: true,
+        encode: true,
+        aliases: &["huffman", "bios-huffman", "huff4", "bios-huff4", "huff8", "bios-huff8"],
+        description: "GBA BIOS Huffman 4-bit (0x24) / 8-bit (0x28) (SWI 0x13)",
+    },
+    CodecDescriptor {
+        id: "compress.bios-diff",
+        decode: true,
+        encode: true,
+        aliases: &["diff", "bios-diff", "diff8", "bios-diff8", "diff16", "bios-diff16"],
+        description: "GBA BIOS Delta Filter Diff8bit (0x81) / Diff16bit (0x82)",
+    },
+    CodecDescriptor {
+        id: "compress.rle-excl",
+        decode: true,
+        encode: true,
+        aliases: &["rle-excl", "rle_excl", "rle-excl-halfword"],
+        description: "RLE! byte/halfword flag-byte RLE",
+    },
+    CodecDescriptor {
+        id: "compress.sgga",
+        decode: true,
+        encode: true,
+        aliases: &["sgga"],
+        description: "SGGA LZ + Canonical-Huffman / Elias-Gamma (SYSTUNPK)",
+    },
+    CodecDescriptor {
+        id: "compress.at4p",
+        decode: true,
+        encode: true,
+        aliases: &["at4p"],
+        description: "Chunsoft AT4P (AT4PX/AT4PN) & AT3P LZ77 + 4bpp nibble-pattern",
+    },
+    CodecDescriptor {
+        id: "compress.griptonite-m3",
+        decode: true,
+        encode: true,
+        aliases: &["griptonite-m3", "griptonite_m3"],
+        description: "Griptonite Mode-3 Elias-gamma LZ77 + dictionary RLE",
+    },
+    CodecDescriptor {
+        id: "compress.griptonite-huff",
+        decode: true,
+        encode: true,
+        aliases: &["griptonite-huff", "griptonite_huff"],
+        description: "Griptonite canonical Huffman stream",
+    },
+    CodecDescriptor {
+        id: "compress.sting-lz16",
+        decode: true,
+        encode: true,
+        aliases: &["sting-lz16", "sting_lz16"],
+        description: "Sting 16-bit split-stream LZ16",
+    },
+    CodecDescriptor {
+        id: "compress.a2m-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["a2m-lzss", "a2m_lzss"],
+        description: "A2M parameterized non-linear LZSS",
+    },
+    CodecDescriptor {
+        id: "compress.bpe",
+        decode: true,
+        encode: true,
+        aliases: &["bpe", "bpe-marvelous", "bpe-namco"],
+        description: "Philip Gage Byte Pair Encoding (Marvelous / Namco)",
+    },
+    CodecDescriptor {
+        id: "compress.natsume-le",
+        decode: true,
+        encode: true,
+        aliases: &["natsume-le", "natsume_le"],
+        description: "Natsume \"Le\" 2-bit-flag LZ77",
+    },
+    CodecDescriptor {
+        id: "compress.ez00",
+        decode: true,
+        encode: true,
+        aliases: &["ez00"],
+        description: "EZ00 LZ77 + 3-tree canonical Huffman",
+    },
+    CodecDescriptor {
+        id: "compress.nsp8",
+        decode: true,
+        encode: true,
+        aliases: &["nsp8"],
+        description: "NSP8 reverse-order LZ + RLE",
+    },
+    CodecDescriptor {
+        id: "compress.rnc2",
+        decode: true,
+        encode: true,
+        aliases: &["rnc2"],
+        description: "Rob Northen Compression v2 (RNC\\x02)",
+    },
+    CodecDescriptor {
+        id: "compress.webfoot-lz",
+        decode: true,
+        encode: true,
+        aliases: &["webfoot-lz", "webfoot_lz"],
+        description: "Webfoot Technologies 32-bit MSB-first bitstream LZ",
+    },
+    CodecDescriptor {
+        id: "compress.camelot-lz",
+        decode: true,
+        encode: true,
+        aliases: &[
+            "camelot-lz",
+            "camelot_lz",
+            "camelot-lz0",
+            "camelot-lz1",
+            "camelot-lz1-raw",
+            "camelot-lz2",
+        ],
+        description: "Camelot LZ (Format 0 / Format 1 / Format 2 MTF)",
+    },
+    CodecDescriptor {
+        id: "compress.pucrunch",
+        decode: true,
+        encode: true,
+        aliases: &["pucrunch"],
+        description: "Pasi Ojala PuCrunch LZ77 + RLE",
+    },
+    CodecDescriptor {
+        id: "compress.alphadream-lz",
+        decode: true,
+        encode: true,
+        aliases: &["alphadream-lz", "alphadream_lz"],
+        description: "AlphaDream LZ / RLE / zero-interleave stream",
+    },
+    CodecDescriptor {
+        id: "compress.visual-impact-lz87",
+        decode: true,
+        encode: true,
+        aliases: &["visual-impact-lz87", "visual_impact_lz87", "lz87"],
+        description: "Visual Impact LZ87 (Okumura LZSS)",
+    },
+    CodecDescriptor {
+        id: "compress.gzip",
+        decode: true,
+        encode: true,
+        aliases: &["gzip"],
+        description: "RFC 1952 GZIP DEFLATE stream",
+    },
+    CodecDescriptor {
+        id: "compress.zlib",
+        decode: true,
+        encode: true,
+        aliases: &["zlib"],
+        description: "RFC 1950 ZLIB DEFLATE stream",
+    },
+    CodecDescriptor {
+        id: "compress.rfx-rar20",
+        decode: true,
+        encode: false,
+        aliases: &["rfx-rar20", "rfx_rar20", "rar20"],
+        description: "RFX / Rare RAR 2.0 bitstream (decode only)",
+    },
+    CodecDescriptor {
+        id: "compress.eurocom-edl",
+        decode: true,
+        encode: false,
+        aliases: &["eurocom-edl", "eurocom_edl", "edl"],
+        description: "Eurocom EDL Huffman + LZ77 / stored block (decode only)",
+    },
+];
+
+#[derive(Subcommand, Debug)]
+pub enum CompressCommands {
+    /// List all 26 supported compression codecs, capabilities, and short aliases
+    List,
+    /// Decode a compressed stream using any of the 26 supported codecs
+    Decode {
+        /// Codec ID or short alias (see `gbakit compress list`)
+        #[arg(long = "codec")]
+        codec: String,
+        /// Input file (compressed stream or ROM image)
+        input: PathBuf,
+        /// Byte offset into the input file (decimal or 0x hex; default: 0)
+        #[arg(long = "offset", default_value = "0")]
+        offset: String,
+        /// Output path for the raw decompressed bytes
+        #[arg(short = 'o', long = "output")]
+        output: PathBuf,
+        /// Overwrite an existing output file
+        #[arg(long = "force")]
+        force: bool,
+    },
+    /// Encode raw bytes using any encoder-capable GBA BIOS or studio codec
+    Encode {
+        /// Codec ID or short alias (e.g. bios-lz77, bios-lz77-vram, bios-rle, bios-huff4, bios-huff8, bios-diff8, bios-diff16, rnc2, gzip, ...)
+        #[arg(long = "codec")]
+        codec: String,
+        /// Input file containing raw uncompressed bytes
+        input: PathBuf,
+        /// Output path for the compressed stream
+        #[arg(short = 'o', long = "output")]
+        output: PathBuf,
+        /// Overwrite an existing output file
+        #[arg(long = "force")]
+        force: bool,
+    },
+    /// Legacy alias: decode GBA BIOS LZ77 (0x10) stream at offset
+    #[command(name = "decode-lz77")]
+    DecodeLz77 {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode Capcom/Nintendo Extended LZ11 (0x11) stream at offset
+    #[command(name = "decode-lz11")]
+    DecodeLz11 {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode Hudson Soft LZ (0x48 / HLZ) stream at offset
+    #[command(name = "decode-hudson", alias = "decode-hudson-lz")]
+    DecodeHudson {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode Konami Dictionary / Huffman (0x4B) stream at offset
+    #[command(name = "decode-konami", alias = "decode-konami-dict")]
+    DecodeKonami {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode Shin'en Mode 7 Delta RLE (0x53) stream at offset
+    #[command(name = "decode-shinen", alias = "decode-shinen-mode7")]
+    DecodeShinen {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode GBA BIOS Huffman (0x24 / 0x28) stream at offset
+    #[command(name = "decode-huffman")]
+    DecodeHuffman {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode GBA BIOS Diff8/Diff16 (0x81 / 0x82) stream at offset
+    #[command(name = "decode-diff")]
+    DecodeDiff {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+    /// Legacy alias: decode GBA BIOS RLE (0x30) stream at offset
+    #[command(name = "decode-rle")]
+    DecodeRle {
+        input: PathBuf,
+        offset: String,
+        output: PathBuf,
+    },
+}
+
+fn check_file_overwrite(path: &Path, force: bool) -> Result<(), String> {
+    if path.is_dir() {
+        return Err(format!(
+            "refusing to write file output to existing directory {}",
+            path.display()
+        ));
+    }
+    if path.exists() && !force {
+        return Err(format!(
+            "refusing to overwrite existing file {} without --force",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
+/// Decode a compressed byte slice with any supported codec, returning
+/// `(canonical_codec_id, decoded_bytes, compressed_len)`.
+pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec<u8>, usize), String> {
+    match codec.trim().to_ascii_lowercase().as_str() {
+        "lz77" | "bios-lz77" | "bios-lz77-vram" | "lz77-vram" | "compress.bios-lz77" => {
+            let out = decode_lz77(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-lz77", out.bytes, out.consumed))
+        }
+        "lz11" | "bios-lz11" | "compress.bios-lz11" => {
+            let out = decode_lz11(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-lz11", out.bytes, out.consumed))
+        }
+        "rle" | "bios-rle" | "compress.bios-rle" => {
+            let out = decode_rle(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-rle", out.bytes, out.consumed))
+        }
+        "huffman" | "bios-huffman" | "huff4" | "bios-huff4" | "huff8" | "bios-huff8"
+        | "compress.bios-huffman" => {
+            let out = decode_huffman(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-huffman", out.bytes, out.consumed))
+        }
+        "diff" | "bios-diff" | "diff8" | "bios-diff8" | "diff16" | "bios-diff16"
+        | "compress.bios-diff" => {
+            let out = decode_diff_filter(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-diff", out.bytes, out.consumed))
+        }
+        "hudson" | "hudson-lz" | "hudson_lz" => {
+            let out = decode_hudson_lz(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("hudson-lz", out.bytes, out.consumed))
+        }
+        "konami" | "konami-dict" | "konami_dict" => {
+            let out = decode_konami_dict(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("konami-dict", out.bytes, out.consumed))
+        }
+        "shinen" | "shinen-mode7" | "shinen_mode7" => {
+            let out = decode_shinen_mode7(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("shinen-mode7", out.bytes, out.consumed))
+        }
+        "rle-excl" | "rle_excl" | "rle-excl-halfword" | "compress.rle-excl" => {
+            let out = decode_rle_excl(slice, RLE_EXCL_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.rle-excl", out.bytes, out.consumed))
+        }
+        "sgga" | "compress.sgga" => {
+            let out = decode_sgga(slice, SGGA_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.sgga", out.bytes, out.consumed))
+        }
+        "at4p" | "compress.at4p" => {
+            let out = decode_at4p(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.at4p", out.bytes, out.consumed))
+        }
+        "griptonite-m3" | "griptonite_m3" | "compress.griptonite-m3" => {
+            let out =
+                decode_griptonite_m3(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-m3", out.bytes, out.consumed))
+        }
+        "griptonite-huff" | "griptonite_huff" | "compress.griptonite-huff" => {
+            let out =
+                decode_griptonite_huff(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-huff", out.bytes, out.consumed))
+        }
+        "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
+            let out = decode_sting_lz16(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.sting-lz16", out.bytes, out.consumed))
+        }
+        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => {
+            let out = decode_a2m_lzss(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.a2m-lzss", out.bytes, out.consumed))
+        }
+        "natsume-le" | "natsume_le" | "compress.natsume-le" => {
+            let out = decode_natsume_le(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.natsume-le", out.bytes, out.consumed))
+        }
+        "ez00" | "compress.ez00" => {
+            let out = decode_ez00(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.ez00", out.bytes, out.consumed))
+        }
+        "nsp8" | "compress.nsp8" => {
+            let out = decode_nsp8(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.nsp8", out.bytes, out.consumed))
+        }
+        "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
+            let out = decode_webfoot_lz(slice, DEFAULT_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.webfoot-lz", out.bytes, out.consumed))
+        }
+        "camelot-lz" | "camelot_lz" | "compress.camelot-lz" => {
+            let out =
+                decode_camelot_lz(slice, CAMELOT_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", out.bytes, out.consumed))
+        }
+        "camelot-lz0" | "camelot_lz0" => {
+            let out =
+                decode_camelot_format0(slice, CAMELOT_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", out.bytes, out.consumed))
+        }
+        "camelot-lz1" | "camelot_lz1" => {
+            let out =
+                decode_camelot_format1(slice, CAMELOT_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", out.bytes, out.consumed))
+        }
+        "camelot-lz1-raw" | "camelot_lz1_raw" | "camelot-decomp3" => {
+            let out = decode_camelot_format1_raw(slice, CAMELOT_LZ_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", out.bytes, out.consumed))
+        }
+        "camelot-lz2" | "camelot_lz2" | "camelot-lz2-mtf" => {
+            let out =
+                decode_camelot_format2(slice, CAMELOT_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", out.bytes, out.consumed))
+        }
+        "pucrunch" | "compress.pucrunch" => {
+            let out = decode_pucrunch(slice, PUCRUNCH_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.pucrunch", out.bytes, out.consumed))
+        }
+        "bpe" | "compress.bpe" => {
+            let out = decode_bpe_marvelous(slice, BPE_MAX_OUTPUT)
+                .or_else(|_| decode_bpe_namco(slice, BPE_MAX_OUTPUT))
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.bpe", out.bytes, out.consumed))
+        }
+        "bpe-marvelous" | "bpe_marvelous" => {
+            let out = decode_bpe_marvelous(slice, BPE_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bpe", out.bytes, out.consumed))
+        }
+        "bpe-namco" | "bpe_namco" => {
+            let out = decode_bpe_namco(slice, BPE_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.bpe", out.bytes, out.consumed))
+        }
+        "rnc2" | "compress.rnc2" => {
+            let out = decode_rnc2(slice, RNC2_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.rnc2", out.bytes, out.consumed))
+        }
+        "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
+            let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
+            let consumed = stream.consumed_end;
+            let bytes = stream.decode().map_err(|e| e.to_string())?;
+            Ok(("compress.alphadream-lz", bytes, consumed))
+        }
+        "visual-impact-lz87" | "visual_impact_lz87" | "lz87" | "compress.visual-impact-lz87" => {
+            let asset = visual_impact::parse_lz87(slice).map_err(|e| e.to_string())?;
+            let consumed = asset.consumed_end;
+            let bytes = asset.decode().map_err(|e| e.to_string())?;
+            Ok(("compress.visual-impact-lz87", bytes, consumed))
+        }
+        "gzip" | "compress.gzip" => {
+            let stream = deflate_streams::parse_gzip(slice).map_err(|e| e.to_string())?;
+            let consumed = stream.consumed_end;
+            let bytes = stream.decompress().map_err(|e| e.to_string())?;
+            Ok(("compress.gzip", bytes, consumed))
+        }
+        "zlib" | "compress.zlib" => {
+            let stream = deflate_streams::parse_zlib(slice).map_err(|e| e.to_string())?;
+            let consumed = stream.raw_stream.len();
+            let bytes = stream.decompress().map_err(|e| e.to_string())?;
+            Ok(("compress.zlib", bytes, consumed))
+        }
+        "rfx-rar20" | "rfx_rar20" | "rar20" | "compress.rfx-rar20" => {
+            let block = rfx_rar20::parse(slice).map_err(|e| e.to_string())?;
+            let consumed = 8 + block.compressed_size as usize;
+            let bytes = block.decode().map_err(|e| e.to_string())?;
+            Ok(("compress.rfx-rar20", bytes, consumed))
+        }
+        "eurocom-edl" | "eurocom_edl" | "edl" | "compress.eurocom-edl" => {
+            let block = eurocom_edl::parse(slice).map_err(|e| e.to_string())?;
+            let consumed = block.comp_size as usize;
+            let bytes = block.decode().map_err(|e| e.to_string())?;
+            Ok(("compress.eurocom-edl", bytes, consumed))
+        }
+        other => Err(format!(
+            "unsupported compression codec {other:?} (run `gbakit compress list` to see all 26 supported codecs)"
+        )),
+    }
+}
+
+/// Encode raw uncompressed bytes with any encoder-capable codec, returning
+/// `(canonical_codec_id, encoded_bytes)`.
+pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<u8>), String> {
+    match codec.trim().to_ascii_lowercase().as_str() {
+        "lz77" | "bios-lz77" | "compress.bios-lz77" => {
+            let bytes = encode_lz77(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-lz77", bytes))
+        }
+        "lz77-vram" | "bios-lz77-vram" => {
+            let bytes = encode_lz77_vram(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-lz77", bytes))
+        }
+        "lz11" | "bios-lz11" | "compress.bios-lz11" => {
+            let bytes = encode_lz11(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-lz11", bytes))
+        }
+        "rle" | "bios-rle" | "compress.bios-rle" => {
+            let bytes = encode_rle(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-rle", bytes))
+        }
+        "huff4" | "bios-huff4" => {
+            let bytes = encode_huffman_4bit(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-huffman", bytes))
+        }
+        "huff8" | "bios-huff8" | "huffman" | "bios-huffman" | "compress.bios-huffman" => {
+            let bytes = encode_huffman_8bit(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-huffman", bytes))
+        }
+        "diff" | "bios-diff" | "diff8" | "bios-diff8" | "compress.bios-diff" => {
+            let bytes = encode_diff8(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-diff", bytes))
+        }
+        "diff16" | "bios-diff16" => {
+            let bytes = encode_diff16(data).map_err(|e| e.to_string())?;
+            Ok(("compress.bios-diff", bytes))
+        }
+        "hudson" | "hudson-lz" | "hudson_lz" => {
+            let bytes = encode_hudson_lz(data).map_err(|e| e.to_string())?;
+            Ok(("hudson-lz", bytes))
+        }
+        "konami" | "konami-dict" | "konami_dict" => {
+            let bytes = encode_konami_dict(data).map_err(|e| e.to_string())?;
+            Ok(("konami-dict", bytes))
+        }
+        "shinen" | "shinen-mode7" | "shinen_mode7" => {
+            let bytes = encode_shinen_mode7(data).map_err(|e| e.to_string())?;
+            Ok(("shinen-mode7", bytes))
+        }
+        "rle-excl" | "rle_excl" | "compress.rle-excl" => {
+            let bytes = encode_rle_excl_byte(data).map_err(|e| e.to_string())?;
+            Ok(("compress.rle-excl", bytes))
+        }
+        "rle-excl-halfword" => {
+            let bytes = encode_rle_excl_halfword(data).map_err(|e| e.to_string())?;
+            Ok(("compress.rle-excl", bytes))
+        }
+        "sgga" | "compress.sgga" => {
+            let bytes = encode_sgga_raw(data).map_err(|e| e.to_string())?;
+            Ok(("compress.sgga", bytes))
+        }
+        "at4p" | "compress.at4p" => {
+            let bytes = encode_at4p(data).map_err(|e| e.to_string())?;
+            Ok(("compress.at4p", bytes))
+        }
+        "griptonite-m3" | "griptonite_m3" | "compress.griptonite-m3" => {
+            let bytes = encode_griptonite_m3(data).map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-m3", bytes))
+        }
+        "griptonite-huff" | "griptonite_huff" | "compress.griptonite-huff" => {
+            let bytes = encode_griptonite_huff(data, 18).map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-huff", bytes))
+        }
+        "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
+            let bytes = encode_sting_lz16(data).map_err(|e| e.to_string())?;
+            Ok(("compress.sting-lz16", bytes))
+        }
+        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => {
+            let bytes = encode_a2m_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.a2m-lzss", bytes))
+        }
+        "natsume-le" | "natsume_le" | "compress.natsume-le" => {
+            let bytes = encode_natsume_le(data).map_err(|e| e.to_string())?;
+            Ok(("compress.natsume-le", bytes))
+        }
+        "ez00" | "compress.ez00" => {
+            let bytes = encode_ez00(data).map_err(|e| e.to_string())?;
+            Ok(("compress.ez00", bytes))
+        }
+        "nsp8" | "compress.nsp8" => {
+            let bytes = encode_nsp8(data, Nsp8Mode::Byte8).map_err(|e| e.to_string())?;
+            Ok(("compress.nsp8", bytes))
+        }
+        "rnc2" | "compress.rnc2" => {
+            let bytes = encode_rnc2(data).map_err(|e| e.to_string())?;
+            Ok(("compress.rnc2", bytes))
+        }
+        "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
+            let bytes = encode_webfoot_lz_hdr8(data).map_err(|e| e.to_string())?;
+            Ok(("compress.webfoot-lz", bytes))
+        }
+        "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
+            let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", bytes))
+        }
+        "camelot-lz1" | "camelot_lz1" => {
+            let bytes = encode_camelot_format1(data).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", bytes))
+        }
+        "camelot-lz1-raw" | "camelot_lz1_raw" | "camelot-decomp3" => {
+            let bytes = encode_camelot_format1_raw(data).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", bytes))
+        }
+        "camelot-lz2" | "camelot_lz2" | "camelot-lz2-mtf" => {
+            let bytes = encode_camelot_format2(data).map_err(|e| e.to_string())?;
+            Ok(("compress.camelot-lz", bytes))
+        }
+        "pucrunch" | "compress.pucrunch" => {
+            let bytes = encode_pucrunch_wrapped(data).map_err(|e| e.to_string())?;
+            Ok(("compress.pucrunch", bytes))
+        }
+        "bpe" | "bpe-marvelous" | "bpe_marvelous" | "compress.bpe" => {
+            let bytes = encode_bpe(data, BpeSizeMode::PayloadOnly).map_err(|e| e.to_string())?;
+            Ok(("compress.bpe", bytes))
+        }
+        "bpe-namco" | "bpe_namco" => {
+            let bytes =
+                encode_bpe(data, BpeSizeMode::IncludesHeader).map_err(|e| e.to_string())?;
+            Ok(("compress.bpe", bytes))
+        }
+        "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
+            let bytes = alphadream_lz::encode(data).map_err(|e| e.to_string())?;
+            Ok(("compress.alphadream-lz", bytes))
+        }
+        "visual-impact-lz87" | "visual_impact_lz87" | "lz87" | "compress.visual-impact-lz87" => {
+            let bytes = visual_impact::ViLz87Asset::from_uncompressed(data)
+                .and_then(|a| a.to_bytes())
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.visual-impact-lz87", bytes))
+        }
+        "gzip" | "compress.gzip" => {
+            let bytes = deflate_streams::GzipStream::compress(data)
+                .and_then(|s| s.to_bytes())
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.gzip", bytes))
+        }
+        "zlib" | "compress.zlib" => {
+            let bytes = deflate_streams::ZlibStream::compress(data)
+                .and_then(|s| s.to_bytes())
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.zlib", bytes))
+        }
+        "rfx-rar20" | "rfx_rar20" | "rar20" | "compress.rfx-rar20" => Err(
+            "codec \"compress.rfx-rar20\" is decode-only (no encoder available)".into(),
+        ),
+        "eurocom-edl" | "eurocom_edl" | "edl" | "compress.eurocom-edl" => Err(
+            "codec \"compress.eurocom-edl\" is decode-only (no encoder available)".into(),
+        ),
+        other => Err(format!(
+            "unsupported compression codec {other:?} (run `gbakit compress list` to see all 26 supported codecs)"
+        )),
+    }
+}
+
+fn run_legacy_decode(
+    kind: &str,
+    path: &Path,
+    offset_str: &str,
+    out_path: &Path,
+) -> Result<(), String> {
+    let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
+    let off = parse_offset(offset_str)?;
+    if off >= bytes.len() {
+        return Err(format!(
+            "offset 0x{off:X} exceeds file length {}",
+            bytes.len()
+        ));
+    }
+    let decoded = match kind {
+        "decode-lz77" => decode_lz77(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-lz11" => decode_lz11(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-hudson" => decode_hudson_lz(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-konami" => decode_konami_dict(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-shinen" => decode_shinen_mode7(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-huffman" => decode_huffman(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-diff" => decode_diff_filter(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        "decode-rle" => decode_rle(&bytes[off..], DEFAULT_MAX_OUTPUT),
+        _ => return Err(format!("unknown compress subcommand: {kind}")),
+    }
+    .map_err(|e| format!("{kind} failed: {e}"))?;
+
+    if let Some(parent) = out_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+    }
+    fs::write(out_path, &decoded.bytes)
+        .map_err(|e| format!("write {}: {e}", out_path.display()))?;
+    println!(
+        "{{\"codec\":\"{}\",\"offset\":\"0x{:X}\",\"consumed_bytes\":{},\"decoded_bytes\":{}}}",
+        kind,
+        off,
+        decoded.consumed,
+        decoded.bytes.len()
+    );
+    Ok(())
+}
+
+pub fn dispatch_compress(cmd: CompressCommands, as_json: bool) -> Result<(), String> {
+    match cmd {
+        CompressCommands::List => {
+            if as_json {
+                let payload = serde_json::json!({
+                    "count": REGISTERED_CODECS.len(),
+                    "codecs": REGISTERED_CODECS,
+                });
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Supported GBA Compression Codecs ({} total):",
+                    REGISTERED_CODECS.len()
+                );
+                for c in REGISTERED_CODECS {
+                    let caps = match (c.decode, c.encode) {
+                        (true, true) => "decode+encode",
+                        (true, false) => "decode-only  ",
+                        (false, true) => "encode-only  ",
+                        (false, false) => "none         ",
+                    };
+                    println!(
+                        "  {:<28} [{}]  aliases: {}",
+                        c.id,
+                        caps,
+                        c.aliases.join(", ")
+                    );
+                }
+            }
+            Ok(())
+        }
+        CompressCommands::Decode {
+            codec,
+            input,
+            offset,
+            output,
+            force,
+        } => {
+            check_file_overwrite(&output, force)?;
+            let bytes = fs::read(&input).map_err(|e| format!("read {}: {e}", input.display()))?;
+            let off = parse_offset(&offset).map_err(|e| format!("invalid --offset: {e}"))?;
+            if off >= bytes.len() && !bytes.is_empty() {
+                return Err(format!(
+                    "offset 0x{off:X} exceeds file length {}",
+                    bytes.len()
+                ));
+            }
+            let slice = if bytes.is_empty() && off == 0 {
+                &[][..]
+            } else {
+                &bytes[off..]
+            };
+            let (canonical_id, decoded, compressed_len) = decode_with_codec(&codec, slice)
+                .map_err(|e| format!("decode {codec:?} at 0x{off:X}: {e}"))?;
+
+            if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+            }
+            fs::write(&output, &decoded)
+                .map_err(|e| format!("write {}: {e}", output.display()))?;
+
+            if as_json {
+                let payload = serde_json::json!({
+                    "codec": canonical_id,
+                    "requested_codec": codec,
+                    "offset": off,
+                    "input_bytes": slice.len(),
+                    "compressed_len": compressed_len,
+                    "output_bytes": decoded.len(),
+                    "output": output.display().to_string(),
+                });
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Decoded {} ({} compressed -> {} bytes) -> {}",
+                    canonical_id,
+                    compressed_len,
+                    decoded.len(),
+                    output.display()
+                );
+            }
+            Ok(())
+        }
+        CompressCommands::Encode {
+            codec,
+            input,
+            output,
+            force,
+        } => {
+            check_file_overwrite(&output, force)?;
+            let raw = fs::read(&input).map_err(|e| format!("read {}: {e}", input.display()))?;
+            let (canonical_id, encoded) = encode_with_codec(&codec, &raw)
+                .map_err(|e| format!("encode {codec:?}: {e}"))?;
+
+            if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+                fs::create_dir_all(parent)
+                    .map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+            }
+            fs::write(&output, &encoded)
+                .map_err(|e| format!("write {}: {e}", output.display()))?;
+
+            if as_json {
+                let ratio = if raw.is_empty() {
+                    0.0
+                } else {
+                    encoded.len() as f64 / raw.len() as f64
+                };
+                let payload = serde_json::json!({
+                    "codec": canonical_id,
+                    "requested_codec": codec,
+                    "input_bytes": raw.len(),
+                    "output_bytes": encoded.len(),
+                    "ratio": ratio,
+                    "output": output.display().to_string(),
+                });
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Encoded {} ({} -> {} bytes) -> {}",
+                    canonical_id,
+                    raw.len(),
+                    encoded.len(),
+                    output.display()
+                );
+            }
+            Ok(())
+        }
+        CompressCommands::DecodeLz77 {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-lz77", &input, &offset, &output),
+        CompressCommands::DecodeLz11 {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-lz11", &input, &offset, &output),
+        CompressCommands::DecodeHudson {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-hudson", &input, &offset, &output),
+        CompressCommands::DecodeKonami {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-konami", &input, &offset, &output),
+        CompressCommands::DecodeShinen {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-shinen", &input, &offset, &output),
+        CompressCommands::DecodeHuffman {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-huffman", &input, &offset, &output),
+        CompressCommands::DecodeDiff {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-diff", &input, &offset, &output),
+        CompressCommands::DecodeRle {
+            input,
+            offset,
+            output,
+        } => run_legacy_decode("decode-rle", &input, &offset, &output),
+    }
+}
