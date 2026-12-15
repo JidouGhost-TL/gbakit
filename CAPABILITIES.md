@@ -206,6 +206,14 @@ Formats:
     Camelot GBA before-T 20-byte Sprite Banks (sprite descriptors, animation script tables, and NUL-terminated compressed sprite frames across Golden Sun 1/2, Mario Golf, and Mario Tennis)
   - studio.camelot-data-bank [studio] (tier 3): parse
     Camelot GBA before-T u32 relative-offset data banks anchored by the Camelot Master Asset Table
+  - studio.konami-kce-lz2bit-table [studio] (tier 3): parse, decode
+    Code-anchored Konami KCE 2-bit-tag LZ detached pointer-table archives (6-byte, detached 5-byte, and 11-byte dual-pointer tables with full decompression and byte-exact pointer-chain verification)
+  - audio.mass-media-adpcm [audio] (tier 3): parse, decode, reproduce
+    Code-anchored Mass Media 4-bit IMA ADPCM audio streams (12-byte 0x02 0x04 header + high-nibble-first IMA ADPCM payload, anchored by 89-entry u16 IMA step table)
+  - archive.mass-media-bolt [archive] (tier 3): parse
+    Mass Media BOLT VFS archives (v1 'e' and v2 'f' 16-byte root group tables and 16-byte hashed leaf asset directories with contiguous chaining verification)
+  - gfx.skyworks-scanline-sprite [gfx] (tier 3): parse
+    Skyworks GBA scanline-offset sprite banks (height + x_origin + strictly ascending u16 row_offsets in contiguous >=4-sprite banks)
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

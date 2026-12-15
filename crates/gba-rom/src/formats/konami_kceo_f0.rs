@@ -15,13 +15,15 @@ use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_KONAMI_KCEO_F0};
 const CODE_SCAN_LIMIT: usize = 0x20_0000;
 const CMP_WINDOW_BYTES: usize = 48;
 const SCAN_START_OFFSET: usize = 0x1000;
-const MIN_CHUNK_PROBE_LEN: usize = 16;
+const MIN_CHUNK_PROBE_LEN: usize = 8;
 const MIN_FIRST_COMP_LEN: usize = 32;
 const MIN_FIRST_LZ_OPS: usize = 3;
 const MIN_SINGLE_COMP_LEN: usize = 64;
 const MIN_SINGLE_LZ_OPS: usize = 4;
-const MIN_CHAIN_COMP_LEN: usize = 16;
-const MIN_CHAIN_LZ_OPS: usize = 2;
+const MIN_CHAIN_COMP_LEN: usize = 8;
+const MIN_CHAIN_LZ_OPS: usize = 1;
+const MIN_SHORT_LEAD_CHAIN_STRIPS: usize = 4;
+const MIN_SHORT_LEAD_CHAIN_BYTES: usize = 64;
 
 /// Metadata for a single `0xF0` strip inside a [`KonamiKceoF0Asset`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,8 +169,8 @@ pub fn parse(slice: &[u8]) -> Result<KonamiKceoF0Asset> {
 
     let mut history = Vec::new();
     let first = decode_konami_kceo_f0_chunk_into(slice, &mut history, KONAMI_KCEO_F0_MAX_OUTPUT)?;
-    if first.consumed < MIN_FIRST_COMP_LEN
-        || first.lz_ops < MIN_FIRST_LZ_OPS
+    if first.consumed < MIN_CHAIN_COMP_LEN
+        || first.lz_ops < MIN_CHAIN_LZ_OPS
         || first.consumed >= first.out_len
     {
         return Err(Error::InvalidField {
@@ -223,8 +225,15 @@ pub fn parse(slice: &[u8]) -> Result<KonamiKceoF0Asset> {
         }
     }
 
-    if strips.len() < 2 && (first.consumed < MIN_SINGLE_COMP_LEN || first.lz_ops < MIN_SINGLE_LZ_OPS)
-    {
+    let strong_first =
+        first.consumed >= MIN_FIRST_COMP_LEN && first.lz_ops >= MIN_FIRST_LZ_OPS;
+    let accept = if strong_first {
+        strips.len() >= 2
+            || (first.consumed >= MIN_SINGLE_COMP_LEN && first.lz_ops >= MIN_SINGLE_LZ_OPS)
+    } else {
+        strips.len() >= MIN_SHORT_LEAD_CHAIN_STRIPS && chain_end >= MIN_SHORT_LEAD_CHAIN_BYTES
+    };
+    if !accept {
         return Err(Error::InvalidField {
             what: "Konami KCEO F0 standalone stream threshold",
             value: first.consumed as u64,
@@ -248,8 +257,8 @@ fn scan_konami_kceo_f0_region(slice: &[u8], base_offset: usize) -> Vec<DetectedF
             if let Ok(first) =
                 validate_konami_kceo_f0_chunk(&slice[off..], 0, KONAMI_KCEO_F0_MAX_OUTPUT)
             {
-                if first.consumed >= MIN_FIRST_COMP_LEN
-                    && first.lz_ops >= MIN_FIRST_LZ_OPS
+                if first.consumed >= MIN_CHAIN_COMP_LEN
+                    && first.lz_ops >= MIN_CHAIN_LZ_OPS
                     && first.consumed < first.out_len
                 {
                     let chain_start = off;
@@ -292,10 +301,19 @@ fn scan_konami_kceo_f0_region(slice: &[u8], base_offset: usize) -> Vec<DetectedF
                         }
                     }
 
-                    if chain_cnt >= 2
-                        || (first.consumed >= MIN_SINGLE_COMP_LEN
-                            && first.lz_ops >= MIN_SINGLE_LZ_OPS)
-                    {
+                    let strong_first =
+                        first.consumed >= MIN_FIRST_COMP_LEN && first.lz_ops >= MIN_FIRST_LZ_OPS;
+                    let total_comp = chain_end - chain_start;
+                    let accept = if strong_first {
+                        chain_cnt >= 2
+                            || (first.consumed >= MIN_SINGLE_COMP_LEN
+                                && first.lz_ops >= MIN_SINGLE_LZ_OPS)
+                    } else {
+                        chain_cnt >= MIN_SHORT_LEAD_CHAIN_STRIPS
+                            && total_comp >= MIN_SHORT_LEAD_CHAIN_BYTES
+                    };
+
+                    if accept {
                         found.push(DetectedFormatExtent {
                             format_id: FORMAT_ID_KONAMI_KCEO_F0,
                             subkind: if chain_cnt >= 2 {
@@ -304,15 +322,15 @@ fn scan_konami_kceo_f0_region(slice: &[u8], base_offset: usize) -> Vec<DetectedF
                                 "kceo_f0_stream"
                             },
                             offset: base_offset + chain_start,
-                            size: chain_end - chain_start,
+                            size: total_comp,
                         });
-                        off = align_up_4(chain_end);
+                        off = (chain_end + 1) & !1;
                         continue;
                     }
                 }
             }
         }
-        off += 4;
+        off += 2;
     }
 
     found
