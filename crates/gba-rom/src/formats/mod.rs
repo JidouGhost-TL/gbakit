@@ -31,6 +31,7 @@ pub mod alphadream_lz;
 pub mod alphadream_ufb2;
 pub mod anim_fram;
 pub mod anp_engine;
+pub mod art_sprite_frame_bank;
 pub mod artoon_pack;
 pub mod autodesk_flic;
 pub mod av_sprite_bank;
@@ -129,6 +130,7 @@ pub mod mindseye_lz;
 pub mod mistic_burp;
 pub mod mit_p34;
 pub mod mobius;
+pub mod mobius_lz12;
 pub mod mobius_rle_sprite;
 pub mod morgen_vfs;
 pub mod mto0;
@@ -152,6 +154,7 @@ pub mod ptr_typed_bank;
 pub mod pucrunch;
 pub mod rare_huff;
 pub mod razorback_fmv;
+pub mod razorback_pucrunch;
 pub mod rel_offset_bank;
 pub mod rel_offset_bank_u16;
 pub mod rfx_rar20;
@@ -461,6 +464,12 @@ pub const FORMAT_ID_HELIXE_3D_ANIM_BANK: &str = "studio.helixe-3d-anim-bank";
 
 /// Canonical format ID for Helixe Studios 64-bit / 32-bit Bitmask-RLE Level Tilebank Containers (`studio.helixe-bitmask-tilebank`).
 pub const FORMAT_ID_HELIXE_BITMASK_TILEBANK: &str = "studio.helixe-bitmask-tilebank";
+/// Canonical format ID for Razorback Developments Compact (Headerless 6-byte) PuCrunch streams (`compress.razorback-pucrunch`).
+pub const FORMAT_ID_RAZORBACK_PUCRUNCH: &str = "compress.razorback-pucrunch";
+/// Canonical format ID for Mobius Entertainment 12-bit LSB-first Self-Terminating LZSS streams (`compress.mobius-lz12`).
+pub const FORMAT_ID_MOBIUS_LZ12: &str = "compress.mobius-lz12";
+/// Canonical format ID for Art Co., Ltd. Sprite-Frame Animation Banks (`studio.art-sprite-frame-bank`).
+pub const FORMAT_ID_ART_SPRITE_FRAME_BANK: &str = "studio.art-sprite-frame-bank";
 
 /// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
 pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
@@ -1017,6 +1026,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(visual_impact_rnc2::scan_visual_impact_rnc2(rom));
     found.extend(helixe_3d_anim_bank::scan_helixe_3d_anim_banks(rom));
     found.extend(helixe_bitmask_tilebank::scan_helixe_bitmask_tilebanks(rom));
+    // Wave P1 (Western 3D / Razorback / Action: Razorback Compact PuCrunch, Mobius-LZ12, Art Sprite-Frame Bank)
+    found.extend(razorback_pucrunch::scan_razorback_pucrunch(rom));
+    found.extend(mobius_lz12::scan_mobius_lz12(rom));
+    found.extend(art_sprite_frame_bank::scan_art_sprite_frame_banks(rom));
     // Wave N3 (JP Flagship Engines: Eighting LZ, Stellvia F2 bitmask tiles, Amusement Vision sprite banks)
     found.extend(eighting_lz::scan_eighting_lz(rom));
     found.extend(stellvia_f2::scan_stellvia_f2(rom));
@@ -1494,6 +1507,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_VISUAL_IMPACT_RNC2 => visual_impact_rnc2::validate(slice),
         FORMAT_ID_HELIXE_3D_ANIM_BANK => helixe_3d_anim_bank::validate(slice),
         FORMAT_ID_HELIXE_BITMASK_TILEBANK => helixe_bitmask_tilebank::validate(slice),
+        FORMAT_ID_RAZORBACK_PUCRUNCH => {
+            let asset = razorback_pucrunch::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MOBIUS_LZ12 => {
+            let asset = mobius_lz12::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ART_SPRITE_FRAME_BANK => {
+            let bank = art_sprite_frame_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
         FORMAT_ID_TOSE_70 => {
             let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;

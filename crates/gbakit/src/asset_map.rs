@@ -23,9 +23,9 @@ use gba_compress::{
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz,
     decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
-    decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
+    decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
     decode_helixe_bitmask_rle, decode_visual_impact_rnc2,
-    decode_pucrunch, decode_tose70,
+    decode_pucrunch, decode_razorback_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_silicon_dreams_rle, decode_spd1_rle, decode_stellvia_f2,
     decode_sting_lz16, decode_takara_dpcm, decode_tonkinhouse_lz, decode_treasure_lz,
@@ -40,7 +40,8 @@ use gba_compress::{
     LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, SHINEN_LZSS_MAX_OUTPUT,
     SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT,
     VISUAL_IMPACT_RNC2_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
-    MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
+    MINDSEYE_LZ_MAX_OUTPUT, MOBIUS_LZ12_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT,
+    RAZORBACK_PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
     TREASURE_LZ_MAX_OUTPUT,
@@ -6810,6 +6811,16 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "helixe-bitmask-rle" | "helixe_bitmask_rle" | "compress.helixe-bitmask-rle" => {
             decode_helixe_bitmask_rle(slice, HELIXE_BITMASK_RLE_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "razorback-pucrunch" | "razorback_pucrunch" | "compress.razorback-pucrunch" => {
+            decode_razorback_pucrunch(slice, RAZORBACK_PUCRUNCH_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "mobius-lz12" | "mobius_lz12" | "compress.mobius-lz12" => {
+            decode_mobius_lz12(slice, MOBIUS_LZ12_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
