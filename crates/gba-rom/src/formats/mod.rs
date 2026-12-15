@@ -116,6 +116,7 @@ pub mod plt_engine;
 pub mod ptr_text;
 pub mod ptr_typed_bank;
 pub mod pucrunch;
+pub mod rare_huff;
 pub mod rel_offset_bank;
 pub mod rel_offset_bank_u16;
 pub mod rfx_rar20;
@@ -320,6 +321,12 @@ pub const FORMAT_ID_CRAWFISH_LZNP: &str = "compress.crawfish-lznp";
 
 /// Canonical format ID for `IMPA` bitstream LZSS compressed streams (`compress.impa`).
 pub const FORMAT_ID_IMPA: &str = "compress.impa";
+
+/// Canonical format ID for Rare Static Huffman (`0x50`) compressed streams (`compress.rare-huff50`).
+pub const FORMAT_ID_RARE_HUFF50: &str = "compress.rare-huff50";
+
+/// Canonical format ID for Rare Adaptive Huffman (`0x60`) compressed streams (`compress.rare-ahuff`).
+pub const FORMAT_ID_RARE_AHUFF: &str = "compress.rare-ahuff";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -756,6 +763,8 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(alphadream_ufb2::scan_alphadream_ufb2(rom));
     found.extend(rel_offset_bank_u16::scan_rel_offset_banks_u16(rom));
     found.extend(counted_offset_bank_u16::scan_counted_offset_banks_u16(rom));
+    // Wave J3 (Rare Static 0x50 & Adaptive 0x60 Huffman)
+    found.extend(rare_huff::scan_rare_huff(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -926,9 +935,14 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
         FORMAT_ID_GRIPTONITE_BG_M3 => {
-            let asset = griptonite_bg_m3::parse(slice).map_err(|e| e.to_string())?;
-            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+            if let Ok(asset) = griptonite_bg_m3::parse(slice) {
+                let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+                check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+            } else {
+                griptonite_bg_m3::validate_m3_bank_slice(slice)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            }
         }
         FORMAT_ID_STING_LZ16 => {
             let asset = sting_lz16::parse(slice).map_err(|e| e.to_string())?;
@@ -1093,6 +1107,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_IMPA => gba_compress::decode_impa(slice, gba_compress::IMPA_MAX_OUTPUT)
             .map(|_| ())
             .map_err(|e| e.to_string()),
+        FORMAT_ID_RARE_HUFF50 => {
+            gba_compress::decode_rare_huff50(slice, gba_compress::RARE_HUFF_MAX_OUTPUT)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        }
+        FORMAT_ID_RARE_AHUFF => {
+            gba_compress::decode_rare_ahuff(slice, gba_compress::RARE_HUFF_MAX_OUTPUT)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        }
         FORMAT_ID_WEBFOOT_LZ => {
             let asset = webfoot_lz::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;

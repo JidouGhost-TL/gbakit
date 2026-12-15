@@ -73,7 +73,8 @@ pub fn parse(slice: &[u8]) -> Result<NatsumeLeAsset> {
     })
 }
 
-/// Scan a GBA ROM image for verified 4-byte-aligned Natsume `"Le"` compressed streams.
+/// Scan a GBA ROM image for verified Natsume `"Le"` compressed streams (both 4-byte-aligned
+/// and byte-packed streams inside sprite/tile banks).
 pub fn scan_natsume_le(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let mut found = Vec::new();
     if rom.len() < 0x100 + NATSUME_LE_HEADER_LEN {
@@ -82,10 +83,17 @@ pub fn scan_natsume_le(rom: &[u8]) -> Vec<DetectedFormatExtent> {
 
     let mut off = 0x100usize;
     while off + NATSUME_LE_HEADER_LEN <= rom.len() {
-        if rom[off] == MAGIC_NATSUME_LE[0]
-            && rom[off + 1] == MAGIC_NATSUME_LE[1]
-            && rom[off + 5] == 0
-        {
+        let Some(rel) = rom[off..]
+            .windows(2)
+            .position(|w| w == MAGIC_NATSUME_LE)
+        else {
+            break;
+        };
+        off += rel;
+        if off + NATSUME_LE_HEADER_LEN > rom.len() {
+            break;
+        }
+        if rom[off + 5] == 0 {
             if let Ok((_, stats)) =
                 decode_natsume_le_with_stats(&rom[off..], NATSUME_LE_MAX_OUTPUT)
             {
@@ -99,13 +107,12 @@ pub fn scan_natsume_le(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                         offset: off,
                         size: stats.consumed,
                     });
-                    let next = (off + stats.consumed + 3) & !3;
-                    off = next.max(off + 4);
+                    off = (off + stats.consumed).max(off + 2);
                     continue;
                 }
             }
         }
-        off += 4;
+        off += 2;
     }
 
     if found.len() < MIN_ROM_HITS {
