@@ -42,6 +42,7 @@ pub mod bpe_archives;
 pub mod broccoli;
 pub mod brow;
 pub mod brownie_bank;
+pub mod brownie_u16_bank;
 pub mod camelot_archive;
 pub mod camelot_m4a_dpcm;
 pub mod camelot_text_bank;
@@ -103,6 +104,7 @@ pub mod konami_kce_lz2bit;
 pub mod konami_kce_lz2bit_table;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
+pub mod konami_lzff;
 pub mod konami_mugenborg_gfx;
 pub mod konami_pawapoke_rle;
 pub mod lha_lh5;
@@ -112,6 +114,7 @@ pub mod magicpockets_vfs;
 pub mod majesco_boxing;
 pub mod map0;
 pub mod marker_bundles;
+pub mod marvelous_lz_bank;
 pub mod mass_media_adpcm;
 pub mod mass_media_bolt;
 pub mod mbm_mcm;
@@ -475,6 +478,15 @@ pub const FORMAT_ID_STELLVIA_F2: &str = "compress.stellvia-f2";
 
 /// Canonical format ID for Amusement Vision `CHAR`/`CHAC`/`CHAS` + `MEMP`/`FORM`/`ANIM` sprite containers (`studio.av-sprite-bank`).
 pub const FORMAT_ID_AV_SPRITE_BANK: &str = "studio.av-sprite-bank";
+
+/// Canonical format ID for Konami KCE LZ-FF self-terminating LZSS streams (`compress.konami-lzff`).
+pub const FORMAT_ID_KONAMI_LZFF: &str = "compress.konami-lzff";
+
+/// Canonical format ID for Marvelous Entertainment multi-chunk BIOS LZ77 banks (`studio.marvelous-lz-bank`).
+pub const FORMAT_ID_MARVELOUS_LZ_BANK: &str = "studio.marvelous-lz-bank";
+
+/// Canonical format ID for Brownie Brown wrapping-u16 offset-table archives (`studio.brownie-u16-bank`).
+pub const FORMAT_ID_BROWNIE_U16_BANK: &str = "studio.brownie-u16-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -977,6 +989,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(eighting_lz::scan_eighting_lz(rom));
     found.extend(stellvia_f2::scan_stellvia_f2(rom));
     found.extend(av_sprite_bank::scan_av_sprite_banks(rom));
+    // Wave O3 (Konami LZ-FF, Marvelous multi-chunk BIOS LZ77 bank, Brownie Brown wrapping-u16 bank)
+    found.extend(konami_lzff::scan_konami_lzff(rom));
+    found.extend(marvelous_lz_bank::scan_marvelous_lz_banks(rom));
+    found.extend(brownie_u16_bank::scan_brownie_u16_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1462,6 +1478,17 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_STELLVIA_F2 => stellvia_f2::validate(slice),
         FORMAT_ID_AV_SPRITE_BANK => {
             let bank = av_sprite_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes();
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KONAMI_LZFF => konami_lzff::validate(slice),
+        FORMAT_ID_MARVELOUS_LZ_BANK => {
+            let bank = marvelous_lz_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes();
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_BROWNIE_U16_BANK => {
+            let bank = brownie_u16_bank::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes();
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }

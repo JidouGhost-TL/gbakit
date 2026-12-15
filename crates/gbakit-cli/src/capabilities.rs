@@ -1085,6 +1085,27 @@ impl CapabilitiesManifest {
                     notes: "Amusement Vision CHAR/CHAC/CHAS + MEMP/FORM/ANIM sprite containers with full CHAS/CHAC decompression verification (Shining Force: Resurrection of the Dark Dragon)",
                 },
                 FormatCapability {
+                    id: "compress.konami-lzff",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Konami KCE self-terminating (0xFF) LZSS codec with 10-bit/4-bit backrefs and literal runs (Kinniku Banzuke - Kongou-kun no Daibouken!)",
+                },
+                FormatCapability {
+                    id: "studio.marvelous-lz-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Marvelous Entertainment multi-chunk GBA BIOS LZ77 graphics bank container (Galaxy Angel, Sister Princess)",
+                },
+                FormatCapability {
+                    id: "studio.brownie-u16-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Brownie Brown wrapping-u16 offset-table dialogue and asset archive (Sword of Mana, Magical Vacation, Mother 3)",
+                },
+                FormatCapability {
                     id: "compress.camelot-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

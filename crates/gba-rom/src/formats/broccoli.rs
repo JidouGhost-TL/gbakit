@@ -1,7 +1,7 @@
 //! Broccoli GBA studio container family parsers, decoders, byte-identical writers,
 //! and 0%-FP ROM scanners:
 //! - [`FORMAT_ID_BROCCOLI_MCM_PIPELINE`] (`studio.broccoli-mcm-pipeline`): multi-block
-//!   (1..=64 × 4 KiB) 6-mode GBA BIOS compression pipeline `MCM\0` container
+//!   (1..=4096 × 4 KiB) 6-mode GBA BIOS compression pipeline `MCM\0` container
 //!   (`0x000` raw, `0x001` RLE, `0x002` LZ77, `0x003` Huffman, `0x103` Huffman→RLE,
 //!   `0x203` Huffman→LZ77).
 //! - [`FORMAT_ID_BROCCOLI_MMM`] (`studio.broccoli-mmm`): 40-byte `MMM\0` map / sprite-set
@@ -31,8 +31,8 @@ pub const MAGIC_DMS: &[u8; 4] = b"DMS\0";
 
 const MCM_FIXED_HEADER_LEN: usize = 20;
 const MCM_PAGE_SIZE: u32 = 0x1000;
-const MCM_MAX_DECODED_SIZE: u32 = 0x10_0000;
-const MCM_MAX_BLOCKS: usize = 64;
+const MCM_MAX_DECODED_SIZE: u32 = 0x0100_0000;
+const MCM_MAX_BLOCKS: usize = 4096;
 const MCM_STAGE_MAX_OUTPUT: usize = 0x10_0000;
 
 const MMM_HEADER_LEN: usize = 40;

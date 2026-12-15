@@ -155,6 +155,9 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `compress.stellvia-f2` | `compress` | parse, decode, reproduce | 3 | Uchuu no Stellvia "F2" zero-byte bitmask 4bpp tile compression streams (4-byte LE mask per tile + strictly non-zero payload bytes) |
 | `compress.av-chas` | `compress` | parse, decode, reproduce | 3 | Amusement Vision CHAR (raw) / CHAC (byte RLE) / CHAS (Okumura 4096-byte ring-buffer LZSS) character compression codec (Shining Force: Resurrection of the Dark Dragon) |
 | `studio.av-sprite-bank` | `studio` | parse, reproduce | 3 | Amusement Vision CHAR/CHAC/CHAS + MEMP/FORM/ANIM sprite containers with full CHAS/CHAC decompression verification (Shining Force: Resurrection of the Dark Dragon) |
+| `compress.konami-lzff` | `compress` | parse, decode, reproduce | 3 | Konami KCE self-terminating (0xFF) LZSS codec with 10-bit/4-bit backrefs and literal runs (Kinniku Banzuke - Kongou-kun no Daibouken!) |
+| `studio.marvelous-lz-bank` | `studio` | parse, decode, reproduce | 3 | Marvelous Entertainment multi-chunk GBA BIOS LZ77 graphics bank container (Galaxy Angel, Sister Princess) |
+| `studio.brownie-u16-bank` | `studio` | parse, decode, reproduce | 3 | Brownie Brown wrapping-u16 offset-table dialogue and asset archive (Sword of Mana, Magical Vacation, Mother 3) |
 | `compress.camelot-lz` | `compress` | parse, decode, reproduce | 3 | Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter) |
 | `studio.camelot-archive` | `studio` | parse, decode, reproduce | 3 | Camelot GBA Master Asset Archives (self-pointer table + 16-byte ASCII build timestamp, language-nibble pointer masking, nested u32/u16 sub-archives, and embedded Format 0/1/2/DECOMP3 streams) with byte-identical repacking |
 | `studio.griptonite-raw-bg` | `studio` | parse, decode, reproduce | 3 | Griptonite / BIOS-0x00 pointer-paired uncompressed tileset/BG blobs and companion 16/256-color BGR555 palettes with byte-identical repacking |
@@ -236,4 +239,19 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `link.gba-protocols` | `link` | parse, decode | 3 | Multi-Play 16-bit, MultiBoot, Normal SPI, GameCube JOYBus, and Wireless Adapter (AGB-015 / RFU) capture dissection and virtual link bridge |
 | `map.asset-map-v1` | `map` | parse, decode, reproduce, author | 3 | Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export |
 | `schema.formatkit-v1` | `schema` | parse, decode, reproduce, edit, author | 3 | Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`) |
-| `gba.data.schema` | `schema` | parse, decode, reproduce, edit | 3 | First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract\|replace`) |
+| `gba.data.schema` | `schema` | parse, decode, reproduce, edit | 3 | First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract|replace`) |
+
+## Save Engines
+
+- `gba-save-v2`
+- `eeprom-512b`
+- `eeprom-8k`
+- `sram-32k`
+- `flash-64k`
+- `flash-128k`
+
+## Patch Formats
+
+- `ips`
+- `bps`
+- `ups`
