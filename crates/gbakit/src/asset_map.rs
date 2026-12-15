@@ -576,7 +576,8 @@ fn generate_asset_map_inner(
         .unwrap_or_default();
     let shared = merge_from.and_then(|prev| prev.shared.clone());
 
-    // 0. Curated entries from --merge (highest priority: 250)
+    // 0. Curated entries from --merge (highest priority: 250; padding entries get 45 so
+    // newly curated `mapped` entries and newly identified assets can always reclaim padding).
     if let Some(prev) = merge_from {
         for e in &prev.entries {
             if matches!(e.status, AssetStatus::Mapped | AssetStatus::Opaque) {
@@ -584,8 +585,11 @@ fn generate_asset_map_inner(
                     let off = off_u64 as usize;
                     let sz = e.size as usize;
                     if sz > 0 && off.checked_add(sz).is_some_and(|end| end <= rom.len()) {
+                        let is_padding = e.status == AssetStatus::Opaque
+                            && e.mapping.as_ref().and_then(|m| m.opaque_class)
+                                == Some(OpaqueClass::Padding);
                         candidates.push(CandidateExtent {
-                            priority: 250,
+                            priority: if is_padding { 45 } else { 250 },
                             offset: off,
                             size: sz,
                             id: e.id.clone(),
@@ -1473,40 +1477,91 @@ fn collect_alternating_noisy_padding_in_gaps(
     }
 }
 
-/// Minimum contiguous length for an interior unclaimed `0xFF` mask-ROM padding run (64 KiB).
-const INTERIOR_FF_PAD_MIN_BYTES: usize = 64 * 1024;
-/// Minimum contiguous length for an interior unclaimed `0x00` mask-ROM padding run (128 KiB,
-/// strictly larger than the entire 96 KiB GBA VRAM).
-const INTERIOR_ZERO_PAD_MIN_BYTES: usize = 128 * 1024;
+/// Minimum contiguous length for an interior unclaimed `0xFF` mask-ROM padding run (64 B).
+const INTERIOR_FF_PAD_MIN_BYTES: usize = 64;
+/// Minimum contiguous length for an interior unclaimed `0x00` mask-ROM padding run (64 B,
+/// 4-byte aligned on any side not flush against an accepted entry so adjacent Thumb/ARM
+/// instructions such as `00 b5` (`push {lr}`) are never clipped).
+const INTERIOR_ZERO_PAD_MIN_BYTES: usize = 64;
+/// Maximum byte length of a pure `0x00`/`0xFF` inter-asset alignment slack gap strictly
+/// between two already-accepted entries (`1..=63` B).
+const INTER_ASSET_SLACK_MAX_BYTES: usize = 63;
+/// Minimum contiguous length for an explicit 4-byte linker/debug fill padding run (256 B).
+const INTERIOR_DEBUG_FILL_MIN_BYTES: usize = 256;
 
-/// Detect large contiguous uniform `0xFF` (`>= 64 KiB`) and `0x00` (`>= 128 KiB`) mask-ROM
-/// padding runs inside unclaimed gaps (e.g. inter-bank padding between multi-cart sub-ROMs
-/// or trailing bank padding followed by a small footer).
+/// Unmistakable 4-byte linker/debug fill words (both LE and BE byte orders) that never
+/// occur as repeating GBA tilemaps, solid tiles, or valid ARM/Thumb instruction loops.
+const DEBUG_FILL_PATTERNS: [[u8; 4]; 8] = [
+    [0xDE, 0xAD, 0xBE, 0xEF],
+    [0xEF, 0xBE, 0xAD, 0xDE],
+    [0xCA, 0xFE, 0xBA, 0xBE],
+    [0xBE, 0xBA, 0xFE, 0xCA],
+    [0xFE, 0xED, 0xFA, 0xCE],
+    [0xCE, 0xFA, 0xED, 0xFE],
+    [0xBA, 0xAD, 0xF0, 0x0D],
+    [0x0D, 0xF0, 0xAD, 0xBA],
+];
+
+enum InteriorPadKind {
+    UniformByte(u8),
+    InterAssetSlack(u8),
+    DebugFill4([u8; 4]),
+}
+
+/// Detect interior unclaimed mask-ROM padding and inter-asset alignment slack inside gaps
+/// strictly outside all already-accepted entries:
+/// - Inter-asset alignment slack (`1..=63 B`) of pure `0x00` or `0xFF` strictly between
+///   two already-accepted entries.
+/// - Interior uniform `0xFF` (`>= 64 B`) and `0x00` (`>= 64 B`) runs, with endpoints
+///   4-byte aligned inward on any side not flush against an already-accepted entry.
+/// - Explicit 4-byte linker/debug fill patterns (`>= 256 B`, 4-byte aligned).
 fn collect_interior_uniform_padding_in_gaps(
     rom: &[u8],
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
-    if rom.len() < INTERIOR_FF_PAD_MIN_BYTES {
+    if rom.is_empty() {
         return;
     }
 
-    let mut gaps: Vec<(usize, usize)> = Vec::new();
+    // Collect every unclaimed gap along with whether its left/right boundaries touch
+    // an already-accepted entry.
+    let mut gaps: Vec<(usize, usize, bool, bool)> = Vec::new();
     let mut cursor = 0usize;
+    let mut left_accepted = false;
     for (&start, &(end, _)) in accepted.iter() {
-        if start > cursor && start - cursor >= INTERIOR_FF_PAD_MIN_BYTES {
-            gaps.push((cursor, start));
+        if start > cursor {
+            gaps.push((cursor, start, left_accepted, true));
         }
-        cursor = cursor.max(end);
+        if end > cursor {
+            cursor = end;
+            left_accepted = true;
+        }
     }
-    if rom.len() > cursor && rom.len() - cursor >= INTERIOR_FF_PAD_MIN_BYTES {
-        gaps.push((cursor, rom.len()));
+    if rom.len() > cursor {
+        gaps.push((cursor, rom.len(), left_accepted, false));
     }
 
-    let mut new_extents: Vec<(usize, usize, u8)> = Vec::new();
-    for (gap_start, gap_end) in gaps {
+    let mut new_extents: Vec<(usize, usize, InteriorPadKind)> = Vec::new();
+    for (gap_start, gap_end, left_acc, right_acc) in gaps {
         let slice = &rom[gap_start..gap_end];
+        let gap_len = slice.len();
+
+        // 1d. Inter-asset alignment slack (< 64 B) strictly between two accepted entries.
+        if left_acc && right_acc && gap_len <= INTER_ASSET_SLACK_MAX_BYTES {
+            let b0 = slice[0];
+            if (b0 == 0x00 || b0 == 0xFF) && slice.iter().all(|&b| b == b0) {
+                new_extents.push((gap_start, gap_end, InteriorPadKind::InterAssetSlack(b0)));
+                continue;
+            }
+        }
+
+        if gap_len < INTERIOR_FF_PAD_MIN_BYTES {
+            continue;
+        }
+
+        // 1c & explicit 4-byte debug fill scan inside the gap.
         let mut i = 0usize;
-        while i < slice.len() {
+        while i < gap_len {
             let b = slice[i];
             if b == 0xFF || b == 0x00 {
                 let min_len = if b == 0xFF {
@@ -1514,25 +1569,73 @@ fn collect_interior_uniform_padding_in_gaps(
                 } else {
                     INTERIOR_ZERO_PAD_MIN_BYTES
                 };
-                if slice.len() - i < min_len {
-                    break;
-                }
                 let mut j = i + 1;
-                while j < slice.len() && slice[j] == b {
+                while j < gap_len && slice[j] == b {
                     j += 1;
                 }
                 if j - i >= min_len {
-                    new_extents.push((gap_start + i, gap_start + j, b));
+                    let mut start = gap_start + i;
+                    let mut end = gap_start + j;
+                    // Align inward to 4 bytes on any side not flush against an accepted entry
+                    // so we never clip a trailing null byte or a following Thumb `00 b5` prologue.
+                    if i > 0 || !left_acc {
+                        start = (start + 3) & !3;
+                    }
+                    if j < gap_len || !right_acc {
+                        end &= !3;
+                    }
+                    if end > start && end - start >= min_len {
+                        new_extents.push((start, end, InteriorPadKind::UniformByte(b)));
+                    }
                 }
                 i = j;
-            } else {
-                i += 1;
+                continue;
             }
+
+            // Explicit 4-byte linker/debug fill patterns (4-byte aligned, >= 256 B).
+            let abs_off = gap_start + i;
+            if (abs_off & 3) == 0 && gap_len - i >= INTERIOR_DEBUG_FILL_MIN_BYTES {
+                let word = [slice[i], slice[i + 1], slice[i + 2], slice[i + 3]];
+                if DEBUG_FILL_PATTERNS.contains(&word) {
+                    let mut j = i + 4;
+                    while j + 4 <= gap_len && slice[j..j + 4] == word {
+                        j += 4;
+                    }
+                    if j - i >= INTERIOR_DEBUG_FILL_MIN_BYTES {
+                        new_extents.push((
+                            gap_start + i,
+                            gap_start + j,
+                            InteriorPadKind::DebugFill4(word),
+                        ));
+                        i = j;
+                        continue;
+                    }
+                }
+            }
+
+            i += 1;
         }
     }
 
-    for (start, end, fill) in new_extents {
+    for (start, end, kind) in new_extents {
         let size = end - start;
+        let (id, evidence) = match kind {
+            InteriorPadKind::UniformByte(fill) => (
+                format!("interior_padding_{start:08x}"),
+                format!("uniform interior mask-ROM 0x{fill:02X} padding ({size} bytes)"),
+            ),
+            InteriorPadKind::InterAssetSlack(fill) => (
+                format!("alignment_slack_{start:08x}"),
+                format!("inter-asset 0x{fill:02X} alignment slack ({size} bytes)"),
+            ),
+            InteriorPadKind::DebugFill4(word) => (
+                format!("interior_fill_padding_{start:08x}"),
+                format!(
+                    "repeating 4-byte linker fill padding 0x{:08X} ({size} bytes)",
+                    u32::from_be_bytes(word)
+                ),
+            ),
+        };
         accepted.insert(
             start,
             (
@@ -1541,7 +1644,7 @@ fn collect_interior_uniform_padding_in_gaps(
                     priority: 40,
                     offset: start,
                     size,
-                    id: format!("interior_padding_{start:08x}"),
+                    id,
                     status: AssetStatus::Opaque,
                     format_id: None,
                     reserved_capacity: None,
@@ -1554,9 +1657,7 @@ fn collect_interior_uniform_padding_in_gaps(
                         relations: BTreeMap::new(),
                         inner_format: None,
                         opaque_class: Some(OpaqueClass::Padding),
-                        evidence: Some(format!(
-                            "uniform interior mask-ROM 0x{fill:02X} padding ({size} bytes)"
-                        )),
+                        evidence: Some(evidence),
                     }),
                     verified: Some(true),
                 },
@@ -7411,5 +7512,124 @@ mod tests {
         assert!(validate_huffman_tree(&genuine_4, 2).is_some());
         assert!(probe_bios_stream_at(&genuine_4, 0).is_some());
         assert!(verify_bios_stream_for_table(&genuine_4, 0).is_some());
+    }
+
+    #[test]
+    fn interior_padding_and_inter_asset_slack_classify_safely() {
+        let mut rom = vec![0x5Au8; 0x4000];
+        // Valid GBA header at 0x00..0xC0 so the ROM map starts cleanly.
+        rom[0x00..0x04].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[0x04..0xA0].copy_from_slice(&gba_rom::AGB_NINTENDO_LOGO);
+        rom[0xA0..0xAC].copy_from_slice(b"PADTEST\0\0\0\0\0");
+        rom[0xAC..0xB0].copy_from_slice(b"PAD1");
+        rom[0xB0..0xB2].copy_from_slice(b"01");
+        rom[0xB2] = gba_rom::FIXED_VALUE;
+        rom[0xBD] = gba_rom::compute_header_complement(&rom[0xA0..0xBD]);
+
+        // Place two valid BIOS LZ77 streams separated by 12 B of pure 0x00 alignment slack.
+        let payload = b"INTERIOR_PADDING_TEST_PAYLOAD_0123456789_INTERIOR_PADDING_TEST_PAYLOAD";
+        let lz = gba_compress::encode_lz77_vram(payload).expect("encode_lz77_vram");
+        let lz1_off = 0x200usize;
+        rom[lz1_off..lz1_off + lz.len()].copy_from_slice(&lz);
+        let slack_start = lz1_off + lz.len();
+        let slack_len = 12usize;
+        rom[slack_start..slack_start + slack_len].fill(0x00);
+        let lz2_off = (slack_start + slack_len + 3) & !3;
+        let actual_slack_len = lz2_off - slack_start;
+        rom[slack_start..lz2_off].fill(0x00);
+        rom[lz2_off..lz2_off + lz.len()].copy_from_slice(&lz);
+
+        // 1c: Short interior 0xFF run (96 B) inside an unmapped gap.
+        rom[0x800..0x860].fill(0xFF);
+
+        // 1c + alignment guard: Short interior 0x00 run (80 B) followed immediately by
+        // Thumb `push {lr}` (`00 b5`) at 0xA50 — the run must stop at 0xA50 and NEVER clip 0xA50!
+        rom[0xA00..0xA50].fill(0x00);
+        rom[0xA50..0xA52].copy_from_slice(&[0x00, 0xB5]);
+
+        // Explicit 4-byte linker/debug fill (0xDEADBEEF, 256 B) at 4-byte aligned 0xC00.
+        for chunk in rom[0xC00..0xD00].as_chunks_mut::<4>().0 {
+            *chunk = [0xDE, 0xAD, 0xBE, 0xEF];
+        }
+
+        // Non-padding rejections that MUST stay Unknown:
+        // - 32 B of 0x00 inside an unmapped gap (not between two accepted entries)
+        rom[0x1000..0x1020].fill(0x00);
+        // - 512 B of solid 4bpp tile fill (0x55)
+        rom[0x1200..0x1400].fill(0x55);
+        // - 512 B of repeating 16-bit tilemap entry (0x03 0x00)
+        for chunk in rom[0x1600..0x1800].as_chunks_mut::<2>().0 {
+            *chunk = [0x03, 0x00];
+        }
+        // - 512 B of repeating Thumb `bx lr` + NOP stubs (70 47 00 00)
+        for chunk in rom[0x1A00..0x1C00].as_chunks_mut::<4>().0 {
+            *chunk = [0x70, 0x47, 0x00, 0x00];
+        }
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let vr = verify_asset_map(&rom, &map);
+        assert!(vr.valid, "verify errors: {:?}", vr.errors);
+
+        let is_pad = |e: &AssetEntry| {
+            e.status == AssetStatus::Opaque
+                && e.mapping.as_ref().and_then(|m| m.opaque_class) == Some(OpaqueClass::Padding)
+        };
+
+        // Inter-asset alignment slack between the two LZ77 streams.
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(slack_start as u64)
+                    && e.size == actual_slack_len as u64
+                    && is_pad(e)
+            }),
+            "expected {actual_slack_len} B inter-asset alignment slack at 0x{slack_start:x}"
+        );
+
+        // Short interior 0xFF run (96 B).
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(0x800) && e.size == 0x60 && is_pad(e)
+            }),
+            "expected 96 B interior 0xFF padding at 0x800"
+        );
+
+        // Short interior 0x00 run (80 B) stops cleanly at 0xA50 without clipping Thumb `00 b5`.
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(0xA00) && e.size == 0x50 && is_pad(e)
+            }),
+            "expected 80 B interior 0x00 padding at 0xA00..0xA50"
+        );
+        assert!(
+            !map.entries.iter().any(|e| {
+                let s = e.offset.unwrap_or(0);
+                s <= 0xA50 && s + e.size > 0xA50 && is_pad(e)
+            }),
+            "Thumb `push {{lr}}` byte at 0xA50 must not be clipped into padding"
+        );
+
+        // Explicit 4-byte linker/debug fill (0xDEADBEEF, 256 B).
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(0xC00) && e.size == 0x100 && is_pad(e)
+            }),
+            "expected 256 B 0xDEADBEEF debug fill padding at 0xC00"
+        );
+
+        // Non-padding rejections must NOT be classified as padding.
+        for &(reject_off, label) in &[
+            (0x1000u64, "32 B zero run in unmapped gap"),
+            (0x1200u64, "512 B solid 0x55 4bpp tile fill"),
+            (0x1600u64, "512 B repeating 0x0003 tilemap"),
+            (0x1A00u64, "512 B repeating Thumb bx lr stubs"),
+        ] {
+            assert!(
+                !map.entries.iter().any(|e| {
+                    let s = e.offset.unwrap_or(0);
+                    s <= reject_off && s + e.size > reject_off && is_pad(e)
+                }),
+                "{label} at 0x{reject_off:x} must NOT be classified as padding"
+            );
+        }
     }
 }
