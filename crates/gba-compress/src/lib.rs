@@ -42,6 +42,7 @@ pub mod exient_dpcm4;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
+pub mod hudson80;
 pub mod humansoft_lz;
 pub mod impa;
 pub mod jorudan_lz;
@@ -56,6 +57,7 @@ pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
 pub mod sting_lz16;
+pub mod tose70;
 pub mod treasure_lz;
 pub mod vv_rle;
 pub mod webfoot_lz;
@@ -117,6 +119,14 @@ pub use griptonite_huff::{
     parse_griptonite_huff_header, GriptoniteHuffHeader, GRIPTONITE_HUFF_ALLOWED_MAX_BITS,
     GRIPTONITE_HUFF_MAX_OUTPUT, GRIPTONITE_HUFF_MIN_HEADER_LEN, GRIPTONITE_HUFF_MIN_SCAN_OUTPUT,
     GRIPTONITE_HUFF_MODE, GRIPTONITE_HUFF_SYMBOLS_LEN,
+};
+pub use hudson80::{
+    decode_hudson80, decode_hudson80_with_stats, decode_hudson_bpe, decode_hudson_lz16,
+    encode_hudson80, Hudson80Mode, Hudson80Stats, HUDSON80_HEADER_LEN, HUDSON80_MAX_OUTPUT,
+};
+pub use tose70::{
+    decode_tose70, decode_tose70_variant_with_stats, encode_tose70, Tose70Stats, Tose70Variant,
+    TOSE70_HEADER_LEN, TOSE70_MAX_OUTPUT, TOSE70_TAG,
 };
 pub use griptonite_m3::{
     decode_griptonite_m3, detect_griptonite_m3, encode_griptonite_m3, parse_griptonite_m3_header,

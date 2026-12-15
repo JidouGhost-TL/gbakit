@@ -232,6 +232,14 @@ Formats:
     Exient XGS 4-bit quadratic DPCM audio banks (low-nibble-first signed quadratic delta decoded to clamped 8-bit PCM across FIFA Soccer 06/07 and 2006 FIFA World Cup)
   - studio.razorback-fmv [studio] (tier 3): parse, reproduce
     Razorback Developments interleaved 256-color BGR555 palette and compressed-frame FMV banks anchored by strictly-increasing ROM pointer tables
+  - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
+    TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
+  - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce
+    Hudson Soft 0x80/0x90/0xE0 Byte-Pair Encoding (BPE) and 1024-halfword ring-buffer 16-bit LZSS compression streams
+  - studio.comm10-sprite-pack [studio] (tier 3): parse, reproduce
+    Shared comm-010 4-section sprite/palette/OAM/animation archive packs (01 00 CC CC 44 00 00 00 header with monotonic palette/tile/OAM/anim offsets across Pluster World, SMT Devil Children, Legend of Dynamic, PukuPuku Tennen Kairanban)
+  - text.srw-e0 [text] (tier 3): parse, reproduce
+    Banpresto Super Robot Taisen 0xE0..0xEF 12-bit glyph-encoded 0xFF-terminated dialogue and script text banks
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

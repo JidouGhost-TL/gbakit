@@ -47,6 +47,7 @@ pub mod chunsoft_at3p;
 pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
+pub mod comm10_sprite;
 pub mod contiguous_gfx_banks;
 pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
@@ -78,6 +79,7 @@ pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
 pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
+pub mod hudson80;
 pub mod humansoft_lz;
 pub mod impa;
 pub mod independent_arts;
@@ -139,9 +141,11 @@ pub mod sabarasa_vfs;
 pub mod scrp;
 pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
+pub mod srw_text;
 pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod tantalus_sprite_bank;
+pub mod tose70;
 pub mod torus_dpak;
 pub mod torus_southpaw;
 pub mod treasure_gfx;
@@ -387,6 +391,18 @@ pub const FORMAT_ID_EXIENT_DPCM4: &str = "audio.exient-dpcm4";
 
 /// Canonical format ID for Razorback Developments Palette + Compressed-Frame FMV banks (`studio.razorback-fmv`).
 pub const FORMAT_ID_RAZORBACK_FMV: &str = "studio.razorback-fmv";
+
+/// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
+pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
+
+/// Canonical format ID for Hudson Soft `0x80` / `0x90` / `0xE0` BPE + 16-bit LZSS streams (`compress.hudson-80`).
+pub const FORMAT_ID_HUDSON_80: &str = "compress.hudson-80";
+
+/// Canonical format ID for shared `comm-010` 4-section sprite/palette/OAM/animation archive packs (`studio.comm10-sprite-pack`).
+pub const FORMAT_ID_COMM10_SPRITE_PACK: &str = "studio.comm10-sprite-pack";
+
+/// Canonical format ID for Banpresto Super Robot Taisen `0xE0` 12-bit encoded text/script banks (`text.srw-e0`).
+pub const FORMAT_ID_SRW_E0_TEXT: &str = "text.srw-e0";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -859,6 +875,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(vv_rle_tilemap::scan_vv_rle_tilemap(rom));
     found.extend(exient_dpcm4::scan_exient_dpcm4(rom));
     found.extend(razorback_fmv::scan_razorback_fmv(rom));
+    // Wave M3 (Multi-ROM Studio Codecs & Archives: TOSE 0x70, Hudson 0x80, comm-010 Sprite Packs, SRW 0xE0 Text)
+    found.extend(tose70::scan_tose70(rom));
+    found.extend(hudson80::scan_hudson80(rom));
+    found.extend(comm10_sprite::scan_comm10_sprite_packs(rom));
+    found.extend(srw_text::scan_srw_e0_text(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1290,6 +1311,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_RAZORBACK_FMV => {
             let bank = razorback_fmv::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_TOSE_70 => {
+            let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_HUDSON_80 => {
+            let asset = hudson80::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_COMM10_SPRITE_PACK => {
+            let pack = comm10_sprite::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = pack.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..pack.consumed_end()], &repacked)
+        }
+        FORMAT_ID_SRW_E0_TEXT => {
+            let bank = srw_text::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }

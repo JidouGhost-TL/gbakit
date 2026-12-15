@@ -336,18 +336,18 @@ pub const WAVE_HEADER_SIZE: usize = ::m4a::WAVE_DATA_HEADER_SIZE;
 /// Supports both uncompressed 8-bit signed PCM (`wave_type == 0`) and
 /// Pokemon Gen 3 4-bit quadratic DPCM (`wave_type != 0`) via [`m4a::M4aSampleView`].
 pub fn extract_pcm_i8(bytes: &[u8], max_samples: usize) -> Result<(WaveDataHeader, Vec<i8>)> {
-    let view = ::m4a::M4aSampleView::from_wavdata_bytes(bytes).map_err(|e| match e {
-        ::m4a::Error::UnexpectedEof => Error::Truncated {
+    if bytes.len() < WAVE_HEADER_SIZE {
+        return Err(Error::Truncated {
             offset: 0,
             needed: WAVE_HEADER_SIZE,
             available: bytes.len(),
-        },
-        _ => Error::InvalidField {
-            what: "wavedata_header",
-            value: 0,
-        },
+        });
+    }
+    let header = WaveDataHeader::parse(bytes).map_err(|_| Error::InvalidField {
+        what: "wavedata_header",
+        value: 0,
     })?;
-    let n = view.len();
+    let n = header.size as usize;
     if n > max_samples {
         return Err(Error::ResourceLimit {
             resource: "wavedata_pcm_samples",
@@ -355,16 +355,47 @@ pub fn extract_pcm_i8(bytes: &[u8], max_samples: usize) -> Result<(WaveDataHeade
             limit: max_samples as u64,
         });
     }
-    let pcm = if view.header.is_compressed_dpcm() {
-        ::m4a::decode_dpcm_vec(view.pcm_bytes, n).map_err(|_| Error::Truncated {
-            offset: WAVE_HEADER_SIZE,
-            needed: ::m4a::dpcm_encoded_len(n),
-            available: view.pcm_bytes.len(),
-        })?
+    let payload = &bytes[WAVE_HEADER_SIZE..];
+    let pcm = if header.is_compressed_dpcm() {
+        let padded_len = ::m4a::dpcm_encoded_len(n);
+        let exact_len = m4a::dpcm_exact_encoded_len(n);
+        if payload.len() >= padded_len {
+            ::m4a::decode_dpcm_vec(&payload[..padded_len], n).map_err(|_| Error::Truncated {
+                offset: WAVE_HEADER_SIZE,
+                needed: padded_len,
+                available: payload.len(),
+            })?
+        } else if payload.len() >= exact_len {
+            let mut padded = Vec::with_capacity(padded_len);
+            padded.extend_from_slice(&payload[..exact_len]);
+            padded.resize(padded_len, 0);
+            ::m4a::decode_dpcm_vec(&padded, n).map_err(|_| Error::Truncated {
+                offset: WAVE_HEADER_SIZE,
+                needed: exact_len,
+                available: payload.len(),
+            })?
+        } else {
+            return Err(Error::Truncated {
+                offset: WAVE_HEADER_SIZE,
+                needed: exact_len,
+                available: payload.len(),
+            });
+        }
     } else {
+        let view = ::m4a::M4aSampleView::from_wavdata_bytes(bytes).map_err(|e| match e {
+            ::m4a::Error::UnexpectedEof => Error::Truncated {
+                offset: WAVE_HEADER_SIZE,
+                needed: n,
+                available: payload.len(),
+            },
+            _ => Error::InvalidField {
+                what: "wavedata_header",
+                value: 0,
+            },
+        })?;
         view.logical_pcm_bytes().iter().map(|&b| b as i8).collect()
     };
-    Ok((view.header, pcm))
+    Ok((header, pcm))
 }
 
 /// Extract the audio payload following a 16-byte `WaveDataHeader` as standard

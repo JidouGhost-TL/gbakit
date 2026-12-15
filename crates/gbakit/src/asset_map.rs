@@ -16,6 +16,7 @@ use gba_compress::{
     decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_exient_dpcm4,
+    decode_hudson80, decode_tose70,
     decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_jorudan_lz,
     decode_konami_dict,
@@ -25,6 +26,7 @@ use gba_compress::{
     decode_webfoot_lz,
     decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
+    HUDSON80_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     EXIENT_DPCM4_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
     LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -103,12 +105,13 @@ use gba_rom::{
     FORMAT_ID_VISUAL_IMPACT_VFS_V1,
     FORMAT_ID_VV_ANIM_BANK, FORMAT_ID_VV_ISO_LEVEL, FORMAT_ID_VV_RLE_TILEMAP,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES, FORMAT_ID_EXIENT_DPCM4, FORMAT_ID_RAZORBACK_FMV,
+    FORMAT_ID_TOSE_70, FORMAT_ID_HUDSON_80, FORMAT_ID_COMM10_SPRITE_PACK, FORMAT_ID_SRW_E0_TEXT,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
-    dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, scan_m4a_wavedata_chains,
-    M4aEngineScan, M4aSampleView,
+    dpcm_encoded_len, dpcm_exact_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base,
+    scan_m4a_wavedata_chains, M4aEngineScan, M4aSampleView,
 };
 use gba_sound::{
     detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_soundpool,
@@ -2786,6 +2789,10 @@ fn emit_m4a_wavedata_pointers(
     out: &mut Vec<CandidateExtent>,
 ) -> usize {
     const MAX_WAVEDATA_SAMPLES: usize = 16 * 1024 * 1024;
+    let all_sample_offsets: HashSet<usize> = sample_pointers
+        .iter()
+        .filter_map(|&p| rom_ptr_to_offset_at(p, base_bus_addr, rom.len()))
+        .collect();
     let mut emitted = 0usize;
     let mut seen_sample_offsets: HashSet<usize> = HashSet::new();
     for &ptr in sample_pointers {
@@ -2803,7 +2810,20 @@ fn emit_m4a_wavedata_pointers(
             continue;
         }
         let payload_len = if view.header.is_compressed_dpcm() {
-            dpcm_encoded_len(sample_count)
+            let exact = dpcm_exact_encoded_len(sample_count);
+            let padded = dpcm_encoded_len(sample_count);
+            if exact != padded {
+                let exact_end = off.saturating_add(gba_sound::WAVE_HEADER_SIZE).saturating_add(exact);
+                let n1 = (exact_end + 3) & !3;
+                let n2 = (exact_end + 4) & !3;
+                if all_sample_offsets.contains(&n1) || all_sample_offsets.contains(&n2) {
+                    exact
+                } else {
+                    padded
+                }
+            } else {
+                padded
+            }
         } else {
             sample_count
         };
@@ -6075,6 +6095,10 @@ fn test_decode_entry(
             | FORMAT_ID_VV_RLE_TILEMAP
             | FORMAT_ID_EXIENT_DPCM4
             | FORMAT_ID_RAZORBACK_FMV
+            | FORMAT_ID_TOSE_70
+            | FORMAT_ID_HUDSON_80
+            | FORMAT_ID_COMM10_SPRITE_PACK
+            | FORMAT_ID_SRW_E0_TEXT
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6584,6 +6608,16 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "exient-dpcm4" | "exient_dpcm4" | "audio.exient-dpcm4" => {
             decode_exient_dpcm4(slice, EXIENT_DPCM4_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "tose-70" | "tose_70" | "tose70" | "compress.tose-70" => {
+            decode_tose70(slice, TOSE70_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "hudson-80" | "hudson_80" | "hudson80" | "compress.hudson-80" => {
+            decode_hudson80(slice, HUDSON80_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
