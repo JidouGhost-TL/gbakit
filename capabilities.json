@@ -55,7 +55,7 @@
         "decode"
       ],
       "tier": 3,
-      "notes": "Pointer-indexed fixed-stride ROM data record banks (4..=512 B uniform stride, >= 8 slices, non-code, non-padding) discovered via monotonic 0x08xxxxxx pointer tables"
+      "notes": "Pointer-indexed fixed-stride ROM data record banks (4..=512 B stride, >=8 slices) and unclaimed contiguous fixed-stride (8..=128 B even, >=16 rows, >=1 KiB) structured ROM record tables validated via dual-coprime column-entropy drop and code/tile rejection"
     },
     {
       "id": "rom.record-table",
@@ -1385,6 +1385,16 @@
       "notes": "Ubisoft Milan C_SOUNDBANK v1/v2 audio banks (instrument table, sample offset table, DirectSound signed 8-bit PCM samples, and PSG/envelope descriptors) with PCM decoding and byte-identical repacking"
     },
     {
+      "id": "audio.gba-pcm8-pool",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Contiguous standalone signed/unsigned 8-bit DirectSound PCM waveform pools (>=4 KiB) validated via smooth autocorrelation, amplitude, zero-crossing rate, and code/tile rejection"
+    },
+    {
       "id": "compress.rfx-rar20",
       "category": "compress",
       "capabilities": [
@@ -1649,6 +1659,39 @@
       "notes": "Count-prefixed 2-byte-aligned relative-offset archives (verified from LSP CT Special Forces 2 & 3 A9CE/BC3P) with anti-packed-u16/LUT guards and byte-identical repacking"
     },
     {
+      "id": "studio.offset-size-pair-table",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Generalized (offset, size) contiguous pair-table archives (table-start relative, table-end relative, and absolute 0x08xxxxxx ROM pointer tables) with code-prologue rejection and byte-identical repacking"
+    },
+    {
+      "id": "studio.payload-rel-offset-bank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Payload-relative and small-count 4-byte-aligned relative-offset archives with anti-LUT/tilemap/code-prologue guards and byte-identical repacking"
+    },
+    {
+      "id": "studio.zero-based-rel-offset-bank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Zero-based uncounted 4-byte-aligned relative-offset archives with anti-LUT/tilemap/constant-stride/code-prologue guards and byte-identical repacking"
+    },
+    {
       "id": "text.charmap-scripts",
       "category": "text",
       "capabilities": [
@@ -1713,6 +1756,16 @@
       ],
       "tier": 3,
       "notes": "Pointer-indexed NUL-terminated printable ASCII and JIS X 0208 Shift-JIS string pools discovered via monotonic 0x08xxxxxx pointer tables"
+    },
+    {
+      "id": "text.gba-string-bank",
+      "category": "text",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Standalone contiguous NUL-terminated printable ASCII and strict JIS X 0208 Shift-JIS string banks (>=6 strings, >=256 B) in unclaimed ROM gaps"
     },
     {
       "id": "save.gba-schema-v2",

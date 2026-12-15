@@ -1155,19 +1155,22 @@ fn generate_asset_map_inner(
     }
 
     // 7d. Monotonic 0x08xxxxxx Pointer-Table Typed Bank Slicer over unclaimed ROM gaps
-    // (runs strictly AFTER all specialized studio/codec/audio/PPU/palette/text scanners).
+    // (Wave D1, runs strictly AFTER all specialized studio/codec/audio/PPU/offset-table scanners).
     if base_bus_addr == ROM_BUS_BASE {
         collect_ptr_typed_bank_in_gaps(rom, &mut accepted);
     }
 
+    // 7e. Standalone contiguous string banks, PCM8 wave pools, and unclaimed fixed-stride
+    // record tables over remaining unclaimed ROM gaps (Wave D3, prio 42..46).
+    if depth == 0 {
+        collect_contiguous_typed_banks_in_gaps(rom, &mut accepted);
+    }
+
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
-    // 0xFF (>= 64 KiB) / 0x00 (>= 128 KiB) bank padding over unclaimed gaps,
-    // followed by 8b: standalone contiguous string banks, PCM8 wave pools, and
-    // unclaimed fixed-stride record tables over remaining unclaimed gaps.
+    // 0xFF (>= 64 KiB) / 0x00 (>= 128 KiB) bank padding over remaining unclaimed gaps (prio 40).
     collect_alternating_noisy_padding_in_gaps(rom, &mut accepted, &mut free_space);
     if depth == 0 {
         collect_interior_uniform_padding_in_gaps(rom, &mut accepted);
-        collect_contiguous_typed_banks_in_gaps(rom, &mut accepted);
     }
 
     // Assemble 100% byte-accounted entry list with unknown gaps filled

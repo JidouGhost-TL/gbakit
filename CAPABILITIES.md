@@ -11,7 +11,7 @@ Formats:
   - rom.pointer-table [rom] (tier 3): parse, decode, edit
     Wait State 0 (0x08000000) ROM pointer-table discovery with zero-FP guards, sparse-NULL support, and formatkit.schema/1 export
   - rom.data-table [rom] (tier 3): parse, decode
-    Pointer-indexed fixed-stride ROM data record banks (4..=512 B uniform stride, >= 8 slices, non-code, non-padding) discovered via monotonic 0x08xxxxxx pointer tables
+    Pointer-indexed fixed-stride ROM data record banks (4..=512 B stride, >=8 slices) and unclaimed contiguous fixed-stride (8..=128 B even, >=16 rows, >=1 KiB) structured ROM record tables validated via dual-coprime column-entropy drop and code/tile rejection
   - rom.record-table [rom] (tier 3): parse, decode, edit
     Fixed-stride ROM data-table discovery via RuntimeFixedRecords column-entropy drop, automatic column inference, and formatkit.schema/1 CSV round-trip patching
   - code.arm-thumb-analysis [code] (tier 2): parse, decode
@@ -254,6 +254,8 @@ Formats:
     Standalone Chunsoft AT3PX / AT3PN LZ77 + 4bpp nibble-pattern compressed streams outside SIR0 containers with full decompression and byte-identical repacking
   - audio.ubisoft-milan-soundbank [audio] (tier 3): parse, decode, reproduce
     Ubisoft Milan C_SOUNDBANK v1/v2 audio banks (instrument table, sample offset table, DirectSound signed 8-bit PCM samples, and PSG/envelope descriptors) with PCM decoding and byte-identical repacking
+  - audio.gba-pcm8-pool [audio] (tier 3): parse, decode
+    Contiguous standalone signed/unsigned 8-bit DirectSound PCM waveform pools (>=4 KiB) validated via smooth autocorrelation, amplitude, zero-crossing rate, and code/tile rejection
   - compress.rfx-rar20 [compress] (tier 3): parse, decode, reproduce
     RFX Interactive embedded RAR 2.0 (Unpack20) canonical Huffman + LZ77 compressed blocks with exact bit-consumption verification and byte-identical repacking
   - compress.eurocom-edl [compress] (tier 3): parse, decode, reproduce
@@ -302,6 +304,12 @@ Formats:
     Self-sized 2-byte-aligned relative-offset archives (verified from ACLJ::FUN_08004018 across ACLJ, A8LJ, B3CJ, ATOE, A9CE, BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
   - studio.counted-offset-bank-u16 [studio] (tier 3): parse, decode, reproduce
     Count-prefixed 2-byte-aligned relative-offset archives (verified from LSP CT Special Forces 2 & 3 A9CE/BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
+  - studio.offset-size-pair-table [studio] (tier 3): parse, decode, reproduce
+    Generalized (offset, size) contiguous pair-table archives (table-start relative, table-end relative, and absolute 0x08xxxxxx ROM pointer tables) with code-prologue rejection and byte-identical repacking
+  - studio.payload-rel-offset-bank [studio] (tier 3): parse, decode, reproduce
+    Payload-relative and small-count 4-byte-aligned relative-offset archives with anti-LUT/tilemap/code-prologue guards and byte-identical repacking
+  - studio.zero-based-rel-offset-bank [studio] (tier 3): parse, decode, reproduce
+    Zero-based uncounted 4-byte-aligned relative-offset archives with anti-LUT/tilemap/constant-stride/code-prologue guards and byte-identical repacking
   - text.charmap-scripts [text] (tier 2): parse, decode, reproduce, edit
     Charmap table scanning, string extraction, and pointer-aware in-ROM replacement
   - text.huffman-scripts [text] (tier 2): parse, decode, reproduce, edit
@@ -314,6 +322,8 @@ Formats:
     Pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools discovered via verified Wait State 0 pointer tables
   - text.gba-string-pool [text] (tier 3): parse, decode
     Pointer-indexed NUL-terminated printable ASCII and JIS X 0208 Shift-JIS string pools discovered via monotonic 0x08xxxxxx pointer tables
+  - text.gba-string-bank [text] (tier 3): parse, decode
+    Standalone contiguous NUL-terminated printable ASCII and strict JIS X 0208 Shift-JIS string banks (>=6 strings, >=256 B) in unclaimed ROM gaps
   - save.gba-schema-v2 [save] (tier 3): parse, decode, reproduce, edit
     Declarative Schema v2 save inspection, JSON export/import, field editing, checksum verification/repair, and canonical trimming across EEPROM 512B/8KB, SRAM 32KB, and Flash 64KB/128KB
   - patch.ips-bps-ups [patch] (tier 3): parse, decode, reproduce, author
