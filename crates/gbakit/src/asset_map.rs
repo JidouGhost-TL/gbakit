@@ -23,7 +23,7 @@ use gba_compress::{
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz,
     decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
-    decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
+    decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzsh, decode_shinen_lzss,
     decode_helixe_bitmask_rle, decode_griptonite_lzrle, decode_raylight_pucrunch, decode_refpack,
     decode_visual_impact_rnc2,
     decode_pucrunch, decode_razorback_pucrunch, decode_tose70,
@@ -45,7 +45,7 @@ use gba_compress::{
     GRIPTONITE_LZRLE_MAX_OUTPUT, RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
-    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSH_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
     TREASURE_LZ_MAX_OUTPUT,
     VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
@@ -135,6 +135,7 @@ use gba_rom::{
     FORMAT_ID_SPD1_RLE, FORMAT_ID_YOUKAIDOU_LZSS, FORMAT_ID_TAKARA_DPCM, FORMAT_ID_TONKINHOUSE_LZ,
     FORMAT_ID_KONAMI_LZFF, FORMAT_ID_MARVELOUS_LZ_BANK, FORMAT_ID_BROWNIE_U16_BANK,
     FORMAT_ID_TDK_BE24_LZ, FORMAT_ID_BANPRESTO_FC_LZ, FORMAT_ID_M4A_ELF_ADPCM4,
+    FORMAT_ID_SHINEN_LZSH, FORMAT_ID_FIRE_EMBLEM_HUFF, FORMAT_ID_NINTENDO_BMG1,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
     FORMAT_ID_JPEG_DQT_RAW, FORMAT_ID_GRIPTONITE_LZRLE, FORMAT_ID_VIDEO_VV_AF12_LZ77,
@@ -666,6 +667,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_KONAMI_LZFF
                 | FORMAT_ID_TDK_BE24_LZ
                 | FORMAT_ID_BANPRESTO_FC_LZ
+                | FORMAT_ID_SHINEN_LZSH
+                | FORMAT_ID_FIRE_EMBLEM_HUFF
+                | FORMAT_ID_NINTENDO_BMG1
                 | FORMAT_ID_REFPACK
                 | FORMAT_ID_RAYLIGHT_PUCRUNCH
                 | FORMAT_ID_GRIPTONITE_LZRLE
@@ -1063,6 +1067,7 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS
                     || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS_V1
                     || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
+                    || ext.format_id == FORMAT_ID_FIRE_EMBLEM_HUFF
                 {
                     90
                 } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM
@@ -1073,6 +1078,7 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
                     || ext.format_id == FORMAT_ID_VIDEO_VV_AF12_LZ77
                     || ext.format_id == FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG
+                    || ext.format_id == FORMAT_ID_SHINEN_LZSH
                 {
                     89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
@@ -1083,6 +1089,7 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_KONAMI_MUGENBORG_GFX
                     || ext.format_id == FORMAT_ID_MINDSEYE_LZ
                     || ext.format_id == FORMAT_ID_GRIPTONITE_LZRLE
+                    || ext.format_id == FORMAT_ID_NINTENDO_BMG1
                 {
                     88
                 } else {
@@ -3710,10 +3717,16 @@ fn verify_bios_stream_for_table(rom: &[u8], off: usize) -> Option<BiosStreamProb
     }
 }
 
-/// Build sorted, merged non-overlapping intervals from existing typed candidates.
-fn build_claimed_intervals(candidates: &[CandidateExtent], rom_len: usize) -> Vec<(usize, usize)> {
+/// Build sorted, merged non-overlapping intervals from existing typed candidates with
+/// `priority >= min_priority`.
+fn build_claimed_intervals(
+    candidates: &[CandidateExtent],
+    rom_len: usize,
+    min_priority: u8,
+) -> Vec<(usize, usize)> {
     let mut raw: Vec<(usize, usize)> = candidates
         .iter()
+        .filter(|c| c.priority >= min_priority)
         .filter_map(|c| {
             let end = c.offset.checked_add(c.size)?.min(rom_len);
             if c.offset < end {
@@ -3755,7 +3768,7 @@ fn collect_pointer_table_bios_candidates(
     }
     let rom_len_u32 = u32::try_from(rom_len).unwrap_or(0);
     let bus_end = base_bus_addr.saturating_add(rom_len_u32);
-    let claimed = build_claimed_intervals(candidates, rom_len);
+    let claimed = build_claimed_intervals(candidates, rom_len, 76);
 
     let mut probe_cache: HashMap<usize, Option<BiosStreamProbe>> = HashMap::new();
     let mut total_probes = 0usize;
@@ -4045,7 +4058,7 @@ fn collect_linear_bios_lz77_candidates(
     if rom_len < HEADER_SIZE + 24 {
         return;
     }
-    let claimed = build_claimed_intervals(candidates, rom_len);
+    let claimed = build_claimed_intervals(candidates, rom_len, 68);
     let mut claimed_idx = 0usize;
     let mut off = (HEADER_SIZE + 3) & !3;
 
@@ -4210,7 +4223,7 @@ fn collect_linear_bios_huffman_candidates(
     if rom_len < HEADER_SIZE + 24 {
         return;
     }
-    let claimed = build_claimed_intervals(candidates, rom_len);
+    let claimed = build_claimed_intervals(candidates, rom_len, 67);
     let mut claimed_idx = 0usize;
     let mut off = (HEADER_SIZE + 3) & !3;
 
@@ -4340,7 +4353,7 @@ fn collect_linear_bios_rle_candidates(
     if rom_len < HEADER_SIZE + 24 {
         return;
     }
-    let claimed = build_claimed_intervals(candidates, rom_len);
+    let claimed = build_claimed_intervals(candidates, rom_len, 67);
     let mut claimed_idx = 0usize;
     let mut off = (HEADER_SIZE + 3) & !3;
 
@@ -6294,6 +6307,9 @@ fn test_decode_entry(
             | FORMAT_ID_TDK_BE24_LZ
             | FORMAT_ID_BANPRESTO_FC_LZ
             | FORMAT_ID_M4A_ELF_ADPCM4
+            | FORMAT_ID_SHINEN_LZSH
+            | FORMAT_ID_FIRE_EMBLEM_HUFF
+            | FORMAT_ID_NINTENDO_BMG1
             | FORMAT_ID_BROWNIE_SJIS_SCRIPT
             | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
             | FORMAT_ID_REFPACK
@@ -6841,6 +6857,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
             decode_shinen_lzss(slice, SHINEN_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "shinen-lzsh" | "shinen_lzsh" | "lzsh" | "compress.shinen-lzsh" => {
+            decode_shinen_lzsh(slice, SHINEN_LZSH_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }

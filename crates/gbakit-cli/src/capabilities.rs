@@ -1274,6 +1274,13 @@ impl CapabilitiesManifest {
                     notes: "TDK Core / Success 24-bit big-endian length-prefixed LZSS codec with 10-bit distance / 5-bit match length (Cardcaptor Sakura, Shimura Ken no Baka Tonosama)",
                 },
                 FormatCapability {
+                    id: "compress.shinen-lzsh",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Shin'en Multimedia LZSH Okumura LZSS compression (4096-byte 0x20-filled ring buffer, 8-bit LSB flags, Maya the Bee: The Great Adventure & Sweet Gold)",
+                },
+                FormatCapability {
                     id: "compress.banpresto-fc-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
@@ -1601,6 +1608,20 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 3,
                     notes: "Crave / 5000ft static 85-node binary Huffman tree and contiguous ASCII verse banks with full Huffman decoding and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "text.fire-emblem-huff",
+                    category: "text",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Intelligent Systems Fire Emblem GBA binary Huffman dialogue banks (compressed bitstream pool + binary tree + root pointer + ROM pointer table) with full string decoding and byte-identical repacking (FE6/FE7/FE8)",
+                },
+                FormatCapability {
+                    id: "text.nintendo-bmg1",
+                    category: "text",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Nintendo JSystem MESGbmg1 big-endian message containers (INF1 offset table + DAT1 string pool + optional sections) with full offset verification and byte-identical repacking (Densetsu no Stafy 3, Dr. Mario + Puzzle League)",
                 },
                 FormatCapability {
                     id: "studio.culture-brain-tile-bank",
