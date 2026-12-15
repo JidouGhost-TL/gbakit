@@ -51,7 +51,8 @@ use gba_rom::{
     FORMAT_ID_AUDIO_PCM8, FORMAT_ID_DIMPS_BG, FORMAT_ID_DIMPS_SPRITE_BANK,
     FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EUROCOM_EDL, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
-    FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GFX_TILEMAP, FORMAT_ID_GFX_TILES_4BPP,
+    FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GFX_FONT_1BPP, FORMAT_ID_GFX_TILEMAP,
+    FORMAT_ID_GFX_TILES_4BPP,
     FORMAT_ID_GFX_TILES_8BPP, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
     FORMAT_ID_GRIPTONITE_SPRITE_LZRLE, FORMAT_ID_GZIP, FORMAT_ID_HALFBRICK_HBPAK,
@@ -1155,9 +1156,15 @@ fn generate_asset_map_inner(
     }
 
     // 7d. Monotonic 0x08xxxxxx Pointer-Table Typed Bank Slicer over unclaimed ROM gaps
-    // (Wave D1, runs strictly AFTER all specialized studio/codec/audio/PPU/offset-table scanners).
+    // (Wave D1, prio 48, runs strictly AFTER all specialized studio/codec/audio/PPU/offset-table scanners).
     if base_bus_addr == ROM_BUS_BASE {
         collect_ptr_typed_bank_in_gaps(rom, &mut accepted);
+    }
+
+    // 7d2. Sorted-target non-monotonic, struct-array & literal-pool 0x08xxxxxx pointer span slicer
+    // over remaining unclaimed ROM gaps (Goal-95 G1, prio 47, strictly AFTER Wave D1 and BEFORE Wave D3).
+    if base_bus_addr == ROM_BUS_BASE {
+        collect_sorted_ptr_spans_in_gaps(rom, &mut accepted);
     }
 
     // 7e. Standalone contiguous string banks, PCM8 wave pools, and unclaimed fixed-stride
@@ -3891,6 +3898,58 @@ fn collect_ptr_typed_bank_in_gaps(
     }
 }
 
+fn collect_sorted_ptr_spans_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::sorted_ptr_slicer::{
+        scan_sorted_ptr_spans_in_gaps, MIN_STRING_POOL_SPAN_BYTES,
+    };
+
+    let gaps = unclaimed_gaps(rom.len(), accepted, MIN_STRING_POOL_SPAN_BYTES);
+    if gaps.is_empty() {
+        return;
+    }
+
+    let pointer_table_ranges: Vec<(usize, usize)> = accepted
+        .iter()
+        .filter_map(|(&start, &(end, ref cand))| {
+            if cand.format_id.as_deref() == Some("rom.pointer-table") {
+                Some((start, end))
+            } else {
+                None
+            }
+        })
+        .collect();
+
+    let spans = scan_sorted_ptr_spans_in_gaps(rom, &gaps, &pointer_table_ranges);
+    for span in spans {
+        let start = span.offset;
+        let end = start.saturating_add(span.size);
+        if span.size == 0 || end > rom.len() || overlaps_existing(accepted, start, end) {
+            continue;
+        }
+        accepted.insert(
+            start,
+            (
+                end,
+                CandidateExtent {
+                    priority: 47,
+                    offset: start,
+                    size: span.size,
+                    id: format!("{}_{start:08x}", span.kind.id_prefix()),
+                    status: AssetStatus::Identified,
+                    format_id: Some(span.format_id().to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                },
+            ),
+        );
+    }
+}
+
 fn probe_palette_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
     // Check 256-color (512B) then 16-color (32B) BGR555 palette with bit 15 clear and good color variety
     if off + 512 <= rom.len() && is_plausible_bgr555_palette(&rom[off..off + 512], 32) {
@@ -5533,6 +5592,9 @@ fn test_decode_entry(
             }
             FORMAT_ID_GFX_TILEMAP => {
                 gba_rom::formats::ptr_typed_bank::validate_tilemap_slice(slice)?;
+            }
+            FORMAT_ID_GFX_FONT_1BPP => {
+                gba_rom::formats::sorted_ptr_slicer::validate_font_1bpp_slice(slice)?;
             }
             FORMAT_ID_TEXT_STRING_POOL => {
                 gba_rom::formats::ptr_typed_bank::validate_string_pool_slice(slice)?;

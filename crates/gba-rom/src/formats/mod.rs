@@ -118,6 +118,7 @@ pub mod rocket_2n;
 pub mod sabarasa_vfs;
 pub mod scrp;
 pub mod sonic_battle_sprite_bank;
+pub mod sorted_ptr_slicer;
 pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod torus_dpak;
@@ -529,6 +530,9 @@ pub const FORMAT_ID_GFX_TILES_8BPP: &str = "gfx.gba-tiles-8bpp";
 
 /// Canonical format ID for pointer-indexed GBA BG screenblock tilemaps (`gfx.gba-tilemap`).
 pub const FORMAT_ID_GFX_TILEMAP: &str = "gfx.gba-tilemap";
+
+/// Canonical format ID for pointer-indexed 1bpp bitmap font glyph banks (`gfx.gba-font-1bpp`).
+pub const FORMAT_ID_GFX_FONT_1BPP: &str = "gfx.gba-font-1bpp";
 
 /// Canonical format ID for pointer-indexed NUL-terminated ASCII/Shift-JIS string pools (`text.gba-string-pool`).
 pub const FORMAT_ID_TEXT_STRING_POOL: &str = "text.gba-string-pool";
