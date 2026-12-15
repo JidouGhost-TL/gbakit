@@ -1824,12 +1824,16 @@ fn collect_alternating_noisy_padding_in_gaps(
     }
 }
 
-/// Minimum contiguous length for an interior unclaimed `0xFF` mask-ROM padding run (64 B).
-const INTERIOR_FF_PAD_MIN_BYTES: usize = 64;
+/// Minimum contiguous length for an interior unclaimed `0xFF` mask-ROM padding run (32 B).
+const INTERIOR_FF_PAD_MIN_BYTES: usize = 32;
 /// Minimum contiguous length for an interior unclaimed `0x00` mask-ROM padding run (64 B,
 /// 4-byte aligned on any side not flush against an accepted entry so adjacent Thumb/ARM
-/// instructions such as `00 b5` (`push {lr}`) are never clipped).
+/// instructions such as `00 b5` (`push {lr}`) and small zero-initialized literal pools
+/// inside functions are never clipped).
 const INTERIOR_ZERO_PAD_MIN_BYTES: usize = 64;
+/// Minimum contiguous length for a leading/trailing pure `0x00`/`0xFF` alignment slack run
+/// flush against an already-accepted entry inside a larger gap (16 B after inward alignment).
+const EDGE_ALIGNMENT_SLACK_MIN_BYTES: usize = 16;
 /// Maximum byte length of a pure `0x00`/`0xFF` inter-asset alignment slack gap strictly
 /// between two already-accepted entries (`1..=63` B).
 const INTER_ASSET_SLACK_MAX_BYTES: usize = 63;
@@ -1902,24 +1906,27 @@ fn collect_interior_uniform_padding_in_gaps(
             }
         }
 
-        if gap_len < INTERIOR_FF_PAD_MIN_BYTES {
+        if gap_len < EDGE_ALIGNMENT_SLACK_MIN_BYTES {
             continue;
         }
 
-        // 1c & explicit 4-byte debug fill scan inside the gap.
+        // 1c, edge alignment slack, & explicit 4-byte debug fill scan inside the gap.
         let mut i = 0usize;
         while i < gap_len {
             let b = slice[i];
             if b == 0xFF || b == 0x00 {
-                let min_len = if b == 0xFF {
-                    INTERIOR_FF_PAD_MIN_BYTES
-                } else {
-                    INTERIOR_ZERO_PAD_MIN_BYTES
-                };
                 let mut j = i + 1;
                 while j < gap_len && slice[j] == b {
                     j += 1;
                 }
+                let touches_accepted = (i == 0 && left_acc) || (j == gap_len && right_acc);
+                let min_len = if touches_accepted {
+                    EDGE_ALIGNMENT_SLACK_MIN_BYTES
+                } else if b == 0xFF {
+                    INTERIOR_FF_PAD_MIN_BYTES
+                } else {
+                    INTERIOR_ZERO_PAD_MIN_BYTES
+                };
                 if j - i >= min_len {
                     let mut start = gap_start + i;
                     let mut end = gap_start + j;
@@ -1932,7 +1939,13 @@ fn collect_interior_uniform_padding_in_gaps(
                         end &= !3;
                     }
                     if end > start && end - start >= min_len {
-                        new_extents.push((start, end, InteriorPadKind::UniformByte(b)));
+                        let kind = if touches_accepted && (end - start) <= INTER_ASSET_SLACK_MAX_BYTES
+                        {
+                            InteriorPadKind::InterAssetSlack(b)
+                        } else {
+                            InteriorPadKind::UniformByte(b)
+                        };
+                        new_extents.push((start, end, kind));
                     }
                 }
                 i = j;
@@ -2042,7 +2055,7 @@ fn collect_contiguous_typed_banks_in_gaps(
 ) {
     use gba_rom::formats::contiguous_typed_banks::{
         scan_contiguous_data_tables_in_range, scan_contiguous_pcm8_pools_in_range,
-        scan_contiguous_string_banks_in_range, MIN_DATA_TABLE_BYTES, MIN_PCM8_POOL_BYTES,
+        scan_contiguous_string_banks_in_range, MIN_PCM8_POOL_BYTES, MIN_PTR_TABLE_BYTES,
         MIN_STRING_BANK_BYTES,
     };
 
@@ -2112,8 +2125,8 @@ fn collect_contiguous_typed_banks_in_gaps(
         }
     }
 
-    // Pass 3: Unclaimed fixed-stride record tables (`rom.data-table`, prio 42)
-    let table_gaps = unclaimed_gaps(rom.len(), accepted, MIN_DATA_TABLE_BYTES);
+    // Pass 3: Unclaimed fixed-stride record tables & standalone pointer tables (`rom.data-table`, prio 42)
+    let table_gaps = unclaimed_gaps(rom.len(), accepted, MIN_PTR_TABLE_BYTES);
     let mut table_extents = Vec::new();
     for (gs, ge) in table_gaps {
         for tbl in scan_contiguous_data_tables_in_range(rom, gs, ge) {

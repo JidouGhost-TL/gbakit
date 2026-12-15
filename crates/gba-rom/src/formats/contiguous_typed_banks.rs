@@ -49,23 +49,31 @@ const MIN_SINGLE_STRING_LEN: usize = 2;
 /// Maximum single string content length (excluding NUL).
 const MAX_SINGLE_STRING_LEN: usize = 4096;
 /// Maximum extra NUL alignment padding bytes allowed between consecutive strings.
-const MAX_INTER_STRING_PAD_NULS: usize = 3;
+const MAX_INTER_STRING_PAD_NULS: usize = 7;
+/// Minimum byte length for a continuous prose or Shift-JIS script stream.
+const MIN_PROSE_STREAM_BYTES: usize = 512;
+/// Block size for continuous prose / Shift-JIS script scanning.
+const PROSE_BLOCK_BYTES: usize = 256;
+/// Step size for continuous prose / Shift-JIS script scanning.
+const PROSE_SCAN_STEP: usize = 128;
 
-/// Minimum byte length for a contiguous PCM8 wave pool (4 KiB).
-pub const MIN_PCM8_POOL_BYTES: usize = 4096;
+/// Minimum byte length for a contiguous PCM8 wave pool (2 KiB).
+pub const MIN_PCM8_POOL_BYTES: usize = 2048;
 /// Analysis block size for PCM8 wave pool scanning (512 B).
 const PCM8_BLOCK_BYTES: usize = 512;
 /// Step size when scanning for PCM8 blocks (256 B).
 const PCM8_SCAN_STEP: usize = 256;
 
-/// Minimum byte length for an unclaimed fixed-stride data table (1 KiB).
-pub const MIN_DATA_TABLE_BYTES: usize = 1024;
+/// Minimum byte length for an unclaimed fixed-stride data table (512 B).
+pub const MIN_DATA_TABLE_BYTES: usize = 512;
+/// Minimum byte length for a standalone non-monotonic `0x08xxxxxx` pointer table (64 B = 16 ptrs).
+pub const MIN_PTR_TABLE_BYTES: usize = 64;
 /// Minimum number of records for an unclaimed fixed-stride data table.
 pub const MIN_DATA_TABLE_ROWS: usize = 16;
-/// Candidate even strides in `8..=128` covering standard 2B/4B-aligned C structs.
+/// Candidate strides in `4..=128` covering 4-byte/6-byte/odd-stride and standard 2B/4B-aligned C structs.
 pub const DATA_TABLE_STRIDES: &[usize] = &[
-    8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88, 96, 104,
-    112, 120, 128,
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 72,
+    80, 88, 96, 104, 112, 120, 128,
 ];
 
 /// Sub-window size used for localized ARM/Thumb code rejection.
@@ -252,10 +260,12 @@ fn table_has_code_signature(slice: &[u8]) -> bool {
         if i + 1 < hws.len() {
             let next = u16::from_le_bytes(hws[i + 1]);
             let hi_off = hw & 0x07FF;
+            // Exclude sign-extended negative i16/i32 values (`0xFFxx`) which occur heavily
+            // in 3D vertex/fixed-point coordinate tables (e.g. `0xF1C8 0xFFFE`).
             if (hw & 0xF800) == 0xF000
                 && (hi_off <= 0x01FF || hi_off >= 0x0600)
                 && (next & 0xF800) == 0xF800
-                && next != 0xFFFF
+                && next < 0xFF00
                 && !(hw == 0xF000 && next == 0xF800)
             {
                 total_bl += 1;
@@ -263,7 +273,7 @@ fn table_has_code_signature(slice: &[u8]) -> bool {
         }
     }
 
-    if total_push_lr >= 1 || total_pop_pc >= 1 || total_bl >= 3 {
+    if total_push_lr >= 1 || total_pop_pc >= 1 || total_bl >= 6 {
         return true;
     }
 
@@ -327,8 +337,9 @@ fn pcm8_block_has_explicit_prologue(blk: &[u8]) -> bool {
     let mut push_lr = 0usize;
     let mut pop_pc = 0usize;
     let mut bx_lr = 0usize;
-    for &hb in hws {
-        let hw = u16::from_le_bytes(hb);
+    let mut bl_pairs = 0usize;
+    for i in 0..hws.len() {
+        let hw = u16::from_le_bytes(hws[i]);
         let lo = (hw & 0xFF) as u8;
         let is_valid_rlist = matches!(
             lo,
@@ -343,8 +354,22 @@ fn pcm8_block_has_explicit_prologue(blk: &[u8]) -> bool {
         } else if hw == 0x4770 {
             bx_lr += 1;
         }
+        if i + 1 < hws.len() {
+            let next = u16::from_le_bytes(hws[i + 1]);
+            let hi_off = hw & 0x07FF;
+            if (hw & 0xF800) == 0xF000
+                && (hi_off <= 0x01FF || hi_off >= 0x0600)
+                && (next & 0xF800) == 0xF800
+                && next < 0xFF00
+                && !(hw == 0xF000 && next == 0xF800)
+            {
+                bl_pairs += 1;
+            }
+        }
     }
-    (push_lr >= 1 && (pop_pc >= 1 || bx_lr >= 1)) || (push_lr + pop_pc >= 2)
+    (push_lr >= 1 && (pop_pc >= 1 || bx_lr >= 1))
+        || (push_lr + pop_pc >= 2)
+        || (bl_pairs >= 4 && (push_lr >= 1 || pop_pc >= 1 || bx_lr >= 1))
 }
 
 /// Compute Shannon entropy (bits/byte) of `bytes`.
@@ -376,8 +401,14 @@ fn shannon_entropy(bytes: &[u8]) -> f64 {
 pub enum StringBankEncoding {
     /// Printable ASCII NUL-terminated string bank.
     Ascii,
+    /// Printable Latin-1 / Windows-1252 European multi-language string bank.
+    Latin1,
     /// Strict JIS X 0208 Shift-JIS NUL-terminated string bank.
     ShiftJis,
+    /// Continuous or control-code-bearing ASCII/Latin-1 prose/dialogue stream.
+    ProseStream,
+    /// Shift-JIS Japanese dialogue/script stream with embedded control opcodes.
+    ShiftJisScript,
 }
 
 /// A discovered standalone contiguous string bank (`text.gba-string-bank`).
@@ -398,6 +429,55 @@ fn is_allowed_ascii_text_byte(b: u8) -> bool {
     (0x20..=0x7E).contains(&b) || b == b'\n' || b == b'\r' || b == b'\t'
 }
 
+/// Latin-1 / Windows-1252 European accented letters and punctuation common in
+/// multi-5 (En/Fr/De/Es/It) GBA ROMs (strictly excluding `0xFF` mask-ROM padding).
+#[inline]
+fn is_allowed_latin1_ext_byte(b: u8) -> bool {
+    matches!(
+        b,
+        0x85 | 0x8C | 0x91..=0x94 | 0x96..=0x97 | 0x9C | 0xA1 | 0xA9 | 0xAB | 0xBB | 0xBF
+            | 0xC0..=0xD6 | 0xD8..=0xF6 | 0xF8..=0xFE
+    )
+}
+
+#[inline]
+fn is_latin1_letter(b: u8) -> bool {
+    b.is_ascii_alphabetic()
+        || matches!(b, 0x8C | 0x9C | 0xC0..=0xD6 | 0xD8..=0xF6 | 0xF8..=0xFE)
+}
+
+/// Common two-letter bigrams across English, French, German, Spanish, and Italian.
+#[inline]
+fn is_common_euro_bigram(a: u8, b: u8) -> bool {
+    let pair = [a.to_ascii_lowercase(), b.to_ascii_lowercase()];
+    matches!(
+        &pair,
+        b"th" | b"he" | b"in" | b"er" | b"an" | b"re" | b"on" | b"en" | b"at" | b"es" | b"or"
+            | b"te" | b"of" | b"ed" | b"is" | b"it" | b"al" | b"ar" | b"st" | b"to" | b"nt"
+            | b"ng" | b"se" | b"ha" | b"as" | b"ou" | b"io" | b"le" | b"ve" | b"co" | b"me"
+            | b"de" | b"hi" | b"ri" | b"ro" | b"ic" | b"ne" | b"ea" | b"ra" | b"ce" | b"la"
+            | b"el" | b"un" | b"di" | b"ch" | b"ie" | b"nd" | b"ei" | b"ll" | b"ss" | b"tt"
+            | b"il" | b"et" | b"qu" | b"da" | b"no" | b"si" | b"ma" | b"pa" | b"ta" | b"ca"
+            | b"na" | b"ti" | b"li" | b"pe" | b"ge" | b"be" | b"du" | b"au" | b"eu" | b"ue"
+            | b"oe" | b"ae" | b"ur" | b"tr" | b"pr" | b"ac" | b"ec" | b"ad" | b"os" | b"us"
+    )
+}
+
+/// Compute `(total_ascii_letter_bigrams, common_euro_bigrams)` across `slice`.
+fn euro_bigram_stats(slice: &[u8]) -> (usize, usize) {
+    let mut total = 0usize;
+    let mut hits = 0usize;
+    for w in slice.windows(2) {
+        if w[0].is_ascii_alphabetic() && w[1].is_ascii_alphabetic() {
+            total += 1;
+            if is_common_euro_bigram(w[0], w[1]) {
+                hits += 1;
+            }
+        }
+    }
+    (total, hits)
+}
+
 #[inline]
 fn is_genuine_jis0208(lead: u8, trail: u8) -> bool {
     shift_jis_to_ku_ten(lead, trail).is_some_and(|(ku, ten)| ku < 84 || (ku == 84 && ten <= 6))
@@ -405,17 +485,26 @@ fn is_genuine_jis0208(lead: u8, trail: u8) -> bool {
 
 #[inline]
 fn is_common_japanese_ku(lead: u8, trail: u8) -> bool {
-    // Hiragana (ku 4), Katakana (ku 5), JIS Level 1 Kanji (ku 16..=47)
+    // Punctuation (ku 1), Hiragana (ku 4), Katakana (ku 5), JIS Level 1 Kanji (ku 16..=47)
     shift_jis_to_ku_ten(lead, trail)
-        .is_some_and(|(ku, _)| ku == 4 || ku == 5 || (16..=47).contains(&ku))
+        .is_some_and(|(ku, _)| ku == 1 || ku == 4 || ku == 5 || (16..=47).contains(&ku))
+}
+
+#[inline]
+fn is_japanese_kana_ku(lead: u8, trail: u8) -> bool {
+    // Hiragana (ku 4) or Katakana (ku 5)
+    shift_jis_to_ku_ten(lead, trail).is_some_and(|(ku, _)| ku == 4 || ku == 5)
 }
 
 struct ParsedStringStats {
     end_after_nul: usize,
     is_ascii: bool,
+    is_latin1: bool,
     is_sjis: bool,
     ascii_alpha: usize,
     ascii_alnum_space: usize,
+    latin1_ext_bytes: usize,
+    space_bytes: usize,
     sjis_multibyte_chars: usize,
     sjis_common_jp_chars: usize,
     sjis_halfwidth_kana: usize,
@@ -437,18 +526,33 @@ fn parse_single_nul_string(buf: &[u8], pos: usize) -> Option<ParsedStringStats> 
     let content = &window[..nul_rel];
 
     let mut is_ascii = true;
+    let mut is_latin1 = true;
     let mut ascii_alpha = 0usize;
     let mut ascii_alnum_space = 0usize;
+    let mut latin1_ext_bytes = 0usize;
+    let mut space_bytes = 0usize;
     for &b in content {
-        if !is_allowed_ascii_text_byte(b) {
+        if is_allowed_ascii_text_byte(b) {
+            if b.is_ascii_alphabetic() {
+                ascii_alpha += 1;
+                ascii_alnum_space += 1;
+            } else if b.is_ascii_digit() {
+                ascii_alnum_space += 1;
+            } else if b == b' ' {
+                ascii_alnum_space += 1;
+                space_bytes += 1;
+            }
+        } else if is_allowed_latin1_ext_byte(b) {
             is_ascii = false;
+            latin1_ext_bytes += 1;
+            if is_latin1_letter(b) {
+                ascii_alpha += 1;
+                ascii_alnum_space += 1;
+            }
+        } else {
+            is_ascii = false;
+            is_latin1 = false;
             break;
-        }
-        if b.is_ascii_alphabetic() {
-            ascii_alpha += 1;
-            ascii_alnum_space += 1;
-        } else if b.is_ascii_digit() || b == b' ' {
-            ascii_alnum_space += 1;
         }
     }
 
@@ -456,9 +560,12 @@ fn parse_single_nul_string(buf: &[u8], pos: usize) -> Option<ParsedStringStats> 
         return Some(ParsedStringStats {
             end_after_nul: pos + nul_rel + 1,
             is_ascii: true,
+            is_latin1: true,
             is_sjis: true,
             ascii_alpha,
             ascii_alnum_space,
+            latin1_ext_bytes: 0,
+            space_bytes,
             sjis_multibyte_chars: 0,
             sjis_common_jp_chars: 0,
             sjis_halfwidth_kana: 0,
@@ -472,6 +579,7 @@ fn parse_single_nul_string(buf: &[u8], pos: usize) -> Option<ParsedStringStats> 
     let mut sjis_multibyte_chars = 0usize;
     let mut sjis_common_jp_chars = 0usize;
     let mut sjis_halfwidth_kana = 0usize;
+    let mut is_sjis = true;
     while i < content.len() {
         let b = content[i];
         if is_allowed_ascii_text_byte(b) {
@@ -494,27 +602,184 @@ fn parse_single_nul_string(buf: &[u8], pos: usize) -> Option<ParsedStringStats> 
                 }
                 i += 2;
             } else {
-                return None;
+                is_sjis = false;
+                break;
             }
         } else {
-            return None;
+            is_sjis = false;
+            break;
         }
+    }
+
+    if !is_latin1 && !is_sjis {
+        return None;
     }
 
     Some(ParsedStringStats {
         end_after_nul: pos + nul_rel + 1,
         is_ascii: false,
-        is_sjis: true,
-        ascii_alpha: sjis_alpha,
-        ascii_alnum_space: sjis_alnum_space,
-        sjis_multibyte_chars,
-        sjis_common_jp_chars,
-        sjis_halfwidth_kana,
+        is_latin1,
+        is_sjis,
+        ascii_alpha: if is_latin1 { ascii_alpha } else { sjis_alpha },
+        ascii_alnum_space: if is_latin1 {
+            ascii_alnum_space
+        } else {
+            sjis_alnum_space
+        },
+        latin1_ext_bytes,
+        space_bytes,
+        sjis_multibyte_chars: if is_sjis { sjis_multibyte_chars } else { 0 },
+        sjis_common_jp_chars: if is_sjis { sjis_common_jp_chars } else { 0 },
+        sjis_halfwidth_kana: if is_sjis { sjis_halfwidth_kana } else { 0 },
     })
 }
 
-/// Evaluate whether a parsed contiguous string bank slice is strictly valid.
-fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, usize), String> {
+/// Evaluate whether a 256-byte block is strict ASCII/Latin-1 prose/dialogue
+/// (tolerating embedded script/markup control bytes up to 18%).
+fn block_is_prose_stream(blk: &[u8]) -> bool {
+    let n = blk.len();
+    if n < 128 || window_has_code_signature(blk) {
+        return false;
+    }
+    let mut printable = 0usize;
+    let mut letters = 0usize;
+    let mut spaces = 0usize;
+    let mut high_bytes = 0usize;
+    let mut seen = [false; 256];
+    let mut distinct = 0usize;
+    for &b in blk {
+        if !seen[b as usize] {
+            seen[b as usize] = true;
+            distinct += 1;
+        }
+        if b >= 0x80 {
+            high_bytes += 1;
+        }
+        if is_allowed_ascii_text_byte(b) || is_allowed_latin1_ext_byte(b) {
+            printable += 1;
+            if is_latin1_letter(b) {
+                letters += 1;
+            }
+            if b == b' ' {
+                spaces += 1;
+            }
+        }
+    }
+    if distinct < 16
+        || printable * 100 < n * 82
+        || letters * 100 < n * 52
+        || spaces * 100 < n * 7
+        || high_bytes * 100 > n * 22
+    {
+        return false;
+    }
+    let (bi_total, bi_hits) = euro_bigram_stats(blk);
+    bi_total >= 40 && bi_hits * 100 >= bi_total * 28
+}
+
+/// Evaluate whether a 256-byte block is strict Shift-JIS Japanese dialogue/script
+/// (tolerating interleaved short script control opcodes up to 38%).
+fn block_is_sjis_script(blk: &[u8]) -> bool {
+    let n = blk.len();
+    if n < 128 || window_has_code_signature(blk) {
+        return false;
+    }
+    let mut i = 0usize;
+    let mut sjis_chars = 0usize;
+    let mut common_jp = 0usize;
+    let mut kana_chars = 0usize;
+    let mut valid_bytes = 0usize;
+    let mut seen_chars = [false; 256];
+    let mut distinct_trails = 0usize;
+    while i < n {
+        let b = blk[i];
+        if is_jis0208_lead(b) && i + 1 < n {
+            let trail = blk[i + 1];
+            if is_shift_jis_trail(trail) && is_genuine_jis0208(b, trail) {
+                sjis_chars += 1;
+                valid_bytes += 2;
+                if !seen_chars[trail as usize] {
+                    seen_chars[trail as usize] = true;
+                    distinct_trails += 1;
+                }
+                if is_common_japanese_ku(b, trail) {
+                    common_jp += 1;
+                }
+                if is_japanese_kana_ku(b, trail) {
+                    kana_chars += 1;
+                }
+                i += 2;
+                continue;
+            }
+        }
+        if is_allowed_ascii_text_byte(b) || is_halfwidth_katakana(b) {
+            valid_bytes += 1;
+        }
+        i += 1;
+    }
+    let min_sjis = (n * 40) / 256;
+    sjis_chars >= min_sjis.max(20)
+        && distinct_trails >= 10
+        && valid_bytes * 100 >= n * 62
+        && common_jp * 100 >= sjis_chars * 75
+        && kana_chars * 100 >= sjis_chars * 25
+}
+
+/// Validate a continuous prose or Shift-JIS script stream slice (`>= 512 B`).
+fn validate_prose_or_script_stream(slice: &[u8]) -> Result<(StringBankEncoding, usize), String> {
+    if slice.len() < MIN_PROSE_STREAM_BYTES {
+        return Err(format!(
+            "text stream too short ({} < {} bytes)",
+            slice.len(),
+            MIN_PROSE_STREAM_BYTES
+        ));
+    }
+    if region_has_code_signature(slice) {
+        return Err("text stream contains ARM/Thumb code signatures".to_string());
+    }
+
+    // Check ASCII/Latin-1 prose/dialogue stream
+    let mut prose_blocks = 0usize;
+    let mut total_blocks = 0usize;
+    let mut pos = 0usize;
+    while pos + PROSE_BLOCK_BYTES <= slice.len() {
+        total_blocks += 1;
+        if block_is_prose_stream(&slice[pos..pos + PROSE_BLOCK_BYTES]) {
+            prose_blocks += 1;
+        }
+        pos += PROSE_BLOCK_BYTES;
+    }
+    if total_blocks >= 2 && prose_blocks * 100 >= total_blocks * 75 && block_is_prose_stream(slice)
+    {
+        let est_lines = slice
+            .iter()
+            .filter(|&&b| matches!(b, 0x00 | b'\n' | b'\r'))
+            .count()
+            .max(1);
+        return Ok((StringBankEncoding::ProseStream, est_lines));
+    }
+
+    // Check Shift-JIS dialogue/script stream
+    let mut sjis_blocks = 0usize;
+    total_blocks = 0;
+    pos = 0;
+    while pos + PROSE_BLOCK_BYTES <= slice.len() {
+        total_blocks += 1;
+        if block_is_sjis_script(&slice[pos..pos + PROSE_BLOCK_BYTES]) {
+            sjis_blocks += 1;
+        }
+        pos += PROSE_BLOCK_BYTES;
+    }
+    if total_blocks >= 2 && sjis_blocks * 100 >= total_blocks * 75 && block_is_sjis_script(slice) {
+        let est_lines = slice.iter().filter(|&&b| b == 0x00).count().max(1);
+        return Ok((StringBankEncoding::ShiftJisScript, est_lines));
+    }
+
+    Err("slice failed continuous prose / Shift-JIS script validation".to_string())
+}
+
+/// Evaluate whether a parsed contiguous NUL-terminated string bank slice is strictly valid.
+fn validate_nul_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, usize), String> {
     if slice.len() < MIN_STRING_BANK_BYTES {
         return Err(format!(
             "string bank too short ({} < {} bytes)",
@@ -530,10 +795,14 @@ fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, us
     let mut string_count = 0usize;
     let mut distinct: HashSet<&[u8]> = HashSet::new();
     let mut all_ascii = true;
+    let mut all_latin1 = true;
+    let mut all_sjis = true;
     let mut total_content_bytes = 0usize;
     let mut total_nul_bytes = 0usize;
     let mut total_alpha = 0usize;
     let mut total_alnum_space = 0usize;
+    let mut total_latin1_ext = 0usize;
+    let mut total_spaces = 0usize;
     let mut total_sjis_mb_strings = 0usize;
     let mut total_sjis_mb_chars = 0usize;
     let mut total_sjis_common_jp = 0usize;
@@ -561,8 +830,16 @@ fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, us
         if !stats.is_ascii {
             all_ascii = false;
         }
+        if !stats.is_latin1 {
+            all_latin1 = false;
+        }
+        if !stats.is_sjis {
+            all_sjis = false;
+        }
         total_alpha += stats.ascii_alpha;
         total_alnum_space += stats.ascii_alnum_space;
+        total_latin1_ext += stats.latin1_ext_bytes;
+        total_spaces += stats.space_bytes;
         if stats.sjis_multibyte_chars > 0 {
             total_sjis_mb_strings += 1;
             total_sjis_mb_chars += stats.sjis_multibyte_chars;
@@ -615,7 +892,21 @@ fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, us
             return Err("ASCII string bank letter ratio < 50%".to_string());
         }
         Ok((StringBankEncoding::Ascii, string_count))
-    } else {
+    } else if all_latin1 && total_latin1_ext * 100 <= total_content_bytes * 25 {
+        if total_alnum_space * 100 < total_content_bytes * 75 {
+            return Err("Latin-1 string bank alphanumeric+space ratio < 75%".to_string());
+        }
+        if total_alpha * 100 < total_content_bytes * 50 {
+            return Err("Latin-1 string bank letter ratio < 50%".to_string());
+        }
+        let (bi_total, bi_hits) = euro_bigram_stats(slice);
+        let has_euro_structure = (total_spaces * 100 >= total_content_bytes * 3)
+            || (bi_total >= 20 && bi_hits * 100 >= bi_total * 25);
+        if !has_euro_structure {
+            return Err("Latin-1 string bank lacks European word/bigram structure".to_string());
+        }
+        Ok((StringBankEncoding::Latin1, string_count))
+    } else if all_sjis {
         if total_sjis_mb_strings < 4 || total_sjis_mb_chars < 12 {
             return Err("Shift-JIS string bank lacks sufficient JIS X 0208 characters".to_string());
         }
@@ -627,7 +918,16 @@ fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, us
             return Err("Shift-JIS string bank language character ratio < 75%".to_string());
         }
         Ok((StringBankEncoding::ShiftJis, string_count))
+    } else {
+        Err("string bank failed ASCII/Latin-1/Shift-JIS encoding consistency".to_string())
     }
+}
+
+/// Evaluate whether a slice is a valid `text.gba-string-bank` (NUL-terminated bank
+/// or continuous prose / Shift-JIS dialogue script stream).
+fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, usize), String> {
+    validate_nul_string_bank_internal(slice)
+        .or_else(|_| validate_prose_or_script_stream(slice))
 }
 
 /// Validate a `text.gba-string-bank` slice for `gbakit map verify`.
@@ -635,8 +935,80 @@ pub fn validate_string_bank_slice(slice: &[u8]) -> Result<(), String> {
     validate_string_bank_internal(slice).map(|_| ())
 }
 
+/// Scan an unclaimed sub-range `[sub_start, sub_end)` for continuous ASCII/Latin-1
+/// prose/dialogue streams or Shift-JIS dialogue/script streams (`>= 512 B`).
+fn scan_prose_and_script_streams_in_subrange(
+    rom: &[u8],
+    sub_start: usize,
+    sub_end: usize,
+    out: &mut Vec<ContiguousStringBank>,
+) {
+    let mut pos = (sub_start.saturating_add(3)) & !3;
+    if pos >= sub_end || sub_end - pos < MIN_PROSE_STREAM_BYTES {
+        return;
+    }
+
+    while pos + PROSE_BLOCK_BYTES <= sub_end {
+        let blk = &rom[pos..pos + PROSE_BLOCK_BYTES];
+        let mode = if block_is_prose_stream(blk) {
+            1u8 // ProseStream
+        } else if block_is_sjis_script(blk) {
+            2u8 // ShiftJisScript
+        } else {
+            pos += PROSE_SCAN_STEP;
+            continue;
+        };
+
+        let run_start = pos;
+        let mut run_end = pos + PROSE_BLOCK_BYTES;
+        let mut cursor = run_end;
+        let block_matches = |b: &[u8]| -> bool {
+            if mode == 1 {
+                block_is_prose_stream(b)
+            } else {
+                block_is_sjis_script(b)
+            }
+        };
+
+        while cursor + PROSE_BLOCK_BYTES <= sub_end {
+            let next_blk = &rom[cursor..cursor + PROSE_BLOCK_BYTES];
+            if block_matches(next_blk) {
+                run_end = cursor + PROSE_BLOCK_BYTES;
+                cursor = run_end;
+            } else if !window_has_code_signature(next_blk)
+                && cursor + 2 * PROSE_BLOCK_BYTES <= sub_end
+                && block_matches(&rom[cursor + PROSE_BLOCK_BYTES..cursor + 2 * PROSE_BLOCK_BYTES])
+            {
+                run_end = cursor + 2 * PROSE_BLOCK_BYTES;
+                cursor = run_end;
+            } else {
+                break;
+            }
+        }
+
+        let (trim_start, trim_end) = trim_table_padding(&rom[run_start..run_end], run_start);
+        let run_len = trim_end.saturating_sub(trim_start);
+        if run_len >= MIN_PROSE_STREAM_BYTES {
+            if let Ok((encoding, est_count)) =
+                validate_prose_or_script_stream(&rom[trim_start..trim_end])
+            {
+                out.push(ContiguousStringBank {
+                    offset: trim_start,
+                    size: run_len,
+                    encoding,
+                    string_count: est_count,
+                });
+                pos = (run_end.saturating_add(3)) & !3;
+                continue;
+            }
+        }
+        pos = (run_end.max(run_start + PROSE_SCAN_STEP).saturating_add(3)) & !3;
+    }
+}
+
 /// Scan an unclaimed byte range `[range_start, range_end)` of `rom` for
-/// standalone contiguous ASCII / Shift-JIS string banks (`text.gba-string-bank`).
+/// standalone contiguous ASCII / Latin-1 / Shift-JIS string banks and
+/// continuous prose / Shift-JIS script streams (`text.gba-string-bank`).
 #[must_use]
 pub fn scan_contiguous_string_banks_in_range(
     rom: &[u8],
@@ -666,7 +1038,7 @@ pub fn scan_contiguous_string_banks_in_range(
             let Some(stats) = parse_single_nul_string(&rom[..end], cursor) else {
                 break;
             };
-            if !stats.is_sjis {
+            if !stats.is_latin1 && !stats.is_sjis {
                 break;
             }
             count += 1;
@@ -687,7 +1059,7 @@ pub fn scan_contiguous_string_banks_in_range(
 
         if count >= MIN_STRING_BANK_COUNT && last_valid_end - run_start >= MIN_STRING_BANK_BYTES {
             let slice = &rom[run_start..last_valid_end];
-            if let Ok((encoding, verified_count)) = validate_string_bank_internal(slice) {
+            if let Ok((encoding, verified_count)) = validate_nul_string_bank_internal(slice) {
                 out.push(ContiguousStringBank {
                     offset: run_start,
                     size: last_valid_end - run_start,
@@ -705,6 +1077,25 @@ pub fn scan_contiguous_string_banks_in_range(
         } else {
             pos += 4;
         }
+    }
+
+    // Second pass over remaining unclaimed sub-ranges for continuous prose/markup
+    // and control-code-bearing Shift-JIS dialogue scripts.
+    let mut prose_hits = Vec::new();
+    let mut sub_cursor = start;
+    for bank in &out {
+        if bank.offset > sub_cursor {
+            scan_prose_and_script_streams_in_subrange(rom, sub_cursor, bank.offset, &mut prose_hits);
+        }
+        sub_cursor = sub_cursor.max(bank.offset + bank.size);
+    }
+    if end > sub_cursor {
+        scan_prose_and_script_streams_in_subrange(rom, sub_cursor, end, &mut prose_hits);
+    }
+
+    if !prose_hits.is_empty() {
+        out.extend(prose_hits);
+        out.sort_by_key(|b| b.offset);
     }
 
     out
@@ -786,6 +1177,7 @@ fn block_pcm8_score(blk: &[u8], encoding: Pcm8Encoding, effective_rom_len: usize
     let mut sum_x2 = 0.0f64;
     let mut sum_abs_dx = 0.0f64;
     let mut sum_x_prev_curr = 0.0f64;
+    let mut sum_x_lag8 = 0.0f64;
     let mut zcr_count = 0usize;
     let mut pos_count = 0usize;
     let mut neg_count = 0usize;
@@ -821,9 +1213,9 @@ fn block_pcm8_score(blk: &[u8], encoding: Pcm8Encoding, effective_rom_len: usize
         let xf = f64::from(x);
         sum_x += xf;
         sum_x2 += xf * xf;
-        if x > 4 {
+        if x > 2 {
             pos_count += 1;
-        } else if x < -4 {
+        } else if x < -2 {
             neg_count += 1;
         }
 
@@ -838,21 +1230,25 @@ fn block_pcm8_score(blk: &[u8], encoding: Pcm8Encoding, effective_rom_len: usize
                 zcr_count += 1;
             }
         }
+        if idx >= 8 {
+            let x8 = decode_sample(blk[idx - 8]);
+            sum_x_lag8 += f64::from(x8) * xf;
+        }
         prev_b = b;
         prev_x = x;
     }
 
     // Reject 4bpp/8bpp tiles, sparse tables, and constant fills
-    if distinct < 24 {
+    if distinct < 16 {
         return None;
     }
-    if center_bytes * 100 > n * 35 {
+    if center_bytes * 100 > n * 38 {
         return None;
     }
-    if same_adj * 100 > n * 52 {
+    if same_adj * 100 > n * 58 {
         return None;
     }
-    if same_nibble_bytes * 100 > n * 20 {
+    if same_nibble_bytes * 100 > n * 22 {
         return None;
     }
     // Balanced oscillation around 0 (or 128)
@@ -862,7 +1258,7 @@ fn block_pcm8_score(blk: &[u8], encoding: Pcm8Encoding, effective_rom_len: usize
 
     let nf = n as f64;
     let mean_x = sum_x / nf;
-    if mean_x.abs() > 16.0 {
+    if mean_x.abs() > 20.0 {
         return None;
     }
     let var_x = (sum_x2 / nf) - mean_x * mean_x;
@@ -870,7 +1266,7 @@ fn block_pcm8_score(blk: &[u8], encoding: Pcm8Encoding, effective_rom_len: usize
         return None;
     }
     let std_x = var_x.sqrt();
-    if std_x < 12.0 {
+    if std_x < 6.0 {
         return None;
     }
 
@@ -885,6 +1281,28 @@ fn block_pcm8_score(blk: &[u8], encoding: Pcm8Encoding, effective_rom_len: usize
     let r1 = cov1 / var_x;
     if r1 < 0.65 {
         return None;
+    }
+    // Soft/quiet or low-sample-rate waveforms require stronger smoothness (`r1 >= 0.78`)
+    if (std_x < 12.0 || distinct < 24 || same_adj * 100 > n * 52) && r1 < 0.78 {
+        return None;
+    }
+
+    // 8bpp tile / Mode-4 bitmap rejection for Unsigned PCM8:
+    // Native GBA DirectSound is signed i8; unsigned u8 PCM pools are rare and must
+    // be tightly centered around 0x80 with very high lag-1 smoothness and strong
+    // decay by lag 8 (rejects 8bpp textures/bitmaps with palette indices near 0x80).
+    if encoding == Pcm8Encoding::Unsigned {
+        if mean_x.abs() > 8.0 || r1 < 0.88 {
+            return None;
+        }
+        if n > 8 {
+            let pairs8 = (n - 8) as f64;
+            let cov8 = (sum_x_lag8 / pairs8) - mean_x * mean_x;
+            let r8 = cov8 / var_x;
+            if r8 >= r1 * 0.70 {
+                return None;
+            }
+        }
     }
 
     // Zero-crossing rate in audio band (rejects DC ramps and white noise)
@@ -957,8 +1375,8 @@ pub fn validate_pcm8_pool_slice(slice: &[u8], rom_len: usize) -> Result<Pcm8Enco
             }
             pos += PCM8_BLOCK_BYTES;
         }
-        if total_blocks >= 8
-            && valid_blocks * 100 >= total_blocks * 85
+        if total_blocks >= 4
+            && valid_blocks * 100 >= total_blocks * 75
             && best.is_none_or(|(_, b_dx)| agg_dx < b_dx)
         {
             best = Some((encoding, agg_dx));
@@ -1275,7 +1693,7 @@ fn evaluate_data_table_stride(
     min_rows: usize,
     min_bytes: usize,
 ) -> Option<f64> {
-    if !(8..=128).contains(&stride) || !stride.is_multiple_of(2) {
+    if !(4..=128).contains(&stride) || !DATA_TABLE_STRIDES.contains(&stride) {
         return None;
     }
     let rows = slice.len() / stride;
@@ -1308,6 +1726,181 @@ fn evaluate_data_table_stride(
     }
 
     evaluate_data_table_stride_core(aligned, stride, rows, h_overall, effective_rom_len)
+}
+
+/// Evaluate whether `slice` is a standalone non-monotonic `0x08xxxxxx` ROM data
+/// pointer array (`>= 64 B`, `% 4 == 0`, `>= 75%` valid in-bounds 4-byte-aligned
+/// ROM data pointers, remainder `0x00000000`/`0xFFFFFFFF`, `>= 4` distinct targets,
+/// no code signatures).
+fn is_valid_standalone_ptr_table(slice: &[u8], effective_rom_len: usize) -> bool {
+    if slice.len() < MIN_PTR_TABLE_BYTES || !slice.len().is_multiple_of(4) {
+        return false;
+    }
+    if table_has_code_signature(slice) {
+        return false;
+    }
+    let words = slice.as_chunks::<4>().0;
+    let total = words.len();
+    if total < 16 {
+        return false;
+    }
+    let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
+    let max_bus = ROM_BUS_BASE.saturating_add(effective_rom_len as u32);
+    let mut valid_ptrs = 0usize;
+    let mut sentinels = 0usize;
+    let mut distinct: HashSet<u32> = HashSet::new();
+    for &wb in words {
+        if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+            let v = u32::from_le_bytes(wb);
+            if v == 0 || v == 0xFFFF_FFFF {
+                sentinels += 1;
+            }
+            continue;
+        }
+        let v = u32::from_le_bytes(wb);
+        // Require 4-byte-aligned targets (`(v & 3) == 0`): rejects all odd-bit Thumb
+        // code pointers (`addr | 1`) and 2-byte-aligned Thumb switch jump targets.
+        if v >= min_bus && v < max_bus && (v & 3) == 0 {
+            valid_ptrs += 1;
+            if distinct.len() < 16 {
+                distinct.insert(v);
+            }
+        }
+    }
+    distinct.len() >= 4
+        && valid_ptrs * 100 >= total * 75
+        && (valid_ptrs + sentinels) * 100 >= total * 95
+}
+
+/// Reject GCC Thumb/ARM switch jump tables and function-pointer vtables:
+/// - Reject if `>= 25%` of targets point within `+-32 KiB` of the table itself.
+/// - Reject if `>= 2` sampled targets begin with a Thumb/ARM function prologue.
+/// - Reject if the `256 B` immediately before or after the table has code signatures.
+fn standalone_ptr_table_looks_like_code_table(
+    rom: &[u8],
+    start: usize,
+    end: usize,
+    effective_len: usize,
+) -> bool {
+    // Check immediate surrounding code context
+    let pre_start = start.saturating_sub(256).max(HEADER_SIZE);
+    if start - pre_start >= 64 && window_has_code_signature(&rom[pre_start..start]) {
+        return true;
+    }
+    let post_end = end.saturating_add(256).min(effective_len);
+    if post_end - end >= 64 && window_has_code_signature(&rom[end..post_end]) {
+        return true;
+    }
+
+    let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
+    let max_bus = ROM_BUS_BASE.saturating_add(effective_len as u32);
+    let words = rom[start..end].as_chunks::<4>().0;
+    let mut valid_ptrs = 0usize;
+    let mut nearby_ptrs = 0usize;
+    let mut prologue_targets = 0usize;
+    let mut checked_targets: HashSet<usize> = HashSet::new();
+    for &wb in words {
+        let v = u32::from_le_bytes(wb);
+        if v >= min_bus && v < max_bus && (v & 3) == 0 {
+            let target = (v - ROM_BUS_BASE) as usize;
+            valid_ptrs += 1;
+            if target.abs_diff(start) < 32 * 1024 {
+                nearby_ptrs += 1;
+            }
+            if checked_targets.len() < 16 && checked_targets.insert(target) && target + 4 <= rom.len()
+            {
+                let hw0 = u16::from_le_bytes([rom[target], rom[target + 1]]);
+                let w0 = u32::from_le_bytes([
+                    rom[target],
+                    rom[target + 1],
+                    rom[target + 2],
+                    rom[target + 3],
+                ]);
+                if (hw0 & 0xFF00) == 0xB500 || (w0 & 0xFFFF_4000) == 0xE92D_4000 {
+                    prologue_targets += 1;
+                }
+            }
+        }
+    }
+    if valid_ptrs == 0 {
+        return true;
+    }
+    (nearby_ptrs * 100 >= valid_ptrs * 25) || prologue_targets >= 2
+}
+
+/// Scan an unclaimed range `[start, end)` for standalone non-monotonic `0x08xxxxxx`
+/// data pointer arrays (`>= 16` entries = `>= 64 B`).
+fn scan_standalone_ptr_tables_in_range(
+    rom: &[u8],
+    start: usize,
+    end: usize,
+    effective_len: usize,
+) -> Vec<ContiguousDataTable> {
+    let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
+    let max_bus = ROM_BUS_BASE.saturating_add(effective_len as u32);
+    let is_ptr_or_sentinel = |off: usize| -> (bool, bool) {
+        if off + 4 > end {
+            return (false, false);
+        }
+        let wb = [rom[off], rom[off + 1], rom[off + 2], rom[off + 3]];
+        let v = u32::from_le_bytes(wb);
+        if v == 0 || v == 0xFFFF_FFFF {
+            return (false, true);
+        }
+        if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+            return (false, false);
+        }
+        (v >= min_bus && v < max_bus && (v & 3) == 0, false)
+    };
+
+    let mut out = Vec::new();
+    let mut pos = (start.saturating_add(3)) & !3;
+    while pos + MIN_PTR_TABLE_BYTES <= end {
+        let (is_ptr, _) = is_ptr_or_sentinel(pos);
+        if !is_ptr {
+            pos += 4;
+            continue;
+        }
+        let run_start = pos;
+        let mut cursor = pos;
+        let mut last_ptr_end = pos;
+        let mut consec_sentinels = 0usize;
+        while cursor + 4 <= end {
+            let (p, s) = is_ptr_or_sentinel(cursor);
+            if p {
+                consec_sentinels = 0;
+                cursor += 4;
+                last_ptr_end = cursor;
+            } else if s && consec_sentinels < 3 {
+                consec_sentinels += 1;
+                cursor += 4;
+            } else {
+                break;
+            }
+        }
+        let run_len = last_ptr_end.saturating_sub(run_start);
+        if run_len >= MIN_PTR_TABLE_BYTES
+            && is_valid_standalone_ptr_table(&rom[run_start..last_ptr_end], effective_len)
+            && !standalone_ptr_table_looks_like_code_table(
+                rom,
+                run_start,
+                last_ptr_end,
+                effective_len,
+            )
+        {
+            out.push(ContiguousDataTable {
+                offset: run_start,
+                size: run_len,
+                stride: 4,
+                count: run_len / 4,
+                coprime_drop: 2.0,
+            });
+            pos = last_ptr_end;
+        } else {
+            pos = cursor.max(run_start + 4);
+        }
+    }
+    out
 }
 
 fn detect_best_stride_in_window(
@@ -1374,6 +1967,10 @@ fn detect_best_stride_in_window(
 
 /// Validate a `rom.data-table` slice for `gbakit map verify`.
 pub fn validate_data_table_slice(slice: &[u8], rom_len: usize) -> Result<usize, String> {
+    let effective_len = rom_len.min(MAX_ROM_SIZE).max(slice.len());
+    if slice.len() >= MIN_PTR_TABLE_BYTES && is_valid_standalone_ptr_table(slice, effective_len) {
+        return Ok(4);
+    }
     if slice.len() < MIN_DATA_TABLE_BYTES {
         return Err(format!(
             "data table too short ({} < {} bytes)",
@@ -1381,14 +1978,14 @@ pub fn validate_data_table_slice(slice: &[u8], rom_len: usize) -> Result<usize, 
             MIN_DATA_TABLE_BYTES
         ));
     }
-    let effective_len = rom_len.min(MAX_ROM_SIZE).max(slice.len());
     for &stride in DATA_TABLE_STRIDES {
+        let min_rows = if stride >= 32 { 12 } else { MIN_DATA_TABLE_ROWS };
         if slice.len().is_multiple_of(stride)
             && evaluate_data_table_stride(
                 slice,
                 stride,
                 effective_len,
-                MIN_DATA_TABLE_ROWS,
+                min_rows,
                 MIN_DATA_TABLE_BYTES,
             )
             .is_some()
@@ -1400,7 +1997,8 @@ pub fn validate_data_table_slice(slice: &[u8], rom_len: usize) -> Result<usize, 
 }
 
 /// Scan an unclaimed byte range `[range_start, range_end)` of `rom` for
-/// fixed-stride record tables (`rom.data-table`).
+/// fixed-stride record tables and standalone non-monotonic `0x08xxxxxx` pointer
+/// tables (`rom.data-table`).
 #[must_use]
 pub fn scan_contiguous_data_tables_in_range(
     rom: &[u8],
@@ -1411,69 +2009,74 @@ pub fn scan_contiguous_data_tables_in_range(
     let end = range_end.min(effective_len);
     let start = range_start.max(HEADER_SIZE);
     let start_aligned = (start.saturating_add(3)) & !3;
-    if start_aligned >= end || end - start_aligned < MIN_DATA_TABLE_BYTES {
+    if start_aligned >= end || end - start_aligned < MIN_PTR_TABLE_BYTES {
         return Vec::new();
     }
 
-    const WIN_LARGE: usize = 2048;
-    const WIN_STEP: usize = 512;
+    let mut candidates: Vec<ContiguousDataTable> =
+        scan_standalone_ptr_tables_in_range(rom, start_aligned, end, effective_len);
 
-    let mut hits: Vec<(usize, usize, usize)> = Vec::new(); // (win_start, win_end, stride)
-    let mut pos = start_aligned;
-    while pos + MIN_DATA_TABLE_BYTES <= end {
-        let win_len = (end - pos).min(WIN_LARGE);
-        let win = &rom[pos..pos + win_len];
-        if let Some((stride, _)) = detect_best_stride_in_window(win, effective_len) {
-            hits.push((pos, pos + win_len, stride));
+    if end - start_aligned >= MIN_DATA_TABLE_BYTES {
+        const WIN_LARGE: usize = 2048;
+        const WIN_STEP: usize = 256;
+
+        let mut hits: Vec<(usize, usize, usize)> = Vec::new(); // (win_start, win_end, stride)
+        let mut pos = start_aligned;
+        while pos + MIN_DATA_TABLE_BYTES <= end {
+            let win_len = (end - pos).min(WIN_LARGE);
+            let win = &rom[pos..pos + win_len];
+            if let Some((stride, _)) = detect_best_stride_in_window(win, effective_len) {
+                hits.push((pos, pos + win_len, stride));
+            }
+            pos += WIN_STEP;
         }
-        pos += WIN_STEP;
-    }
 
-    if hits.is_empty() {
-        return Vec::new();
-    }
-
-    // Merge adjacent/overlapping windows sharing the same winning stride
-    let mut merged: Vec<(usize, usize, usize)> = Vec::new();
-    for (ws, we, stride) in hits {
-        if let Some(last) = merged.last_mut() {
-            if last.2 == stride && ws <= last.1 {
-                if we > last.1 {
-                    last.1 = we;
+        // Merge adjacent/overlapping windows sharing the same winning stride
+        let mut merged: Vec<(usize, usize, usize)> = Vec::new();
+        for (ws, we, stride) in hits {
+            if let Some(last) = merged.last_mut() {
+                if last.2 == stride && ws <= last.1 {
+                    if we > last.1 {
+                        last.1 = we;
+                    }
+                    continue;
                 }
+            }
+            merged.push((ws, we, stride));
+        }
+
+        // Validate each merged region strictly
+        for (ms, me, stride) in merged {
+            let (ts, te) = trim_table_padding(&rom[ms..me], ms);
+            if te <= ts {
                 continue;
             }
+            let min_rows = if stride >= 32 { 12 } else { MIN_DATA_TABLE_ROWS };
+            let rows = (te - ts) / stride;
+            let byte_len = rows * stride;
+            if rows < min_rows || byte_len < MIN_DATA_TABLE_BYTES {
+                continue;
+            }
+            if let Some(drop) = evaluate_data_table_stride(
+                &rom[ts..ts + byte_len],
+                stride,
+                effective_len,
+                min_rows,
+                MIN_DATA_TABLE_BYTES,
+            ) {
+                candidates.push(ContiguousDataTable {
+                    offset: ts,
+                    size: byte_len,
+                    stride,
+                    count: rows,
+                    coprime_drop: drop,
+                });
+            }
         }
-        merged.push((ws, we, stride));
     }
 
-    // Validate each merged region strictly
-    let mut candidates: Vec<ContiguousDataTable> = Vec::new();
-    for (ms, me, stride) in merged {
-        let (ts, te) = trim_table_padding(&rom[ms..me], ms);
-        if te <= ts {
-            continue;
-        }
-        let rows = (te - ts) / stride;
-        let byte_len = rows * stride;
-        if rows < MIN_DATA_TABLE_ROWS || byte_len < MIN_DATA_TABLE_BYTES {
-            continue;
-        }
-        if let Some(drop) = evaluate_data_table_stride(
-            &rom[ts..ts + byte_len],
-            stride,
-            effective_len,
-            MIN_DATA_TABLE_ROWS,
-            MIN_DATA_TABLE_BYTES,
-        ) {
-            candidates.push(ContiguousDataTable {
-                offset: ts,
-                size: byte_len,
-                stride,
-                count: rows,
-                coprime_drop: drop,
-            });
-        }
+    if candidates.is_empty() {
+        return Vec::new();
     }
 
     // Resolve any overlapping candidates deterministically (strongest coprime_drop wins)
@@ -1692,5 +2295,92 @@ mod tests {
         // None of the code, noise, or 4bpp tile regions should be detected by PCM8 or string scanners
         assert!(scan_contiguous_pcm8_pools(&rom).is_empty());
         assert!(scan_contiguous_string_banks(&rom).is_empty());
+    }
+
+    #[test]
+    fn detects_latin1_prose_and_sjis_script_banks() {
+        // 1. Latin-1 European multi-5 NUL-terminated string bank
+        let mut rom = make_base_rom(0x8000);
+        let euro_strings: &[&[u8]] = &[
+            b"Le monstre \xe9quip\xe9 par cette carte gagne 500 points.",
+            b"Biete 1 offenes Monster auf deiner Spielfeldseite an.",
+            b"Mische dein Deck anschlie\xdfend gr\xfcndlich durch.",
+            b"Toma el control de 1 monstruo de FUEGO en el Campo.",
+            b"Questa carta non pu\xf2 essere evocata tramite Evocazione.",
+            b"Selecciona una carta m\xe1gica de tu Cementerio ahora.",
+            b"L'\xe9p\xe9e l\xe9gendaire augmente l'attaque du guerrier.",
+            b"D\xe9truisez tous les monstres face recto sur le terrain.",
+        ];
+        let mut off = 0x1000usize;
+        for s in euro_strings {
+            rom[off..off + s.len()].copy_from_slice(s);
+            off += s.len();
+            rom[off] = 0;
+            rom[off + 1] = 0;
+            off += 2;
+        }
+        let banks = scan_contiguous_string_banks(&rom);
+        assert_eq!(banks.len(), 1, "expected 1 Latin-1 bank, got {banks:?}");
+        assert_eq!(banks[0].encoding, StringBankEncoding::Latin1);
+        assert!(validate_string_bank_slice(&rom[banks[0].offset..banks[0].offset + banks[0].size]).is_ok());
+
+        // 2. Continuous HTML/markup prose stream without NUL terminators (>= 512 B)
+        let mut rom2 = make_base_rom(0x4000);
+        let prose = b"<P><Z><h>Binomial<H><p>A binomial is any algebraic expression which consists of exactly two terms joined by addition or subtraction. In elementary algebra, polynomials are studied extensively across mathematics and physics courses. <P><Z><h>Periodic Table<H><p>The periodic table arranges all known chemical elements in order of increasing atomic number in a periodic manner so that elements with similar properties fall into vertical columns called groups. Every element has a unique symbol and atomic weight used throughout chemistry and engineering. These fundamental principles form the foundation of modern science and laboratory research. ";
+        rom2[0x1000..0x1000 + prose.len()].copy_from_slice(prose);
+        let banks2 = scan_contiguous_string_banks(&rom2);
+        assert_eq!(banks2.len(), 1, "expected 1 prose bank, got {banks2:?}");
+        assert_eq!(banks2[0].encoding, StringBankEncoding::ProseStream);
+        assert!(validate_string_bank_slice(&rom2[banks2[0].offset..banks2[0].offset + banks2[0].size]).is_ok());
+    }
+
+    #[test]
+    fn detects_soft_signed_pcm8_and_negative_i32_table_and_standalone_ptr_table() {
+        let mut rom = make_base_rom(0x20000);
+
+        // 1. Soft signed 8-bit PCM waveform (2.5 KiB, amplitude ~14) at 0x1000
+        for i in 0..2560usize {
+            let t = (i as f64) * 0.14;
+            let sample = (t.sin() * 14.0 + (t * 2.1).cos() * 5.0).round() as i8;
+            rom[0x1000 + i] = sample as u8;
+        }
+        let pools = scan_contiguous_pcm8_pools(&rom);
+        assert_eq!(pools.len(), 1, "expected 1 soft signed PCM8 pool, got {pools:?}");
+        assert_eq!(pools[0].encoding, Pcm8Encoding::Signed);
+        assert!(validate_pcm8_pool_slice(&rom[pools[0].offset..pools[0].offset + pools[0].size], rom.len()).is_ok());
+
+        // 2. 16-byte stride 3D fixed-point table with negative i32 (`0xFFFE`/`0xFFFF`) at 0x4000
+        for r in 0..128usize {
+            let base = 0x4000 + r * 16;
+            rom[base..base + 4].copy_from_slice(&0x0000_0135u32.to_le_bytes());
+            rom[base + 4..base + 8].copy_from_slice(&0u32.to_le_bytes());
+            let neg_x = (-0x0001_0E38i32 - (r as i32) * 137).to_le_bytes();
+            let neg_y = (-0x0001_14A0i32 - (r as i32) * 251).to_le_bytes();
+            rom[base + 8..base + 12].copy_from_slice(&neg_x);
+            rom[base + 12..base + 16].copy_from_slice(&neg_y);
+        }
+
+        // 3. Standalone non-monotonic 4-byte-aligned data pointer table (20 entries) at 0x6000
+        //    pointing to distant data offsets (>= 32 KiB away)
+        for i in 0..20usize {
+            let target = 0x10000 + ((i * 7) % 20) * 64;
+            let bus = ROM_BUS_BASE + target as u32;
+            rom[0x6000 + i * 4..0x6000 + i * 4 + 4].copy_from_slice(&bus.to_le_bytes());
+        }
+
+        let tables = scan_contiguous_data_tables(&rom);
+        assert!(
+            tables
+                .iter()
+                .any(|t| (0x4000..0x4800).contains(&t.offset) && t.stride == 16 && t.size >= 1024),
+            "expected negative-i32 16B stride table, got {tables:?}"
+        );
+        assert!(
+            tables.iter().any(|t| t.offset == 0x6000 && t.stride == 4 && t.count == 20),
+            "expected standalone non-monotonic pointer table, got {tables:?}"
+        );
+        for t in &tables {
+            assert!(validate_data_table_slice(&rom[t.offset..t.offset + t.size], rom.len()).is_ok());
+        }
     }
 }
