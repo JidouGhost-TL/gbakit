@@ -390,11 +390,11 @@ fn assets_replace_batch_with_pokemon_charmap_strings_and_code_mod() {
 // =============================================================================
 
 #[test]
-fn compress_list_reports_all_51_codecs() {
+fn compress_list_reports_all_54_codecs() {
     let payload = run_ok_json(&["--json", "compress", "list"]);
-    assert_eq!(payload["count"], 51);
+    assert_eq!(payload["count"], 54);
     let codecs = payload["codecs"].as_array().expect("codecs array");
-    assert_eq!(codecs.len(), 51);
+    assert_eq!(codecs.len(), 54);
 
     let ids: Vec<&str> = codecs
         .iter()
@@ -443,6 +443,9 @@ fn compress_list_reports_all_51_codecs() {
         "compress.majesco-nibble-rle",
         "compress.metro3d-rle",
         "compress.mobius-rle",
+        "compress.eighting-lz",
+        "compress.stellvia-f2",
+        "compress.av-chas",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -506,6 +509,10 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("eighting-4bpp", "compress.eighting-4bpp"),
         ("mindseye-lz", "compress.mindseye-lz"),
         ("konami-mugenborg-lz", "compress.konami-mugenborg-lz"),
+        ("eighting-lz", "compress.eighting-lz"),
+        ("stellvia-f2", "compress.stellvia-f2"),
+        ("av-chas", "compress.av-chas"),
+        ("av-chac", "compress.av-chas"),
     ];
 
     for (codec_arg, expected_canonical) in codecs_to_test {

@@ -137,6 +137,9 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `compress.silicon-dreams-rle` | `compress` | parse, decode, reproduce | 3 | Silicon Dreams / EA PackBits byte-RLE sprite banks (0x01/0x02 header, 0x80 EOF, 0xCD 4-byte align pad decoding to exact GBA OAM sprite sizes; LEGO Soccer Mania) |
 | `studio.backbone-indexed-tilebank` | `studio` | parse, reproduce | 3 | Backbone Entertainment / Digital Eclipse indexed tilebanks with 0x55 base-16 skip-sentinel invariant and 20-byte trailing descriptor (Rayman: Hoodlum's Revenge) |
 | `studio.fluid-tilemap-bank` | `studio` | parse, reproduce | 3 | Fluid Studios 2D u24-indexed tilemap + compressed tile payload banks (Creatures, The Amazing Virtual Sea-Monkeys) |
+| `compress.shinen-lzss` | `compress` | parse, decode, reproduce | 3 | Shin'en Multimedia u32_le-length-prefixed Okumura 4096-byte ring-buffer LZSS streams (Maya the Bee, Maya the Bee: Sweet Gold, Iridion 3D, Iridion II) |
+| `studio.vv-3d-anim-bank` | `studio` | parse, reproduce | 3 | Vicarious Visions 3D Skater Model + Vertex Animation Frame Bank (32-byte Vv3dModelHeader with exact stride formula + clip table + u16 frame index map + triangle array + contiguous vertex/normal frames; Tony Hawk's Pro Skater 2) |
+| `studio.scrabble-dict` | `studio` | parse, reproduce | 3 | Ubisoft / Hasbro Scrabble multi-tier 32-bit MSB-first prefix-compressed bitstream word dictionaries (Scrabble) |
 | `compress.tose-70` | `compress` | parse, decode, reproduce | 3 | TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5) |
 | `compress.hudson-80` | `compress` | parse, decode, reproduce | 3 | Hudson Soft 0x80/0x90/0xE0 Byte-Pair Encoding (BPE) and 1024-halfword ring-buffer 16-bit LZSS compression streams |
 | `studio.virtucraft-sprite-bank` | `studio` | parse, decode, reproduce | 3 | Midway / Virtucraft contiguous OAM-header + GBA BIOS LZ77 4bpp sprite frame banks (Mortal Kombat: Tournament Edition, Mortal Kombat: Deadly Alliance) |
@@ -148,6 +151,10 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `studio.mobius-rle-sprite-bank` | `studio` | parse, decode, reproduce | 3 | Mobius Entertainment OAM+scanline-RLE 4bpp sprite banks (A Sound of Thunder) |
 | `studio.comm10-sprite-pack` | `studio` | parse, reproduce | 3 | Shared comm-010 4-section sprite/palette/OAM/animation archive packs (01 00 CC CC 44 00 00 00 header with monotonic palette/tile/OAM/anim offsets across Pluster World, SMT Devil Children, Legend of Dynamic, PukuPuku Tennen Kairanban) |
 | `text.srw-e0` | `text` | parse, reproduce | 3 | Banpresto Super Robot Taisen 0xE0..0xEF 12-bit glyph-encoded 0xFF-terminated dialogue and script text banks |
+| `compress.eighting-lz` | `compress` | parse, decode, reproduce | 3 | Eighting byte-run / 8-bit-displacement LZ compression streams wrapping IS-ACG03 graphics (Eyeshield 21 - DevilBats DevilDays) |
+| `compress.stellvia-f2` | `compress` | parse, decode, reproduce | 3 | Uchuu no Stellvia "F2" zero-byte bitmask 4bpp tile compression streams (4-byte LE mask per tile + strictly non-zero payload bytes) |
+| `compress.av-chas` | `compress` | parse, decode, reproduce | 3 | Amusement Vision CHAR (raw) / CHAC (byte RLE) / CHAS (Okumura 4096-byte ring-buffer LZSS) character compression codec (Shining Force: Resurrection of the Dark Dragon) |
+| `studio.av-sprite-bank` | `studio` | parse, reproduce | 3 | Amusement Vision CHAR/CHAC/CHAS + MEMP/FORM/ANIM sprite containers with full CHAS/CHAC decompression verification (Shining Force: Resurrection of the Dark Dragon) |
 | `compress.camelot-lz` | `compress` | parse, decode, reproduce | 3 | Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter) |
 | `studio.camelot-archive` | `studio` | parse, decode, reproduce | 3 | Camelot GBA Master Asset Archives (self-pointer table + 16-byte ASCII build timestamp, language-nibble pointer masking, nested u32/u16 sub-archives, and embedded Format 0/1/2/DECOMP3 streams) with byte-identical repacking |
 | `studio.griptonite-raw-bg` | `studio` | parse, decode, reproduce | 3 | Griptonite / BIOS-0x00 pointer-paired uncompressed tileset/BG blobs and companion 16/256-color BGR555 palettes with byte-identical repacking |
@@ -229,19 +236,4 @@ Generated directly from `gbakit capabilities --json` (`formatkit.capabilities.v1
 | `link.gba-protocols` | `link` | parse, decode | 3 | Multi-Play 16-bit, MultiBoot, Normal SPI, GameCube JOYBus, and Wireless Adapter (AGB-015 / RFU) capture dissection and virtual link bridge |
 | `map.asset-map-v1` | `map` | parse, decode, reproduce, author | 3 | Declarative formatkit.asset-map.v1 ROM asset map generation, merge, verification, Markdown reporting, and map-driven export |
 | `schema.formatkit-v1` | `schema` | parse, decode, reproduce, edit, author | 3 | Declarative formatkit.schema/1 binary schema verification, decoding, CSV/field patching with sparse byte conservation, and export of all 1,451 GBA save definitions (`gbakit schema`, `gbakit save export-schema`) |
-| `gba.data.schema` | `schema` | parse, decode, reproduce, edit | 3 | First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract|replace`) |
-
-## Save Engines
-
-- `gba-save-v2`
-- `eeprom-512b`
-- `eeprom-8k`
-- `sram-32k`
-- `flash-64k`
-- `flash-128k`
-
-## Patch Formats
-
-- `ips`
-- `bps`
-- `ups`
+| `gba.data.schema` | `schema` | parse, decode, reproduce, edit | 3 | First-class formatkit.schema/1 declarative ROM data entries in asset maps with 4-step verification, bit-exact no-op patch checks, structured JSON extraction, and byte-preserving patching (`gbakit map verify`, `gbakit assets extract\|replace`) |

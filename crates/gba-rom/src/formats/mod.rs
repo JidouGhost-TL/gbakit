@@ -33,6 +33,7 @@ pub mod anim_fram;
 pub mod anp_engine;
 pub mod artoon_pack;
 pub mod autodesk_flic;
+pub mod av_sprite_bank;
 pub mod backbone_tilebank;
 pub mod bandai_mmm;
 pub mod banpresto_srw_bank;
@@ -67,6 +68,7 @@ pub mod digitaleclipse_crs;
 pub mod dimps_sprite_bank;
 pub mod dimps_stage;
 pub mod ecd_lzss;
+pub mod eighting_lz;
 pub mod eighting_sprite;
 pub mod eurocom_edl;
 pub mod exient_dpcm4;
@@ -155,6 +157,7 @@ pub mod silicon_dreams_rle;
 pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
 pub mod srw_text;
+pub mod stellvia_f2;
 pub mod sting_lz16;
 pub mod stream53_audio;
 pub mod tantalus_sprite_bank;
@@ -463,6 +466,15 @@ pub const FORMAT_ID_METRO3D_ANIM_BANK: &str = "studio.metro3d-anim-bank";
 
 /// Canonical format ID for Mobius Entertainment row-based scanline-RLE sprite banks (`studio.mobius-rle-sprite-bank`).
 pub const FORMAT_ID_MOBIUS_RLE_SPRITE_BANK: &str = "studio.mobius-rle-sprite-bank";
+
+/// Canonical format ID for Eighting byte-run / 8-bit-displacement LZ streams (`compress.eighting-lz`).
+pub const FORMAT_ID_EIGHTING_LZ: &str = "compress.eighting-lz";
+
+/// Canonical format ID for Uchuu no Stellvia `"F2"` zero-byte bitmask 4bpp tile streams (`compress.stellvia-f2`).
+pub const FORMAT_ID_STELLVIA_F2: &str = "compress.stellvia-f2";
+
+/// Canonical format ID for Amusement Vision `CHAR`/`CHAC`/`CHAS` + `MEMP`/`FORM`/`ANIM` sprite containers (`studio.av-sprite-bank`).
+pub const FORMAT_ID_AV_SPRITE_BANK: &str = "studio.av-sprite-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -961,6 +973,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(shinen_lzss::scan_shinen_lzss(rom));
     found.extend(vv_3d_anim_bank::scan_vv_3d_anim_banks(rom));
     found.extend(scrabble_dict::scan_scrabble_dicts(rom));
+    // Wave N3 (JP Flagship Engines: Eighting LZ, Stellvia F2 bitmask tiles, Amusement Vision sprite banks)
+    found.extend(eighting_lz::scan_eighting_lz(rom));
+    found.extend(stellvia_f2::scan_stellvia_f2(rom));
+    found.extend(av_sprite_bank::scan_av_sprite_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1440,6 +1456,13 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_SRW_E0_TEXT => {
             let bank = srw_text::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_EIGHTING_LZ => eighting_lz::validate(slice),
+        FORMAT_ID_STELLVIA_F2 => stellvia_f2::validate(slice),
+        FORMAT_ID_AV_SPRITE_BANK => {
+            let bank = av_sprite_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes();
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {

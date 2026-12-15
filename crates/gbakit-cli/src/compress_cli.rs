@@ -8,46 +8,41 @@ use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
 use gbakit::compress::{
-    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_bpe_marvelous, decode_bpe_namco,
-    decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
+    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_bpe_marvelous,
+    decode_bpe_namco, decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
-    decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
-    decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
-    decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
-    decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
-    decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
-    decode_pucrunch, decode_tose70,
-    decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
-    decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
-    decode_vv_rle_tilemap,
-    decode_webfoot_lz,
-    decode_winkysoft_lz, encode_a2m_lzss, encode_artoon_pack, encode_at4p, encode_bpe,
+    decode_eighting_lz, decode_exient_dpcm4, decode_ez00, decode_griptonite_huff,
+    decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
+    decode_impa, decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict,
+    decode_konami_mugenborg_lz, decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
+    decode_metro3d_rle, decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
+    decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl,
+    decode_rnc2, decode_sgga, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
+    decode_stellvia_f2, decode_sting_lz16, decode_tose70, decode_treasure_lz,
+    decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz, encode_a2m_lzss,
+    encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_bpe,
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
-    encode_diff8, encode_ecd_lzss, encode_eighting_4bpp_framed, encode_exient_dpcm4, encode_ez00,
-    encode_hudson80, encode_tose70,
-    encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
-    encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz,
-    encode_konami_dict, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lz11, encode_lz77,
-    encode_lz77_vram, encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz,
-    encode_mobius_rle, encode_natsume_le, encode_nsp8,
-    encode_pucrunch_wrapped, encode_rare_ahuff, encode_rare_huff50, encode_rle,
-    encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
-    encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle, encode_sting_lz16, encode_treasure_lz,
-    encode_vv_rle,
-    encode_webfoot_lz_hdr8,
-    encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT,
-    CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT,
-    DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT,
-    HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT,
-    JORUDAN_LZ_MAX_OUTPUT, KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
-    MINDSEYE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
-    PUCRUNCH_MAX_OUTPUT,
-    RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
-    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
-    VV_RLE_MAX_OUTPUT,
-    WINKYSOFT_LZ_MAX_OUTPUT,
+    encode_diff8, encode_ecd_lzss, encode_eighting_4bpp_framed, encode_eighting_lz,
+    encode_exient_dpcm4, encode_ez00, encode_griptonite_huff, encode_griptonite_m3,
+    encode_hudson80, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
+    encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz, encode_konami_dict,
+    encode_konami_mugenborg_lz, encode_lha_lh5, encode_lz11, encode_lz77, encode_lz77_vram,
+    encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_rle,
+    encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
+    encode_rare_huff50, encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
+    encode_sgga_raw, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
+    encode_stellvia_f2, encode_sting_lz16, encode_tose70, encode_treasure_lz, encode_vv_rle,
+    encode_webfoot_lz_hdr8, encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT,
+    AV_CHAS_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT,
+    CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT,
+    EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
+    IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
+    KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
+    PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
+    SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
+    TOSE70_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, VV_RLE_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gbakit::rom::formats::{
     alphadream_lz, deflate_streams, eurocom_edl, rfx_rar20, visual_impact,
@@ -366,6 +361,27 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["mobius-rle", "mobius_rle"],
         description: "Mobius Entertainment row-based scanline RLE 4bpp sprite codec (32B default row width, 0xFF EOF)",
+    },
+    CodecDescriptor {
+        id: "compress.eighting-lz",
+        decode: true,
+        encode: true,
+        aliases: &["eighting-lz", "eighting_lz"],
+        description: "Eighting byte-run / 8-bit-displacement LZ compression (Eyeshield 21)",
+    },
+    CodecDescriptor {
+        id: "compress.stellvia-f2",
+        decode: true,
+        encode: true,
+        aliases: &["stellvia-f2", "stellvia_f2", "f2"],
+        description: "Uchuu no Stellvia \"F2\" zero-byte bitmask 4bpp tile compression",
+    },
+    CodecDescriptor {
+        id: "compress.av-chas",
+        decode: true,
+        encode: true,
+        aliases: &["av-chas", "av_chas", "chas", "av-chac", "av_chac"],
+        description: "Amusement Vision CHAR/CHAC RLE / CHAS Okumura LZSS character compression (Shining Force)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -800,6 +816,20 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                     .map_err(|e| e.to_string())?;
             Ok(("compress.mobius-rle", bytes, consumed))
         }
+        "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            let out =
+                decode_eighting_lz(slice, EIGHTING_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.eighting-lz", out.bytes, out.consumed))
+        }
+        "stellvia-f2" | "stellvia_f2" | "f2" | "compress.stellvia-f2" => {
+            let out =
+                decode_stellvia_f2(slice, STELLVIA_F2_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.stellvia-f2", out.bytes, out.consumed))
+        }
+        "av-chas" | "av_chas" | "chas" | "av-chac" | "av_chac" | "compress.av-chas" => {
+            let out = decode_av_chas(slice, AV_CHAS_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.av-chas", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1043,6 +1073,22 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
             let bytes = encode_mobius_rle(data, gbakit::compress::MOBIUS_RLE_DEFAULT_ROW_WIDTH)
                 .map_err(|e| e.to_string())?;
             Ok(("compress.mobius-rle", bytes))
+        }
+        "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            let bytes = encode_eighting_lz(data);
+            Ok(("compress.eighting-lz", bytes))
+        }
+        "stellvia-f2" | "stellvia_f2" | "f2" | "compress.stellvia-f2" => {
+            let bytes = encode_stellvia_f2(data).map_err(|e| e.to_string())?;
+            Ok(("compress.stellvia-f2", bytes))
+        }
+        "av-chas" | "av_chas" | "chas" | "compress.av-chas" => {
+            let bytes = encode_av_chas(data).map_err(|e| e.to_string())?;
+            Ok(("compress.av-chas", bytes))
+        }
+        "av-chac" | "av_chac" => {
+            let bytes = encode_av_chac(data).map_err(|e| e.to_string())?;
+            Ok(("compress.av-chas", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;

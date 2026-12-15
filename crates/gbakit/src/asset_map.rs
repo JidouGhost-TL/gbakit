@@ -12,10 +12,12 @@ use std::path::Path;
 
 use crate::schema_data::{decode_schema_json, verify_schema_data, FORMAT_ID_DATA_SCHEMA};
 use gba_compress::{
-    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_bpe_marvelous, decode_bpe_namco,
+    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_bpe_marvelous,
+    decode_bpe_namco,
     decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
+    decode_eighting_lz,
     decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
@@ -23,18 +25,21 @@ use gba_compress::{
     decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
-    decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
+    decode_shinen_mode7, decode_silicon_dreams_rle, decode_stellvia_f2, decode_sting_lz16,
+    decode_treasure_lz,
     decode_vv_rle_tilemap,
     decode_webfoot_lz,
-    decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
+    decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, AV_CHAS_MAX_OUTPUT, BPE_MAX_OUTPUT,
+    CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
-    EIGHTING_4BPP_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
+    EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
     HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
     SHINEN_LZSS_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL,
     MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
-    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
+    TREASURE_LZ_MAX_OUTPUT,
     VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
 };
@@ -118,6 +123,7 @@ use gba_rom::{
     FORMAT_ID_TOSE_70, FORMAT_ID_HUDSON_80, FORMAT_ID_COMM10_SPRITE_PACK, FORMAT_ID_SRW_E0_TEXT,
     FORMAT_ID_VIRTUCRAFT_SPRITE_BANK, FORMAT_ID_MAJESCO_BOXING_BANK,
     FORMAT_ID_METRO3D_ANIM_BANK, FORMAT_ID_MOBIUS_RLE_SPRITE_BANK,
+    FORMAT_ID_EIGHTING_LZ, FORMAT_ID_STELLVIA_F2, FORMAT_ID_AV_SPRITE_BANK,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -616,9 +622,16 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_METRO3D_ANIM_BANK
                 | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
                 | FORMAT_ID_VV_3D_ANIM_BANK
-                | FORMAT_ID_SCRABBLE_DICT,
+                | FORMAT_ID_SCRABBLE_DICT
+                | FORMAT_ID_AV_SPRITE_BANK,
         ) => 89,
-        Some(FORMAT_ID_IN2GAMES_LZSS | FORMAT_ID_SILICON_DREAMS_RLE | FORMAT_ID_SHINEN_LZSS) => 88,
+        Some(
+            FORMAT_ID_IN2GAMES_LZSS
+                | FORMAT_ID_SILICON_DREAMS_RLE
+                | FORMAT_ID_SHINEN_LZSS
+                | FORMAT_ID_EIGHTING_LZ
+                | FORMAT_ID_STELLVIA_F2,
+        ) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
@@ -6222,6 +6235,9 @@ fn test_decode_entry(
             | FORMAT_ID_MAJESCO_BOXING_BANK
             | FORMAT_ID_METRO3D_ANIM_BANK
             | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
+            | FORMAT_ID_EIGHTING_LZ
+            | FORMAT_ID_STELLVIA_F2
+            | FORMAT_ID_AV_SPRITE_BANK
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6788,6 +6804,22 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         "mobius-rle" | "mobius_rle" | "compress.mobius-rle" => {
             decode_mobius_rle(slice, gba_compress::MOBIUS_RLE_DEFAULT_ROW_WIDTH)
                 .map(|(b, _, _)| b)
+                .map_err(|e| e.to_string())
+        }
+        "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            decode_eighting_lz(slice, EIGHTING_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "stellvia-f2" | "stellvia_f2" | "f2" | "compress.stellvia-f2" => {
+            decode_stellvia_f2(slice, STELLVIA_F2_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "av-chas" | "av_chas" | "chas" | "av-chac" | "av_chac" | "compress.av-chas" => {
+            decode_av_chas(slice, AV_CHAS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
                 .map_err(|e| e.to_string())
         }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {

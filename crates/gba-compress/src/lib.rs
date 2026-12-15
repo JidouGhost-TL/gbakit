@@ -33,12 +33,14 @@
 pub mod a2m_lzss;
 pub mod artoon_pack;
 pub mod at4p;
+pub mod av_chas;
 pub mod bpe;
 pub mod camelot_lz;
 pub mod crawfish_lznp;
 pub mod culture_brain_lz;
 pub mod ecd_lzss;
 pub mod eighting_4bpp;
+pub mod eighting_lz;
 pub mod exient_dpcm4;
 pub mod ez00;
 pub mod griptonite_huff;
@@ -65,6 +67,7 @@ pub mod rnc2;
 pub mod sgga;
 pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
+pub mod stellvia_f2;
 pub mod sting_lz16;
 pub mod tose70;
 pub mod treasure_lz;
@@ -87,6 +90,12 @@ pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
     At4pKind, AT3P_HEADER_LEN, AT4P_HEADER_LEN, AT4P_MAX_OUTPUT, AT4P_RAW_HEADER_LEN, MAGIC_AT3P,
     MAGIC_AT4P,
+};
+pub use av_chas::{
+    decode_av_chac_raw, decode_av_chas, decode_av_chas_raw, encode_av_chac, encode_av_chas,
+    parse_av_chas_header, AvChasHeader, AvChasMode, AV_CHAR_HEADER_LEN, AV_CHAS_HEADER_LEN,
+    AV_CHAS_MAX_OUTPUT, AV_CHAS_RING_INIT, AV_CHAS_RING_MASK, AV_CHAS_RING_SIZE, MAGIC_AV_CHAC,
+    MAGIC_AV_CHAR, MAGIC_AV_CHAS,
 };
 pub use bpe::{
     decode_bpe, decode_bpe_marvelous, decode_bpe_namco, encode_bpe, parse_bpe_header, BpeHeader,
@@ -119,6 +128,11 @@ pub use eighting_4bpp::{
     decode_eighting_4bpp, decode_eighting_4bpp_framed, decode_eighting_4bpp_with_stats,
     encode_eighting_4bpp, encode_eighting_4bpp_framed, Eighting4bppStats,
     EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_4BPP_MAX_TILES, EIGHTING_TILE_BYTES,
+};
+pub use eighting_lz::{
+    decode_eighting_lz, decode_eighting_lz_until_is_end, encode_eighting_lz,
+    EIGHTING_LZ_MAX_DISP, EIGHTING_LZ_MAX_LITERAL, EIGHTING_LZ_MAX_MATCH, EIGHTING_LZ_MAX_OUTPUT,
+    EIGHTING_LZ_MIN_MATCH,
 };
 pub use exient_dpcm4::{
     decode_exient_dpcm4, decode_exient_dpcm4_from, encode_exient_dpcm4, nibble_quadratic_delta,
@@ -244,6 +258,11 @@ pub use sgga::{
 pub use silicon_dreams_rle::{
     decode_silicon_dreams_rle, decode_silicon_dreams_rle_opts, encode_silicon_dreams_rle,
     SILICON_DREAMS_RLE_EOF, SILICON_DREAMS_RLE_MAX_OUTPUT, SILICON_DREAMS_RLE_PAD,
+};
+pub use stellvia_f2::{
+    decode_stellvia_f2, encode_stellvia_f2, parse_stellvia_f2_header, StellviaF2Header,
+    MAGIC_STELLVIA_F2, STELLVIA_F2_HEADER_LEN, STELLVIA_F2_MAX_OUTPUT, STELLVIA_F2_MAX_TILES,
+    STELLVIA_F2_TILE_BYTES,
 };
 pub use sting_lz16::{
     decode_sting_lz16, decode_sting_lz16_with_stats, encode_sting_lz16, StingLz16Stats,
