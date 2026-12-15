@@ -1176,6 +1176,10 @@ fn generate_asset_map_inner(
         // 7f. Contiguous unclaimed-gap raw 4bpp/8bpp tilesets and BG screenblock tilemaps
         // (Goal-95 G2, prio 41 — strictly after all specialized/D1/D3 scanners, before padding at 40).
         collect_contiguous_gfx_banks_in_gaps(rom, &mut accepted);
+        // 7g. Low-entropy structured tables, sparse 16-bit tilemaps, low-color 4bpp/8bpp
+        // tilesets, and standalone 1bpp bitmap fonts (Goal-95 Wave I2, prio 41 — strictly
+        // after G2 and before padding at 40).
+        collect_low_entropy_struct_in_gaps(rom, &mut accepted);
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
@@ -2249,6 +2253,189 @@ fn collect_contiguous_gfx_banks_in_gaps(
                         id: format!("contig_tiles4_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_GFX_TILES_4BPP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Goal-95 Wave I2: Scan remaining unclaimed ROM gaps (strictly after G2 at prio 41
+/// and before padding at prio 40) for low-entropy structured data:
+/// pointer-bearing & low-entropy fixed-stride tables (`rom.data-table`), sparse
+/// 16-bit GBA screenblock tilemaps (`gfx.gba-tilemap`), low-color / sparse 8bpp &
+/// 4bpp tile sheets (`gfx.gba-tiles-8bpp`, `gfx.gba-tiles-4bpp`), and standalone
+/// 1bpp bitmap fonts (`gfx.gba-font-1bpp`).
+fn collect_low_entropy_struct_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::low_entropy_struct::{
+        scan_low_entropy_data_tables_in_range, scan_low_entropy_fonts_1bpp_in_range,
+        scan_low_entropy_tilemaps_in_range, scan_low_entropy_tiles_4bpp_in_range,
+        scan_low_entropy_tiles_8bpp_in_range, MIN_LE_FONT_1BPP_BYTES, MIN_LE_PTR_TABLE_BYTES,
+        MIN_LE_TILEMAP_BYTES, MIN_LE_TILES_4BPP_BYTES, MIN_LE_TILES_8BPP_BYTES,
+    };
+
+    // Pass 1: Pointer-bearing & low-entropy fixed-stride tables (`rom.data-table`, prio 41)
+    let tbl_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_PTR_TABLE_BYTES);
+    let mut tbl_extents = Vec::new();
+    for (gs, ge) in tbl_gaps {
+        for tbl in scan_low_entropy_data_tables_in_range(rom, gs, ge) {
+            tbl_extents.push(tbl);
+        }
+    }
+    for tbl in tbl_extents {
+        let start = tbl.offset;
+        let end = start + tbl.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: tbl.size,
+                        id: format!("le_table_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 2: Sparse / low-entropy 16-bit GBA screenblock tilemaps (`gfx.gba-tilemap`, prio 41)
+    let tm_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_TILEMAP_BYTES);
+    let mut tm_extents = Vec::new();
+    for (gs, ge) in tm_gaps {
+        for tm in scan_low_entropy_tilemaps_in_range(rom, gs, ge) {
+            tm_extents.push(tm);
+        }
+    }
+    for tm in tm_extents {
+        let start = tm.offset;
+        let end = start + tm.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: tm.size,
+                        id: format!("le_tilemap_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILEMAP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 3: Low-color / sparse 8bpp tile sheets & Mode-4 bitmaps (`gfx.gba-tiles-8bpp`, prio 41)
+    let t8_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_TILES_8BPP_BYTES);
+    let mut t8_extents = Vec::new();
+    for (gs, ge) in t8_gaps {
+        for bank in scan_low_entropy_tiles_8bpp_in_range(rom, gs, ge) {
+            t8_extents.push(bank);
+        }
+    }
+    for bank in t8_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("le_tiles8_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILES_8BPP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 4: Low-color / sparse 4bpp tile sheets (`gfx.gba-tiles-4bpp`, prio 41)
+    let t4_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_TILES_4BPP_BYTES);
+    let mut t4_extents = Vec::new();
+    for (gs, ge) in t4_gaps {
+        for bank in scan_low_entropy_tiles_4bpp_in_range(rom, gs, ge) {
+            t4_extents.push(bank);
+        }
+    }
+    for bank in t4_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("le_tiles4_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILES_4BPP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 5: Standalone 1bpp bitmap fonts (`gfx.gba-font-1bpp`, prio 41)
+    let f1_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_FONT_1BPP_BYTES);
+    let mut f1_extents = Vec::new();
+    for (gs, ge) in f1_gaps {
+        for font in scan_low_entropy_fonts_1bpp_in_range(rom, gs, ge) {
+            f1_extents.push(font);
+        }
+    }
+    for font in f1_extents {
+        let start = font.offset;
+        let end = start + font.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: font.size,
+                        id: format!("le_font1bpp_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_FONT_1BPP.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
