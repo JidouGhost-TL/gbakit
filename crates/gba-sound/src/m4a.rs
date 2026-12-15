@@ -2167,6 +2167,729 @@ pub fn extract_voicegroup_samples_wav16(
     Ok(results)
 }
 
+/// Verified ROM byte extents for M4A/Sappy song headers, bytecode sequence tracks,
+/// voicegroups, keysplit tables, and programmable PSG wave RAM buffers.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct M4aSongGraphExtents {
+    /// `(rom_offset, byte_len)` for each unique valid `SongHeader` (`8 + track_count * 4`).
+    pub song_headers: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each unique M4A bytecode track or `PATT` subroutine.
+    pub sequences: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each unique M4A 12-byte-entry voicegroup.
+    pub voicegroups: Vec<(usize, usize)>,
+    /// `(rom_offset, 128)` for each unique 128-byte Keysplit key-mapping table.
+    pub keysplit_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, 16)` for each unique 16-byte PSG Wave RAM buffer (`VoiceKind::Wave`).
+    pub wave_ram_buffers: Vec<(usize, usize)>,
+}
+
+/// Maximum number of M4A bytecode events decoded when measuring one sequence track/subroutine.
+const MAX_M4A_SEQUENCE_EVENTS: usize = 65_536;
+
+/// Minimum ROM file offset for M4A data structures (never inside the 192-byte GBA ROM header).
+const M4A_MIN_DATA_OFFSET: usize = 0xC0;
+
+/// Returns `true` if `vtype` is a valid Nintendo M4A/Sappy 12-byte `ToneData` voice type byte.
+#[inline]
+const fn is_valid_m4a_voice_type(vtype: u8) -> bool {
+    matches!(
+        vtype,
+        0x00 | 0x08
+            | 0x10
+            | 0x18
+            | 0x20
+            | 0x28
+            | 0x30
+            | 0x38
+            | 0x01
+            | 0x02
+            | 0x03
+            | 0x04
+            | 0x09
+            | 0x0A
+            | 0x0B
+            | 0x0C
+            | 0x40
+            | 0x80
+    )
+}
+
+/// Measure the exact byte length of a single M4A/Sappy sequence track or `PATT` subroutine
+/// starting at `offset`, returning `(end_offset, patt_target_offsets)` when it terminates
+/// cleanly at `0xB1` (`FINE`), `0xB2` (`GOTO`), or `0xB4` (`PEND`).
+fn scan_m4a_sequence_extent(
+    rom: &[u8],
+    offset: usize,
+    base_bus_addr: u32,
+) -> Option<(usize, Vec<usize>)> {
+    let n = rom.len();
+    if offset < M4A_MIN_DATA_OFFSET || offset >= n {
+        return None;
+    }
+    let mut pos = offset;
+    let mut running: Option<u8> = None;
+    let mut patts = Vec::new();
+    let mut events = 0usize;
+
+    while pos < n && events < MAX_M4A_SEQUENCE_EVENTS {
+        let b = rom[pos];
+        pos += 1;
+        events += 1;
+
+        if b < 0x80 {
+            let cmd = running?;
+            match cmd {
+                0xBA..=0xC5 | 0xC8 => {}
+                0xCD => {
+                    let cnt = if b == 0x08 { 3 } else { 1 };
+                    for _ in 0..cnt {
+                        if pos < n && rom[pos] < 0x80 {
+                            pos += 1;
+                        }
+                    }
+                }
+                0xCE => {}
+                0xCF => {
+                    if pos < n && rom[pos] < 0x80 {
+                        pos += 1;
+                    }
+                }
+                0xD0..=0xFF => {
+                    if pos < n && rom[pos] < 0x80 {
+                        pos += 1;
+                        if pos < n && rom[pos] <= 3 {
+                            pos += 1;
+                        }
+                    }
+                }
+                _ => return None,
+            }
+            continue;
+        }
+
+        match b {
+            0x80..=0xB0 => {}
+            0xB1 | 0xB4 => {
+                return Some((pos, patts));
+            }
+            0xB2 => {
+                if pos + 4 > n {
+                    return None;
+                }
+                let ptr = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+                let target = rom_ptr_to_offset_at(ptr, base_bus_addr, n)?;
+                if target < M4A_MIN_DATA_OFFSET {
+                    return None;
+                }
+                pos += 4;
+                return Some((pos, patts));
+            }
+            0xB3 => {
+                if pos + 4 > n {
+                    return None;
+                }
+                let ptr = u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+                let target = rom_ptr_to_offset_at(ptr, base_bus_addr, n)?;
+                if target < M4A_MIN_DATA_OFFSET {
+                    return None;
+                }
+                pos += 4;
+                patts.push(target);
+            }
+            0xB5 => {
+                if pos + 5 > n {
+                    return None;
+                }
+                let ptr = u32::from_le_bytes([
+                    rom[pos + 1],
+                    rom[pos + 2],
+                    rom[pos + 3],
+                    rom[pos + 4],
+                ]);
+                let target = rom_ptr_to_offset_at(ptr, base_bus_addr, n)?;
+                if target < M4A_MIN_DATA_OFFSET {
+                    return None;
+                }
+                pos += 5;
+            }
+            0xB9 => {
+                if pos + 1 > n {
+                    return None;
+                }
+                pos += 1;
+            }
+            0xBA..=0xC5 | 0xC8 => {
+                if pos + 1 > n {
+                    return None;
+                }
+                pos += 1;
+                running = Some(b);
+            }
+            0xCD => {
+                if pos + 1 > n {
+                    return None;
+                }
+                let sub = rom[pos];
+                pos += 1;
+                let cnt = if sub == 0x08 { 3 } else { 1 };
+                for _ in 0..cnt {
+                    if pos < n && rom[pos] < 0x80 {
+                        pos += 1;
+                    }
+                }
+                running = Some(0xCD);
+            }
+            0xCE => {
+                if pos < n && rom[pos] < 0x80 {
+                    pos += 1;
+                }
+                running = Some(0xCE);
+            }
+            0xCF => {
+                if pos < n && rom[pos] < 0x80 {
+                    pos += 1;
+                    if pos < n && rom[pos] < 0x80 {
+                        pos += 1;
+                    }
+                }
+                running = Some(0xCF);
+            }
+            0xD0..=0xFF => {
+                if pos < n && rom[pos] < 0x80 {
+                    pos += 1;
+                    if pos < n && rom[pos] < 0x80 {
+                        pos += 1;
+                        if pos < n && rom[pos] <= 3 {
+                            pos += 1;
+                        }
+                    }
+                }
+                running = Some(b);
+            }
+            _ => return None,
+        }
+    }
+
+    None
+}
+
+/// Validate that `slice` is a well-formed M4A `SongHeader` (`8 + track_count * 4` bytes).
+pub fn validate_m4a_song_header_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 12 || !(slice.len() - 8).is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "m4a_song_header_len",
+            value: slice.len() as u64,
+        });
+    }
+    let track_count = slice[0] as usize;
+    if !(1..=16).contains(&track_count) || slice.len() != 8 + track_count * 4 {
+        return Err(Error::InvalidField {
+            what: "m4a_song_header_track_count",
+            value: track_count as u64,
+        });
+    }
+    let tone_ptr = u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
+    if !is_rom_bus_ptr(tone_ptr) {
+        return Err(Error::InvalidField {
+            what: "m4a_song_header_tone_ptr",
+            value: tone_ptr as u64,
+        });
+    }
+    for i in 0..track_count {
+        let p = u32::from_le_bytes([
+            slice[8 + i * 4],
+            slice[9 + i * 4],
+            slice[10 + i * 4],
+            slice[11 + i * 4],
+        ]);
+        if !is_rom_bus_ptr(p) {
+            return Err(Error::InvalidField {
+                what: "m4a_song_header_track_ptr",
+                value: p as u64,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Validate that `slice` decodes cleanly as a complete M4A sequence track or `PATT` subroutine
+/// ending at exact byte `slice.len()` with `0xB1` (`FINE`), `0xB2` (`GOTO`), or `0xB4` (`PEND`).
+pub fn validate_m4a_sequence_slice(slice: &[u8]) -> Result<()> {
+    let n = slice.len();
+    if n == 0 {
+        return Err(Error::InvalidField {
+            what: "m4a_sequence_empty",
+            value: 0,
+        });
+    }
+    let mut pos = 0usize;
+    let mut running: Option<u8> = None;
+    let mut events = 0usize;
+
+    while pos < n && events < MAX_M4A_SEQUENCE_EVENTS {
+        let b = slice[pos];
+        pos += 1;
+        events += 1;
+
+        if b < 0x80 {
+            let cmd = running.ok_or(Error::InvalidField {
+                what: "m4a_sequence_running_status",
+                value: b as u64,
+            })?;
+            match cmd {
+                0xBA..=0xC5 | 0xC8 => {}
+                0xCD => {
+                    let cnt = if b == 0x08 { 3 } else { 1 };
+                    for _ in 0..cnt {
+                        if pos < n && slice[pos] < 0x80 {
+                            pos += 1;
+                        }
+                    }
+                }
+                0xCE => {}
+                0xCF => {
+                    if pos < n && slice[pos] < 0x80 {
+                        pos += 1;
+                    }
+                }
+                0xD0..=0xFF => {
+                    if pos < n && slice[pos] < 0x80 {
+                        pos += 1;
+                        if pos < n && slice[pos] <= 3 {
+                            pos += 1;
+                        }
+                    }
+                }
+                _ => {
+                    return Err(Error::InvalidField {
+                        what: "m4a_sequence_running_cmd",
+                        value: cmd as u64,
+                    });
+                }
+            }
+            continue;
+        }
+
+        match b {
+            0x80..=0xB0 => {}
+            0xB1 | 0xB4 => {
+                if pos == n {
+                    return Ok(());
+                }
+                return Err(Error::InvalidField {
+                    what: "m4a_sequence_trailing_bytes",
+                    value: (n - pos) as u64,
+                });
+            }
+            0xB2 => {
+                if pos + 4 != n {
+                    return Err(Error::InvalidField {
+                        what: "m4a_sequence_goto_len",
+                        value: (n - pos) as u64,
+                    });
+                }
+                let ptr = u32::from_le_bytes([
+                    slice[pos],
+                    slice[pos + 1],
+                    slice[pos + 2],
+                    slice[pos + 3],
+                ]);
+                if !is_rom_bus_ptr(ptr) {
+                    return Err(Error::InvalidField {
+                        what: "m4a_sequence_goto_ptr",
+                        value: ptr as u64,
+                    });
+                }
+                return Ok(());
+            }
+            0xB3 => {
+                if pos + 4 > n {
+                    return Err(Error::Truncated {
+                        offset: pos,
+                        needed: 4,
+                        available: n - pos,
+                    });
+                }
+                let ptr = u32::from_le_bytes([
+                    slice[pos],
+                    slice[pos + 1],
+                    slice[pos + 2],
+                    slice[pos + 3],
+                ]);
+                if !is_rom_bus_ptr(ptr) {
+                    return Err(Error::InvalidField {
+                        what: "m4a_sequence_patt_ptr",
+                        value: ptr as u64,
+                    });
+                }
+                pos += 4;
+            }
+            0xB5 => {
+                if pos + 5 > n {
+                    return Err(Error::Truncated {
+                        offset: pos,
+                        needed: 5,
+                        available: n - pos,
+                    });
+                }
+                let ptr = u32::from_le_bytes([
+                    slice[pos + 1],
+                    slice[pos + 2],
+                    slice[pos + 3],
+                    slice[pos + 4],
+                ]);
+                if !is_rom_bus_ptr(ptr) {
+                    return Err(Error::InvalidField {
+                        what: "m4a_sequence_rept_ptr",
+                        value: ptr as u64,
+                    });
+                }
+                pos += 5;
+            }
+            0xB9 => {
+                if pos + 1 > n {
+                    return Err(Error::Truncated {
+                        offset: pos,
+                        needed: 1,
+                        available: 0,
+                    });
+                }
+                pos += 1;
+            }
+            0xBA..=0xC5 | 0xC8 => {
+                if pos + 1 > n {
+                    return Err(Error::Truncated {
+                        offset: pos,
+                        needed: 1,
+                        available: 0,
+                    });
+                }
+                pos += 1;
+                running = Some(b);
+            }
+            0xCD => {
+                if pos + 1 > n {
+                    return Err(Error::Truncated {
+                        offset: pos,
+                        needed: 1,
+                        available: 0,
+                    });
+                }
+                let sub = slice[pos];
+                pos += 1;
+                let cnt = if sub == 0x08 { 3 } else { 1 };
+                for _ in 0..cnt {
+                    if pos < n && slice[pos] < 0x80 {
+                        pos += 1;
+                    }
+                }
+                running = Some(0xCD);
+            }
+            0xCE => {
+                if pos < n && slice[pos] < 0x80 {
+                    pos += 1;
+                }
+                running = Some(0xCE);
+            }
+            0xCF => {
+                if pos < n && slice[pos] < 0x80 {
+                    pos += 1;
+                    if pos < n && slice[pos] < 0x80 {
+                        pos += 1;
+                    }
+                }
+                running = Some(0xCF);
+            }
+            0xD0..=0xFF => {
+                if pos < n && slice[pos] < 0x80 {
+                    pos += 1;
+                    if pos < n && slice[pos] < 0x80 {
+                        pos += 1;
+                        if pos < n && slice[pos] <= 3 {
+                            pos += 1;
+                        }
+                    }
+                }
+                running = Some(b);
+            }
+            other => {
+                return Err(Error::InvalidField {
+                    what: "m4a_sequence_opcode",
+                    value: other as u64,
+                });
+            }
+        }
+    }
+
+    Err(Error::InvalidField {
+        what: "m4a_sequence_unterminated",
+        value: n as u64,
+    })
+}
+
+/// Validate that `slice` is a non-empty M4A voicegroup (1..=128 contiguous 12-byte `ToneData` entries).
+pub fn validate_m4a_voicegroup_slice(slice: &[u8]) -> Result<()> {
+    if slice.is_empty() || !slice.len().is_multiple_of(VOICE_ENTRY_SIZE) || slice.len() > 128 * VOICE_ENTRY_SIZE {
+        return Err(Error::InvalidField {
+            what: "m4a_voicegroup_len",
+            value: slice.len() as u64,
+        });
+    }
+    for (idx, chunk) in slice.as_chunks::<VOICE_ENTRY_SIZE>().0.iter().enumerate() {
+        if !is_valid_m4a_voice_type(chunk[0]) {
+            return Err(Error::InvalidField {
+                what: "m4a_voicegroup_entry_type",
+                value: ((idx as u64) << 8) | (chunk[0] as u64),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Validate a 128-byte M4A Keysplit key-mapping table (all entries `< 128`).
+pub fn validate_m4a_keysplit_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() != 128 || !slice.iter().all(|&b| b < 128) {
+        return Err(Error::InvalidField {
+            what: "m4a_keysplit_table",
+            value: slice.len() as u64,
+        });
+    }
+    Ok(())
+}
+
+/// Walk the verified M4A song table in `scan` and collect exact ROM extents for all reachable
+/// song headers, bytecode sequence tracks + `PATT` subroutines, voicegroups (including recursive
+/// `Keysplit` / `Drumkit` sub-voicegroups), 128-byte keysplit tables, and 16-byte PSG wave RAM buffers.
+pub fn collect_m4a_song_extents(
+    rom: &[u8],
+    base_bus_addr: u32,
+    scan: &M4aEngineScan,
+) -> M4aSongGraphExtents {
+    let mut out = M4aSongGraphExtents::default();
+    let n = rom.len();
+    if scan.song_count == 0 || scan.song_table_offset >= n {
+        return out;
+    }
+
+    // Detect stride-4 vs standard stride-8 song table.
+    let stride = if scan.song_count >= 2 && scan.song_table_offset + 8 <= n {
+        let p1 = u32::from_le_bytes([
+            rom[scan.song_table_offset + 4],
+            rom[scan.song_table_offset + 5],
+            rom[scan.song_table_offset + 6],
+            rom[scan.song_table_offset + 7],
+        ]);
+        if rom_ptr_to_offset_at(p1, base_bus_addr, n).is_some() {
+            4usize
+        } else {
+            8usize
+        }
+    } else {
+        8usize
+    };
+
+    let mut seen_hdr = HashSet::new();
+    let mut seen_trk = HashSet::new();
+    let mut vg_worklist: Vec<usize> = Vec::new();
+    let mut seen_vg_queued = HashSet::new();
+    let mut stop_offsets = HashSet::new();
+    stop_offsets.insert(scan.song_table_offset);
+
+    for &sp in &scan.sample_pointers {
+        if let Some(off) = rom_ptr_to_offset_at(sp, base_bus_addr, n) {
+            stop_offsets.insert(off);
+        }
+    }
+    for &vp in &scan.voicegroups {
+        if let Some(off) = rom_ptr_to_offset_at(vp, base_bus_addr, n) {
+            if off >= M4A_MIN_DATA_OFFSET && seen_vg_queued.insert(off) {
+                vg_worklist.push(off);
+                stop_offsets.insert(off);
+            }
+        }
+    }
+
+    let mut track_worklist: Vec<usize> = Vec::new();
+    for i in 0..scan.song_count {
+        let eoff = scan.song_table_offset.saturating_add(i * stride);
+        if eoff + 4 > n {
+            break;
+        }
+        let hptr = u32::from_le_bytes([rom[eoff], rom[eoff + 1], rom[eoff + 2], rom[eoff + 3]]);
+        let Some(hoff) = rom_ptr_to_offset_at(hptr, base_bus_addr, n) else {
+            continue;
+        };
+        if hoff < M4A_MIN_DATA_OFFSET || !seen_hdr.insert(hoff) || hoff + 8 > n {
+            continue;
+        }
+        let trk_cnt = rom[hoff] as usize;
+        if !(1..=16).contains(&trk_cnt) {
+            continue;
+        }
+        let hsz = 8 + trk_cnt * 4;
+        if hoff + hsz > n {
+            continue;
+        }
+        let tptr = u32::from_le_bytes([
+            rom[hoff + 4],
+            rom[hoff + 5],
+            rom[hoff + 6],
+            rom[hoff + 7],
+        ]);
+        let Some(vg_off) = rom_ptr_to_offset_at(tptr, base_bus_addr, n) else {
+            continue;
+        };
+        if vg_off < M4A_MIN_DATA_OFFSET {
+            continue;
+        }
+        let mut trk_offs = Vec::with_capacity(trk_cnt);
+        let mut all_tracks_ok = true;
+        for t in 0..trk_cnt {
+            let p = u32::from_le_bytes([
+                rom[hoff + 8 + t * 4],
+                rom[hoff + 9 + t * 4],
+                rom[hoff + 10 + t * 4],
+                rom[hoff + 11 + t * 4],
+            ]);
+            if let Some(toff) = rom_ptr_to_offset_at(p, base_bus_addr, n) {
+                if toff >= M4A_MIN_DATA_OFFSET {
+                    trk_offs.push(toff);
+                    continue;
+                }
+            }
+            all_tracks_ok = false;
+            break;
+        }
+        if !all_tracks_ok {
+            continue;
+        }
+
+        stop_offsets.insert(hoff);
+        out.song_headers.push((hoff, hsz));
+        if seen_vg_queued.insert(vg_off) {
+            vg_worklist.push(vg_off);
+            stop_offsets.insert(vg_off);
+        }
+        for toff in trk_offs {
+            stop_offsets.insert(toff);
+            track_worklist.push(toff);
+        }
+    }
+
+    // Traverse all sequence tracks and PATT subroutines.
+    while let Some(cur) = track_worklist.pop() {
+        if !seen_trk.insert(cur) {
+            continue;
+        }
+        if let Some((end, patts)) = scan_m4a_sequence_extent(rom, cur, base_bus_addr) {
+            if end > cur {
+                out.sequences.push((cur, end - cur));
+            }
+            for po in patts {
+                if !seen_trk.contains(&po) {
+                    track_worklist.push(po);
+                }
+            }
+        }
+    }
+
+    // Traverse all root and child voicegroups, plus Keysplit tables and PSG Wave RAM buffers.
+    let mut visited_vg = HashSet::new();
+    let mut seen_ks = HashSet::new();
+    let mut seen_wave = HashSet::new();
+
+    while let Some(voff) = vg_worklist.pop() {
+        if !visited_vg.insert(voff) {
+            continue;
+        }
+        let mut valid_entries = 0usize;
+        for idx in 0..128usize {
+            let eo = voff + idx * VOICE_ENTRY_SIZE;
+            if eo + VOICE_ENTRY_SIZE > n {
+                break;
+            }
+            if idx > 0 && stop_offsets.contains(&eo) {
+                break;
+            }
+            let vtype = rom[eo];
+            if !is_valid_m4a_voice_type(vtype) {
+                break;
+            }
+            let data_ptr = u32::from_le_bytes([rom[eo + 4], rom[eo + 5], rom[eo + 6], rom[eo + 7]]);
+            match vtype {
+                // DirectSound / DPCM
+                0x00 | 0x08 | 0x10 | 0x18 | 0x20 | 0x28 | 0x30 | 0x38 => {
+                    if data_ptr != 0
+                        && rom_ptr_to_offset_at(data_ptr, base_bus_addr, n).is_none()
+                    {
+                        break;
+                    }
+                }
+                // Programmable Wave RAM (16 bytes)
+                0x03 | 0x0B => {
+                    if data_ptr != 0 {
+                        let Some(woff) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, n) else {
+                            break;
+                        };
+                        if woff >= M4A_MIN_DATA_OFFSET
+                            && woff + 16 <= n
+                            && seen_wave.insert(woff)
+                        {
+                            out.wave_ram_buffers.push((woff, 16));
+                        }
+                    }
+                }
+                // Keysplit: child voicegroup + 128-byte keysplit table
+                0x40 => {
+                    let ks_ptr =
+                        u32::from_le_bytes([rom[eo + 8], rom[eo + 9], rom[eo + 10], rom[eo + 11]]);
+                    let Some(child_off) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, n) else {
+                        break;
+                    };
+                    let Some(ks_off) = rom_ptr_to_offset_at(ks_ptr, base_bus_addr, n) else {
+                        break;
+                    };
+                    if child_off >= M4A_MIN_DATA_OFFSET && seen_vg_queued.insert(child_off) {
+                        vg_worklist.push(child_off);
+                        stop_offsets.insert(child_off);
+                    }
+                    if ks_off >= M4A_MIN_DATA_OFFSET
+                        && ks_off + 128 <= n
+                        && rom[ks_off..ks_off + 128].iter().all(|&b| b < 128)
+                        && seen_ks.insert(ks_off)
+                    {
+                        out.keysplit_tables.push((ks_off, 128));
+                        stop_offsets.insert(ks_off);
+                    }
+                }
+                // Drumkit: child voicegroup
+                0x80 => {
+                    let Some(child_off) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, n) else {
+                        break;
+                    };
+                    if child_off >= M4A_MIN_DATA_OFFSET && seen_vg_queued.insert(child_off) {
+                        vg_worklist.push(child_off);
+                        stop_offsets.insert(child_off);
+                    }
+                }
+                // PSG Square1 / Square2 / Noise
+                _ => {}
+            }
+            valid_entries = idx + 1;
+        }
+        if valid_entries > 0 {
+            out.voicegroups.push((voff, valid_entries * VOICE_ENTRY_SIZE));
+        }
+    }
+
+    out.song_headers.sort_unstable();
+    out.sequences.sort_unstable();
+    out.voicegroups.sort_unstable();
+    out.keysplit_tables.sort_unstable();
+    out.wave_ram_buffers.sort_unstable();
+    out
+}
+
 #[cfg(test)]
 mod m4a_variant_tests {
     use super::*;
@@ -2482,5 +3205,97 @@ mod m4a_variant_tests {
         assert_eq!(scan.song_table_offset, 0x0400);
         assert_eq!(scan.song_count, 8);
         assert_eq!(scan.sample_pointers, vec![offset_to_rom_ptr(wave_off)]);
+    }
+
+    #[test]
+    fn collects_and_validates_m4a_song_graph_extents() {
+        let mut rom = vec![0u8; 0x4000];
+        // M4A markers
+        rom[0x0100..0x0104].copy_from_slice(b"Smsh");
+        rom[0x0120..0x0120 + ::m4a::CLOCK_TABLE.len()].copy_from_slice(&::m4a::CLOCK_TABLE);
+
+        // 16-byte Wave RAM buffer at 0x2200
+        let wave_ram_off = 0x2200usize;
+        rom[wave_ram_off..wave_ram_off + 16].fill(0x55);
+
+        // 128-byte Keysplit table at 0x2300
+        let ks_off = 0x2300usize;
+        for i in 0..128 {
+            rom[ks_off + i] = (i % 4) as u8;
+        }
+
+        // Child voicegroup at 0x2400 (1 PSG Square1 entry)
+        let child_vg_off = 0x2400usize;
+        rom[child_vg_off] = 0x01; // Square1
+        rom[child_vg_off + 1] = 60;
+
+        // DirectSound WaveData at 0x2500
+        let wave_off = 0x2500usize;
+        rom[wave_off + 4..wave_off + 8].copy_from_slice(&(13_379u32 * 1024).to_le_bytes());
+        rom[wave_off + 12..wave_off + 16].copy_from_slice(&32u32.to_le_bytes());
+
+        // Root voicegroup at 0x1000: DirectSound + Wave + Keysplit (3 * 12 = 36 bytes)
+        let vg_off = 0x1000usize;
+        rom[vg_off] = 0x00; // DirectSound
+        rom[vg_off + 4..vg_off + 8].copy_from_slice(&offset_to_rom_ptr(wave_off).to_le_bytes());
+        rom[vg_off + 12] = 0x03; // PSG Wave
+        rom[vg_off + 16..vg_off + 20]
+            .copy_from_slice(&offset_to_rom_ptr(wave_ram_off).to_le_bytes());
+        rom[vg_off + 24] = 0x40; // Keysplit
+        rom[vg_off + 28..vg_off + 32]
+            .copy_from_slice(&offset_to_rom_ptr(child_vg_off).to_le_bytes());
+        rom[vg_off + 32..vg_off + 36].copy_from_slice(&offset_to_rom_ptr(ks_off).to_le_bytes());
+        rom[vg_off + 36] = 0xFF; // Sentinel terminates VG walk
+
+        // PATT subroutine at 0x0980: Wait(24), Note(C4, v100), PEND
+        let patt_off = 0x0980usize;
+        rom[patt_off..patt_off + 5].copy_from_slice(&[0x98, 0xD8, 0x3C, 0x64, 0xB4]);
+
+        // Main track at 0x0900: Tempo(120), PATT(patt_off), FINE
+        let trk_off = 0x0900usize;
+        rom[trk_off] = 0xBB;
+        rom[trk_off + 1] = 60;
+        rom[trk_off + 2] = 0xB3;
+        rom[trk_off + 3..trk_off + 7].copy_from_slice(&offset_to_rom_ptr(patt_off).to_le_bytes());
+        rom[trk_off + 7] = 0xB1; // FINE
+
+        // SongHeader at 0x0800 (1 track)
+        let sh_off = 0x0800usize;
+        rom[sh_off] = 1;
+        rom[sh_off + 4..sh_off + 8].copy_from_slice(&offset_to_rom_ptr(vg_off).to_le_bytes());
+        rom[sh_off + 8..sh_off + 12].copy_from_slice(&offset_to_rom_ptr(trk_off).to_le_bytes());
+
+        // Stride-8 song table at 0x0400 (2 entries)
+        let tbl_off = 0x0400usize;
+        for i in 0..2usize {
+            let e = tbl_off + i * 8;
+            rom[e..e + 4].copy_from_slice(&offset_to_rom_ptr(sh_off).to_le_bytes());
+        }
+
+        let scan = M4aEngineScan {
+            song_table_offset: tbl_off,
+            song_table_address: offset_to_rom_ptr(tbl_off),
+            song_count: 2,
+            playable_song_count: 2,
+            max_tracks: 1,
+            voicegroup_count: 1,
+            directsound_sample_count: 1,
+            voicegroups: vec![offset_to_rom_ptr(vg_off)],
+            sample_pointers: vec![offset_to_rom_ptr(wave_off)],
+            mixer_variant: None,
+        };
+
+        let graph = collect_m4a_song_extents(&rom, ROM_BUS_START, &scan);
+        assert_eq!(graph.song_headers, vec![(sh_off, 12)]);
+        assert_eq!(graph.sequences, vec![(trk_off, 8), (patt_off, 5)]);
+        assert_eq!(graph.keysplit_tables, vec![(ks_off, 128)]);
+        assert_eq!(graph.wave_ram_buffers, vec![(wave_ram_off, 16)]);
+        assert!(graph.voicegroups.contains(&(vg_off, 36)));
+
+        assert!(validate_m4a_song_header_slice(&rom[sh_off..sh_off + 12]).is_ok());
+        assert!(validate_m4a_sequence_slice(&rom[trk_off..trk_off + 8]).is_ok());
+        assert!(validate_m4a_sequence_slice(&rom[patt_off..patt_off + 5]).is_ok());
+        assert!(validate_m4a_voicegroup_slice(&rom[vg_off..vg_off + 36]).is_ok());
+        assert!(validate_m4a_keysplit_table_slice(&rom[ks_off..ks_off + 128]).is_ok());
     }
 }

@@ -145,17 +145,21 @@ use gba_rom::{
     HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
-    dpcm_encoded_len, dpcm_exact_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base,
-    scan_m4a_wavedata_chains, M4aEngineScan, M4aSampleView,
+    collect_m4a_song_extents, dpcm_encoded_len, dpcm_exact_encoded_len, rom_ptr_to_offset_at,
+    scan_m4a_engine_with_base, scan_m4a_wavedata_chains, validate_m4a_keysplit_table_slice,
+    validate_m4a_sequence_slice, validate_m4a_song_header_slice, validate_m4a_voicegroup_slice,
+    M4aEngineScan, M4aSampleView,
 };
 use gba_sound::{
     detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_soundpool,
-    scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_soundpool, scan_gax_soundpool,
-    scan_hudson_jp_soundpool, scan_konami_soundpool, scan_krawall_soundpool, scan_logik_soundpool,
-    scan_musyx_soundpool, scan_natsume_soundpool, scan_paragon5_soundpool, scan_rare_songs,
-    scan_rare_soundpool, scan_rd1_midi_spans, scan_rd1_song_table_spans, scan_rd1_soundpool,
-    scan_skyworks_hybrid_soundpool, scan_skyworks_pcm_soundpool, scan_sonix_soundpool,
-    scan_southpaw_soundpool, scan_torus_soundpool, scan_webfoot_soundpool, DetectedSoundEngine,
+    scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_soundpool,
+    scan_gax_song_extents, scan_gax_soundpool, scan_hudson_jp_soundpool, scan_konami_soundpool,
+    scan_krawall_soundpool, scan_logik_soundpool, scan_musyx_soundpool, scan_natsume_soundpool,
+    scan_paragon5_soundpool, scan_rare_songs, scan_rare_soundpool, scan_rd1_midi_spans,
+    scan_rd1_song_table_spans, scan_rd1_soundpool, scan_skyworks_hybrid_soundpool,
+    scan_skyworks_pcm_soundpool, scan_sonix_soundpool, scan_southpaw_soundpool,
+    scan_torus_soundpool, scan_webfoot_soundpool, validate_gax_sample_table_slice,
+    validate_gax_song_header_slice, DetectedSoundEngine, KrawallSampleFormat,
 };
 use mobiclip::{scan_mobiclip_streams, scan_vxgb_streams, MobiclipStreamView, VxgbStreamView};
 use serde::{Deserialize, Serialize};
@@ -2955,6 +2959,23 @@ fn emit_m4a_scan_candidates(
     }
 
     emit_m4a_wavedata_pointers(rom, base_bus_addr, &scan.sample_pointers, out);
+
+    let graph = collect_m4a_song_extents(rom, base_bus_addr, scan);
+    for (off, sz) in graph.song_headers {
+        push_audio_sample(out, rom.len(), off, sz, "m4a_song_hdr", "audio.m4a-song-header");
+    }
+    for (off, sz) in graph.sequences {
+        push_audio_sample(out, rom.len(), off, sz, "m4a_seq", "audio.m4a-sequence");
+    }
+    for (off, sz) in graph.voicegroups {
+        push_audio_sample(out, rom.len(), off, sz, "m4a_vg", "audio.m4a-voicegroup");
+    }
+    for (off, sz) in graph.keysplit_tables {
+        push_audio_sample(out, rom.len(), off, sz, "m4a_ks", "audio.m4a-keysplit-table");
+    }
+    for (off, sz) in graph.wave_ram_buffers {
+        push_audio_sample(out, rom.len(), off, sz, "m4a_wave", "audio.m4a-wave-ram");
+    }
 }
 
 fn emit_m4a_wavedata_pointers(
@@ -3210,6 +3231,29 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
             for s in scan_gax_soundpool(rom) {
                 push_audio_sample(out, rom.len(), s.rom_offset, s.size, "gax", "audio.gax-sample");
             }
+            let gax_graph = scan_gax_song_extents(rom);
+            for (off, sz) in gax_graph.song_headers {
+                push_audio_sample(out, rom.len(), off, sz, "gax_song_hdr", "audio.gax-song-header");
+            }
+            for (off, sz) in gax_graph.sequences {
+                push_audio_sample(out, rom.len(), off, sz, "gax_seq", "audio.gax-sequence");
+            }
+            for (off, sz) in gax_graph.instrument_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "gax_inst",
+                    "audio.gax-instrument-table",
+                );
+            }
+            for (off, sz) in gax_graph.sample_tables {
+                push_audio_sample(out, rom.len(), off, sz, "gax_smptbl", "audio.gax-sample-table");
+            }
+            for (off, sz) in gax_graph.samples {
+                push_audio_sample(out, rom.len(), off, sz, "gax", "audio.gax-sample");
+            }
         }
         DetectedSoundEngine::Musyx(_) => {
             for s in scan_musyx_soundpool(rom) {
@@ -3264,12 +3308,41 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
             }
         }
         DetectedSoundEngine::Krawall(_) => {
-            for s in scan_krawall_soundpool(rom) {
+            let mut krawall_samples = scan_krawall_soundpool(rom);
+            krawall_samples.sort_by_key(|s| s.rom_offset);
+            for idx in 0..krawall_samples.len() {
+                let s = &krawall_samples[idx];
+                let (emit_off, emit_size) = if s.format == KrawallSampleFormat::KrawallPcm8
+                    && s.rom_offset >= 18
+                    && (s.bus_address as usize).saturating_sub(ROM_BUS_BASE as usize)
+                        == s.rom_offset - 18
+                {
+                    let hdr_off = s.rom_offset - 18;
+                    let payload_end = s.rom_offset.saturating_add(s.size);
+                    let next_hdr_off = krawall_samples
+                        .get(idx + 1)
+                        .filter(|n| {
+                            n.format == KrawallSampleFormat::KrawallPcm8
+                                && n.rom_offset >= 18
+                                && (n.bus_address as usize).saturating_sub(ROM_BUS_BASE as usize)
+                                    == n.rom_offset - 18
+                        })
+                        .map(|n| n.rom_offset - 18)
+                        .unwrap_or(rom.len());
+                    let tail = if payload_end + 64 <= rom.len() && payload_end + 64 <= next_hdr_off {
+                        64usize
+                    } else {
+                        0usize
+                    };
+                    (hdr_off, 18usize.saturating_add(s.size).saturating_add(tail))
+                } else {
+                    (s.rom_offset, s.size)
+                };
                 push_audio_sample(
                     out,
                     rom.len(),
-                    s.rom_offset,
-                    s.size,
+                    emit_off,
+                    emit_size,
                     "krawall",
                     "audio.krawall-sample",
                 );
@@ -6507,6 +6580,45 @@ fn test_decode_entry(
             }
             "audio.m4a-wavedata" => {
                 extract_pcm_i8(slice, 16 * 1024 * 1024).map_err(|e| e.to_string())?;
+            }
+            "audio.m4a-song-header" => {
+                validate_m4a_song_header_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.m4a-sequence" => {
+                validate_m4a_sequence_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.m4a-voicegroup" => {
+                validate_m4a_voicegroup_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.m4a-keysplit-table" => {
+                validate_m4a_keysplit_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.m4a-wave-ram" => {
+                if slice.len() != 16 {
+                    return Err(format!(
+                        "m4a wave RAM buffer must be 16 bytes, got {}",
+                        slice.len()
+                    ));
+                }
+            }
+            "audio.gax-song-header" => {
+                validate_gax_song_header_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.gax-sample-table" => {
+                validate_gax_sample_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.gax-sequence" => {
+                if slice.is_empty() {
+                    return Err("gax sequence slice must be non-empty".to_string());
+                }
+            }
+            "audio.gax-instrument-table" => {
+                if slice.len() < 4 || !slice.len().is_multiple_of(4) {
+                    return Err(format!(
+                        "gax instrument table slice {} bytes is not a non-empty 4-byte multiple",
+                        slice.len()
+                    ));
+                }
             }
             FORMAT_ID_KRAWALL_VOICE => {
                 gba_rom::formats::pcm_voice::validate_krawall_voice_in_rom(rom, off, slice.len())
