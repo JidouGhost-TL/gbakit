@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod a2m_archive;
 pub mod alphadream_lz;
+pub mod alphadream_ufb2;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod bandai_mmm;
@@ -43,6 +44,7 @@ pub mod chunsoft_siro;
 pub mod climax_agb;
 pub mod climax_gfx;
 pub mod counted_offset_bank;
+pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
 pub mod culture_brain_lz_pack;
 pub mod culture_brain_tile_bank;
@@ -85,6 +87,7 @@ pub mod mistic_burp;
 pub mod mobius;
 pub mod morgen_vfs;
 pub mod mto0;
+pub mod mto_gta_bank;
 pub mod mto_lzpack;
 pub mod natsume_le;
 pub mod nfp_vfs;
@@ -100,6 +103,7 @@ pub mod plt_engine;
 pub mod ptr_text;
 pub mod pucrunch;
 pub mod rel_offset_bank;
+pub mod rel_offset_bank_u16;
 pub mod rfx_rar20;
 pub mod riff_scr;
 pub mod rnc2;
@@ -475,6 +479,18 @@ pub const FORMAT_ID_REL_OFFSET_BANK: &str = "studio.rel-offset-bank";
 /// Canonical format ID for count-prefixed 4-byte-aligned relative-offset archives (`studio.counted-offset-bank`).
 pub const FORMAT_ID_COUNTED_OFFSET_BANK: &str = "studio.counted-offset-bank";
 
+/// Canonical format ID for MTO GT-Advance extended counted relative-offset banks (`studio.mto-gta-bank`).
+pub const FORMAT_ID_MTO_GTA_BANK: &str = "studio.mto-gta-bank";
+
+/// Canonical format ID for AlphaDream `UFB2` asset archives (`studio.alphadream-ufb2`).
+pub const FORMAT_ID_ALPHADREAM_UFB2: &str = "studio.alphadream-ufb2";
+
+/// Canonical format ID for self-sized 2-byte-aligned relative-offset archives (`studio.rel-offset-bank-u16`).
+pub const FORMAT_ID_REL_OFFSET_BANK_U16: &str = "studio.rel-offset-bank-u16";
+
+/// Canonical format ID for count-prefixed 2-byte-aligned relative-offset archives (`studio.counted-offset-bank-u16`).
+pub const FORMAT_ID_COUNTED_OFFSET_BANK_U16: &str = "studio.counted-offset-bank-u16";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -637,6 +653,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(morgen_vfs::scan_morgen_vfs(rom));
     found.extend(rel_offset_bank::scan_rel_offset_banks(rom));
     found.extend(counted_offset_bank::scan_counted_offset_banks(rom));
+    // Wave E2 (MTO GT-Advance Bank, AlphaDream UFB2 Archive, 2-Byte-Aligned Rel/Counted Offset Banks)
+    found.extend(mto_gta_bank::scan_mto_gta_banks(rom));
+    found.extend(alphadream_ufb2::scan_alphadream_ufb2(rom));
+    found.extend(rel_offset_bank_u16::scan_rel_offset_banks_u16(rom));
+    found.extend(counted_offset_bank_u16::scan_counted_offset_banks_u16(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1210,6 +1231,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_COUNTED_OFFSET_BANK => {
             let bank = counted_offset_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_MTO_GTA_BANK => {
+            let bank = mto_gta_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ALPHADREAM_UFB2 => {
+            let arc = alphadream_ufb2::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = arc.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..arc.consumed_end()], &repacked)
+        }
+        FORMAT_ID_REL_OFFSET_BANK_U16 => {
+            let bank = rel_offset_bank_u16::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_COUNTED_OFFSET_BANK_U16 => {
+            let bank = counted_offset_bank_u16::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }

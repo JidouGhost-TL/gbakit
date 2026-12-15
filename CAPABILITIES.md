@@ -276,6 +276,14 @@ Formats:
     Self-sized 4-byte-aligned relative-offset archives (verified from AROP::FUN_080026d6, AFPE::FUN_08037c10, A88E::FUN_0805d8dc, BS5J::FUN_0802aeea) with anti-LUT/pow2 guards and byte-identical repacking
   - studio.counted-offset-bank [studio] (tier 3): parse, decode, reproduce
     Count-prefixed 4-byte-aligned relative-offset archives (verified from AUCJ::FUN_08000628 and BWFJ::DAT_0800e734 across Namco, Konami, Hudson, Nextech, Banpresto, and Kemco) with byte-identical repacking
+  - studio.mto-gta-bank [studio] (tier 3): parse, decode, reproduce
+    MTO GT-Advance / Advance Rally extended counted relative-offset banks (ZeroTerminated12 & Trailer16; verified from ACAE::FUN_08004372/FUN_080043a2 across ACAE, AG7J, AGWE, AR7J, A2GE, BI4E, BI7E, BARP) with byte-identical repacking
+  - studio.alphadream-ufb2 [studio] (tier 3): parse, decode, reproduce
+    AlphaDream UFB2 asset archives (verified from B85P::FUN_08000914/FUN_08000926 at 0x0834C000, 3,005 contiguous (offset, size) entries) with byte-identical repacking
+  - studio.rel-offset-bank-u16 [studio] (tier 3): parse, decode, reproduce
+    Self-sized 2-byte-aligned relative-offset archives (verified from ACLJ::FUN_08004018 across ACLJ, A8LJ, B3CJ, ATOE, A9CE, BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
+  - studio.counted-offset-bank-u16 [studio] (tier 3): parse, decode, reproduce
+    Count-prefixed 2-byte-aligned relative-offset archives (verified from LSP CT Special Forces 2 & 3 A9CE/BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
   - text.charmap-scripts [text] (tier 2): parse, decode, reproduce, edit
     Charmap table scanning, string extraction, and pointer-aware in-ROM replacement
   - text.huffman-scripts [text] (tier 2): parse, decode, reproduce, edit
