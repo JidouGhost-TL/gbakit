@@ -106,6 +106,7 @@ pub mod pcm_voice;
 pub mod piff_rbhf;
 pub mod plt_engine;
 pub mod ptr_text;
+pub mod ptr_typed_bank;
 pub mod pucrunch;
 pub mod rel_offset_bank;
 pub mod rel_offset_bank_u16;
@@ -518,6 +519,24 @@ pub const FORMAT_ID_PAYLOAD_REL_OFFSET_BANK: &str = "studio.payload-rel-offset-b
 
 /// Canonical format ID for zero-based uncounted 4B-aligned relative-offset archives (`studio.zero-based-rel-offset-bank`).
 pub const FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK: &str = "studio.zero-based-rel-offset-bank";
+
+/// Canonical format ID for pointer-indexed 4bpp GBA tile banks (`gfx.gba-tiles-4bpp`).
+pub const FORMAT_ID_GFX_TILES_4BPP: &str = "gfx.gba-tiles-4bpp";
+
+/// Canonical format ID for pointer-indexed 8bpp GBA tile banks (`gfx.gba-tiles-8bpp`).
+pub const FORMAT_ID_GFX_TILES_8BPP: &str = "gfx.gba-tiles-8bpp";
+
+/// Canonical format ID for pointer-indexed GBA BG screenblock tilemaps (`gfx.gba-tilemap`).
+pub const FORMAT_ID_GFX_TILEMAP: &str = "gfx.gba-tilemap";
+
+/// Canonical format ID for pointer-indexed NUL-terminated ASCII/Shift-JIS string pools (`text.gba-string-pool`).
+pub const FORMAT_ID_TEXT_STRING_POOL: &str = "text.gba-string-pool";
+
+/// Canonical format ID for pointer-indexed signed/unsigned 8-bit PCM sample banks (`audio.gba-pcm8`).
+pub const FORMAT_ID_AUDIO_PCM8: &str = "audio.gba-pcm8";
+
+/// Canonical format ID for pointer-indexed fixed-stride ROM data record tables (`rom.data-table`).
+pub const FORMAT_ID_ROM_DATA_TABLE: &str = "rom.data-table";
 
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

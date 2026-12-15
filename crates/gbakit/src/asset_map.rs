@@ -47,10 +47,11 @@ use gba_rom::{
     FORMAT_ID_CULTURE_BRAIN_TILE_BANK,
     FORMAT_ID_NST_SOUNDBANK,
     FORMAT_ID_DE_ASSET_TABLE, FORMAT_ID_DE_CRS, FORMAT_ID_DE_LEVEL_TABLE, FORMAT_ID_DE_SPRITE_BANK,
-    FORMAT_ID_DIMPS_BG, FORMAT_ID_DIMPS_SPRITE_BANK,
+    FORMAT_ID_AUDIO_PCM8, FORMAT_ID_DIMPS_BG, FORMAT_ID_DIMPS_SPRITE_BANK,
     FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EUROCOM_EDL, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
-    FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
+    FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GFX_TILEMAP, FORMAT_ID_GFX_TILES_4BPP,
+    FORMAT_ID_GFX_TILES_8BPP, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
     FORMAT_ID_GRIPTONITE_SPRITE_LZRLE, FORMAT_ID_GZIP, FORMAT_ID_HALFBRICK_HBPAK,
     FORMAT_ID_INDEPENDENT_ARTS_DAUP, FORMAT_ID_INTI_CREATES_GFX_BANK, FORMAT_ID_IS_ASC03,
@@ -70,11 +71,12 @@ use gba_rom::{
     FORMAT_ID_PAC3, FORMAT_ID_PAYLOAD_REL_OFFSET_BANK, FORMAT_ID_PIFF_RBHF,
     FORMAT_ID_PLT_ENGINE, FORMAT_ID_POINTER_TABLE, FORMAT_ID_PUCRUNCH, FORMAT_ID_REL_OFFSET_BANK,
     FORMAT_ID_RFX_RAR20, FORMAT_ID_RIFF_SCR,
-    FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N, FORMAT_ID_HUMANSOFT_LZ, FORMAT_ID_GRIPTONITE_STRHUFF,
+    FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N, FORMAT_ID_ROM_DATA_TABLE, FORMAT_ID_HUMANSOFT_LZ, FORMAT_ID_GRIPTONITE_STRHUFF,
     FORMAT_ID_WINKYSOFT_LZ, FORMAT_ID_LHA_LH5,
     FORMAT_ID_SABARASA_VFS, FORMAT_ID_SCRP, FORMAT_ID_SONIC_BATTLE_SPRITE_BANK,
     FORMAT_ID_STING_LZ16, FORMAT_ID_STREAM53_AUDIO,
-    FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TORUS_DPAK,
+    FORMAT_ID_TEXT_ASCII_TABLE, FORMAT_ID_TEXT_SJIS_TABLE, FORMAT_ID_TEXT_STRING_POOL,
+    FORMAT_ID_TORUS_DPAK,
     FORMAT_ID_TORUS_SOUTHPAW_TEX_BANK, FORMAT_ID_UBISOFT_MILAN_SOUNDBANK,
     FORMAT_ID_UBISOFT_MONTREAL_TILEBANK, FORMAT_ID_VANGUARD_SPRITE_PACK, FORMAT_ID_VD_DEV_VC,
     FORMAT_ID_VIDEO_FVGB,
@@ -1145,6 +1147,12 @@ fn generate_asset_map_inner(
             continue;
         }
         accepted.insert(start, (end, cand));
+    }
+
+    // 7d. Monotonic 0x08xxxxxx Pointer-Table Typed Bank Slicer over unclaimed ROM gaps
+    // (runs strictly AFTER all specialized studio/codec/audio/PPU/palette/text scanners).
+    if base_bus_addr == ROM_BUS_BASE {
+        collect_ptr_typed_bank_in_gaps(rom, &mut accepted);
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
@@ -3651,6 +3659,94 @@ fn collect_pointer_table_and_text_candidates(
     text_spans
 }
 
+fn collect_ptr_typed_bank_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::ptr_typed_bank::{
+        scan_ptr_typed_banks, validate_data_table_slice, validate_pcm8_slice,
+        validate_string_pool_slice, validate_tilemap_slice, validate_tiles_4bpp_slice,
+        validate_tiles_8bpp_slice, PtrTypedBankKind,
+    };
+
+    let banks = scan_ptr_typed_banks(rom);
+    for bank in banks {
+        let mut run_start: Option<usize> = None;
+        let mut run_end: usize = 0;
+
+        let flush_run = |start: usize,
+                         end: usize,
+                         kind: PtrTypedBankKind,
+                         rom: &[u8],
+                         accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>| {
+            let Some(slice) = rom.get(start..end) else {
+                return;
+            };
+            if slice.is_empty() || overlaps_existing(accepted, start, end) {
+                return;
+            }
+            let ok = match kind {
+                PtrTypedBankKind::Tiles4bpp => validate_tiles_4bpp_slice(slice).is_ok(),
+                PtrTypedBankKind::Tiles8bpp => validate_tiles_8bpp_slice(slice).is_ok(),
+                PtrTypedBankKind::Tilemap => validate_tilemap_slice(slice).is_ok(),
+                PtrTypedBankKind::StringPool => validate_string_pool_slice(slice).is_ok(),
+                PtrTypedBankKind::Pcm8 => validate_pcm8_slice(slice).is_ok(),
+                PtrTypedBankKind::DataTable => validate_data_table_slice(slice).is_ok(),
+            };
+            if !ok {
+                return;
+            }
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 48,
+                        offset: start,
+                        size: end - start,
+                        id: format!("{}_{start:08x}", kind.id_prefix()),
+                        status: AssetStatus::Identified,
+                        format_id: Some(kind.format_id().to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        };
+
+        for w in bank.slice_bounds.windows(2) {
+            let s_start = w[0];
+            let s_end = w[1];
+            if s_end <= s_start || s_end > rom.len() || overlaps_existing(accepted, s_start, s_end)
+            {
+                if let Some(rs) = run_start.take() {
+                    flush_run(rs, run_end, bank.kind, rom, accepted);
+                }
+                continue;
+            }
+            match run_start {
+                Some(_) if s_start == run_end => {
+                    run_end = s_end;
+                }
+                Some(rs) => {
+                    flush_run(rs, run_end, bank.kind, rom, accepted);
+                    run_start = Some(s_start);
+                    run_end = s_end;
+                }
+                None => {
+                    run_start = Some(s_start);
+                    run_end = s_end;
+                }
+            }
+        }
+        if let Some(rs) = run_start {
+            flush_run(rs, run_end, bank.kind, rom, accepted);
+        }
+    }
+}
+
 fn probe_palette_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
     // Check 256-color (512B) then 16-color (32B) BGR555 palette with bit 15 clear and good color variety
     if off + 512 <= rom.len() && is_plausible_bgr555_palette(&rom[off..off + 512], 32) {
@@ -5284,6 +5380,24 @@ fn test_decode_entry(
             }
             FORMAT_ID_TEXT_SJIS_TABLE => {
                 gba_rom::formats::ptr_text::validate_sjis_table_slice(slice)?;
+            }
+            FORMAT_ID_GFX_TILES_4BPP => {
+                gba_rom::formats::ptr_typed_bank::validate_tiles_4bpp_slice(slice)?;
+            }
+            FORMAT_ID_GFX_TILES_8BPP => {
+                gba_rom::formats::ptr_typed_bank::validate_tiles_8bpp_slice(slice)?;
+            }
+            FORMAT_ID_GFX_TILEMAP => {
+                gba_rom::formats::ptr_typed_bank::validate_tilemap_slice(slice)?;
+            }
+            FORMAT_ID_TEXT_STRING_POOL => {
+                gba_rom::formats::ptr_typed_bank::validate_string_pool_slice(slice)?;
+            }
+            FORMAT_ID_AUDIO_PCM8 => {
+                gba_rom::formats::ptr_typed_bank::validate_pcm8_slice(slice)?;
+            }
+            FORMAT_ID_ROM_DATA_TABLE => {
+                gba_rom::formats::ptr_typed_bank::validate_data_table_slice(slice)?;
             }
             _ => {}
         }

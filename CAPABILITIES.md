@@ -10,6 +10,8 @@ Formats:
     Bank-aligned (64 KiB) multi-cart compilation sub-ROM detection and recursive asset-map dispatch
   - rom.pointer-table [rom] (tier 3): parse, decode, edit
     Wait State 0 (0x08000000) ROM pointer-table discovery with zero-FP guards, sparse-NULL support, and formatkit.schema/1 export
+  - rom.data-table [rom] (tier 3): parse, decode
+    Pointer-indexed fixed-stride ROM data record banks (4..=512 B uniform stride, >= 8 slices, non-code, non-padding) discovered via monotonic 0x08xxxxxx pointer tables
   - rom.record-table [rom] (tier 3): parse, decode, edit
     Fixed-stride ROM data-table discovery via RuntimeFixedRecords column-entropy drop, automatic column inference, and formatkit.schema/1 CSV round-trip patching
   - code.arm-thumb-analysis [code] (tier 2): parse, decode
@@ -28,10 +30,18 @@ Formats:
     Headerless Yaz0-style LZSS codec (used by Classic NES / Famicom Mini Stage 2 payloads)
   - gfx.gba-tiles-palettes [gfx] (tier 3): parse, decode, reproduce, edit
     BGR555 palettes, 4bpp/8bpp 8x8 tiles, OBJ sprites, and BG screenblock tilemaps (SCR/TMX)
+  - gfx.gba-tiles-4bpp [gfx] (tier 3): parse, decode
+    Pointer-indexed 4bpp 8x8 GBA tile banks validated via 2D nibble/row spatial autocorrelation and zero-code-overlap guards
+  - gfx.gba-tiles-8bpp [gfx] (tier 3): parse, decode
+    Pointer-indexed 8bpp 8x8 GBA tile banks validated via 2D byte/row spatial autocorrelation and zero-code-overlap guards
+  - gfx.gba-tilemap [gfx] (tier 3): parse, decode
+    Pointer-indexed GBA BG screenblock tilemap banks validated via 10-bit tile-index coherence and 4-bit palette-bank distribution
   - audio.m4a-sappy [audio] (tier 3): parse, decode, reproduce, edit
     MP2000/M4A voicegroups, song tables, PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export
   - audio.arm-sound-engines [audio] (tier 2): parse, decode
     21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX, MusyX, Krawall, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction
+  - audio.gba-pcm8 [audio] (tier 3): parse, decode
+    Pointer-indexed signed/unsigned 8-bit PCM sample banks validated via waveform smoothness, mean-centering, and zero-crossing regularity
   - video.mobiclip [video] (tier 3): parse, decode
     ActImagine Mobiclip MOC5 (GBA v1) and VXGB (GBA v2) video and audio streams
   - ereader.dotcode [ereader] (tier 3): parse, decode, reproduce, author
@@ -302,6 +312,8 @@ Formats:
     Pointer-guided null-terminated printable ASCII string pools discovered via verified Wait State 0 pointer tables
   - text.sjis-table [text] (tier 3): parse, decode
     Pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools discovered via verified Wait State 0 pointer tables
+  - text.gba-string-pool [text] (tier 3): parse, decode
+    Pointer-indexed NUL-terminated printable ASCII and JIS X 0208 Shift-JIS string pools discovered via monotonic 0x08xxxxxx pointer tables
   - save.gba-schema-v2 [save] (tier 3): parse, decode, reproduce, edit
     Declarative Schema v2 save inspection, JSON export/import, field editing, checksum verification/repair, and canonical trimming across EEPROM 512B/8KB, SRAM 32KB, and Flash 64KB/128KB
   - patch.ips-bps-ups [patch] (tier 3): parse, decode, reproduce, author
