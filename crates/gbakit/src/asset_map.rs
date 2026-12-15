@@ -70,6 +70,7 @@ use gba_rom::{
     FORMAT_ID_JPEG_JFIF, FORMAT_ID_JUPITER_AOB, FORMAT_ID_KCEJ_BG_BUNDLE,
     FORMAT_ID_KCEJ_SPRITE_BUNDLE,
     FORMAT_ID_KONAMI_KCE_CARDART, FORMAT_ID_KONAMI_KCE_CARDBANK, FORMAT_ID_KONAMI_KCE_LZ2BIT,
+    FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE, FORMAT_ID_MASS_MEDIA_ADPCM, FORMAT_ID_MASS_MEDIA_BOLT,
     FORMAT_ID_KONAMI_KCEO_F0, FORMAT_ID_KONAMI_PAWAPOKE_RLE, FORMAT_ID_KRAWALL_VOICE, FORMAT_ID_LV_DIR,
     FORMAT_ID_MAGICPOCKETS_VFS, FORMAT_ID_MAP0,
     FORMAT_ID_MARKER_BUNDLES, FORMAT_ID_MARVELOUS_BPE_DATA, FORMAT_ID_MBM_MCM,
@@ -961,8 +962,12 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
                 {
                     90
+                } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM {
+                    89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
                     || ext.format_id == FORMAT_ID_CULTURE_BRAIN_LZ_PACK
+                    || ext.format_id == FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
+                    || ext.format_id == FORMAT_ID_MASS_MEDIA_BOLT
                 {
                     88
                 } else {
@@ -6123,7 +6128,10 @@ fn test_decode_entry(
             | FORMAT_ID_REL_OFFSET_BANK_U16
             | FORMAT_ID_COUNTED_OFFSET_BANK_U16
             | FORMAT_ID_PAYLOAD_REL_OFFSET_BANK
-            | FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK => {
+            | FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK
+            | FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
+            | FORMAT_ID_MASS_MEDIA_ADPCM
+            | FORMAT_ID_MASS_MEDIA_BOLT => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => {

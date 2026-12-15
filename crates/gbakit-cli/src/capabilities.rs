@@ -847,6 +847,27 @@ impl CapabilitiesManifest {
                     notes: "Crawfish Interactive Fighter Sprite Banks (8-byte u24-offset + 0x6094 metadata directories and contiguous compressed frame payloads, ARM-fingerprint gated)",
                 },
                 FormatCapability {
+                    id: "studio.konami-kce-lz2bit-table",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Code-anchored Konami KCE 2-bit-tag LZ detached pointer-table archives (6-byte, detached 5-byte, and 11-byte dual-pointer tables with full decompression and byte-exact pointer-chain verification)",
+                },
+                FormatCapability {
+                    id: "audio.mass-media-adpcm",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Code-anchored Mass Media 4-bit IMA ADPCM audio streams (12-byte 0x02 0x04 header + high-nibble-first IMA ADPCM payload, anchored by 89-entry u16 IMA step table)",
+                },
+                FormatCapability {
+                    id: "archive.mass-media-bolt",
+                    category: "archive",
+                    capabilities: vec!["parse"],
+                    tier: 3,
+                    notes: "Mass Media BOLT VFS archives (v1 'e' and v2 'f' 16-byte root group tables and 16-byte hashed leaf asset directories with contiguous chaining verification)",
+                },
+                FormatCapability {
                     id: "compress.camelot-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

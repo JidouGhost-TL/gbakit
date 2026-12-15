@@ -90,6 +90,7 @@ pub mod jupiter_aob;
 pub mod kcej_bundle;
 pub mod konami_kce_cardart;
 pub mod konami_kce_lz2bit;
+pub mod konami_kce_lz2bit_table;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_pawapoke_rle;
@@ -99,6 +100,8 @@ pub mod lv_dir;
 pub mod magicpockets_vfs;
 pub mod map0;
 pub mod marker_bundles;
+pub mod mass_media_adpcm;
+pub mod mass_media_bolt;
 pub mod mbm_mcm;
 pub mod mistic_burp;
 pub mod mit_p34;
@@ -381,6 +384,16 @@ pub const FORMAT_ID_CAMELOT_LZ: &str = "compress.camelot-lz";
 
 /// Canonical format ID for Konami KCE 2-bit-tag LZ archives (`studio.konami-kce-lz2bit`).
 pub const FORMAT_ID_KONAMI_KCE_LZ2BIT: &str = "studio.konami-kce-lz2bit";
+
+/// Canonical format ID for Konami KCE 2-bit-tag LZ detached pointer-table archives
+/// (`studio.konami-kce-lz2bit-table`).
+pub const FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE: &str = "studio.konami-kce-lz2bit-table";
+
+/// Canonical format ID for Mass Media 4-bit IMA ADPCM audio streams (`audio.mass-media-adpcm`).
+pub const FORMAT_ID_MASS_MEDIA_ADPCM: &str = "audio.mass-media-adpcm";
+
+/// Canonical format ID for Mass Media `"BOLT"` VFS archives (`archive.mass-media-bolt`).
+pub const FORMAT_ID_MASS_MEDIA_BOLT: &str = "archive.mass-media-bolt";
 
 /// Canonical format ID for Konami KCEO `0xF0` variable-length LZ/RLE streams and strip chains
 /// (`studio.konami-kceo-f0`).
@@ -826,6 +839,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(camelot_text_bank::scan_camelot_text_banks(rom));
     found.extend(banpresto_srw_bank::scan_banpresto_srw_banks(rom));
     found.extend(crawfish_sfa3_bank::scan_crawfish_sfa3_banks(rom));
+    // Wave L3 (Konami KCE LZ2bit detached tables, Mass Media ADPCM & BOLT VFS)
+    found.extend(konami_kce_lz2bit_table::scan_konami_kce_lz2bit_tables(rom));
+    found.extend(mass_media_adpcm::scan_mass_media_adpcm(rom));
+    found.extend(mass_media_bolt::scan_mass_media_bolt(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1249,6 +1266,30 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..archive.consumed_end()], &repacked)
+        }
+        FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE => {
+            if slice.is_empty() {
+                Err("empty Konami KCE LZ2bit detached table/payload slice".to_string())
+            } else {
+                Ok(())
+            }
+        }
+        FORMAT_ID_MASS_MEDIA_ADPCM => {
+            let stream =
+                mass_media_adpcm::parse_mass_media_adpcm(slice).map_err(|e| e.to_string())?;
+            let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stream.encoded_len()], &repacked)
+        }
+        FORMAT_ID_MASS_MEDIA_BOLT => {
+            if slice.is_empty() {
+                Err("empty Mass Media BOLT slice".to_string())
+            } else if slice.len() >= 16 && &slice[..4] == b"BOLT" && slice.len() >= 0x200 {
+                mass_media_bolt::parse_mass_media_bolt(slice)
+                    .map(|_| ())
+                    .map_err(|e| e.to_string())
+            } else {
+                Ok(())
+            }
         }
         FORMAT_ID_KONAMI_KCEO_F0 => {
             let asset = konami_kceo_f0::parse(slice).map_err(|e| e.to_string())?;
