@@ -1164,6 +1164,9 @@ fn generate_asset_map_inner(
     // record tables over remaining unclaimed ROM gaps (Wave D3, prio 42..46).
     if depth == 0 {
         collect_contiguous_typed_banks_in_gaps(rom, &mut accepted);
+        // 7f. Contiguous unclaimed-gap raw 4bpp/8bpp tilesets and BG screenblock tilemaps
+        // (Goal-95 G2, prio 41 — strictly after all specialized/D1/D3 scanners, before padding at 40).
+        collect_contiguous_gfx_banks_in_gaps(rom, &mut accepted);
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
@@ -2123,6 +2126,120 @@ fn collect_contiguous_typed_banks_in_gaps(
                         id: format!("data_table_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Goal-95 G2: Scan remaining unclaimed ROM gaps (after all specialized, codec,
+/// audio, PPU, D1, and D3 scanners, right before padding at priority 40) for
+/// contiguous BG screenblock tilemaps (`gfx.gba-tilemap`), 8bpp tilesets / Mode-4
+/// bitmaps (`gfx.gba-tiles-8bpp`), and 4bpp tilesets (`gfx.gba-tiles-4bpp`).
+fn collect_contiguous_gfx_banks_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::contiguous_gfx_banks::{
+        scan_contiguous_tilemaps_in_range, scan_contiguous_tiles_4bpp_in_range,
+        scan_contiguous_tiles_8bpp_in_range, MIN_TILEMAP_BYTES, MIN_TILES_4BPP_BYTES,
+        MIN_TILES_8BPP_BYTES,
+    };
+
+    // Pass 1: Contiguous GBA BG screenblock tilemap banks (`gfx.gba-tilemap`, prio 41)
+    let tm_gaps = unclaimed_gaps(rom.len(), accepted, MIN_TILEMAP_BYTES);
+    let mut tm_extents = Vec::new();
+    for (gs, ge) in tm_gaps {
+        for tm in scan_contiguous_tilemaps_in_range(rom, gs, ge) {
+            tm_extents.push(tm);
+        }
+    }
+    for tm in tm_extents {
+        let start = tm.offset;
+        let end = start + tm.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: tm.size,
+                        id: format!("contig_tilemap_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILEMAP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 2: Contiguous 8bpp tileset / Mode-4 bitmap banks (`gfx.gba-tiles-8bpp`, prio 41)
+    let t8_gaps = unclaimed_gaps(rom.len(), accepted, MIN_TILES_8BPP_BYTES);
+    let mut t8_extents = Vec::new();
+    for (gs, ge) in t8_gaps {
+        for bank in scan_contiguous_tiles_8bpp_in_range(rom, gs, ge) {
+            t8_extents.push(bank);
+        }
+    }
+    for bank in t8_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("contig_tiles8_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILES_8BPP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 3: Contiguous 4bpp tileset banks (`gfx.gba-tiles-4bpp`, prio 41)
+    let t4_gaps = unclaimed_gaps(rom.len(), accepted, MIN_TILES_4BPP_BYTES);
+    let mut t4_extents = Vec::new();
+    for (gs, ge) in t4_gaps {
+        for bank in scan_contiguous_tiles_4bpp_in_range(rom, gs, ge) {
+            t4_extents.push(bank);
+        }
+    }
+    for bank in t4_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("contig_tiles4_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILES_4BPP.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
