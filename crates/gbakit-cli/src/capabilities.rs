@@ -1050,6 +1050,27 @@ impl CapabilitiesManifest {
                     notes: "Raylight Studios Blue Roses 9-byte Compact PuCrunch (u24 uncompressed size + PuCrunch parameters + RLE table; Street Racing Syndicate, Big Mutha Truckers)",
                 },
                 FormatCapability {
+                    id: "compress.griptonite-lzrle",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Griptonite Games 0x70-headed LZ-RLE byte-oriented compression (Harry Potter and the Prisoner of Azkaban, Harry Potter Collection, Lord of the Rings: The Return of the King, Lemony Snicket)",
+                },
+                FormatCapability {
+                    id: "video.vv-af12-lz77",
+                    category: "video",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Vicarious Visions GBA BIOS-LZ77-wrapped Autodesk FLIC (0xAF12) cutscene video containers (Crash & Spyro, Spyro Orange, Shark Tale, Finding Nemo, Shrek 2, SpongeBob, Spider-Man 2)",
+                },
+                FormatCapability {
+                    id: "audio.griptonite-mod-song",
+                    category: "audio",
+                    capabilities: vec!["parse", "reproduce"],
+                    tier: 3,
+                    notes: "Griptonite Games tracker/module song & u16-channel-indexed pattern banks with 364-byte song header and pattern pointer table (The Sims 2, Harry Potter, The Sims Bustin' Out, The Urbz, Star Wars Episode III)",
+                },
+                FormatCapability {
                     id: "gfx.jpeg-dqt-raw",
                     category: "gfx",
                     capabilities: vec!["parse", "reproduce"],

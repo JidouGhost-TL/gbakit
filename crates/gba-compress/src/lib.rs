@@ -44,6 +44,7 @@ pub mod eighting_lz;
 pub mod exient_dpcm4;
 pub mod ez00;
 pub mod griptonite_huff;
+pub mod griptonite_lzrle;
 pub mod griptonite_m3;
 pub mod helixe_bitmask_rle;
 pub mod hudson80;
@@ -336,6 +337,10 @@ pub use raylight_pucrunch::{
 pub use refpack::{
     decode_refpack, detect_refpack, encode_refpack, parse_refpack_header, RefPackHeader,
     MAGIC_REFPACK_BYTE1, REFPACK_MAX_OUTPUT,
+};
+pub use griptonite_lzrle::{
+    decode_griptonite_lzrle, encode_griptonite_lzrle, parse_griptonite_lzrle_header,
+    GriptoniteLzRleHeader, GRIPTONITE_LZRLE_MAX_OUTPUT, MAGIC_GRIPTONITE_LZRLE,
 };
 pub use vv_rle::{
     decode_vv_rle_row, decode_vv_rle_tilemap, decode_vv_rle_tilemap_with_stats, encode_vv_rle,
