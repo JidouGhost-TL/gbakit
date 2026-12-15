@@ -1,24 +1,37 @@
 # gbakit
 
-A clean-room Game Boy Advance (GBA) format toolkit in Rust built on **[Formatkit](https://github.com/JidouGhost-TL/formatkit)** (`0.2.2`).
+A clean-room Game Boy Advance (GBA) format toolkit in Rust built on **[FormatKit](https://github.com/JidouGhost-TL/formatkit)** (`0.2.3`).
 
-- **Documentation & GBA Research Wiki:** **https://jidoughost-tl.github.io/gbakit/** & **[GitHub Wiki](https://github.com/JidouGhost-TL/gbakit/wiki)** — **3,409 / 3,409** unique GBA ROMs accounted for (3,052 retail + 357 non-retail incl. 32 GBA Video carts), **1,451** embedded save definitions (**100.0%** of all **1,292** active battery-backed canonical retail GBA ROMs, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs with `Crc16NesGba` / `Crc16NesGbaV1`), **132 registered formats** (including **33 symmetric studio modules** with Level 1/2 repack/rebuild support, `rom.multicart`, non-destructive `relations.palette` + tile-grid `width` asset-map enrichment, and Pointer-Table + Linear BIOS compression), **88** verified interactive debug-menu `.ips` micro-patches, **193** verified button-combo cheats (with per-game before/after screenshots), **21** shipped GBA audio engines (**93.54%** synth-capable coverage) backed by **23 standalone clean-room GBA crates** (21 synth crates + `gba-ereader` & `mobiclip`), 91 Engine/SDK communities, live VRAM/PRAM probes, and DirectSound PCM scans.
+- **Documentation & GBA Research Wiki:** **https://jidoughost-tl.github.io/gbakit/** & **[GitHub Wiki](https://github.com/JidouGhost-TL/gbakit/wiki)** — **3,409 / 3,409** unique GBA ROMs accounted for (3,052 retail + 357 non-retail incl. 32 GBA Video carts; **`rom-cartography-v19`**: `60.662%` honest accounted, `46.301%` `asset_typed`, `37.202%` `dark_matter`, Wave 17 `+139.43 MiB` pure), **149** registered clean-room formats (`0` capabilities drift; **135** Tier 3 + **14** Tier 2), **49** retail-verified flagship `gba.data.schema` packs across **22** titles (bundled in CLI & Browser Workbench), **1,451** embedded battery-save definitions (**`1,449/1,451` = `99.86%`** with mapped fields, **`1,428/1,451` = `98.41%`** with `4+` fields, **`17,879`** total fields, **`1,016`** checksummed across **`54+`** algorithms, `1,451/1,451` `formatkit-schema` parity & idempotency, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs), **90** live-verified interactive debug-menu `.ips` micro-patches (Waves 1–15), **193** live-verified button-combo cheats, Classic NES / Famicom Mini Stage 2 unlocker, **21** shipped GBA audio engines (**`1,535 / 1,641` = `93.54%`** synth-capable coverage) backed by **23 standalone clean-room GBA crates**, and a `-46%` slim **Browser Workbench WASM** (`5.25 MiB` raw / `2.63 MiB` gzipped).
 - **Companion Ghidra Extension:** **[`JidouGhost-TL/ghidra-gba`](https://github.com/JidouGhost-TL/ghidra-gba)** (`v0.2.0`) — Clean-room Ghidra 12.1.3 GBA ARM7TDMI loader, compiler-tuned analyzers, MMIO/SWI/BIOS auto-annotator, and save/audio analyzer.
 - **Community Discord:** **https://discord.gg/khwxFSVNrS** — Come discuss the wonders of GBA RE, modding, etc. — also the best way to report issues or bugs, or ask for help on your own project.
+
+## Documentation
+
+| Guide | Type | Purpose |
+| --- | --- | --- |
+| [Quickstart: Inspect and map your first GBA ROM](docs/getting-started/quickstart.md) | **Tutorial** | Build `gbakit`, inspect a ROM header and checksum, generate an asset map, and export assets. |
+| [How to translate a GBA ROM](docs/guides/how-to-translate-a-rom.md) | **How-To** | Localize text, VWF fonts, tilemaps (`tile-usage`, `--allocate`), and `code_mods` atomically with `assets replace-batch --spec`. |
+| [How to edit and repair GBA saves](docs/guides/how-to-edit-and-repair-saves.md) | **How-To** | Probe, trim, inspect, edit, and checksum-repair `.sav` files across 1,451 embedded definitions. |
+| [How to inspect and patch GBA ROM assets](docs/guides/how-to-inspect-and-patch-assets.md) | **How-To** | Split PPU layers (`ppu split`), rip/replace graphics and audio, patch `gba.data.schema` tables, and build BPS/IPS patches. |
+| [Architecture: How gbakit Works](docs/concepts/architecture.md) | **Explanation** | Layered crates, FormatKit contracts, ROM cartography, atomic batching, and slim WASM design tradeoffs. |
+| [CLI Reference](docs/reference/cli-reference.md) | **Reference** | Complete, verified reference for all `gbakit` commands, subcommands, flags, defaults, and `BatchSpec` JSON. |
+| [CAPABILITIES.md](CAPABILITIES.md) & [FORMATKIT-CHEATSHEET.md](FORMATKIT-CHEATSHEET.md) | **Reference** | Code-generated manifest of all 149 registered formats and FormatKit workflow cheatsheet. |
 
 ## Workspace Crates
 
 | Crate | Responsibility |
 | --- | --- |
-| `gba-rom` | Checked 192-byte AGB headers, complement checksum, `0x08000000` bus mapping, SDK backup tags, byte-level peripheral detection (`gbakit inspect`), ROM pointer-table & fixed-stride record-table scanners (`pointer_table` / `data_table`), `rom.multicart` 64 KiB bank-aligned sub-ROM dispatch, Multiboot (`0x02000000`) helpers, `replace_extent_in_rom` relocation/repacking, and **33 symmetric studio format modules** (`FormatKit 0.2.2`) |
+| `gba-rom` | Checked 192-byte AGB headers, complement checksum (`0xBD`), `0x08000000` bus mapping, SDK backup tags, byte-level peripheral detection (`gbakit inspect`), ROM pointer-table & fixed-stride record-table scanners (`pointer_table` / `data_table`), `rom.multicart` 64 KiB bank-aligned sub-ROM dispatch, Multiboot (`0x02000000`) helpers, `replace_extent_in_rom` relocation/repacking, and clean-room studio format modules (`FormatKit 0.2.3`) |
 | `gba-compress` | Complete GBA BIOS codecs: LZ77 (`0x10` WRAM/VRAM), LZ11, RLE (`0x30`), Huffman 4/8-bit decode & encode (`0x24`/`0x28`), `BitUnPack` (`SWI 0x10`), `Diff8`/`Diff16` (`0x81`/`0x82`), Pointer-Table & Linear BIOS compression scanning, plus studio codecs (Hudson LZ, Konami Dict, Shin'en Mode 7, `RLE!`, `SGGA`, Chunsoft `AT4P`/`AT3P`, Griptonite Mode-3, Sting `LZ16`, A2M-LZSS, Natsume Le, `EZ00`, `NSP8`) |
 | `gba-gfx` | `BGR555` palettes, allocation-free 4bpp/8bpp tiles, **4bpp/8bpp graphics ripper & write-back** (PNG/PPM → 4bpp/8bpp tiles + BGR555 palette + BIOS recompression + in-place/relocated ROM patching), OAM sprites & affine matrices (`ObjAttr`/`ObjAffine`), text BG compositor, Mode 3/4 framebuffers, 1bpp/2bpp font glyphs |
 | `gba-sound` | Multi-engine GBA audio scanner (`detect_sound_engines()`), exporter (MIDI / MOD / S3M / WAV16), SoundFont 2 (`.sf2`) compiler across **21 shipped GBA sound engines (93.54% synth-capable)**, and **WAV16 → GBA ROM sample write-back** (PCM8, Pokémon Gen 3 DPCM, IMA ADPCM4 + in-place/relocated ROM patching), delegating byte-exact ARM7TDMI DSP/mixing to **21 standalone zero-dep `#![no_std]` crates** |
 | `gba-text` | GBA `.tbl` charmap parser/encoder (8 built-ins: `ascii`, `pokemon-gen3-en`, `shift-jis`, `capcom-megaman-en`, `breath-of-fire-en`, `tactics-ogre-en`, `metroid-fusion-en`, `utf16-le`, plus custom `.tbl`), pointer-table string scanner, raw & BIOS LZ77 text read/write, Intelligent Systems & Camelot 16-bit Huffman text decode/encode/replace, and 1bpp/2bpp VWF font sheet + width-table dump/replace |
 | `gba-save` | Declarative GBA battery-save Schema v2 engine, `SaveGeometry` detection & padding trimming, loose save probing, 54+ checksum algorithms (`sum8`/`16`/`32`, word-sums, `xor8`/`16`/`32`, `sum_xor16`, `rol32_add`, `Crc16` incl. XMODEM, `Crc16NesGba`/`V1`, `exclude_ranges`/`extra_ranges`/`xor_key`), reversible `SaveTransform` (`XorKeyMask`, `DynamicRotate`) & EEPROM `rev8` block reversal, verification, repair, and field decode/edit |
-| `gba-saves` | Embedded registry of **1,451** save definitions (**100.0%** of all **1,292** active battery-backed canonical retail GBA ROMs, including **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs; 100% saving corpus coverage) |
-| `gba-patches` | Embedded registry of **88** clean-room verified `.ips` debug-menu micro-patches, **193** 4-way counterfactually verified retail button-combo cheats, and unified IPS / UPS / BPS patcher |
-| `gbakit` / `gbakit-cli` | Facade crate and CLI (`info`/`inspect`, `analyze`, `rom`, `multiboot`, `compress`, `patch`, `cheat`, `save`, `schema`, `table`, `sound`, `audio`, `gfx`, `text`, `ereader`, `video`, `link`, `map`, `capabilities`) covering **132 formats** ([CAPABILITIES.md](CAPABILITIES.md)) |
+| `gba-saves` | Embedded registry of **1,451** battery-save definitions (**`1,449/1,451` = `99.86%`** with mapped fields, **`1,428/1,451` = `98.41%`** with `4+` fields, **`17,879`** total fields, **`1,016`** checksummed across `54+` algorithms, `1,451/1,451` `formatkit-schema` parity & idempotency, incl. **34 / 34** live-verified Classic NES / Famicom Mini `EEPROM_V124` defs) |
+| `gba-patches` | Embedded registry of **90** live-verified `.ips` debug-menu micro-patches (Waves 1–15), **193** live-verified retail button-combo cheats, Classic NES / Famicom Mini Stage 2 unlocker, and unified IPS / UPS / BPS patcher |
+| `gbakit` / `gbakit-cli` | Facade crate and CLI (`capabilities`, `detect`, `info`/`inspect`, `checksum`, `analyze`, `rom`, `multiboot`, `compress`, `patch`, `cheat`, `save`, `sound`, `audio`, `link`, `gfx`, `ppu`, `archive`, `ereader`, `video`, `text`, `map`, `assets`, `schema`, `table`) covering **149 formats** ([CAPABILITIES.md](CAPABILITIES.md)) and **49** flagship `gba.data.schema` packs across 22 titles |
+| `gbakit-wasm` | Slim Browser Workbench WASM bundle (`5.25 MiB` raw / `2.63 MiB` gzipped, `-46%`) sharing core ROM, graphics, save, patch, and `gba.data.schema` crates in-browser |
 
 ## Standalone Published Format & Synth Crates (23 Crates)
 
@@ -159,16 +172,37 @@ gbakit save decode AHRE save.sav
 gbakit save fix    AHRE damaged.sav -o repaired.sav
 ```
 
-### Debug Menu Micro-Patches & Unified IPS / UPS / BPS (`gbakit patch`)
-
-`gbakit` embeds **88** clean-room verified `.ips` micro-patches (14–45 bytes) to re-enable dormant developer debug menus:
+### Translation-Grade ROM Patching, Checksums & PPU X-Ray (`gbakit checksum`, `gbakit assets`, `gbakit ppu`)
 
 ```sh
-# List all 88 supported games and target addresses
+# Verify or repair the GBA 8-bit header complement checksum (0xBD)
+gbakit checksum mygame.gba [--json]
+gbakit checksum mygame.gba --fix -o fixed.gba [--force] [--json]
+
+# Audit shared vs. unique 10-bit tile references in a GBA text BG tilemap
+gbakit assets tile-usage mygame.gba mygame.map.json --id title_tilemap [--json]
+
+# Apply code_mods and asset replacements atomically with collision checks, --allocate, and single 0xBD checksum recompute
+gbakit assets replace-batch mygame.gba mygame.map.json --spec batch.json \
+  -o translated.gba [--allocate] [--allow-relocate] [--ips out.ips] [--map-out updated.map.json] [--json]
+
+# Split GBA VRAM (96 KiB), PRAM (1 KiB), OAM (1 KiB), and optional LCD I/O (1 KiB) into RGBA layer PNGs
+gbakit ppu split --vram vram.bin --pram pram.bin --oam oam.bin [--io io.bin] -o layers/ [--json]
+```
+
+### Debug Menu Micro-Patches, Classic NES Unlock & Unified IPS / UPS / BPS (`gbakit patch`)
+
+`gbakit` embeds **90** live-verified `.ips` micro-patches (Waves 1–15) to re-enable dormant developer debug menus, plus the Classic NES / Famicom Mini Stage 2 unlocker:
+
+```sh
+# List all 90 supported games and target addresses
 gbakit patch list-debug-menus [--json]
 
 # Unlock debug menu automatically by game code (outputs game.debug.gba)
 gbakit patch debug-menu mygame.gba [-o mygame.debug.gba]
+
+# Unlock Classic NES / Famicom Mini Stage 2 payload
+gbakit patch classic-nes-unlock nes_classic.gba -o unlocked.ips --ips [--json]
 
 # Apply or create standalone IPS, UPS, or BPS patches
 gbakit patch apply  patch.ips original.gba patched.gba
