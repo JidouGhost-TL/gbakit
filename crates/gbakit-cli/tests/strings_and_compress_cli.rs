@@ -390,11 +390,11 @@ fn assets_replace_batch_with_pokemon_charmap_strings_and_code_mod() {
 // =============================================================================
 
 #[test]
-fn compress_list_reports_all_70_codecs() {
+fn compress_list_reports_all_73_codecs() {
     let payload = run_ok_json(&["--json", "compress", "list"]);
-    assert_eq!(payload["count"], 70);
+    assert_eq!(payload["count"], 73);
     let codecs = payload["codecs"].as_array().expect("codecs array");
-    assert_eq!(codecs.len(), 70);
+    assert_eq!(codecs.len(), 73);
 
     let ids: Vec<&str> = codecs
         .iter()
@@ -462,6 +462,9 @@ fn compress_list_reports_all_70_codecs() {
         "compress.raylight-pucrunch",
         "compress.griptonite-lzrle",
         "compress.raw-lh5",
+        "compress.will-pack",
+        "compress.ff6-lzss",
+        "compress.tose-mdtp",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -537,6 +540,9 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("raylight-pucrunch", "compress.raylight-pucrunch"),
         ("griptonite-lzrle", "compress.griptonite-lzrle"),
         ("raw-lh5", "compress.raw-lh5"),
+        ("will-pack", "compress.will-pack"),
+        ("ff6-lzss", "compress.ff6-lzss"),
+        ("tose-mdtp", "compress.tose-mdtp"),
     ];
 
     for (codec_arg, expected_canonical) in codecs_to_test {

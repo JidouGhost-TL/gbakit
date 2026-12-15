@@ -23,7 +23,8 @@ use gba_compress::{
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz,
     decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
-    decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzsh, decode_shinen_lzss,
+    decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8,
+    decode_ff6_lzss, decode_shinen_lzsh, decode_shinen_lzss, decode_tose_mdtp, decode_will_pack,
     decode_helixe_bitmask_rle, decode_griptonite_lzrle, decode_raylight_pucrunch, decode_refpack,
     decode_visual_impact_rnc2,
     decode_pucrunch, decode_razorback_pucrunch, decode_tose70,
@@ -46,6 +47,7 @@ use gba_compress::{
     TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSH_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
+    FF6_LZSS_MAX_OUTPUT, TOSE_MDTP_MAX_OUTPUT, WILL_PACK_MAX_OUTPUT,
     TREASURE_LZ_MAX_OUTPUT,
     VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
@@ -136,6 +138,7 @@ use gba_rom::{
     FORMAT_ID_KONAMI_LZFF, FORMAT_ID_MARVELOUS_LZ_BANK, FORMAT_ID_BROWNIE_U16_BANK,
     FORMAT_ID_TDK_BE24_LZ, FORMAT_ID_BANPRESTO_FC_LZ, FORMAT_ID_M4A_ELF_ADPCM4,
     FORMAT_ID_SHINEN_LZSH, FORMAT_ID_FIRE_EMBLEM_HUFF, FORMAT_ID_NINTENDO_BMG1,
+    FORMAT_ID_WILL_PACK, FORMAT_ID_FF6_LZSS, FORMAT_ID_TOSE_MDTP,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
     FORMAT_ID_JPEG_DQT_RAW, FORMAT_ID_GRIPTONITE_LZRLE, FORMAT_ID_VIDEO_VV_AF12_LZ77,
@@ -668,6 +671,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_TDK_BE24_LZ
                 | FORMAT_ID_BANPRESTO_FC_LZ
                 | FORMAT_ID_SHINEN_LZSH
+                | FORMAT_ID_WILL_PACK
+                | FORMAT_ID_FF6_LZSS
+                | FORMAT_ID_TOSE_MDTP
                 | FORMAT_ID_FIRE_EMBLEM_HUFF
                 | FORMAT_ID_NINTENDO_BMG1
                 | FORMAT_ID_REFPACK
@@ -1079,6 +1085,9 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_VIDEO_VV_AF12_LZ77
                     || ext.format_id == FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG
                     || ext.format_id == FORMAT_ID_SHINEN_LZSH
+                    || ext.format_id == FORMAT_ID_WILL_PACK
+                    || ext.format_id == FORMAT_ID_FF6_LZSS
+                    || ext.format_id == FORMAT_ID_TOSE_MDTP
                 {
                     89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
@@ -6308,6 +6317,9 @@ fn test_decode_entry(
             | FORMAT_ID_BANPRESTO_FC_LZ
             | FORMAT_ID_M4A_ELF_ADPCM4
             | FORMAT_ID_SHINEN_LZSH
+            | FORMAT_ID_WILL_PACK
+            | FORMAT_ID_FF6_LZSS
+            | FORMAT_ID_TOSE_MDTP
             | FORMAT_ID_FIRE_EMBLEM_HUFF
             | FORMAT_ID_NINTENDO_BMG1
             | FORMAT_ID_BROWNIE_SJIS_SCRIPT
@@ -6862,6 +6874,21 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "shinen-lzsh" | "shinen_lzsh" | "lzsh" | "compress.shinen-lzsh" => {
             decode_shinen_lzsh(slice, SHINEN_LZSH_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "will-pack" | "will_pack" | "compress.will-pack" => {
+            decode_will_pack(slice, WILL_PACK_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "ff6-lzss" | "ff6_lzss" | "compress.ff6-lzss" => {
+            decode_ff6_lzss(slice, FF6_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "tose-mdtp" | "tose_mdtp" | "mdtp" | "compress.tose-mdtp" => {
+            decode_tose_mdtp(slice, TOSE_MDTP_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
