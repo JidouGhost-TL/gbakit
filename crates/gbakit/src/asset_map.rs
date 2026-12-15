@@ -19,6 +19,7 @@ use gba_compress::{
     decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
+    decode_shinen_lzss,
     decode_lha, decode_lz11, decode_lz77, decode_mindseye_lz, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
@@ -29,6 +30,7 @@ use gba_compress::{
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
     EIGHTING_4BPP_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
     HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
+    SHINEN_LZSS_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL,
     MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -112,6 +114,7 @@ use gba_rom::{
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES, FORMAT_ID_EXIENT_DPCM4, FORMAT_ID_RAZORBACK_FMV,
     FORMAT_ID_IN2GAMES_LZSS, FORMAT_ID_SILICON_DREAMS_RLE,
     FORMAT_ID_BACKBONE_INDEXED_TILEBANK, FORMAT_ID_FLUID_TILEMAP_BANK,
+    FORMAT_ID_SHINEN_LZSS, FORMAT_ID_VV_3D_ANIM_BANK, FORMAT_ID_SCRABBLE_DICT,
     FORMAT_ID_TOSE_70, FORMAT_ID_HUDSON_80, FORMAT_ID_COMM10_SPRITE_PACK, FORMAT_ID_SRW_E0_TEXT,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
@@ -603,8 +606,13 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_VISUAL_IMPACT_VFS
                 | FORMAT_ID_VISUAL_IMPACT_VFS_V1,
         ) => 90,
-        Some(FORMAT_ID_BACKBONE_INDEXED_TILEBANK | FORMAT_ID_FLUID_TILEMAP_BANK) => 89,
-        Some(FORMAT_ID_IN2GAMES_LZSS | FORMAT_ID_SILICON_DREAMS_RLE) => 88,
+        Some(
+            FORMAT_ID_BACKBONE_INDEXED_TILEBANK
+                | FORMAT_ID_FLUID_TILEMAP_BANK
+                | FORMAT_ID_VV_3D_ANIM_BANK
+                | FORMAT_ID_SCRABBLE_DICT,
+        ) => 89,
+        Some(FORMAT_ID_IN2GAMES_LZSS | FORMAT_ID_SILICON_DREAMS_RLE | FORMAT_ID_SHINEN_LZSS) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
@@ -6193,6 +6201,9 @@ fn test_decode_entry(
             | FORMAT_ID_SILICON_DREAMS_RLE
             | FORMAT_ID_BACKBONE_INDEXED_TILEBANK
             | FORMAT_ID_FLUID_TILEMAP_BANK
+            | FORMAT_ID_SHINEN_LZSS
+            | FORMAT_ID_VV_3D_ANIM_BANK
+            | FORMAT_ID_SCRABBLE_DICT
             | FORMAT_ID_TOSE_70
             | FORMAT_ID_HUDSON_80
             | FORMAT_ID_COMM10_SPRITE_PACK
@@ -6727,6 +6738,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "in2games-lzss" | "in2games_lzss" | "compress.in2games-lzss" => {
             decode_in2games_lzss(slice, IN2GAMES_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
+            decode_shinen_lzss(slice, SHINEN_LZSS_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }

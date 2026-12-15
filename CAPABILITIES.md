@@ -252,6 +252,12 @@ Formats:
     Backbone Entertainment / Digital Eclipse indexed tilebanks with 0x55 base-16 skip-sentinel invariant and 20-byte trailing descriptor (Rayman: Hoodlum's Revenge)
   - studio.fluid-tilemap-bank [studio] (tier 3): parse, reproduce
     Fluid Studios 2D u24-indexed tilemap + compressed tile payload banks (Creatures, The Amazing Virtual Sea-Monkeys)
+  - compress.shinen-lzss [compress] (tier 3): parse, decode, reproduce
+    Shin'en Multimedia u32_le-length-prefixed Okumura 4096-byte ring-buffer LZSS streams (Maya the Bee, Maya the Bee: Sweet Gold, Iridion 3D, Iridion II)
+  - studio.vv-3d-anim-bank [studio] (tier 3): parse, reproduce
+    Vicarious Visions 3D Skater Model + Vertex Animation Frame Bank (32-byte Vv3dModelHeader with exact stride formula + clip table + u16 frame index map + triangle array + contiguous vertex/normal frames; Tony Hawk's Pro Skater 2)
+  - studio.scrabble-dict [studio] (tier 3): parse, reproduce
+    Ubisoft / Hasbro Scrabble multi-tier 32-bit MSB-first prefix-compressed bitstream word dictionaries (Scrabble)
   - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
     TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
   - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce

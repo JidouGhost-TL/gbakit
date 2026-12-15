@@ -18,7 +18,7 @@ use gbakit::compress::{
     decode_lha, decode_lz11, decode_lz77, decode_mindseye_lz, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
-    decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
+    decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
     decode_vv_rle_tilemap,
     decode_webfoot_lz,
     decode_winkysoft_lz, encode_a2m_lzss, encode_artoon_pack, encode_at4p, encode_bpe,
@@ -32,7 +32,7 @@ use gbakit::compress::{
     encode_lz77_vram, encode_mindseye_lz, encode_natsume_le, encode_nsp8,
     encode_pucrunch_wrapped, encode_rare_ahuff, encode_rare_huff50, encode_rle,
     encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
-    encode_shinen_mode7, encode_silicon_dreams_rle, encode_sting_lz16, encode_treasure_lz,
+    encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle, encode_sting_lz16, encode_treasure_lz,
     encode_vv_rle,
     encode_webfoot_lz_hdr8,
     encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT,
@@ -43,7 +43,7 @@ use gbakit::compress::{
     MINDSEYE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     PUCRUNCH_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
-    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
     VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
 };
@@ -315,6 +315,13 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["in2games-lzss", "in2games_lzss"],
         description: "In2Games / Cosmigo 8-byte-headered Okumura 4096-byte ring-buffer LZSS tile codec",
+    },
+    CodecDescriptor {
+        id: "compress.shinen-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["shinen-lzss", "shinen_lzss"],
+        description: "Shin'en Multimedia u32_le-length Okumura 4096-byte ring-buffer LZSS codec",
     },
     CodecDescriptor {
         id: "compress.silicon-dreams-rle",
@@ -737,6 +744,11 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 decode_in2games_lzss(slice, IN2GAMES_LZSS_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.in2games-lzss", out.bytes, out.consumed))
         }
+        "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
+            let out =
+                decode_shinen_lzss(slice, SHINEN_LZSS_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.shinen-lzss", out.bytes, out.consumed))
+        }
         "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
             let out = decode_silicon_dreams_rle(slice, SILICON_DREAMS_RLE_MAX_OUTPUT)
                 .map_err(|e| e.to_string())?;
@@ -964,6 +976,10 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "in2games-lzss" | "in2games_lzss" | "compress.in2games-lzss" => {
             let bytes = encode_in2games_lzss(data).map_err(|e| e.to_string())?;
             Ok(("compress.in2games-lzss", bytes))
+        }
+        "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
+            let bytes = encode_shinen_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.shinen-lzss", bytes))
         }
         "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
             let bytes = encode_silicon_dreams_rle(data);

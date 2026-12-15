@@ -60,6 +60,7 @@ pub mod rare_huff;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
+pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
 pub mod sting_lz16;
 pub mod tose70;
@@ -155,6 +156,12 @@ pub use in2games_lzss::{
     parse_in2games_lzss_header, In2GamesLzssHeader, IN2GAMES_LZSS_HEADER_LEN,
     IN2GAMES_LZSS_MAX_MATCH, IN2GAMES_LZSS_MAX_OUTPUT, IN2GAMES_LZSS_MIN_MATCH,
     IN2GAMES_LZSS_RING_INIT, IN2GAMES_LZSS_RING_MASK, IN2GAMES_LZSS_RING_SIZE,
+};
+pub use shinen_lzss::{
+    decode_shinen_lzss, decode_shinen_lzss_with_limits, decode_shinen_lzss_with_stats,
+    encode_shinen_lzss, parse_shinen_lzss_comp_len, ShinenLzssDecodeResult,
+    SHINEN_LZSS_HEADER_LEN, SHINEN_LZSS_INIT_FILL, SHINEN_LZSS_INIT_POS, SHINEN_LZSS_MAX_MATCH,
+    SHINEN_LZSS_MAX_OUTPUT, SHINEN_LZSS_MIN_MATCH, SHINEN_LZSS_RING_MASK, SHINEN_LZSS_RING_SIZE,
 };
 pub use jorudan_lz::{
     decode_jorudan_lz, decode_jorudan_lz_with_stats, detect_jorudan_lz, encode_jorudan_lz,
