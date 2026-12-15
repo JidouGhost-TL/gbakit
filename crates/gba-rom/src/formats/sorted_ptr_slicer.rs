@@ -175,7 +175,7 @@ fn decode_aligned4_data_ptr(raw_bytes: [u8; 4], effective_len: usize) -> Option<
         return None;
     }
     let off = (raw - ROM_BUS_BASE) as usize;
-    // Reject Thumb odd-bit code pointers (`addr | 1`) and unaligned targets.
+    // Reject Thumb odd-bit code pointers (`addr | 1`) and 2-byte-only targets (Thumb code).
     if off < effective_len && (off & 3) == 0 {
         Some(off)
     } else {
@@ -261,13 +261,14 @@ pub fn harvest_sorted_rom_targets(
         }
     }
 
-    // Source 2: 4-byte-aligned pointer clusters (>= 3 valid ROM pointers in 64-byte window).
+    // Source 2: 4-byte-aligned pointer clusters (>= 3 valid ROM pointers in 128-byte window).
     let scan_start = HEADER_SIZE;
     let scan_end = effective_len & !3;
     let words = rom[scan_start..scan_end].as_chunks::<4>().0;
     let mut ring: [Option<usize>; PTR_CLUSTER_WINDOW_WORDS] = [None; PTR_CLUSTER_WINDOW_WORDS];
     let mut ring_count = 0usize;
     let mut emitted_up_to = 0usize;
+    let mut last_ptr_idx: Option<(usize, usize)> = None;
 
     for (wi, &chunk) in words.iter().enumerate() {
         let slot = wi % PTR_CLUSTER_WINDOW_WORDS;
@@ -276,8 +277,16 @@ pub fn harvest_sorted_rom_targets(
         }
         let decoded = decode_aligned4_data_ptr(chunk, effective_len);
         ring[slot] = decoded;
-        if decoded.is_some() {
+        if let Some(t) = decoded {
             ring_count += 1;
+            // 2-pointer struct pair within 32 bytes (8 words) on 4-byte alignment
+            if let Some((prev_wi, prev_t)) = last_ptr_idx {
+                if wi - prev_wi <= 8 && prev_t != t {
+                    targets.push(prev_t);
+                    targets.push(t);
+                }
+            }
+            last_ptr_idx = Some((wi, t));
         }
 
         if ring_count >= MIN_CLUSTER_PTRS {
@@ -454,18 +463,26 @@ fn looks_like_pointer_array(slice: &[u8]) -> bool {
         return false;
     }
     let sample = &slice[..slice.len().min(2048)];
-    let words = sample.as_chunks::<4>().0;
-    if words.len() < 4 {
-        return false;
-    }
-    let mut ptr_hits = 0usize;
-    for &chunk in words {
-        let w = u32::from_le_bytes(chunk);
-        if (0x0800_00C0..0x0A00_0000).contains(&w) {
-            ptr_hits += 1;
+    for phase in [0usize, 2] {
+        if sample.len() < phase + 16 {
+            continue;
+        }
+        let words = sample[phase..].as_chunks::<4>().0;
+        if words.len() < 4 {
+            continue;
+        }
+        let mut ptr_hits = 0usize;
+        for &chunk in words {
+            let w = u32::from_le_bytes(chunk);
+            if (0x0800_00C0..0x0A00_0000).contains(&w) {
+                ptr_hits += 1;
+            }
+        }
+        if ptr_hits * 100 >= words.len() * 25 {
+            return true;
         }
     }
-    ptr_hits * 100 >= words.len() * 35
+    false
 }
 
 /// Strict ARM32/Thumb16 code rejection for structured spans (tiles, tilemaps,
@@ -495,6 +512,13 @@ fn span_has_code_signature(slice: &[u8]) -> bool {
         }
         if i + 1 < hws.len() {
             let next = u16::from_le_bytes(hws[i + 1]);
+            // Thumb interworking epilogue: POP {r0..r3}; BX r0..r3
+            if matches!(
+                (hw, next),
+                (0xBC01, 0x4700) | (0xBC02, 0x4708) | (0xBC04, 0x4710) | (0xBC08, 0x4718)
+            ) {
+                return true;
+            }
             let hi_off = hw & 0x07FF;
             if (hw & 0xF800) == 0xF000
                 && (hi_off <= 0x01FF || hi_off >= 0x0600)
@@ -965,11 +989,14 @@ struct TileMetrics {
     non_zero_bytes: usize,
     total_bytes: usize,
     horiz_nib_match_nz: f64,
+    horiz_nib_near_nz: f64,
     vert_nib_match_nz: f64,
     vert_byte_match_s4: f64,
     vert_byte_match_s4_nz: f64,
     horiz_byte_match_nz: f64,
     vert_byte_match_s8_nz: f64,
+    vert_byte_match_linear_nz: f64,
+    mean_unique_nibbles: f64,
 }
 
 fn compute_tile_metrics(slice: &[u8]) -> TileMetrics {
@@ -997,13 +1024,53 @@ fn compute_tile_metrics(slice: &[u8]) -> TileMetrics {
         0.0
     };
 
+    let mut hn_near_total = 0usize;
+    let mut hn_near_match = 0usize;
     let mut vn_pairs_nz = 0usize;
     let mut vn_matches_nz = 0usize;
     let mut vb4_total = 0usize;
     let mut vb4_matches = 0usize;
     let mut vb4_nz_total = 0usize;
     let mut vb4_nz_matches = 0usize;
+    let mut non_empty_tiles = 0usize;
+    let mut sum_unique_nibbles = 0usize;
     for tile in sample.as_chunks::<32>().0 {
+        let mut nib_mask = 0u16;
+        let mut nz_tile = false;
+        for &b in tile {
+            if b != 0 {
+                nz_tile = true;
+            }
+            nib_mask |= 1u16 << (b & 0x0F);
+            nib_mask |= 1u16 << (b >> 4);
+        }
+        if nz_tile {
+            non_empty_tiles += 1;
+            sum_unique_nibbles += nib_mask.count_ones() as usize;
+        }
+        for r in 0..8 {
+            let row = &tile[r * 4..r * 4 + 4];
+            let pix = [
+                row[0] & 0x0F,
+                row[0] >> 4,
+                row[1] & 0x0F,
+                row[1] >> 4,
+                row[2] & 0x0F,
+                row[2] >> 4,
+                row[3] & 0x0F,
+                row[3] >> 4,
+            ];
+            for c in 0..7 {
+                let a = pix[c];
+                let b = pix[c + 1];
+                if a != 0 || b != 0 {
+                    hn_near_total += 1;
+                    if a == b || a.abs_diff(b) == 1 || (c + 2 < 8 && a == pix[c + 2]) {
+                        hn_near_match += 1;
+                    }
+                }
+            }
+        }
         for r in 0..7 {
             let row0 = &tile[r * 4..r * 4 + 4];
             let row1 = &tile[(r + 1) * 4..(r + 1) * 4 + 4];
@@ -1065,11 +1132,43 @@ fn compute_tile_metrics(slice: &[u8]) -> TileMetrics {
         }
     }
 
+    let mut best_linear_v = 0.0f64;
+    if sample8_len >= 256 {
+        let s8 = &sample[..sample8_len];
+        for &stride in &[240usize, 160, 128, 96, 80, 64, 48, 32, 24, 16] {
+            if s8.len() >= stride * 2 {
+                let mut tot = 0usize;
+                let mut mat = 0usize;
+                for i in 0..(s8.len() - stride) {
+                    let a = s8[i];
+                    let b = s8[i + stride];
+                    if a != 0 || b != 0 {
+                        tot += 1;
+                        if a == b {
+                            mat += 1;
+                        }
+                    }
+                }
+                if tot > 0 {
+                    let r = mat as f64 / tot as f64;
+                    if r > best_linear_v {
+                        best_linear_v = r;
+                    }
+                }
+            }
+        }
+    }
+
     TileMetrics {
         distinct_bytes,
         non_zero_bytes,
         total_bytes: sample_len,
         horiz_nib_match_nz,
+        horiz_nib_near_nz: if hn_near_total > 0 {
+            hn_near_match as f64 / hn_near_total as f64
+        } else {
+            0.0
+        },
         vert_nib_match_nz: if vn_pairs_nz > 0 {
             vn_matches_nz as f64 / vn_pairs_nz as f64
         } else {
@@ -1095,6 +1194,12 @@ fn compute_tile_metrics(slice: &[u8]) -> TileMetrics {
         } else {
             0.0
         },
+        vert_byte_match_linear_nz: best_linear_v,
+        mean_unique_nibbles: if non_empty_tiles > 0 {
+            sum_unique_nibbles as f64 / non_empty_tiles as f64
+        } else {
+            16.0
+        },
     }
 }
 
@@ -1117,17 +1222,31 @@ fn chunk_passes_tiles_8bpp(chunk: &[u8]) -> bool {
             max_bc = *c;
         }
     }
-    if max_bc * 100 >= chunk.len() * 88 {
+    if max_bc * 100 >= chunk.len() * 88 || byte_counts[0xFF] * 100 >= chunk.len() * 70 {
         return false;
     }
     let m = compute_tile_metrics(chunk);
     if m.total_bytes == 0 || m.distinct_bytes < 8 || m.non_zero_bytes * 20 < m.total_bytes {
         return false;
     }
-    let strong_8bpp = m.horiz_byte_match_nz >= 0.18 && m.vert_byte_match_s8_nz >= 0.18;
-    let prefers_8bpp = m.vert_byte_match_s8_nz > m.vert_byte_match_s4_nz
-        || m.horiz_byte_match_nz > m.horiz_nib_match_nz;
-    strong_8bpp && prefers_8bpp
+    let strong_8bpp = m.horiz_byte_match_nz >= 0.18
+        && m.vert_byte_match_s8_nz >= 0.18
+        && (m.vert_byte_match_s8_nz > m.vert_byte_match_s4_nz
+            || m.horiz_byte_match_nz > m.horiz_nib_match_nz);
+    let high_run_8bpp = m.horiz_byte_match_nz >= 0.28
+        && m.vert_byte_match_s8_nz >= 0.14
+        && m.horiz_byte_match_nz >= m.horiz_nib_match_nz + 0.12;
+    let linear_8bpp = m.horiz_byte_match_nz >= 0.16
+        && m.vert_byte_match_linear_nz >= 0.13
+        && m.vert_byte_match_linear_nz > m.vert_byte_match_s8_nz + 0.04
+        && m.horiz_byte_match_nz > m.horiz_nib_match_nz + 0.06
+        && m.distinct_bytes >= 12;
+    let dithered_8bpp = m.horiz_byte_match_nz >= 0.14
+        && m.vert_byte_match_s8_nz >= 0.14
+        && m.vert_byte_match_s8_nz > m.vert_byte_match_s4_nz + 0.03
+        && m.horiz_byte_match_nz > m.horiz_nib_match_nz + 0.06
+        && m.distinct_bytes >= 12;
+    strong_8bpp || high_run_8bpp || linear_8bpp || dithered_8bpp
 }
 
 fn is_valid_tiles_8bpp_span(slice: &[u8]) -> bool {
@@ -1176,6 +1295,13 @@ fn chunk_passes_tiles_4bpp(chunk: &[u8]) -> bool {
     {
         return false;
     }
+    // Reject 2-byte / 4-byte repeating debug/padding fills (e.g. 0xDEADBEEF)
+    if chunk.len() >= 32 {
+        let rep4 = chunk.windows(5).filter(|w| w[0] == w[4]).count();
+        if rep4 * 100 >= (chunk.len() - 4) * 85 {
+            return false;
+        }
+    }
     let zero_or_ff = chunk.iter().filter(|&&b| b == 0x00 || b == 0xFF).count();
     if zero_or_ff * 100 >= chunk.len() * 80 {
         return false;
@@ -1195,6 +1321,45 @@ fn chunk_passes_tiles_4bpp(chunk: &[u8]) -> bool {
     if odd_00_ff * 100 >= (chunk.len() / 2) * 85 && even_00_ff * 100 < (chunk.len() / 2) * 45 {
         return false;
     }
+    // Reject 16-bit tilemaps / constant-high-byte 16-bit tables where one odd byte dominates.
+    let mut odd_counts = [0usize; 256];
+    let mut even_counts = [0usize; 256];
+    let mut max_odd = 0usize;
+    let mut max_even = 0usize;
+    let half = chunk.len() / 2;
+    for pair in chunk.as_chunks::<2>().0 {
+        let ce = &mut even_counts[pair[0] as usize];
+        *ce += 1;
+        if *ce > max_even {
+            max_even = *ce;
+        }
+        let co = &mut odd_counts[pair[1] as usize];
+        *co += 1;
+        if *co > max_odd {
+            max_odd = *co;
+        }
+    }
+    if max_odd * 100 >= half * 70 && max_even * 100 < half * 45 {
+        return false;
+    }
+    // Reject big-endian / coordinate ramp tables like (0x0f02, 0x0f03, 0x0f04, ...)
+    if half >= 16 {
+        let pairs = chunk.as_chunks::<2>().0;
+        let mut even_eq = 0usize;
+        let mut odd_step1 = 0usize;
+        for w in pairs.windows(2) {
+            if w[0][0] == w[1][0] {
+                even_eq += 1;
+            }
+            if w[0][1].abs_diff(w[1][1]) == 1 {
+                odd_step1 += 1;
+            }
+        }
+        let np = pairs.len() - 1;
+        if even_eq * 100 >= np * 65 && odd_step1 * 100 >= np * 55 {
+            return false;
+        }
+    }
     let words = chunk.as_chunks::<4>().0;
     if words.len() >= 16 {
         let hi16_00_ff = words
@@ -1213,11 +1378,29 @@ fn chunk_passes_tiles_4bpp(chunk: &[u8]) -> bool {
     if m.total_bytes == 0 || m.distinct_bytes < 4 || m.non_zero_bytes * 20 < m.total_bytes {
         return false;
     }
+    let allow_shaded = chunk.len() >= 512 && m.distinct_bytes >= 6;
     (m.horiz_nib_match_nz >= 0.24 && m.vert_nib_match_nz >= 0.24 && m.vert_byte_match_s4 >= 0.12)
         || (m.horiz_nib_match_nz >= 0.20
             && m.vert_nib_match_nz >= 0.20
             && m.vert_byte_match_s4_nz >= 0.08
             && m.non_zero_bytes * 100 >= m.total_bytes * 15)
+        || (allow_shaded
+            && m.vert_nib_match_nz >= 0.25
+            && m.vert_byte_match_s4_nz >= 0.14
+            && m.mean_unique_nibbles <= 12.2
+            && m.vert_byte_match_s4_nz >= m.vert_byte_match_s8_nz + 0.04)
+        || (allow_shaded
+            && m.horiz_nib_near_nz >= 0.34
+            && m.vert_nib_match_nz >= 0.20
+            && m.vert_byte_match_s4_nz >= 0.08
+            && m.mean_unique_nibbles <= 13.0
+            && m.vert_byte_match_s4_nz >= m.vert_byte_match_s8_nz)
+        || (allow_shaded
+            && m.horiz_nib_match_nz >= 0.30
+            && m.vert_nib_match_nz >= 0.14
+            && m.vert_byte_match_s4_nz >= 0.05
+            && m.mean_unique_nibbles <= 11.5
+            && m.vert_byte_match_s4_nz >= m.vert_byte_match_s8_nz)
 }
 
 fn is_valid_tiles_4bpp_span(slice: &[u8]) -> bool {
@@ -1266,6 +1449,18 @@ fn chunk_passes_tilemap(chunk: &[u8]) -> bool {
         || is_constant_or_padding(chunk)
         || is_mostly_ascii(chunk)
         || looks_like_pointer_array(chunk)
+    {
+        return false;
+    }
+    // Reject space-padded printable ASCII banners/strings (e.g. "   DEMO ENGINE   ")
+    // Require spaces in BOTH even and odd byte positions so Palette-2 (0x20xx) tilemaps are never rejected.
+    let ascii_print = chunk.iter().filter(|&&b| (0x20..=0x7E).contains(&b)).count();
+    let even_space = chunk.iter().step_by(2).filter(|&&b| b == b' ').count();
+    let odd_space = chunk.iter().skip(1).step_by(2).filter(|&&b| b == b' ').count();
+    let half_c = chunk.len() / 2;
+    if ascii_print * 100 >= chunk.len() * 80
+        && even_space * 100 >= half_c * 30
+        && odd_space * 100 >= half_c * 30
     {
         return false;
     }
@@ -1335,22 +1530,39 @@ fn chunk_passes_tilemap(chunk: &[u8]) -> bool {
     if distinct.len() < 6
         || zero_count * 100 >= count * 75
         || identity_count * 100 >= count * 95
-        || dec1_count * 100 >= count * 60
+        || dec1_count * 100 >= count * 92
     {
         return false;
     }
-    if flip_count * 100 > count * 40 {
+    if flip_count * 100 > count * 48 {
         return false;
     }
     pal_counts.sort_unstable();
     let top2 = pal_counts[15] + pal_counts[14];
-    let min_pal_pct = if count < 128 { 80 } else { 75 };
-    if top2 * 100 < count * min_pal_pct {
+    let top3 = top2 + pal_counts[13];
+    let min_pal_pct = if count < 128 { 78 } else { 72 };
+    if top2 * 100 < count * min_pal_pct && top3 * 100 < count * 82 {
         return false;
     }
     let pairs = count - 1;
-    let min_coh_pct = if count < 128 { 50 } else { 45 };
-    coherent_pairs * 100 >= pairs * min_coh_pct
+    let min_coh_pct = if count < 128 { 48 } else { 42 };
+    if coherent_pairs * 100 >= pairs * min_coh_pct {
+        return true;
+    }
+    // 2x2 metatile even-pair coherence ([TL, TR, BL, BR])
+    let mut mt_tot = 0usize;
+    let mut mt_coh = 0usize;
+    for pair2 in entries.as_chunks::<2>().0 {
+        let a = u16::from_le_bytes(pair2[0]);
+        let b = u16::from_le_bytes(pair2[1]);
+        if !(a == 0 && b == 0) {
+            mt_tot += 1;
+            if (a & 0x03FF).abs_diff(b & 0x03FF) <= 2 && (a >> 12) == (b >> 12) {
+                mt_coh += 1;
+            }
+        }
+    }
+    mt_tot >= 16 && mt_coh * 100 >= mt_tot * 58
 }
 
 fn is_valid_tilemap_span(slice: &[u8]) -> bool {
@@ -1448,6 +1660,7 @@ fn is_valid_palette_span(slice: &[u8]) -> bool {
     let mut distinct: HashSet<u16> = HashSet::new();
     let mut sum_diff = 0u64;
     let mut step1_count = 0usize;
+    let mut be_step1_count = 0usize;
     let mut prev: Option<u16> = None;
 
     for &pair in entries {
@@ -1472,6 +1685,10 @@ fn is_valid_palette_span(slice: &[u8]) -> bool {
             if w.abs_diff(p) == 1 {
                 step1_count += 1;
             }
+            // Reject big-endian/coordinate ramp tables like (0x0f02, 0x0f03, 0x0f04...)
+            if (w & 0xFF) == (p & 0xFF) && (w >> 8).abs_diff(p >> 8) == 1 {
+                be_step1_count += 1;
+            }
         }
         prev = Some(w);
     }
@@ -1487,6 +1704,7 @@ fn is_valid_palette_span(slice: &[u8]) -> bool {
         || non_zero * 100 < n * 50
         || high_rgb * 100 < non_zero * 40
         || step1_count * 100 >= n * 35
+        || be_step1_count * 100 >= n * 35
     {
         return false;
     }
@@ -2094,15 +2312,16 @@ fn classify_candidate_span(
     // 8. Prefix-slicing for mixed-asset or small-headered (4/8/12/16B) pointer-anchored gaps
     //    (e.g., `(w, h, flags)` header + tileset, or tileset followed by a palette/tilemap before `T_{i+1}`).
     for &hdr_off in &[0usize, 4, 8, 12, 16] {
-        if raw_len < hdr_off + 512 {
+        if raw_len < hdr_off + 128 {
             break;
         }
         let sub = &raw_slice[hdr_off..];
         let sub_start = start + hdr_off;
-        if sub.len() >= 1024 && chunk_passes_tiles_8bpp(&sub[..1024]) {
-            let mut plen = 1024usize;
-            while plen + 1024 <= sub.len() && chunk_passes_tiles_8bpp(&sub[plen..plen + 1024]) {
-                plen += 1024;
+        if sub.len() >= 256 && chunk_passes_tiles_8bpp(&sub[..sub.len().min(512) & !63]) {
+            let step = if sub.len() >= 1024 { 512usize } else { 256usize };
+            let mut plen = step;
+            while plen + step <= sub.len() && chunk_passes_tiles_8bpp(&sub[plen..plen + step]) {
+                plen += step;
             }
             if is_valid_tiles_8bpp_span(&sub[..plen]) {
                 return Some(SortedPtrSpan {
@@ -2112,10 +2331,11 @@ fn classify_candidate_span(
                 });
             }
         }
-        if sub.len() >= 512 && chunk_passes_tiles_4bpp(&sub[..512]) {
-            let mut plen = 512usize;
-            while plen + 512 <= sub.len() && chunk_passes_tiles_4bpp(&sub[plen..plen + 512]) {
-                plen += 512;
+        if sub.len() >= 128 && chunk_passes_tiles_4bpp(&sub[..sub.len().min(256) & !31]) {
+            let step = if sub.len() >= 512 { 256usize } else { 128usize };
+            let mut plen = step;
+            while plen + step <= sub.len() && chunk_passes_tiles_4bpp(&sub[plen..plen + step]) {
+                plen += step;
             }
             if is_valid_tiles_4bpp_span(&sub[..plen]) {
                 return Some(SortedPtrSpan {
@@ -2125,12 +2345,12 @@ fn classify_candidate_span(
                 });
             }
         }
-        if sub.len() >= 1024 && block_passes_bitmap_rgb555(&sub[..1024], effective_rom_len) {
-            let mut plen = 1024usize;
-            while plen + 1024 <= sub.len()
-                && block_passes_bitmap_rgb555(&sub[plen..plen + 1024], effective_rom_len)
+        if sub.len() >= 512 && block_passes_bitmap_rgb555(&sub[..512], effective_rom_len) {
+            let mut plen = 512usize;
+            while plen + 512 <= sub.len()
+                && block_passes_bitmap_rgb555(&sub[plen..plen + 512], effective_rom_len)
             {
-                plen += 1024;
+                plen += 512;
             }
             if is_valid_bitmap_rgb555_span(&sub[..plen], effective_rom_len) {
                 return Some(SortedPtrSpan {
@@ -2140,12 +2360,13 @@ fn classify_candidate_span(
                 });
             }
         }
-        if sub.len() >= 512 && chunk_passes_tilemap(&sub[..512]) {
-            let mut plen = 512usize;
-            while plen + 512 <= sub.len().min(MAX_TILEMAP_SPAN_BYTES)
-                && chunk_passes_tilemap(&sub[plen..plen + 512])
+        if sub.len() >= 128 && chunk_passes_tilemap(&sub[..sub.len().min(256) & !1]) {
+            let step = if sub.len() >= 512 { 256usize } else { 128usize };
+            let mut plen = step;
+            while plen + step <= sub.len().min(MAX_TILEMAP_SPAN_BYTES)
+                && chunk_passes_tilemap(&sub[plen..plen + step])
             {
-                plen += 512;
+                plen += step;
             }
             if is_valid_tilemap_span(&sub[..plen]) {
                 return Some(SortedPtrSpan {
@@ -2157,26 +2378,49 @@ fn classify_candidate_span(
         }
     }
 
+    // 9. Exact leading palette (512B or 32B) inside a mixed pointer-anchored bundle (e.g. pal + tiles)
+    if raw_len >= 512 + 128 && is_valid_palette_span(&raw_slice[..512]) {
+        return Some(SortedPtrSpan {
+            kind: SortedPtrSpanKind::Palette,
+            offset: start,
+            size: 512,
+        });
+    }
+    if raw_len >= 32 + 128 && is_valid_palette_span(&raw_slice[..32]) {
+        return Some(SortedPtrSpan {
+            kind: SortedPtrSpanKind::Palette,
+            offset: start,
+            size: 32,
+        });
+    }
+
     None
 }
 
-/// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets.
-///
-/// `unclaimed_gaps` must be sorted, non-overlapping `[start, end)` intervals.
-/// `pointer_table_ranges` may contain existing `rom.pointer-table` intervals to
-/// include in pointer harvesting alongside code literal pools and pointer clusters.
+/// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets plus
+/// optional `extra_anchors` (such as boundaries adjacent to verified palettes/tilemaps).
 #[must_use]
-pub fn scan_sorted_ptr_spans_in_gaps(
+pub fn scan_sorted_ptr_spans_in_gaps_with_anchors(
     rom: &[u8],
     unclaimed_gaps: &[(usize, usize)],
     pointer_table_ranges: &[(usize, usize)],
+    extra_anchors: &[usize],
 ) -> Vec<SortedPtrSpan> {
     let effective_len = rom.len().min(MAX_ROM_SIZE);
     if unclaimed_gaps.is_empty() || effective_len <= HEADER_SIZE + 32 {
         return Vec::new();
     }
 
-    let targets = harvest_sorted_rom_targets(rom, pointer_table_ranges);
+    let mut targets = harvest_sorted_rom_targets(rom, pointer_table_ranges);
+    if !extra_anchors.is_empty() {
+        for &a in extra_anchors {
+            if a >= HEADER_SIZE && a < effective_len && (a & 1) == 0 && !target_has_code_prologue(rom, a) {
+                targets.push(a);
+            }
+        }
+        targets.sort_unstable();
+        targets.dedup();
+    }
     if targets.is_empty() {
         return Vec::new();
     }
@@ -2207,15 +2451,38 @@ pub fn scan_sorted_ptr_spans_in_gaps(
                 .min(ge)
                 .min(t.saturating_add(MAX_SORTED_PTR_SPAN_BYTES));
 
-            if let Some(span) = classify_candidate_span(rom, t, raw_end, effective_len) {
-                last_claimed_end = span.offset + span.size;
-                out.push(span);
+            let mut cur_start = t;
+            let mut sub_iters = 0usize;
+            while cur_start + MIN_STRING_POOL_SPAN_BYTES <= raw_end && sub_iters < 4 {
+                if let Some(span) = classify_candidate_span(rom, cur_start, raw_end, effective_len) {
+                    let span_end = span.offset + span.size;
+                    last_claimed_end = span_end;
+                    out.push(span);
+                    cur_start = (span_end + 1) & !1;
+                    sub_iters += 1;
+                } else {
+                    break;
+                }
             }
             idx += 1;
         }
     }
 
     out
+}
+
+/// Scan unclaimed ROM gaps using sorted unique `0x08xxxxxx` pointer targets.
+///
+/// `unclaimed_gaps` must be sorted, non-overlapping `[start, end)` intervals.
+/// `pointer_table_ranges` may contain existing `rom.pointer-table` intervals to
+/// include in pointer harvesting alongside code literal pools and pointer clusters.
+#[must_use]
+pub fn scan_sorted_ptr_spans_in_gaps(
+    rom: &[u8],
+    unclaimed_gaps: &[(usize, usize)],
+    pointer_table_ranges: &[(usize, usize)],
+) -> Vec<SortedPtrSpan> {
+    scan_sorted_ptr_spans_in_gaps_with_anchors(rom, unclaimed_gaps, pointer_table_ranges, &[])
 }
 
 /// Convenience wrapper scanning the entire ROM past the header (`0xC0..rom.len()`).
@@ -2403,6 +2670,41 @@ mod tests {
         assert!(
             !spans.iter().any(|s| s.offset == 0x0200),
             "code at 0x0200 must never be classified as data: {spans:?}"
+        );
+    }
+
+    #[test]
+    fn slices_palette_adjacent_anchor_and_rejects_shifted_ptr_table() {
+        let mut rom = vec![0x00u8; 0x4000];
+        // Place 16 4bpp tiles (512B) at 0x1020 right after a verified 32B palette at 0x1000..0x1020
+        for i in 0..16 {
+            let t = make_4bpp_tile(i as u8);
+            rom[0x1020 + i * 32..0x1020 + (i + 1) * 32].copy_from_slice(&t);
+        }
+        // Place a shifted 2-byte-offset ROM pointer table at 0x2000 (0x00, 0x08, lo, hi...)
+        for i in 0..64 {
+            let off = 0x2000 + i * 4;
+            let ptr = (ROM_BUS_BASE + 0x0010_0000 + (i as u32) * 16).to_le_bytes();
+            rom[off] = ptr[2];
+            rom[off + 1] = ptr[3];
+            rom[off + 2] = ptr[0];
+            rom[off + 3] = ptr[1];
+        }
+        let spans = scan_sorted_ptr_spans_in_gaps_with_anchors(
+            &rom,
+            &[(0x1020, 0x1220), (0x2000, 0x2100)],
+            &[],
+            &[0x1020, 0x2000],
+        );
+        assert!(
+            spans
+                .iter()
+                .any(|s| s.offset == 0x1020 && s.kind == SortedPtrSpanKind::Tiles4bpp),
+            "expected palette-adjacent 4bpp tiles at 0x1020, got {spans:?}"
+        );
+        assert!(
+            !spans.iter().any(|s| s.offset == 0x2000),
+            "shifted ROM pointer table at 0x2000 must be rejected: {spans:?}"
         );
     }
 
