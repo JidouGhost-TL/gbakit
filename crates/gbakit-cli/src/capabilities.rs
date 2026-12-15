@@ -112,6 +112,13 @@ impl CapabilitiesManifest {
                     notes: "Wait State 0 (0x08000000) ROM pointer-table discovery with zero-FP guards, sparse-NULL support, and formatkit.schema/1 export",
                 },
                 FormatCapability {
+                    id: "rom.data-table",
+                    category: "rom",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed fixed-stride ROM data record banks (4..=512 B uniform stride, >= 8 slices, non-code, non-padding) discovered via monotonic 0x08xxxxxx pointer tables",
+                },
+                FormatCapability {
                     id: "rom.record-table",
                     category: "rom",
                     capabilities: vec!["parse", "decode", "edit"],
@@ -175,6 +182,27 @@ impl CapabilitiesManifest {
                     notes: "BGR555 palettes, 4bpp/8bpp 8x8 tiles, OBJ sprites, and BG screenblock tilemaps (SCR/TMX)",
                 },
                 FormatCapability {
+                    id: "gfx.gba-tiles-4bpp",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed 4bpp 8x8 GBA tile banks validated via 2D nibble/row spatial autocorrelation and zero-code-overlap guards",
+                },
+                FormatCapability {
+                    id: "gfx.gba-tiles-8bpp",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed 8bpp 8x8 GBA tile banks validated via 2D byte/row spatial autocorrelation and zero-code-overlap guards",
+                },
+                FormatCapability {
+                    id: "gfx.gba-tilemap",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed GBA BG screenblock tilemap banks validated via 10-bit tile-index coherence and 4-bit palette-bank distribution",
+                },
+                FormatCapability {
                     id: "audio.m4a-sappy",
                     category: "audio",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],
@@ -187,6 +215,13 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode"],
                     tier: 2,
                     notes: "21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX, MusyX, Krawall, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction",
+                },
+                FormatCapability {
+                    id: "audio.gba-pcm8",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed signed/unsigned 8-bit PCM sample banks validated via waveform smoothness, mean-centering, and zero-crossing regularity",
                 },
                 FormatCapability {
                     id: "video.mobiclip",
@@ -1076,6 +1111,13 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode"],
                     tier: 3,
                     notes: "Pointer-guided null-terminated Shift-JIS (JIS X 0208) string pools discovered via verified Wait State 0 pointer tables",
+                },
+                FormatCapability {
+                    id: "text.gba-string-pool",
+                    category: "text",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Pointer-indexed NUL-terminated printable ASCII and JIS X 0208 Shift-JIS string pools discovered via monotonic 0x08xxxxxx pointer tables",
                 },
                 FormatCapability {
                     id: "save.gba-schema-v2",
