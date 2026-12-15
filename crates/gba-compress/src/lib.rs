@@ -73,6 +73,7 @@ pub mod refpack;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
+pub mod shinen_lzsh;
 pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
 pub mod spd1_rle;
@@ -200,6 +201,12 @@ pub use in2games_lzss::{
     parse_in2games_lzss_header, In2GamesLzssHeader, IN2GAMES_LZSS_HEADER_LEN,
     IN2GAMES_LZSS_MAX_MATCH, IN2GAMES_LZSS_MAX_OUTPUT, IN2GAMES_LZSS_MIN_MATCH,
     IN2GAMES_LZSS_RING_INIT, IN2GAMES_LZSS_RING_MASK, IN2GAMES_LZSS_RING_SIZE,
+};
+pub use shinen_lzsh::{
+    decode_shinen_lzsh, decode_shinen_lzsh_with_stats, encode_shinen_lzsh,
+    parse_shinen_lzsh_header, ShinenLzshHeader, ShinenLzshStats, MAGIC_SHINEN_LZSH,
+    SHINEN_LZSH_HEADER_LEN, SHINEN_LZSH_MAX_COMP, SHINEN_LZSH_MAX_OUTPUT, SHINEN_LZSH_RING_FILL,
+    SHINEN_LZSH_RING_INIT, SHINEN_LZSH_RING_MASK, SHINEN_LZSH_RING_SIZE,
 };
 pub use shinen_lzss::{
     decode_shinen_lzss, decode_shinen_lzss_with_limits, decode_shinen_lzss_with_stats,

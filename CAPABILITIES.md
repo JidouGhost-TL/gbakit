@@ -326,6 +326,8 @@ Formats:
     Brownie Brown wrapping-u16 offset-table dialogue and asset archive (Sword of Mana, Magical Vacation, Mother 3)
   - compress.tdk-be24-lz [compress] (tier 3): parse, decode, reproduce
     TDK Core / Success 24-bit big-endian length-prefixed LZSS codec with 10-bit distance / 5-bit match length (Cardcaptor Sakura, Shimura Ken no Baka Tonosama)
+  - compress.shinen-lzsh [compress] (tier 3): parse, decode, reproduce
+    Shin'en Multimedia LZSH Okumura LZSS compression (4096-byte 0x20-filled ring buffer, 8-bit LSB flags, Maya the Bee: The Great Adventure & Sweet Gold)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
@@ -420,6 +422,10 @@ Formats:
     Eurocom EDL mode 0 (stored) and mode 1 (LSB-first canonical Huffman + DEFLATE-table LZ77) compressed blocks with full decompression verification and byte-identical repacking
   - text.crave-bible-huff [text] (tier 3): parse, decode, reproduce
     Crave / 5000ft static 85-node binary Huffman tree and contiguous ASCII verse banks with full Huffman decoding and byte-identical repacking
+  - text.fire-emblem-huff [text] (tier 3): parse, decode, reproduce
+    Intelligent Systems Fire Emblem GBA binary Huffman dialogue banks (compressed bitstream pool + binary tree + root pointer + ROM pointer table) with full string decoding and byte-identical repacking (FE6/FE7/FE8)
+  - text.nintendo-bmg1 [text] (tier 3): parse, decode, reproduce
+    Nintendo JSystem MESGbmg1 big-endian message containers (INF1 offset table + DAT1 string pool + optional sections) with full offset verification and byte-identical repacking (Densetsu no Stafy 3, Dr. Mario + Puzzle League)
   - studio.culture-brain-tile-bank [studio] (tier 3): parse, decode, reproduce
     Culture Brain indexed 32-byte-aligned 4bpp/8bpp tile/CHR banks (zero-based monotonic u32 offset table + contiguous raw tile pool, gated on verified Thumb engine signature) with byte-identical repacking
   - studio.culture-brain-lz-pack [studio] (tier 3): parse, decode, reproduce

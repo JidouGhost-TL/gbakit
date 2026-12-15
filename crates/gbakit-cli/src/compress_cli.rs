@@ -20,7 +20,7 @@ use gbakit::compress::{
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_raylight_pucrunch,
     decode_razorback_pucrunch, decode_refpack, decode_rle, decode_rle_excl,
-    decode_rnc2, decode_sgga, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
+    decode_rnc2, decode_sgga, decode_shinen_lzsh, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
     decode_helixe_bitmask_rle, decode_spd1_rle, decode_stellvia_f2, decode_sting_lz16,
     decode_takara_dpcm, decode_tdk_be24_lz, decode_tonkinhouse_lz, decode_tose70, decode_treasure_lz,
     decode_visual_impact_rnc2, decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz,
@@ -38,7 +38,7 @@ use gbakit::compress::{
     encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
     encode_rare_huff50, encode_raylight_pucrunch, encode_razorback_pucrunch, encode_refpack,
     encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
-    encode_sgga_raw, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
+    encode_sgga_raw, encode_shinen_lzsh, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
     encode_helixe_bitmask_rle, encode_spd1_rle, encode_stellvia_f2, encode_sting_lz16,
     encode_takara_dpcm, encode_tdk_be24_lz, encode_tonkinhouse_lz, encode_tose70, encode_treasure_lz,
     encode_visual_impact_rnc2, encode_vv_rle, encode_webfoot_lz_hdr8, encode_winkysoft_lz,
@@ -52,7 +52,7 @@ use gbakit::compress::{
     MOBIUS_LZ12_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
     RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
-    HELIXE_BITMASK_RLE_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
+    HELIXE_BITMASK_RLE_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSH_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
     SILICON_DREAMS_RLE_MAX_OUTPUT, SPD1_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
     TAKARA_DPCM_MAX_OUTPUT, TDK_BE24_LZ_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     TREASURE_LZ_MAX_OUTPUT,
@@ -474,6 +474,13 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["banpresto-fc-lz", "banpresto_fc_lz"],
         description: "Banpresto NUL-terminated 0xFC absolute-offset LZ + pattern-repeat RLE (Dragon Drive)",
+    },
+    CodecDescriptor {
+        id: "compress.shinen-lzsh",
+        decode: true,
+        encode: true,
+        aliases: &["shinen-lzsh", "shinen_lzsh", "lzsh"],
+        description: "Shin'en Multimedia LZSH Okumura LZSS compression with 4096-byte 0x20-filled ring buffer (Maya the Bee 1 & 2)",
     },
     CodecDescriptor {
         id: "compress.refpack",
@@ -990,6 +997,11 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 .map_err(|e| e.to_string())?;
             Ok(("compress.banpresto-fc-lz", out.bytes, out.consumed))
         }
+        "shinen-lzsh" | "shinen_lzsh" | "lzsh" | "compress.shinen-lzsh" => {
+            let out = decode_shinen_lzsh(slice, SHINEN_LZSH_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.shinen-lzsh", out.bytes, out.consumed))
+        }
         "refpack" | "qfs" | "ea-refpack" | "compress.refpack" => {
             let out = decode_refpack(slice, REFPACK_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.refpack", out.bytes, out.consumed))
@@ -1302,6 +1314,10 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
             let bytes = encode_banpresto_fc_lz(data).map_err(|e| e.to_string())?;
             Ok(("compress.banpresto-fc-lz", bytes))
+        }
+        "shinen-lzsh" | "shinen_lzsh" | "lzsh" | "compress.shinen-lzsh" => {
+            let bytes = encode_shinen_lzsh(data).map_err(|e| e.to_string())?;
+            Ok(("compress.shinen-lzsh", bytes))
         }
         "refpack" | "qfs" | "ea-refpack" | "compress.refpack" => {
             let bytes = encode_refpack(data).map_err(|e| e.to_string())?;

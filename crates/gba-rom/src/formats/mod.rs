@@ -81,6 +81,7 @@ pub mod eighting_sprite;
 pub mod eurocom_edl;
 pub mod exient_dpcm4;
 pub mod ez00;
+pub mod fire_emblem_huff;
 pub mod flightplan_arc;
 pub mod fluid_tilemap;
 pub mod fullfat_audio;
@@ -116,6 +117,8 @@ pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_lzff;
 pub mod m4a_elf_adpcm4;
+pub mod nintendo_bmg1;
+pub mod shinen_lzsh;
 pub mod tdk_be24_lz;
 pub mod konami_mugenborg_gfx;
 pub mod konami_pawapoke_rle;
@@ -547,6 +550,15 @@ pub const FORMAT_ID_BROWNIE_U16_BANK: &str = "studio.brownie-u16-bank";
 
 /// Canonical format ID for TDK Core / Success BE24-LZSS streams (`compress.tdk-be24-lz`).
 pub const FORMAT_ID_TDK_BE24_LZ: &str = "compress.tdk-be24-lz";
+
+/// Canonical format ID for Shin'en Multimedia `"LZSH"` Okumura LZSS streams (`compress.shinen-lzsh`).
+pub const FORMAT_ID_SHINEN_LZSH: &str = "compress.shinen-lzsh";
+
+/// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
+pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
+
+/// Canonical format ID for Nintendo JSystem `MESGbmg1` (`INF1`/`DAT1`) message containers (`text.nintendo-bmg1`).
+pub const FORMAT_ID_NINTENDO_BMG1: &str = "text.nintendo-bmg1";
 
 /// Canonical format ID for Banpresto 0xFC pattern-RLE + absolute-offset LZ streams (`compress.banpresto-fc-lz`).
 pub const FORMAT_ID_BANPRESTO_FC_LZ: &str = "compress.banpresto-fc-lz";
@@ -1077,6 +1089,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(brownie_u16_bank::scan_brownie_u16_banks(rom));
     // Wave P2 (TDK BE24-LZSS, Banpresto FC-LZ, M4A ELF-ADPCM4 voice bank, Brownie 1A-Shift-JIS script bank)
     found.extend(tdk_be24_lz::scan_tdk_be24_lz(rom));
+    found.extend(shinen_lzsh::scan_shinen_lzsh(rom));
+    found.extend(fire_emblem_huff::scan_fire_emblem_huff(rom));
+    found.extend(nintendo_bmg1::scan_nintendo_bmg1(rom));
     found.extend(banpresto_fc_lz::scan_banpresto_fc_lz(rom));
     found.extend(m4a_elf_adpcm4::scan_m4a_elf_adpcm4(rom));
     found.extend(brownie_sjis_script::scan_brownie_sjis_script(rom));
@@ -1619,6 +1634,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         FORMAT_ID_TDK_BE24_LZ => tdk_be24_lz::validate(slice),
+        FORMAT_ID_SHINEN_LZSH => shinen_lzsh::validate(slice),
+        FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
+        FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),
         FORMAT_ID_M4A_ELF_ADPCM4 => m4a_elf_adpcm4::validate(slice),
         FORMAT_ID_BROWNIE_SJIS_SCRIPT => brownie_sjis_script::validate(slice),

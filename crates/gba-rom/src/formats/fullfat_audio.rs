@@ -386,8 +386,40 @@ pub fn scan_fullfat_sample_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     }
 
                     if chain.len() >= MIN_ANCHOR_CHAIN {
+                        let first_ro = chain[0].0;
                         for (r, a0, a1, a2) in chain {
                             samples.insert(r, (a0, a1, a2));
+                        }
+                        // Walk backward contiguously from start of anchored chain for un-tabled
+                        // prefix samples (e.g. long streaming ADPCM music tracks right before
+                        // the pointer-tabled SFX bank).
+                        let mut cur_start = first_ro;
+                        while cur_start > MIN_SAMPLE_ROM_OFFSET + SAMPLE_HEADER_SIZE + 256 {
+                            let lo = cur_start
+                                .saturating_sub(0x10_0000)
+                                .max(MIN_SAMPLE_ROM_OFFSET);
+                            let mut prev_found = None;
+                            let mut cand = cur_start.saturating_sub(SAMPLE_HEADER_SIZE + 256) & !3;
+                            while cand >= lo {
+                                if let Some((b0, b1, b2)) = valid_fullfat_hdr(rom, cand) {
+                                    if b1 >= 256
+                                        && ((cand + SAMPLE_HEADER_SIZE + b1 as usize + 3) & !3)
+                                            == cur_start
+                                    {
+                                        prev_found = Some((cand, b0, b1, b2));
+                                        break;
+                                    }
+                                }
+                                if cand < 4 {
+                                    break;
+                                }
+                                cand -= 4;
+                            }
+                            let Some((prev_ro, b0, b1, b2)) = prev_found else {
+                                break;
+                            };
+                            samples.insert(prev_ro, (b0, b1, b2));
+                            cur_start = prev_ro;
                         }
                         // Walk forward contiguously from end of anchored chain for un-tabled tails.
                         let mut cur_r = (cur_p - ROM_BASE) as usize;
