@@ -15,7 +15,8 @@ use gbakit::compress::{
     decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
-    decode_lha, decode_lz11, decode_lz77, decode_mindseye_lz, decode_natsume_le, decode_nsp8,
+    decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
+    decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
@@ -29,7 +30,8 @@ use gbakit::compress::{
     encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
     encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz,
     encode_konami_dict, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lz11, encode_lz77,
-    encode_lz77_vram, encode_mindseye_lz, encode_natsume_le, encode_nsp8,
+    encode_lz77_vram, encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz,
+    encode_mobius_rle, encode_natsume_le, encode_nsp8,
     encode_pucrunch_wrapped, encode_rare_ahuff, encode_rare_huff50, encode_rle,
     encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
     encode_shinen_mode7, encode_silicon_dreams_rle, encode_sting_lz16, encode_treasure_lz,
@@ -336,6 +338,27 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["hudson-80", "hudson_80", "hudson80"],
         description: "Hudson Soft 0x80/0x90/0xE0 BPE + 16-bit ring-buffer LZSS compression",
+    },
+    CodecDescriptor {
+        id: "compress.majesco-nibble-rle",
+        decode: true,
+        encode: true,
+        aliases: &["majesco-nibble-rle", "majesco_nibble_rle"],
+        description: "Majesco / Digital Factory 8-slice 4bpp nibble-RLE sprite codec (Boxing Fever)",
+    },
+    CodecDescriptor {
+        id: "compress.metro3d-rle",
+        decode: true,
+        encode: true,
+        aliases: &["metro3d-rle", "metro3d_rle"],
+        description: "THQ / Metro3D double-byte RLE keyframe codec ([b, b, 0x01] EOF)",
+    },
+    CodecDescriptor {
+        id: "compress.mobius-rle",
+        decode: true,
+        encode: true,
+        aliases: &["mobius-rle", "mobius_rle"],
+        description: "Mobius Entertainment row-based scanline RLE 4bpp sprite codec (32B default row width, 0xFF EOF)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -750,6 +773,21 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             let out = decode_hudson80(slice, HUDSON80_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.hudson-80", out.bytes, out.consumed))
         }
+        "majesco-nibble-rle" | "majesco_nibble_rle" | "compress.majesco-nibble-rle" => {
+            let (bytes, consumed) =
+                decode_majesco_nibble_rle(slice).map_err(|e| e.to_string())?;
+            Ok(("compress.majesco-nibble-rle", bytes, consumed))
+        }
+        "metro3d-rle" | "metro3d_rle" | "compress.metro3d-rle" => {
+            let (bytes, consumed) = decode_metro3d_rle(slice).map_err(|e| e.to_string())?;
+            Ok(("compress.metro3d-rle", bytes, consumed))
+        }
+        "mobius-rle" | "mobius_rle" | "compress.mobius-rle" => {
+            let (bytes, consumed, _) =
+                decode_mobius_rle(slice, gbakit::compress::MOBIUS_RLE_DEFAULT_ROW_WIDTH)
+                    .map_err(|e| e.to_string())?;
+            Ok(("compress.mobius-rle", bytes, consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -976,6 +1014,19 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "hudson-80" | "hudson_80" | "hudson80" | "compress.hudson-80" => {
             let bytes = encode_hudson80(data).map_err(|e| e.to_string())?;
             Ok(("compress.hudson-80", bytes))
+        }
+        "majesco-nibble-rle" | "majesco_nibble_rle" | "compress.majesco-nibble-rle" => {
+            let bytes = encode_majesco_nibble_rle(data).map_err(|e| e.to_string())?;
+            Ok(("compress.majesco-nibble-rle", bytes))
+        }
+        "metro3d-rle" | "metro3d_rle" | "compress.metro3d-rle" => {
+            let bytes = encode_metro3d_rle(data);
+            Ok(("compress.metro3d-rle", bytes))
+        }
+        "mobius-rle" | "mobius_rle" | "compress.mobius-rle" => {
+            let bytes = encode_mobius_rle(data, gbakit::compress::MOBIUS_RLE_DEFAULT_ROW_WIDTH)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.mobius-rle", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;
