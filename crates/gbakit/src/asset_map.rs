@@ -2354,21 +2354,22 @@ fn collect_low_entropy_struct_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::low_entropy_struct::{
-        scan_low_entropy_data_tables_in_range, scan_low_entropy_fonts_1bpp_in_range,
-        scan_low_entropy_tilemaps_in_range, scan_low_entropy_tiles_4bpp_in_range,
-        scan_low_entropy_tiles_8bpp_in_range, MIN_LE_FONT_1BPP_BYTES, MIN_LE_PTR_TABLE_BYTES,
-        MIN_LE_TILEMAP_BYTES, MIN_LE_TILES_4BPP_BYTES, MIN_LE_TILES_8BPP_BYTES,
+        scan_low_entropy_fonts_1bpp_in_range, scan_low_entropy_pointer_tables_in_range,
+        scan_low_entropy_record_and_lut_tables_in_range, scan_low_entropy_tilemaps_in_range,
+        scan_low_entropy_tiles_4bpp_in_range, scan_low_entropy_tiles_8bpp_in_range,
+        MIN_LE_FONT_1BPP_BYTES, MIN_LE_PTR_TABLE_BYTES, MIN_LE_TILEMAP_BYTES,
+        MIN_LE_TILES_4BPP_BYTES, MIN_LE_TILES_8BPP_BYTES,
     };
 
-    // Pass 1: Pointer-bearing & low-entropy fixed-stride tables (`rom.data-table`, prio 41)
-    let tbl_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_PTR_TABLE_BYTES);
-    let mut tbl_extents = Vec::new();
-    for (gs, ge) in tbl_gaps {
-        for tbl in scan_low_entropy_data_tables_in_range(rom, gs, ge) {
-            tbl_extents.push(tbl);
+    // Pass 1: Pointer-bearing fixed-stride & mixed-stride struct tables (`rom.data-table`, prio 41)
+    let ptr_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_PTR_TABLE_BYTES);
+    let mut ptr_extents = Vec::new();
+    for (gs, ge) in ptr_gaps {
+        for tbl in scan_low_entropy_pointer_tables_in_range(rom, gs, ge) {
+            ptr_extents.push(tbl);
         }
     }
-    for tbl in tbl_extents {
+    for tbl in ptr_extents {
         let start = tbl.offset;
         let end = start + tbl.size;
         if end <= rom.len() && !overlaps_existing(accepted, start, end) {
@@ -2459,7 +2460,7 @@ fn collect_low_entropy_struct_in_gaps(
         }
     }
 
-    // Pass 4: Low-color / sparse 4bpp tile sheets (`gfx.gba-tiles-4bpp`, prio 41)
+    // Pass 4: Low-color / sparse / 2-color 4bpp tile sheets & fonts (`gfx.gba-tiles-4bpp`, prio 41)
     let t4_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_TILES_4BPP_BYTES);
     let mut t4_extents = Vec::new();
     for (gs, ge) in t4_gaps {
@@ -2515,6 +2516,39 @@ fn collect_low_entropy_struct_in_gaps(
                         id: format!("le_font1bpp_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_GFX_FONT_1BPP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 6: Non-pointer low-entropy fixed-stride record tables & 16-bit/32-bit smooth LUTs (`rom.data-table`, prio 41)
+    let rec_gaps = unclaimed_gaps(rom.len(), accepted, MIN_LE_PTR_TABLE_BYTES);
+    let mut rec_extents = Vec::new();
+    for (gs, ge) in rec_gaps {
+        for tbl in scan_low_entropy_record_and_lut_tables_in_range(rom, gs, ge) {
+            rec_extents.push(tbl);
+        }
+    }
+    for tbl in rec_extents {
+        let start = tbl.offset;
+        let end = start + tbl.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: tbl.size,
+                        id: format!("le_table_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
