@@ -148,6 +148,50 @@ fn decode_aligned4_rom_ptr(raw: u32, effective_len: usize) -> Option<usize> {
     }
 }
 
+/// Compute Shannon entropy in bits/byte (`0.0..=8.0`) over up to the first 4 KiB of `slice`.
+#[must_use]
+pub(crate) fn shannon_entropy(slice: &[u8]) -> f64 {
+    if slice.is_empty() {
+        return 0.0;
+    }
+    let sample = &slice[..slice.len().min(4096)];
+    let mut counts = [0u32; 256];
+    for &b in sample {
+        counts[b as usize] += 1;
+    }
+    let n = sample.len() as f64;
+    let mut h = 0.0f64;
+    for &c in &counts {
+        if c > 0 {
+            let p = f64::from(c) / n;
+            h -= p * p.log2();
+        }
+    }
+    h
+}
+
+/// Sibling-consensus quorum check:
+/// - For small banks (`N < 6`): requires `>= strict_pct%` of slices passing.
+/// - For `N >= 6`: requires `>= 4` passing slices AND (`>= 65%` of slices OR `>= 65%` of bytes).
+#[inline]
+pub(crate) fn passes_sibling_consensus(
+    pass_count: usize,
+    total_count: usize,
+    pass_bytes: usize,
+    total_bytes: usize,
+    strict_pct: usize,
+) -> bool {
+    if total_count == 0 || total_bytes == 0 {
+        return false;
+    }
+    if total_count >= 6 {
+        pass_count >= 4
+            && (pass_count * 100 >= total_count * 65 || pass_bytes * 100 >= total_bytes * 65)
+    } else {
+        pass_count * 100 >= total_count * strict_pct
+    }
+}
+
 /// Returns `true` if `slice` is empty, single-byte constant, or a repeating 2B/4B fill pattern.
 #[must_use]
 fn is_constant_or_padding(slice: &[u8]) -> bool {
@@ -492,16 +536,25 @@ fn check_bank_string_pool(rom: &[u8], slice_bounds: &[usize]) -> bool {
         return false;
     }
     let mut pass = 0usize;
+    let mut pass_bytes = 0usize;
+    let mut total_bytes = 0usize;
+    let mut all_siblings_safe = true;
     for w in slice_bounds.windows(2) {
         let Some(slice) = rom.get(w[0]..w[1]) else {
             return false;
         };
+        total_bytes += slice.len();
         if is_valid_string_slice(slice) {
             pass += 1;
+            pass_bytes += slice.len();
+        } else if shannon_entropy(slice) >= 7.0 || is_constant_or_padding(slice) {
+            all_siblings_safe = false;
         }
     }
-    // Prompt spec: >= 80% of slices are NUL-terminated printable ASCII or valid Shift-JIS.
-    pass * 100 >= n * 80
+    if pass * 100 >= n * 80 {
+        return true;
+    }
+    all_siblings_safe && passes_sibling_consensus(pass, n, pass_bytes, total_bytes, 80)
 }
 
 // -----------------------------------------------------------------------------
@@ -717,25 +770,51 @@ fn check_bank_tiles(rom: &[u8], slice_bounds: &[usize]) -> Option<PtrTypedBankKi
 
     if all_mult_64 {
         let mut pass8 = 0usize;
+        let mut pass8_bytes = 0usize;
+        let mut total_bytes = 0usize;
+        let mut siblings_ok = true;
         for w in slice_bounds.windows(2) {
             let slice = rom.get(w[0]..w[1])?;
+            total_bytes += slice.len();
             if is_valid_tiles_8bpp_slice(slice) {
                 pass8 += 1;
+                pass8_bytes += slice.len();
+            } else if shannon_entropy(slice) >= 7.0
+                || is_constant_or_padding(slice)
+                || is_mostly_ascii(slice)
+                || looks_like_pointer_array(slice)
+            {
+                siblings_ok = false;
             }
         }
-        if pass8 * 4 >= n * 3 {
+        if pass8 * 4 >= n * 3
+            || (siblings_ok && passes_sibling_consensus(pass8, n, pass8_bytes, total_bytes, 75))
+        {
             return Some(PtrTypedBankKind::Tiles8bpp);
         }
     }
 
     let mut pass4 = 0usize;
+    let mut pass4_bytes = 0usize;
+    let mut total_bytes = 0usize;
+    let mut siblings_ok = true;
     for w in slice_bounds.windows(2) {
         let slice = rom.get(w[0]..w[1])?;
+        total_bytes += slice.len();
         if is_valid_tiles_4bpp_slice(slice) {
             pass4 += 1;
+            pass4_bytes += slice.len();
+        } else if shannon_entropy(slice) >= 7.0
+            || is_constant_or_padding(slice)
+            || is_mostly_ascii(slice)
+            || looks_like_pointer_array(slice)
+        {
+            siblings_ok = false;
         }
     }
-    if pass4 * 4 >= n * 3 {
+    if pass4 * 4 >= n * 3
+        || (siblings_ok && passes_sibling_consensus(pass4, n, pass4_bytes, total_bytes, 75))
+    {
         return Some(PtrTypedBankKind::Tiles4bpp);
     }
 
@@ -821,6 +900,9 @@ fn check_bank_tilemap(rom: &[u8], slice_bounds: &[usize]) -> bool {
         return false;
     }
     let mut pass = 0usize;
+    let mut pass_bytes = 0usize;
+    let mut total_bytes = 0usize;
+    let mut siblings_ok = true;
     for w in slice_bounds.windows(2) {
         let Some(slice) = rom.get(w[0]..w[1]) else {
             return false;
@@ -828,11 +910,21 @@ fn check_bank_tilemap(rom: &[u8], slice_bounds: &[usize]) -> bool {
         if !slice.len().is_multiple_of(2) || slice.len() > MAX_TILEMAP_SLICE_BYTES {
             return false;
         }
+        total_bytes += slice.len();
         if is_valid_tilemap_slice(slice) {
             pass += 1;
+            pass_bytes += slice.len();
+        } else if slice.len() < 16
+            || shannon_entropy(slice) >= 7.0
+            || is_constant_or_padding(slice)
+            || is_mostly_ascii(slice)
+            || looks_like_pointer_array(slice)
+        {
+            siblings_ok = false;
         }
     }
     pass * 4 >= n * 3
+        || (siblings_ok && passes_sibling_consensus(pass, n, pass_bytes, total_bytes, 75))
 }
 
 // -----------------------------------------------------------------------------
@@ -917,15 +1009,28 @@ fn check_bank_pcm8(rom: &[u8], slice_bounds: &[usize]) -> bool {
         return false;
     }
     let mut pass = 0usize;
+    let mut pass_bytes = 0usize;
+    let mut total_bytes = 0usize;
+    let mut siblings_ok = true;
     for w in slice_bounds.windows(2) {
         let Some(slice) = rom.get(w[0]..w[1]) else {
             return false;
         };
+        total_bytes += slice.len();
         if is_valid_pcm8_slice(slice) {
             pass += 1;
+            pass_bytes += slice.len();
+        } else if slice.len() < MIN_PCM8_SLICE_BYTES
+            || shannon_entropy(slice) >= 7.0
+            || is_constant_or_padding(slice)
+            || is_mostly_ascii(slice)
+            || looks_like_pointer_array(slice)
+        {
+            siblings_ok = false;
         }
     }
     pass * 4 >= n * 3
+        || (siblings_ok && passes_sibling_consensus(pass, n, pass_bytes, total_bytes, 75))
 }
 
 // -----------------------------------------------------------------------------
@@ -1023,7 +1128,7 @@ pub fn scan_ptr_typed_banks(rom: &[u8]) -> Vec<PtrTypedBank> {
     let mut banks: Vec<PtrTypedBank> = Vec::new();
     let mut claimed_table_spans: Vec<(usize, usize)> = Vec::new();
 
-    for stride in [4usize, 8, 12, 16] {
+    for stride in [4usize, 8, 12, 16, 20, 24, 28, 32] {
         for phase in (0..stride).step_by(4) {
             let mut pos = start_base + phase;
             while pos + 4 <= word_end {
@@ -1057,6 +1162,8 @@ pub fn scan_ptr_typed_banks(rom: &[u8]) -> Vec<PtrTypedBank> {
                 let mut prev_off = off0;
                 let mut cursor = pos + stride;
                 let mut broke_on_valid_ptr = false;
+                let mut consecutive_nulls = 0usize;
+                let mut total_nulls = 0usize;
 
                 while cursor + 4 <= word_end {
                     let raw = u32::from_le_bytes([
@@ -1065,9 +1172,17 @@ pub fn scan_ptr_typed_banks(rom: &[u8]) -> Vec<PtrTypedBank> {
                         effective[cursor + 2],
                         effective[cursor + 3],
                     ]);
+                    if raw == 0 && consecutive_nulls == 0 && total_nulls * 4 < unique_targets.len()
+                    {
+                        consecutive_nulls += 1;
+                        total_nulls += 1;
+                        cursor += stride;
+                        continue;
+                    }
                     let Some(off) = decode_aligned4_rom_ptr(raw, effective_len) else {
                         break;
                     };
+                    consecutive_nulls = 0;
                     if off < prev_off || off - prev_off > MAX_SLICE_BYTES {
                         broke_on_valid_ptr = true;
                         break;

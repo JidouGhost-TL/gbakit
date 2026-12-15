@@ -1166,10 +1166,12 @@ fn generate_asset_map_inner(
         collect_ptr_typed_bank_in_gaps(rom, &mut accepted);
     }
 
-    // 7d2. Sorted-target non-monotonic, struct-array & literal-pool 0x08xxxxxx pointer span slicer
-    // over remaining unclaimed ROM gaps (Goal-95 G1, prio 47, strictly AFTER Wave D1 and BEFORE Wave D3).
+    // 7d2. Sorted-target non-monotonic, struct-array, literal-pool, header-prefixed &
+    // sibling-consensus 0x08xxxxxx pointer span slicer + sequential length-prefixed typed banks
+    // over remaining unclaimed ROM gaps (Goal-95 G1 + K1, prio 47, strictly AFTER Wave D1 and BEFORE Wave D3).
     if base_bus_addr == ROM_BUS_BASE {
         collect_sorted_ptr_spans_in_gaps(rom, &mut accepted);
+        collect_seq_len_prefixed_banks_in_gaps(rom, &mut accepted);
     }
 
     // 7e. Standalone contiguous string banks, PCM8 wave pools, and unclaimed fixed-stride
@@ -1183,6 +1185,12 @@ fn generate_asset_map_inner(
         // tilesets, and standalone 1bpp bitmap fonts (Goal-95 Wave I2, prio 41 — strictly
         // after G2 and before padding at 40).
         collect_low_entropy_struct_in_gaps(rom, &mut accepted);
+    }
+
+    // 7h. Post-7g Pointer-Table Sibling Consensus over remaining unclaimed ROM gaps
+    // (Goal-95 K1, prio 41 — leverages ALL typed spans discovered in steps 1..7g).
+    if base_bus_addr == ROM_BUS_BASE {
+        collect_ptr_sibling_consensus_in_gaps(rom, &mut accepted);
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
@@ -4325,30 +4333,58 @@ fn collect_sorted_ptr_spans_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::sorted_ptr_slicer::{
-        scan_sorted_ptr_spans_in_gaps_with_anchors, MIN_STRING_POOL_SPAN_BYTES,
+        scan_sorted_ptr_spans_in_gaps_with_context, SortedPtrSpanKind, MIN_STRING_POOL_SPAN_BYTES,
     };
 
-    let gaps = unclaimed_gaps(rom.len(), accepted, MIN_STRING_POOL_SPAN_BYTES);
+    let gaps = unclaimed_gaps(rom.len(), accepted, 16);
     if gaps.is_empty() {
         return;
     }
 
     let mut pointer_table_ranges: Vec<(usize, usize)> = Vec::new();
     let mut extra_anchors: Vec<usize> = Vec::new();
+    let mut existing_typed: Vec<(usize, usize, SortedPtrSpanKind)> = Vec::new();
     for (&start, &(end, ref cand)) in accepted.iter() {
         match cand.format_id.as_deref() {
-            Some("rom.pointer-table") | Some("rom.data-table") => {
+            Some("rom.pointer-table") => {
                 pointer_table_ranges.push((start, end));
             }
-            Some("gfx.gba-palette") | Some("gfx.gba-tilemap") => {
+            Some("rom.data-table") => {
+                pointer_table_ranges.push((start, end));
+                existing_typed.push((start, end, SortedPtrSpanKind::DataTable));
+            }
+            Some("gfx.gba-palette") => {
                 extra_anchors.push(end);
+                existing_typed.push((start, end, SortedPtrSpanKind::Palette));
+            }
+            Some("gfx.gba-tilemap") => {
+                extra_anchors.push(end);
+                existing_typed.push((start, end, SortedPtrSpanKind::Tilemap));
+            }
+            Some("gfx.gba-tiles-4bpp") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Tiles4bpp));
+            }
+            Some("gfx.gba-tiles-8bpp") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Tiles8bpp));
+            }
+            Some("text.gba-string-pool") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::StringPool));
+            }
+            Some("audio.gba-pcm8") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Pcm8));
             }
             _ => {}
         }
     }
 
-    let spans =
-        scan_sorted_ptr_spans_in_gaps_with_anchors(rom, &gaps, &pointer_table_ranges, &extra_anchors);
+    let _ = MIN_STRING_POOL_SPAN_BYTES;
+    let spans = scan_sorted_ptr_spans_in_gaps_with_context(
+        rom,
+        &gaps,
+        &pointer_table_ranges,
+        &extra_anchors,
+        &existing_typed,
+    );
     for span in spans {
         let start = span.offset;
         let end = start.saturating_add(span.size);
@@ -4364,6 +4400,120 @@ fn collect_sorted_ptr_spans_in_gaps(
                     offset: start,
                     size: span.size,
                     id: format!("{}_{start:08x}", span.kind.id_prefix()),
+                    status: AssetStatus::Identified,
+                    format_id: Some(span.format_id().to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                },
+            ),
+        );
+    }
+}
+
+fn collect_seq_len_prefixed_banks_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::rel_offset_bank::scan_seq_len_prefixed_typed_banks_in_gaps;
+
+    let gaps = unclaimed_gaps(rom.len(), accepted, 128);
+    if gaps.is_empty() {
+        return;
+    }
+
+    let spans = scan_seq_len_prefixed_typed_banks_in_gaps(rom, &gaps);
+    for span in spans {
+        let start = span.offset;
+        let end = start.saturating_add(span.size);
+        if span.size == 0 || end > rom.len() || overlaps_existing(accepted, start, end) {
+            continue;
+        }
+        accepted.insert(
+            start,
+            (
+                end,
+                CandidateExtent {
+                    priority: 47,
+                    offset: start,
+                    size: span.size,
+                    id: format!("seqlen_{}_{start:08x}", span.kind.id_prefix()),
+                    status: AssetStatus::Identified,
+                    format_id: Some(span.format_id().to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                },
+            ),
+        );
+    }
+}
+
+fn collect_ptr_sibling_consensus_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::sorted_ptr_slicer::{
+        scan_ptr_sibling_consensus_in_gaps, SortedPtrSpanKind,
+    };
+
+    let gaps = unclaimed_gaps(rom.len(), accepted, 16);
+    if gaps.is_empty() {
+        return;
+    }
+
+    let mut pointer_table_ranges: Vec<(usize, usize)> = Vec::new();
+    let mut existing_typed: Vec<(usize, usize, SortedPtrSpanKind)> = Vec::new();
+    for (&start, &(end, ref cand)) in accepted.iter() {
+        match cand.format_id.as_deref() {
+            Some("rom.pointer-table") => {
+                pointer_table_ranges.push((start, end));
+            }
+            Some("rom.data-table") => {
+                pointer_table_ranges.push((start, end));
+                existing_typed.push((start, end, SortedPtrSpanKind::DataTable));
+            }
+            Some("gfx.gba-palette") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Palette));
+            }
+            Some("gfx.gba-tilemap") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Tilemap));
+            }
+            Some("gfx.gba-tiles-4bpp") | Some("gfx.gba-vram-bg") | Some("gfx.gba-vram-obj") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Tiles4bpp));
+            }
+            Some("gfx.gba-tiles-8bpp") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Tiles8bpp));
+            }
+            Some("text.gba-string-pool") | Some("text.gba-string-bank") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::StringPool));
+            }
+            Some("audio.gba-pcm8") | Some("audio.gba-pcm8-pool") => {
+                existing_typed.push((start, end, SortedPtrSpanKind::Pcm8));
+            }
+            _ => {}
+        }
+    }
+
+    let spans =
+        scan_ptr_sibling_consensus_in_gaps(rom, &gaps, &pointer_table_ranges, &existing_typed);
+    for span in spans {
+        let start = span.offset;
+        let end = start.saturating_add(span.size);
+        if span.size == 0 || end > rom.len() || overlaps_existing(accepted, start, end) {
+            continue;
+        }
+        accepted.insert(
+            start,
+            (
+                end,
+                CandidateExtent {
+                    priority: 41,
+                    offset: start,
+                    size: span.size,
+                    id: format!("sib_{}_{start:08x}", span.kind.id_prefix()),
                     status: AssetStatus::Identified,
                     format_id: Some(span.format_id().to_string()),
                     reserved_capacity: None,
