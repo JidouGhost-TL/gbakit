@@ -4288,7 +4288,7 @@ fn collect_sorted_ptr_spans_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::sorted_ptr_slicer::{
-        scan_sorted_ptr_spans_in_gaps, MIN_STRING_POOL_SPAN_BYTES,
+        scan_sorted_ptr_spans_in_gaps_with_anchors, MIN_STRING_POOL_SPAN_BYTES,
     };
 
     let gaps = unclaimed_gaps(rom.len(), accepted, MIN_STRING_POOL_SPAN_BYTES);
@@ -4296,18 +4296,22 @@ fn collect_sorted_ptr_spans_in_gaps(
         return;
     }
 
-    let pointer_table_ranges: Vec<(usize, usize)> = accepted
-        .iter()
-        .filter_map(|(&start, &(end, ref cand))| {
-            if cand.format_id.as_deref() == Some("rom.pointer-table") {
-                Some((start, end))
-            } else {
-                None
+    let mut pointer_table_ranges: Vec<(usize, usize)> = Vec::new();
+    let mut extra_anchors: Vec<usize> = Vec::new();
+    for (&start, &(end, ref cand)) in accepted.iter() {
+        match cand.format_id.as_deref() {
+            Some("rom.pointer-table") | Some("rom.data-table") => {
+                pointer_table_ranges.push((start, end));
             }
-        })
-        .collect();
+            Some("gfx.gba-palette") | Some("gfx.gba-tilemap") => {
+                extra_anchors.push(end);
+            }
+            _ => {}
+        }
+    }
 
-    let spans = scan_sorted_ptr_spans_in_gaps(rom, &gaps, &pointer_table_ranges);
+    let spans =
+        scan_sorted_ptr_spans_in_gaps_with_anchors(rom, &gaps, &pointer_table_ranges, &extra_anchors);
     for span in spans {
         let start = span.offset;
         let end = start.saturating_add(span.size);
