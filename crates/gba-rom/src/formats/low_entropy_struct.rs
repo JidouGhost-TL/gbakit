@@ -44,14 +44,18 @@ const MIN_LE_SCAN_OFFSET: usize = 0x1000;
 pub const MIN_LE_PTR_TABLE_BYTES: usize = 256;
 /// Minimum byte size for non-pointer low-entropy fixed-stride data tables (512 B).
 pub const MIN_LE_STRUCT_TABLE_BYTES: usize = 512;
-/// Minimum byte size for sparse / low-entropy 16-bit GBA tilemaps (512 B).
-pub const MIN_LE_TILEMAP_BYTES: usize = 512;
-/// Minimum byte size for low-color / sparse 8bpp tile banks (1 KiB = 16 tiles).
-pub const MIN_LE_TILES_8BPP_BYTES: usize = 1024;
+/// Minimum byte size for sparse / low-entropy 16-bit GBA tilemaps (256 B).
+pub const MIN_LE_TILEMAP_BYTES: usize = 256;
+/// Minimum byte size for low-color / sparse 8bpp tile banks (512 B = 8 tiles).
+pub const MIN_LE_TILES_8BPP_BYTES: usize = 512;
 /// Minimum byte size for low-color / sparse 4bpp tile banks (512 B = 16 tiles).
 pub const MIN_LE_TILES_4BPP_BYTES: usize = 512;
 /// Minimum byte size for standalone 1bpp bitmap fonts (512 B = 64 8×8 glyphs).
 pub const MIN_LE_FONT_1BPP_BYTES: usize = 512;
+/// Minimum byte size for adjacency-validated uniform 16-bit GBA screenblock tilemaps (256 B).
+pub const MIN_UNIFORM_TILEMAP_BYTES: usize = 256;
+/// Minimum byte size for 2D level metatile / collision grids (512 B).
+pub const MIN_METATILE_GRID_2D_BYTES: usize = 512;
 
 /// Candidate 2-byte and 4-byte-aligned strides for low-entropy record / pointer tables.
 const LE_TABLE_STRIDES: &[usize] = &[
@@ -224,7 +228,7 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
         }
     }
 
-    // Thumb16 checks
+    // Thumb16 checks (including unrolled Thumb-16 function bodies without PUSH/POP/BX/BL)
     let hws = blk.as_chunks::<2>().0;
     let mut push_any = 0usize;
     let mut bx_lr = 0usize;
@@ -232,9 +236,25 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
     let mut pc_ldr = 0usize;
     let mut ldr_r1_pc4 = 0usize;
     let mut mov_pc_reg = 0usize;
+    let mut mov_reg = 0usize;
+    let mut cond_br = 0usize;
+    let mut uncond_br = 0usize;
+    let mut add_sub_reg = 0usize;
+    let mut ldr_str_imm = 0usize;
+    let mut mov_cmp_imm = 0usize;
+    let mut alu_op = 0usize;
+    let mut hi_reg_op = 0usize;
+    let mut shift_imm = 0usize;
+    let mut core_thumb = 0usize;
 
+    let mut same_hw = 0usize;
+    let mut prev_hw: Option<u16> = None;
     for i in 0..hws.len() {
         let hw = u16::from_le_bytes(hws[i]);
+        if prev_hw == Some(hw) {
+            same_hw += 1;
+        }
+        prev_hw = Some(hw);
         let lo = (hw & 0xFF) as u8;
         let is_valid_rlist = matches!(
             lo,
@@ -253,6 +273,34 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
         }
         if (hw & 0xF800) == 0x4800 {
             pc_ldr += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFFC0) == 0x1C00 {
+            mov_reg += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x1800 {
+            add_sub_reg += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
+            ldr_str_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x2000 {
+            mov_cmp_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x4000 {
+            alu_op += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x4400 {
+            hi_reg_op += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0 {
+            shift_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0xD000 && (hw & 0x0F00) < 0x0E00 {
+            cond_br += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF800) == 0xE000 {
+            uncond_br += 1;
+            core_thumb += 1;
         }
         if hw == 0x4901 {
             ldr_r1_pc4 += 1;
@@ -275,12 +323,29 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
         }
     }
 
+    let thumb_families = usize::from(mov_reg >= 2)
+        + usize::from(pc_ldr >= 2)
+        + usize::from(cond_br + uncond_br >= 2)
+        + usize::from(ldr_str_imm >= 6)
+        + usize::from(add_sub_reg >= 3)
+        + usize::from(mov_cmp_imm >= 4)
+        + usize::from(alu_op >= 3)
+        + usize::from(hi_reg_op >= 4);
+    let unrolled_thumb = hws.len() >= 64
+        && same_hw * 100 < hws.len() * 10
+        && (cond_br + uncond_br >= 2 || pc_ldr >= 3)
+        && (mov_reg >= 3 || (hi_reg_op >= 4 && add_sub_reg >= 4 && shift_imm >= 6))
+        && ldr_str_imm >= 6
+        && thumb_families >= 4
+        && core_thumb * 100 >= hws.len() * 55;
+
     if push_any >= 3
         || bx_lr >= 2
         || bl_pairs >= 3
         || (bx_lr >= 1 && pc_ldr >= 3)
-        || (mov_pc_reg >= 1 && pc_ldr >= 1)
+        || mov_pc_reg >= 1
         || ldr_r1_pc4 >= 3
+        || unrolled_thumb
     {
         return true;
     }
@@ -409,10 +474,22 @@ fn is_pure_padding_block(blk: &[u8]) -> bool {
     max_c * 100 >= blk.len() * 98 || counts[0xFF] * 100 >= blk.len() * 75
 }
 
-/// Returns `true` if `blk` is a simple repeating 1, 2, or 4-byte fill pattern (`>= 95%` match).
+/// Returns `true` if `blk` is a simple repeating 1, 2, or 4-byte fill pattern (`>= 95%` match
+/// with low distinct byte cardinality `<= 8`, so vertically-flat 4bpp tilesets are never rejected).
 fn is_repeating_fill_pattern(blk: &[u8]) -> bool {
     if blk.len() < 16 {
         return true;
+    }
+    let mut seen = [false; 256];
+    let mut distinct = 0usize;
+    for &b in blk {
+        if !seen[b as usize] {
+            seen[b as usize] = true;
+            distinct += 1;
+        }
+    }
+    if distinct > 8 {
+        return false;
     }
     for period in [1usize, 2, 4] {
         let mut matches = 0usize;
@@ -708,7 +785,10 @@ fn eval_pointer_struct_stride(
         }
         // Reject compiler switch jump tables (stride == 4 with local forward targets)
         // and Thumb function-pointer jump tables (high rate of odd-bit ROM pointers).
-        if valid_ptrs > 0 && thumb_odd_ptrs * 100 >= valid_ptrs * 40 {
+        // For stride >= 8 struct tables, byte-aligned data stream pointers naturally have
+        // ~50% odd addresses, whereas Thumb function-pointer vtables have ~100% odd.
+        let max_odd_pct = if stride <= 4 { 40 } else { 85 };
+        if valid_ptrs > 0 && thumb_odd_ptrs * 100 >= valid_ptrs * max_odd_pct {
             return None;
         }
         if stride == 4 && valid_ptrs > 0 && local_forward_ptrs * 100 >= valid_ptrs * 50 {
@@ -759,6 +839,7 @@ fn eval_pointer_struct_stride(
 /// (e.g. alternating 10B/12B OAM+pointer descriptors or sparse 32B records).
 fn eval_mixed_pointer_struct(
     window: &[u8],
+    table_offset: usize,
     h_overall: f64,
     effective_rom_len: usize,
 ) -> bool {
@@ -767,8 +848,11 @@ fn eval_mixed_pointer_struct(
     }
     let min_rom_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
     let max_rom_bus = ROM_BUS_BASE.saturating_add(effective_rom_len as u32);
+    let local_switch_lo = ROM_BUS_BASE.saturating_add(table_offset as u32);
+    let local_switch_hi = local_switch_lo.saturating_add(0x4000);
 
     let mut valid_ptrs = 0usize;
+    let mut local_forward_ptrs = 0usize;
     let mut thumb_odd_ptrs = 0usize;
     let mut distinct: HashSet<u32> = HashSet::new();
     let mut i = 0usize;
@@ -776,6 +860,9 @@ fn eval_mixed_pointer_struct(
         let v = u32::from_le_bytes([window[i], window[i + 1], window[i + 2], window[i + 3]]);
         if is_valid_rom_or_wram_ptr(v, min_rom_bus, max_rom_bus) {
             valid_ptrs += 1;
+            if v >= local_switch_lo && v < local_switch_hi {
+                local_forward_ptrs += 1;
+            }
             if (v & 1) == 1 && (min_rom_bus..max_rom_bus).contains(&v) {
                 thumb_odd_ptrs += 1;
             }
@@ -792,6 +879,7 @@ fn eval_mixed_pointer_struct(
         || distinct.len() < 4
         || valid_ptrs * 100 < total_words * 12
         || thumb_odd_ptrs * 100 >= valid_ptrs * 35
+        || local_forward_ptrs * 100 >= valid_ptrs * 50
     {
         return false;
     }
@@ -811,7 +899,7 @@ fn eval_low_entropy_record_stride(
     if stride < 4 {
         return None;
     }
-    if !(0.25..=5.20).contains(&h_overall) {
+    if !(0.25..=5.60).contains(&h_overall) {
         return None;
     }
     let rows = window.len() / stride;
@@ -831,6 +919,15 @@ fn eval_low_entropy_record_stride(
     let h_minus = mean_col_entropy_at(aligned, stride - 1)?;
     let coprime_drop = (h_plus - mean_col).min(h_minus - mean_col);
 
+    // For medium-high entropy (5.20..=6.65), require unmistakable fixed-stride periodicity
+    if h_overall > 5.20
+        && (rows < 16
+            || coprime_drop < 0.55
+            || mean_col > h_overall * 0.72
+            || max_col - min_col < 1.50)
+    {
+        return None;
+    }
     // For H in 4.80..=5.20, require strong unmistakable periodicity
     if h_overall > 4.80 && (coprime_drop < 0.45 || mean_col > h_overall * 0.75) {
         return None;
@@ -1086,7 +1183,7 @@ fn detect_low_entropy_table_window(
         return None;
     }
     let h_overall = shannon_entropy(window);
-    if h_overall < 0.20 || h_overall > 6.80 {
+    if h_overall < 0.20 || h_overall > 7.10 {
         return None;
     }
 
@@ -1123,7 +1220,7 @@ fn detect_low_entropy_table_window(
         }
 
         // Mixed-stride / variable-spacing pointer-rich struct blocks
-        if eval_mixed_pointer_struct(window, h_overall, effective_rom_len) {
+        if eval_mixed_pointer_struct(window, table_offset, h_overall, effective_rom_len) {
             return Some((4, LowEntropyTableKind::PointerStruct));
         }
     }
@@ -1132,8 +1229,8 @@ fn detect_low_entropy_table_window(
         return None;
     }
 
-    // 2. Low-entropy multi-column fixed-stride record tables
-    if window.len() >= MIN_LE_STRUCT_TABLE_BYTES && h_overall <= 5.20 {
+    // 2. Low-entropy & structured medium-entropy multi-column fixed-stride record tables
+    if window.len() >= MIN_LE_STRUCT_TABLE_BYTES && h_overall <= 5.60 {
         let mut best_rec: Option<(usize, f64)> = None;
         for &stride in LE_TABLE_STRIDES {
             let min_rows = if stride <= 16 { 12 } else { 8 };
@@ -1235,7 +1332,7 @@ fn scan_low_entropy_tables_with_mode(
                     LowEntropyTableKind::PointerStruct => {
                         eval_pointer_struct_stride(blk, cursor, stride, h, effective_len).is_some()
                             || (stride == 4
-                                && eval_mixed_pointer_struct(blk, h, effective_len))
+                                && eval_mixed_pointer_struct(blk, cursor, h, effective_len))
                     }
                     LowEntropyTableKind::LowEntropyRecords => {
                         eval_low_entropy_record_stride(blk, stride, h, 8, ext_step).is_some()
@@ -1498,14 +1595,17 @@ fn validate_le_tilemap_slice(slice: &[u8], effective_rom_len: usize) -> bool {
         pos += LE_TM_BLOCK_BYTES;
     }
     if total_blocks == 1 {
-        // For short 256..511 B tilemaps, require strong hi<=0x0F concentration and >= 6 distinct tiles
+        // For short 256..511 B tilemaps, require strong hi<=0x0F concentration, >= 37.5% non-zero
+        // entries (rejecting sparse noisy-0x00 padding pages), and >= 6 distinct tiles.
         let hi_le_0f = entries
             .iter()
             .filter(|&&p| p[1] <= 0x0F)
             .count();
+        let has_ffff = entries.contains(&[0xFF, 0xFF]);
         return valid_blocks == 1
+            && !has_ffff
             && distinct_nz.len() >= 6
-            && nz_count >= 24
+            && nz_count >= 48
             && hi_le_0f * 100 >= entries.len() * 92;
     }
     total_blocks >= 2 && valid_blocks * 100 >= total_blocks * 60
@@ -1616,8 +1716,8 @@ pub fn scan_low_entropy_tilemaps_in_range(
 // Scanner 3: Low-Color / Sparse 8bpp Tile Sheets & Mode-4 (`gfx.gba-tiles-8bpp`)
 // ---------------------------------------------------------------------------
 
-const LE_T8_BLOCK_BYTES: usize = 1024;
-const LE_T8_SCAN_STEP: usize = 256;
+const LE_T8_BLOCK_BYTES: usize = 512;
+const LE_T8_SCAN_STEP: usize = 128;
 
 fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     if blk.len() < LE_T8_BLOCK_BYTES || !blk.len().is_multiple_of(64) {
@@ -1770,9 +1870,9 @@ fn block_passes_le_8bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         return true;
     }
 
-    // Case B: Linear Mode-4 / bitmap (row stride 240, 160, 128, 120, or 64)
+    // Case B: Linear Mode-4 / arbitrary-width 8bpp bitmap texture
     if hb8 >= 0.34 && (hb8 > hn + 0.06 || distinct_bytes >= 8) {
-        for row_stride in [240usize, 160, 128, 120, 64] {
+        for row_stride in [256usize, 240, 160, 128, 120, 96, 80, 64, 48, 32, 24, 16] {
             if blk.len() <= row_stride * 2 {
                 continue;
             }
@@ -2411,6 +2511,497 @@ pub fn scan_low_entropy_fonts_1bpp_in_range(
     out
 }
 
+// ---------------------------------------------------------------------------
+// Scanner 6: Validated Uniform / Repeating 16-bit Screenblock Tilemaps (`gfx.gba-tilemap`)
+// ---------------------------------------------------------------------------
+
+/// A discovered validated uniform / repeating 16-bit GBA BG screenblock tilemap (`gfx.gba-tilemap`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UniformTilemapRun {
+    /// ROM file offset (2-byte aligned).
+    pub offset: usize,
+    /// Exact byte length (`>= 512`, multiple of 2).
+    pub size: usize,
+    /// Dominant repeating 16-bit screenblock entry.
+    pub dominant_entry: u16,
+    /// Number of 16-bit screenblock entries (`size / 2`).
+    pub entry_count: usize,
+}
+
+#[inline]
+fn is_valid_uniform_tilemap_entry(w: u16, require_pal0: bool) -> bool {
+    if w == 0x0000 || w == 0xFFFF {
+        return false;
+    }
+    let lo = (w & 0xFF) as u8;
+    let hi = (w >> 8) as u8;
+    // Reject constant-byte fills (0x5A5A, 0xAAAA, 0x8080, 0x2020) and common debug sentinels
+    if lo == hi
+        || matches!(
+            w,
+            0xDEAD | 0xBEEF | 0xCAFE | 0xBABE | 0x55AA | 0xAA55 | 0x0FF0 | 0xF00F | 0xFEFF | 0xFFFE
+        )
+    {
+        return false;
+    }
+    if require_pal0 && hi > 0x0F {
+        return false;
+    }
+    true
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for validated uniform /
+/// repeating 16-bit GBA BG screenblock tilemap runs (`gfx.gba-tilemap`).
+///
+/// Claims repeating 2-byte patterns (`>= 512 B` when `adjacent_start` or `adjacent_end`
+/// is directly adjacent to a verified `gfx.gba-tilemap`/`gfx.gba-tiles-*`, OR exact
+/// GBA screenblock multiples `>= 1024 B` with `hi <= 0x0F` when standalone).
+#[must_use]
+pub fn scan_uniform_tilemaps_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+    adjacent_start: bool,
+    adjacent_end: bool,
+) -> Vec<UniformTilemapRun> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let end = range_end.min(effective_len);
+    let start = range_start.max(MIN_LE_SCAN_OFFSET);
+    let mut pos = (start.saturating_add(1)) & !1;
+    let min_req = if adjacent_start || adjacent_end {
+        MIN_UNIFORM_TILEMAP_BYTES
+    } else {
+        1024
+    };
+    if pos >= end || end - pos < min_req {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    while pos + MIN_UNIFORM_TILEMAP_BYTES <= end {
+        let pat = u16::from_le_bytes([rom[pos], rom[pos + 1]]);
+        if !is_valid_uniform_tilemap_entry(pat, false) {
+            pos += 2;
+            continue;
+        }
+        // Quick seed check: next 15 u16s must mostly match `pat` (>= 14/16)
+        if pos + 32 > end {
+            break;
+        }
+        let seed_matches = rom[pos..pos + 32]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .filter(|&&p| u16::from_le_bytes(p) == pat)
+            .count();
+        if seed_matches < 14 {
+            pos += 2;
+            continue;
+        }
+
+        // Extend forward while rolling 32-byte window stays >= 87.5% `pat` (and no 0xFFFF)
+        let run_start = pos;
+        let mut run_end = pos + 32;
+        let mut match_count = seed_matches;
+        let mut total_entries = 16usize;
+        let mut has_ffff = rom[pos..pos + 32]
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .any(|&p| u16::from_le_bytes(p) == 0xFFFF);
+
+        while run_end + 2 <= end && !has_ffff {
+            let w = u16::from_le_bytes([rom[run_end], rom[run_end + 1]]);
+            if w == 0xFFFF {
+                has_ffff = true;
+                break;
+            }
+            if w == pat {
+                match_count += 1;
+                total_entries += 1;
+                run_end += 2;
+            } else {
+                // Allow sparse non-`pat` screenblock tiles if `pat` resumes within next 8 u16s
+                let look_end = (run_end + 16).min(end & !1);
+                let ahead_matches = rom[run_end..look_end]
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .filter(|&&p| u16::from_le_bytes(p) == pat)
+                    .count();
+                if ahead_matches >= 5 {
+                    total_entries += 1;
+                    run_end += 2;
+                } else {
+                    break;
+                }
+            }
+        }
+        // Trim any trailing non-`pat` entries
+        while run_end > run_start + 2
+            && u16::from_le_bytes([rom[run_end - 2], rom[run_end - 1]]) != pat
+        {
+            run_end -= 2;
+            total_entries -= 1;
+        }
+
+        let run_len = run_end - run_start;
+        let near_adj = (adjacent_start && run_start <= start.saturating_add(32))
+            || (adjacent_end && run_end.saturating_add(32) >= end);
+        let standalone_screenblock = run_len >= 1024
+            && is_valid_uniform_tilemap_entry(pat, true);
+
+        if ((near_adj && run_len >= MIN_UNIFORM_TILEMAP_BYTES) || standalone_screenblock)
+            && total_entries > 0
+            && match_count * 100 >= total_entries * 92
+            && !le_region_has_code_signature(&rom[run_start..run_end])
+        {
+            out.push(UniformTilemapRun {
+                offset: run_start,
+                size: run_len,
+                dominant_entry: pat,
+                entry_count: run_len / 2,
+            });
+            pos = run_end;
+            continue;
+        }
+        pos = run_end.max(run_start + 32);
+    }
+
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Scanner 7: 8-bit & 16-bit 2D Level Metatile / Collision Grids
+// ---------------------------------------------------------------------------
+
+/// Kind of 2D level metatile / collision grid detected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MetatileGridKind {
+    /// 8-bit 2D level metatile or collision grid (`rom.data-table`).
+    Grid8Bit,
+    /// 16-bit 2D GBA screenblock / metatile grid (`gfx.gba-tilemap`).
+    Grid16BitTilemap,
+    /// 16-bit 2D level metatile / collision index grid (`rom.data-table`).
+    Grid16BitTable,
+}
+
+/// A discovered 8-bit or 16-bit 2D level metatile / collision grid.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetatileGrid2d {
+    /// ROM file offset (4-byte aligned).
+    pub offset: usize,
+    /// Exact byte length (`>= 512`, multiple of 4).
+    pub size: usize,
+    /// Detected 2D grid row width in cells (bytes for 8-bit, u16s for 16-bit).
+    pub width: usize,
+    /// Grid representation kind.
+    pub kind: MetatileGridKind,
+}
+
+const GRID_8BIT_WIDTHS: &[usize] = &[16, 20, 24, 30, 32, 40, 48, 64, 128];
+const GRID_16BIT_WIDTHS: &[usize] = &[16, 20, 24, 30, 32, 40, 48, 64];
+const GRID_2D_BLOCK_BYTES: usize = 512;
+const GRID_2D_SCAN_STEP: usize = 128;
+
+fn byte_stride_match_nz(blk: &[u8], stride: usize) -> f64 {
+    if blk.len() <= stride {
+        return 0.0;
+    }
+    let mut tot = 0usize;
+    let mut mat = 0usize;
+    for i in 0..(blk.len() - stride) {
+        let a = blk[i];
+        let b = blk[i + stride];
+        if a != 0 || b != 0 {
+            tot += 1;
+            if a == b {
+                mat += 1;
+            }
+        }
+    }
+    if tot >= 32 {
+        mat as f64 / tot as f64
+    } else {
+        0.0
+    }
+}
+
+fn u16_stride_match_nz(entries: &[[u8; 2]], stride: usize) -> f64 {
+    if entries.len() <= stride {
+        return 0.0;
+    }
+    let mut tot = 0usize;
+    let mut mat = 0usize;
+    for i in 0..(entries.len() - stride) {
+        let a = entries[i];
+        let b = entries[i + stride];
+        if a != [0, 0] || b != [0, 0] {
+            tot += 1;
+            if a == b {
+                mat += 1;
+            }
+        }
+    }
+    if tot >= 24 {
+        mat as f64 / tot as f64
+    } else {
+        0.0
+    }
+}
+
+fn detect_2d_metatile_grid_block(
+    blk: &[u8],
+    effective_rom_len: usize,
+) -> Option<(usize, MetatileGridKind)> {
+    if blk.len() < GRID_2D_BLOCK_BYTES || !blk.len().is_multiple_of(4) {
+        return None;
+    }
+    if is_pure_padding_block(blk)
+        || is_repeating_fill_pattern(blk)
+        || le_block_has_code_signature(blk)
+        || is_ascii_text_block(blk)
+        || is_utf16le_ascii_text(blk)
+        || has_rom_pointer_cluster(blk, effective_rom_len)
+        || looks_like_pcm8_block(blk)
+    {
+        return None;
+    }
+    let h = shannon_entropy(blk);
+    if !(1.00..=5.50).contains(&h) {
+        return None;
+    }
+    // Reject blocks straddling a constant non-zero fill boundary (e.g. >= 65% single non-zero byte
+    // or a contiguous >= 128 B run of any single non-zero byte like 0x5A).
+    let mut nz_counts = [0usize; 256];
+    let mut max_nz = 0usize;
+    let mut run_byte = 0u8;
+    let mut run_len = 0usize;
+    for &b in blk {
+        if b != 0 {
+            let c = &mut nz_counts[b as usize];
+            *c += 1;
+            if *c > max_nz {
+                max_nz = *c;
+            }
+            if b == run_byte {
+                run_len += 1;
+                if run_len >= 128 {
+                    return None;
+                }
+            } else {
+                run_byte = b;
+                run_len = 1;
+            }
+        } else {
+            run_byte = 0;
+            run_len = 0;
+        }
+    }
+    if max_nz * 100 >= blk.len() * 65 {
+        return None;
+    }
+
+    // Check 16-bit 2D metatile grids first (when odd bytes are bounded / structured)
+    let entries = blk.as_chunks::<2>().0;
+    let mut distinct_u16: HashSet<u16> = HashSet::new();
+    let mut nz_u16 = 0usize;
+    let mut hi_le_0f = 0usize;
+    let mut ffff_u16 = 0usize;
+    let mut flip_nz = 0usize;
+    let mut pal_nz = [0usize; 16];
+    for &p in entries {
+        let w = u16::from_le_bytes(p);
+        if w == 0xFFFF {
+            ffff_u16 += 1;
+        }
+        if w != 0 {
+            nz_u16 += 1;
+            pal_nz[(w >> 12) as usize] += 1;
+            if (w & 0x0C00) != 0 {
+                flip_nz += 1;
+            }
+        }
+        if p[1] <= 0x0F {
+            hi_le_0f += 1;
+        }
+        if distinct_u16.len() < 170 {
+            distinct_u16.insert(w);
+        }
+    }
+    if (4..=160).contains(&distinct_u16.len())
+        && nz_u16 * 100 >= entries.len() * 15
+        && ffff_u16 * 100 < entries.len() * 5
+        && u16_stride_match_nz(entries, 1) >= 0.15
+    {
+        let r_s2 = u16_stride_match_nz(entries, 2);
+        let r_s4 = u16_stride_match_nz(entries, 4);
+        let mut best16: Option<(usize, f64)> = None;
+        for &w in GRID_16BIT_WIDTHS {
+            if entries.len() < w * 4 {
+                continue;
+            }
+            let r_w = u16_stride_match_nz(entries, w);
+            if r_w < 0.35 {
+                continue;
+            }
+            let r_wm1 = u16_stride_match_nz(entries, w - 1);
+            let r_wp1 = u16_stride_match_nz(entries, w + 1);
+            if r_w >= r_wm1 + 0.08
+                && r_w >= r_wp1 + 0.08
+                && r_w >= r_s2 + 0.06
+                && r_w >= r_s4 + 0.06
+            {
+                let peak = r_w - r_wm1.max(r_wp1);
+                if best16.is_none_or(|(_, bp)| peak > bp) {
+                    best16 = Some((w, peak));
+                }
+            }
+        }
+        if let Some((w, _)) = best16 {
+            pal_nz.sort_unstable();
+            let top2 = pal_nz[15] + pal_nz[14];
+            let is_gba_tm = (hi_le_0f * 100 >= entries.len() * 90
+                || (top2 * 100 >= nz_u16 * 90 && flip_nz * 100 <= nz_u16 * 40))
+                && ffff_u16 == 0;
+            let kind = if is_gba_tm {
+                MetatileGridKind::Grid16BitTilemap
+            } else {
+                MetatileGridKind::Grid16BitTable
+            };
+            return Some((w, kind));
+        }
+    }
+
+    // Check 8-bit 2D metatile / collision grids
+    let odd_zero = blk.iter().skip(1).step_by(2).filter(|&&b| b == 0x00).count();
+    let even_zero = blk.iter().step_by(2).filter(|&&b| b == 0x00).count();
+    if odd_zero * 100 >= (blk.len() / 2) * 85 && odd_zero > even_zero + blk.len() / 8 {
+        return None;
+    }
+    let mut seen = [false; 256];
+    let mut distinct = 0usize;
+    let mut nz = 0usize;
+    for &b in blk {
+        if !seen[b as usize] {
+            seen[b as usize] = true;
+            distinct += 1;
+        }
+        if b != 0 {
+            nz += 1;
+        }
+    }
+    if !(4..=64).contains(&distinct)
+        || nz * 100 < blk.len() * 15
+        || byte_stride_match_nz(blk, 1) < 0.15
+    {
+        return None;
+    }
+
+    let r_s4 = byte_stride_match_nz(blk, 4);
+    let r_s8 = byte_stride_match_nz(blk, 8);
+    let mut best8: Option<(usize, f64)> = None;
+    for &w in GRID_8BIT_WIDTHS {
+        if blk.len() < w * 4 {
+            continue;
+        }
+        let r_w = byte_stride_match_nz(blk, w);
+        if r_w < 0.35 {
+            continue;
+        }
+        let r_wm1 = byte_stride_match_nz(blk, w - 1);
+        let r_wp1 = byte_stride_match_nz(blk, w + 1);
+        if r_w >= r_wm1 + 0.08
+            && r_w >= r_wp1 + 0.08
+            && r_w >= r_s4 + 0.06
+            && r_w >= r_s8 + 0.06
+        {
+            let peak = r_w - r_wm1.max(r_wp1);
+            if best8.is_none_or(|(_, bp)| peak > bp) {
+                best8 = Some((w, peak));
+            }
+        }
+    }
+    best8.map(|(w, _)| (w, MetatileGridKind::Grid8Bit))
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for 8-bit and 16-bit
+/// 2D level metatile / collision grids (`rom.data-table` / `gfx.gba-tilemap`).
+#[must_use]
+pub fn scan_2d_metatile_grids_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+) -> Vec<MetatileGrid2d> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let end = range_end.min(effective_len);
+    let start = range_start.max(MIN_LE_SCAN_OFFSET);
+    let mut pos = (start.saturating_add(3)) & !3;
+    if pos >= end || end - pos < MIN_METATILE_GRID_2D_BYTES {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    while pos + GRID_2D_BLOCK_BYTES <= end {
+        if rom[pos..pos + 4].iter().all(|&b| b == 0xFF) {
+            pos += 4;
+            continue;
+        }
+        // Use a 1024 B probe when available (so widths 64/128 have >= 4 rows), else 512 B
+        let probe_len = if pos + 1024 <= end {
+            1024
+        } else {
+            GRID_2D_BLOCK_BYTES
+        };
+        let Some((width, kind)) =
+            detect_2d_metatile_grid_block(&rom[pos..pos + probe_len], effective_len)
+        else {
+            pos += GRID_2D_SCAN_STEP;
+            continue;
+        };
+
+        let run_start = pos;
+        let mut run_end = pos + probe_len;
+        let mut cursor = run_end;
+        let ext_len = probe_len;
+        while cursor + ext_len <= end {
+            let blk = &rom[cursor..cursor + ext_len];
+            if let Some((w2, k2)) = detect_2d_metatile_grid_block(blk, effective_len) {
+                if w2 == width && k2 == kind {
+                    run_end = cursor + ext_len;
+                    cursor = run_end;
+                    continue;
+                }
+            }
+            break;
+        }
+
+        let (trim_start, trim_end) =
+            trim_padding_aligned(&rom[run_start..run_end], run_start, 4, 128);
+        let run_len = (trim_end.saturating_sub(trim_start)) & !3;
+        if run_len >= MIN_METATILE_GRID_2D_BYTES {
+            let slice = &rom[trim_start..trim_start + run_len];
+            if !is_pure_padding_block(slice)
+                && !is_repeating_fill_pattern(slice)
+                && !has_large_interior_pad_run(slice, MAX_INTERIOR_PAD_RUN)
+                && !le_region_has_code_signature(slice)
+            {
+                out.push(MetatileGrid2d {
+                    offset: trim_start,
+                    size: run_len,
+                    width,
+                    kind,
+                });
+                pos = (trim_start + run_len + 3) & !3;
+                continue;
+            }
+        }
+        pos = run_end.max(run_start + GRID_2D_SCAN_STEP);
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2674,5 +3265,89 @@ mod tests {
             mixed.extend_from_slice(&[0x00, 0x48, 0x48, 0x48, 0x48, 0x48, 0x48, 0x00]);
         }
         assert!(le_block_has_code_signature(&mixed));
+    }
+
+    #[test]
+    fn detects_uniform_tilemaps_and_rejects_debug_sentinels() {
+        // Adjacency-validated 512 B uniform palette-2 tilemap (0x2001)
+        let mut adj_tm = Vec::with_capacity(512);
+        for _ in 0..256 {
+            adj_tm.extend_from_slice(&0x2001u16.to_le_bytes());
+        }
+        let (rom_a, off_a) = wrap_in_rom(&adj_tm);
+        let hits_adj =
+            scan_uniform_tilemaps_in_range(&rom_a, off_a, off_a + adj_tm.len(), true, false);
+        assert_eq!(hits_adj.len(), 1);
+        assert_eq!(hits_adj[0].dominant_entry, 0x2001);
+        assert_eq!(hits_adj[0].size, 512);
+        // Without adjacency, 512 B pal-2 run must NOT be claimed
+        assert!(
+            scan_uniform_tilemaps_in_range(&rom_a, off_a, off_a + adj_tm.len(), false, false)
+                .is_empty()
+        );
+
+        // Standalone 1200 B (30x20) GBA pal-0 screenblock tilemap (0x001D)
+        let mut screen = Vec::with_capacity(1200);
+        for _ in 0..600 {
+            screen.extend_from_slice(&0x001Du16.to_le_bytes());
+        }
+        let (rom_s, off_s) = wrap_in_rom(&screen);
+        let hits_s =
+            scan_uniform_tilemaps_in_range(&rom_s, off_s, off_s + screen.len(), false, false);
+        assert_eq!(hits_s.len(), 1);
+        assert_eq!(hits_s[0].size, 1200);
+
+        // Debug sentinel 0xDEAD / constant-byte 0x5A5A must always be rejected
+        let mut dbg = Vec::with_capacity(2048);
+        for _ in 0..1024 {
+            dbg.extend_from_slice(&0xDEADu16.to_le_bytes());
+        }
+        let (rom_d, off_d) = wrap_in_rom(&dbg);
+        assert!(
+            scan_uniform_tilemaps_in_range(&rom_d, off_d, off_d + dbg.len(), true, true).is_empty()
+        );
+    }
+
+    #[test]
+    fn detects_2d_metatile_grids_and_rejects_unrolled_thumb() {
+        // 32x32 8-bit level metatile/collision grid (1024 B) with walls, rooms, and horizontal platforms
+        let mut grid = vec![0u8; 32 * 32];
+        for r in 0..32 {
+            for c in 0..32 {
+                grid[r * 32 + c] = if c <= 1 || c >= 30 {
+                    1
+                } else if r >= 24 {
+                    6 + ((c / 4) as u8 % 3)
+                } else if (c / 4) % 3 == 1 {
+                    2 + ((c / 4) as u8 % 4)
+                } else if (c / 3) % 5 == 2 {
+                    9
+                } else {
+                    0
+                };
+            }
+        }
+        let (rom_g, off_g) = wrap_in_rom(&grid);
+        let hits = scan_2d_metatile_grids_in_range(&rom_g, off_g, off_g + grid.len());
+        assert!(!hits.is_empty(), "should detect 32-byte-row 2D metatile grid");
+        let row_bytes = if hits[0].kind == MetatileGridKind::Grid8Bit {
+            hits[0].width
+        } else {
+            hits[0].width * 2
+        };
+        assert_eq!(row_bytes, 32);
+
+        // Unrolled Thumb-16 loop body (no PUSH/POP/BX/BL) must be rejected
+        let pattern: [u16; 16] = [
+            0x4661, 0x680F, 0x0100, 0x19C0, 0x7980, 0x1C3D, 0x2840, 0xD017,
+            0x0E18, 0x0100, 0x1940, 0x7980, 0x0040, 0x4468, 0x4680, 0x8008,
+        ];
+        let mut thumb = Vec::with_capacity(512);
+        for _ in 0..16 {
+            for &hw in &pattern {
+                thumb.extend_from_slice(&hw.to_le_bytes());
+            }
+        }
+        assert!(le_block_has_code_signature(&thumb));
     }
 }

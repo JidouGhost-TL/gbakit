@@ -29,8 +29,8 @@ use serde::{Deserialize, Serialize};
 use crate::formats::contiguous_typed_banks::{region_has_code_signature, window_has_code_signature};
 use crate::{HEADER_SIZE, MAX_ROM_SIZE, ROM_BUS_BASE};
 
-/// Minimum byte length for a contiguous 4bpp tileset bank (512 B = 16 tiles).
-pub const MIN_TILES_4BPP_BYTES: usize = 512;
+/// Minimum byte length for a contiguous 4bpp tileset bank (256 B = 8 tiles).
+pub const MIN_TILES_4BPP_BYTES: usize = 256;
 /// Block size for 4bpp tileset scanning (512 B = 16 tiles).
 const TILES_4BPP_BLOCK_BYTES: usize = 512;
 /// Step size when scanning for 4bpp tileset blocks (128 B = 4 tiles).
@@ -43,15 +43,15 @@ const TILEMAP_BLOCK_BYTES: usize = 512;
 /// Step size when scanning for BG tilemap blocks (128 B = 64 `u16` entries).
 const TILEMAP_SCAN_STEP: usize = 128;
 
-/// Minimum byte length for a contiguous 8bpp tileset / Mode-4 bitmap bank (512 B = 8 tiles).
-pub const MIN_TILES_8BPP_BYTES: usize = 512;
+/// Minimum byte length for a contiguous 8bpp tileset / Mode-4 bitmap bank (256 B = 4 tiles).
+pub const MIN_TILES_8BPP_BYTES: usize = 256;
 /// Block size for 8bpp tileset scanning (512 B = 8 tiles).
 const TILES_8BPP_BLOCK_BYTES: usize = 512;
 /// Step size when scanning for 8bpp tileset blocks (128 B = 2 tiles).
 const TILES_8BPP_SCAN_STEP: usize = 128;
 
-/// Minimum byte length for a contiguous 15-bit RGB555 direct-color bitmap bank (1 KiB = 512 pixels).
-pub const MIN_BITMAP_RGB555_BYTES: usize = 1024;
+/// Minimum byte length for a contiguous 15-bit RGB555 direct-color bitmap bank (512 B = 256 pixels).
+pub const MIN_BITMAP_RGB555_BYTES: usize = 512;
 /// Block size for RGB555 bitmap scanning (512 B = 256 pixels).
 const BITMAP_RGB555_BLOCK_BYTES: usize = 512;
 /// Step size when scanning for RGB555 bitmap blocks (256 B = 128 pixels).
@@ -213,15 +213,32 @@ fn gfx_block_has_code_signature(blk: &[u8]) -> bool {
         return true;
     }
 
-    // Check Thumb16 PUSH {lr}, POP {pc}, BX lr, and BL pairs.
+    // Check Thumb16 PUSH {lr}, POP {pc}, BX lr, BL pairs, and unrolled Thumb-16 function bodies.
     let hws = blk.as_chunks::<2>().0;
     let mut push_lr = 0usize;
     let mut pop_pc = 0usize;
     let mut bx_lr = 0usize;
     let mut bl_pairs = 0usize;
+    let mut mov_reg = 0usize;
+    let mut pc_ldr = 0usize;
+    let mut cond_br = 0usize;
+    let mut uncond_br = 0usize;
+    let mut add_sub_reg = 0usize;
+    let mut ldr_str_imm = 0usize;
+    let mut mov_cmp_imm = 0usize;
+    let mut alu_op = 0usize;
+    let mut hi_reg_op = 0usize;
+    let mut shift_imm = 0usize;
+    let mut core_thumb = 0usize;
 
+    let mut same_hw = 0usize;
+    let mut prev_hw: Option<u16> = None;
     for i in 0..hws.len() {
         let hw = u16::from_le_bytes(hws[i]);
+        if prev_hw == Some(hw) {
+            same_hw += 1;
+        }
+        prev_hw = Some(hw);
         let lo = (hw & 0xFF) as u8;
         let is_valid_rlist = matches!(
             lo,
@@ -235,6 +252,37 @@ fn gfx_block_has_code_signature(blk: &[u8]) -> bool {
             pop_pc += 1;
         } else if hw == 0x4770 {
             bx_lr += 1;
+        }
+        if (hw & 0xF800) == 0x4800 {
+            pc_ldr += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFFC0) == 0x1C00 {
+            mov_reg += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x1800 {
+            add_sub_reg += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
+            ldr_str_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x2000 {
+            mov_cmp_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x4000 {
+            alu_op += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x4400 {
+            hi_reg_op += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0 {
+            shift_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0xD000 && (hw & 0x0F00) < 0x0E00 {
+            cond_br += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF800) == 0xE000 {
+            uncond_br += 1;
+            core_thumb += 1;
         }
 
         if i + 1 < hws.len() {
@@ -258,7 +306,23 @@ fn gfx_block_has_code_signature(blk: &[u8]) -> bool {
         }
     }
 
-    if push_lr >= 1 || pop_pc >= 1 || bx_lr >= 2 || bl_pairs >= 2 {
+    let thumb_families = usize::from(mov_reg >= 2)
+        + usize::from(pc_ldr >= 2)
+        + usize::from(cond_br + uncond_br >= 2)
+        + usize::from(ldr_str_imm >= 6)
+        + usize::from(add_sub_reg >= 3)
+        + usize::from(mov_cmp_imm >= 4)
+        + usize::from(alu_op >= 3)
+        + usize::from(hi_reg_op >= 4);
+    let unrolled_thumb = hws.len() >= 64
+        && same_hw * 100 < hws.len() * 10
+        && (cond_br + uncond_br >= 2 || pc_ldr >= 3)
+        && (mov_reg >= 3 || (hi_reg_op >= 4 && add_sub_reg >= 4 && shift_imm >= 6))
+        && ldr_str_imm >= 6
+        && thumb_families >= 4
+        && core_thumb * 100 >= hws.len() * 55;
+
+    if push_lr >= 1 || pop_pc >= 1 || bx_lr >= 2 || bl_pairs >= 2 || unrolled_thumb {
         return true;
     }
     false
@@ -746,17 +810,18 @@ fn block_passes_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
     {
         return false;
     }
+    let s = compute_4bpp_block_stats(blk);
+    if s.total_tiles < 16 || s.non_empty_tiles * 5 < s.total_tiles || s.distinct_bytes < 5 {
+        return false;
+    }
     // Reject 2-byte / 4-byte repeating debug/padding fills (e.g. 0xDEADBEEF, 0xAA55AA55)
-    if blk.len() >= 32 {
+    // only when distinct byte cardinality is low (<= 8), so vertically-flat 4bpp tilesets
+    // (where 4-byte rows repeat inside each tile) are never falsely rejected.
+    if s.distinct_bytes <= 8 && blk.len() >= 32 {
         let rep4 = blk.windows(5).filter(|w| w[0] == w[4]).count();
         if rep4 * 100 >= (blk.len() - 4) * 85 {
             return false;
         }
-    }
-
-    let s = compute_4bpp_block_stats(blk);
-    if s.total_tiles < 16 || s.non_empty_tiles * 5 < s.total_tiles || s.distinct_bytes < 5 {
-        return false;
     }
     // Reject sparse 0x00/0xFF binary bitmasks (collision masks / 1bpp alpha masks),
     // single non-zero fill-byte dominated blocks (e.g. 75% 0x5A/0xAA fill boundaries),
@@ -812,7 +877,33 @@ fn block_passes_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
             max_odd = *co;
         }
     }
-    if max_odd * 100 >= half * 70 && max_even * 100 < half * 45 {
+    if (max_odd * 100 >= half * 70 && max_even * 100 < half * 45)
+        || (max_even * 100 >= half * 70 && max_odd * 100 < half * 45)
+    {
+        return false;
+    }
+    // Reject Shift-JIS Japanese/full-width text (lead bytes 0x81..=0x84, trail 0x40..=0xFC)
+    // and UTF-16LE ASCII text (odd bytes 0x00, even bytes printable ASCII).
+    let sjis_pairs = blk
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .filter(|&&p| {
+            ((0x81..=0x84).contains(&p[0]) && (0x40..=0xFC).contains(&p[1]))
+                || ((0x81..=0x84).contains(&p[1]) && (0x40..=0xFC).contains(&p[0]))
+        })
+        .count();
+    if sjis_pairs * 100 >= half * 45 {
+        return false;
+    }
+    let utf16_hi0 = blk.as_chunks::<2>().0.iter().filter(|&&p| p[1] == 0x00).count();
+    let utf16_print = blk
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .filter(|&&p| p[1] == 0x00 && ((0x20..=0x7E).contains(&p[0]) || p[0] == 0x00))
+        .count();
+    if utf16_hi0 * 100 >= half * 70 && utf16_print * 100 >= utf16_hi0 * 80 {
         return false;
     }
     // Reject big-endian / coordinate ramp tables like (0x0f02, 0x0f03, 0x0f04, ...)
@@ -884,12 +975,23 @@ fn block_passes_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         && s.mean_unique_nibbles <= 14.3
         && s.entropy <= 6.95
         && s.vert_byte_match_s4_nz >= s.vert_byte_match_s8_nz + 0.015;
+    // Detailed shaded 4bpp textures with moderate exact nibble match + strong ±1 2D coherence
+    // and clear 4-byte row stride dominance over 8-byte stride
+    let detailed_shaded_4bpp = s.horiz_nib_match_nz >= 0.16
+        && s.vert_nib_match_nz >= 0.16
+        && s.horiz_nib_near_nz >= 0.30
+        && s.vert_nib_near_nz >= 0.28
+        && s.vert_byte_match_s4_nz >= 0.04
+        && s.mean_unique_nibbles <= 13.8
+        && s.entropy <= 6.85
+        && s.vert_byte_match_s4_nz >= s.vert_byte_match_s8_nz + 0.01;
     if !strong_4bpp
         && !moderate_4bpp
         && !vertical_shaded_4bpp
         && !dithered_4bpp
         && !horizontal_shaded_4bpp
         && !detailed_gradient_4bpp
+        && !detailed_shaded_4bpp
     {
         return false;
     }
@@ -900,6 +1002,94 @@ fn block_passes_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
         return false;
     }
     true
+}
+
+fn compact_block_passes_4bpp(blk: &[u8], effective_rom_len: usize) -> bool {
+    if blk.len() < MIN_TILES_4BPP_BYTES || !blk.len().is_multiple_of(32) {
+        return false;
+    }
+    if is_constant_or_padding_block(blk)
+        || gfx_block_has_code_signature(blk)
+        || is_text_like_block(blk)
+        || has_rom_pointer_cluster(blk, effective_rom_len)
+        || looks_like_pcm8_block(blk)
+    {
+        return false;
+    }
+    let zero_or_ff = blk.iter().filter(|&&b| b == 0x00 || b == 0xFF).count();
+    if zero_or_ff * 100 >= blk.len() * 82 {
+        return false;
+    }
+    let half = blk.len() / 2;
+    let mut odd_counts = [0usize; 256];
+    let mut even_counts = [0usize; 256];
+    let mut max_odd = 0usize;
+    let mut max_even = 0usize;
+    for pair in blk.as_chunks::<2>().0 {
+        let ce = &mut even_counts[pair[0] as usize];
+        *ce += 1;
+        if *ce > max_even {
+            max_even = *ce;
+        }
+        let co = &mut odd_counts[pair[1] as usize];
+        *co += 1;
+        if *co > max_odd {
+            max_odd = *co;
+        }
+    }
+    if (max_odd * 100 >= half * 70 && max_even * 100 < half * 45)
+        || (max_even * 100 >= half * 70 && max_odd * 100 < half * 45)
+    {
+        return false;
+    }
+    // Reject Shift-JIS Japanese/full-width text (lead bytes 0x81..=0x84, trail 0x40..=0xFC)
+    // and UTF-16LE ASCII text (odd bytes 0x00, even bytes printable ASCII).
+    let sjis_pairs = blk
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .filter(|&&p| {
+            ((0x81..=0x84).contains(&p[0]) && (0x40..=0xFC).contains(&p[1]))
+                || ((0x81..=0x84).contains(&p[1]) && (0x40..=0xFC).contains(&p[0]))
+        })
+        .count();
+    if sjis_pairs * 100 >= half * 45 {
+        return false;
+    }
+    let utf16_hi0 = blk.as_chunks::<2>().0.iter().filter(|&&p| p[1] == 0x00).count();
+    let utf16_print = blk
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .filter(|&&p| p[1] == 0x00 && ((0x20..=0x7E).contains(&p[0]) || p[0] == 0x00))
+        .count();
+    if utf16_hi0 * 100 >= half * 70 && utf16_print * 100 >= utf16_hi0 * 80 {
+        return false;
+    }
+    let s = compute_4bpp_block_stats(blk);
+    if s.total_tiles < 8
+        || s.non_empty_tiles < 4
+        || s.distinct_bytes < 6
+        || !(1.10..6.80).contains(&s.entropy)
+        || s.mean_unique_nibbles > 12.0
+    {
+        return false;
+    }
+    if s.distinct_bytes <= 8 {
+        let rep4 = blk.windows(5).filter(|w| w[0] == w[4]).count();
+        if rep4 * 100 >= (blk.len() - 4) * 85 {
+            return false;
+        }
+    }
+    if s.horiz_byte_match_nz > s.horiz_nib_match_nz + 0.08
+        && s.vert_byte_match_s8_nz > s.vert_byte_match_s4_nz + 0.08
+    {
+        return false;
+    }
+    s.horiz_nib_match_nz >= 0.30
+        && s.vert_nib_match_nz >= 0.30
+        && s.vert_byte_match_s4_nz >= 0.16
+        && s.vert_byte_match_s4_nz >= s.vert_byte_match_s8_nz + 0.05
 }
 
 fn validate_4bpp_bank_slice(slice: &[u8], effective_rom_len: usize) -> Result<usize, String> {
@@ -916,6 +1106,13 @@ fn validate_4bpp_bank_slice(slice: &[u8], effective_rom_len: usize) -> Result<us
     let overall_h = shannon_entropy(slice);
     if !(0.85..6.96).contains(&overall_h) {
         return Err(format!("4bpp tileset bank entropy {overall_h:.2} out of range"));
+    }
+    // Compact 256..511 B (8..15 tile) sprite sheet / icon bank
+    if slice.len() < TILES_4BPP_BLOCK_BYTES {
+        if compact_block_passes_4bpp(slice, effective_rom_len) {
+            return Ok(slice.len() / 32);
+        }
+        return Err("compact 4bpp sprite bank failed strict threshold".to_string());
     }
 
     let mut total_blocks = 0usize;
@@ -975,7 +1172,7 @@ pub fn scan_contiguous_tiles_4bpp_in_range(
         return Vec::new();
     }
 
-    let mut out = Vec::new();
+    let mut out: Vec<ContiguousTiles4bppBank> = Vec::new();
     while pos + MIN_TILES_4BPP_BYTES <= end {
         if rom[pos..pos + 4].iter().all(|&b| b == 0xFF) {
             pos += 4;
@@ -984,34 +1181,79 @@ pub fn scan_contiguous_tiles_4bpp_in_range(
         // Probe current phase first; if it fails cheap-prefiltered, probe 4-byte phases
         // then 2-byte odd-halfword phases within `[pos..pos+32)` so unaligned tileset banks lock onto phase.
         let mut seed_pos: Option<usize> = None;
-        if block_passes_4bpp(&rom[pos..pos + TILES_4BPP_BLOCK_BYTES], effective_len) {
-            seed_pos = Some(pos);
-        } else {
-            let probe = &rom[pos..pos + TILES_4BPP_BLOCK_BYTES];
-            if !is_constant_or_padding_block(probe)
-                && !gfx_block_has_code_signature(probe)
-                && !is_text_like_block(probe)
-                && !has_rom_pointer_cluster(probe, effective_len)
-                && !looks_like_pcm8_block(probe)
-            {
-                for ph in (4..32).step_by(4).chain((2..32).step_by(4)) {
-                    let cand = pos + ph;
-                    if cand + MIN_TILES_4BPP_BYTES <= end
-                        && block_passes_4bpp(
-                            &rom[cand..cand + TILES_4BPP_BLOCK_BYTES],
-                            effective_len,
-                        )
-                    {
-                        seed_pos = Some(cand);
-                        break;
+        let mut is_compact_seed = false;
+        if pos + TILES_4BPP_BLOCK_BYTES <= end {
+            if block_passes_4bpp(&rom[pos..pos + TILES_4BPP_BLOCK_BYTES], effective_len) {
+                seed_pos = Some(pos);
+            } else {
+                let probe = &rom[pos..pos + TILES_4BPP_BLOCK_BYTES];
+                if !is_constant_or_padding_block(probe)
+                    && !gfx_block_has_code_signature(probe)
+                    && !is_text_like_block(probe)
+                    && !has_rom_pointer_cluster(probe, effective_len)
+                    && !looks_like_pcm8_block(probe)
+                {
+                    for ph in (4..32).step_by(4).chain((2..32).step_by(4)) {
+                        let cand = pos + ph;
+                        if cand + TILES_4BPP_BLOCK_BYTES <= end
+                            && block_passes_4bpp(
+                                &rom[cand..cand + TILES_4BPP_BLOCK_BYTES],
+                                effective_len,
+                            )
+                        {
+                            seed_pos = Some(cand);
+                            break;
+                        }
                     }
                 }
             }
+        }
+        if seed_pos.is_none()
+            && pos + MIN_TILES_4BPP_BYTES <= end
+            && compact_block_passes_4bpp(&rom[pos..pos + MIN_TILES_4BPP_BYTES], effective_len)
+        {
+            seed_pos = Some(pos);
+            is_compact_seed = true;
         }
         let Some(sp) = seed_pos else {
             pos += TILES_4BPP_SCAN_STEP;
             continue;
         };
+
+        if is_compact_seed {
+            let mut run_end = sp + MIN_TILES_4BPP_BYTES;
+            while run_end + 64 <= end
+                && run_end - sp < TILES_4BPP_BLOCK_BYTES
+                && compact_block_passes_4bpp(&rom[run_end - 192..run_end + 64], effective_len)
+            {
+                run_end += 64;
+            }
+            let (trim_start, trim_end) = trim_gfx_padding(&rom[sp..run_end], sp, 32);
+            let run_len = trim_end.saturating_sub(trim_start);
+            if run_len >= MIN_TILES_4BPP_BYTES {
+                if let Ok(tile_count) =
+                    validate_4bpp_bank_slice(&rom[trim_start..trim_end], effective_len)
+                {
+                    if let Some(prev) = out.last_mut() {
+                        if prev.offset + prev.size == trim_start {
+                            prev.size += run_len;
+                            prev.tile_count += tile_count;
+                            pos = (run_end.saturating_add(1)) & !1;
+                            continue;
+                        }
+                    }
+                    out.push(ContiguousTiles4bppBank {
+                        offset: trim_start,
+                        size: run_len,
+                        tile_count,
+                    });
+                    pos = (run_end.saturating_add(1)) & !1;
+                    continue;
+                }
+            }
+            pos = run_end.max(sp + TILES_4BPP_SCAN_STEP);
+            continue;
+        }
 
         // Snap `run_start` past any leading 0xFF/0x00 padding inside the seed block
         // while preserving 32-byte tile alignment relative to `sp`.
@@ -1047,7 +1289,7 @@ pub fn scan_contiguous_tiles_4bpp_in_range(
                 break;
             }
         }
-        // Tail-extend in 128B (4-tile) steps when the remaining tail matches the bank's 4bpp signature
+        // Tail-extend in 128B (4-tile) then 64B (2-tile) steps when the remaining tail matches 4bpp
         while run_end + 128 <= end && run_end >= run_start + TILES_4BPP_BLOCK_BYTES {
             let tail = &rom[run_end..run_end + 128];
             let overlap_blk = &rom[run_end + 128 - TILES_4BPP_BLOCK_BYTES..run_end + 128];
@@ -1058,6 +1300,20 @@ pub fn scan_contiguous_tiles_4bpp_in_range(
                 && block_passes_4bpp(overlap_blk, effective_len)
             {
                 run_end += 128;
+            } else {
+                break;
+            }
+        }
+        while run_end + 64 <= end && run_end >= run_start + TILES_4BPP_BLOCK_BYTES {
+            let tail = &rom[run_end..run_end + 64];
+            let overlap_blk = &rom[run_end + 64 - TILES_4BPP_BLOCK_BYTES..run_end + 64];
+            if !is_constant_or_padding_block(tail)
+                && !gfx_block_has_code_signature(tail)
+                && !is_text_like_block(tail)
+                && !has_rom_pointer_cluster(tail, effective_len)
+                && block_passes_4bpp(overlap_blk, effective_len)
+            {
+                run_end += 64;
             } else {
                 break;
             }
@@ -1514,7 +1770,7 @@ fn compute_8bpp_block_stats(blk: &[u8]) -> Tiles8bppBlockStats {
     // Linear 8bpp bitmap vertical strides (Mode-4 240B/row, plus common sprite/texture widths)
     let mut best_linear_v = 0.0f64;
     let mut best_linear_v_near = 0.0f64;
-    for &stride in &[240usize, 160, 128, 120, 96, 80, 64, 48, 32, 24, 16] {
+    for &stride in &[256usize, 240, 160, 128, 120, 96, 80, 64, 48, 32, 24, 16] {
         if sample.len() >= stride * 2 {
             let mut tot = 0usize;
             let mut mat = 0usize;
@@ -1730,6 +1986,48 @@ fn classify_8bpp_block(blk: &[u8], effective_rom_len: usize) -> Option<Tiles8bpp
     None
 }
 
+fn compact_classify_8bpp_block(blk: &[u8], effective_rom_len: usize) -> Option<Tiles8bppLayout> {
+    if blk.len() < MIN_TILES_8BPP_BYTES || !blk.len().is_multiple_of(64) {
+        return None;
+    }
+    if is_constant_or_padding_block(blk)
+        || gfx_block_has_code_signature(blk)
+        || is_text_like_block(blk)
+        || has_rom_pointer_cluster(blk, effective_rom_len)
+        || looks_like_pcm8_block(blk)
+    {
+        return None;
+    }
+    let rep4 = blk.windows(5).filter(|w| w[0] == w[4]).count();
+    let rep8 = blk.windows(9).filter(|w| w[0] == w[8]).count();
+    if rep4 * 100 >= (blk.len() - 4) * 85 || rep8 * 100 >= (blk.len() - 8) * 75 {
+        return None;
+    }
+    let s = compute_8bpp_block_stats(blk);
+    if s.total_bytes == 0
+        || s.distinct_bytes < 10
+        || s.non_zero_bytes * 10 < s.total_bytes
+        || !(1.20..=6.80).contains(&s.entropy)
+    {
+        return None;
+    }
+    if s.horiz_byte_match_nz >= 0.28
+        && s.vert_byte_match_linear_nz >= 0.30
+        && s.vert_byte_match_linear_nz > s.vert_byte_match_s8_nz + 0.06
+        && s.horiz_byte_match_nz > s.horiz_nib_match_nz + 0.08
+    {
+        return Some(Tiles8bppLayout::Mode4Bitmap);
+    }
+    if s.horiz_byte_match_nz >= 0.28
+        && s.vert_byte_match_s8_nz >= 0.28
+        && s.vert_byte_match_s8_nz > s.vert_byte_match_s4_nz + 0.05
+        && s.horiz_byte_match_nz > s.horiz_nib_match_nz + 0.08
+    {
+        return Some(Tiles8bppLayout::Tiled8x8);
+    }
+    None
+}
+
 fn validate_8bpp_bank_slice(
     slice: &[u8],
     effective_rom_len: usize,
@@ -1747,6 +2045,12 @@ fn validate_8bpp_bank_slice(
     let overall_h = shannon_entropy(slice);
     if !(0.90..=6.98).contains(&overall_h) {
         return Err(format!("8bpp tileset bank entropy {overall_h:.2} out of range"));
+    }
+    if slice.len() < TILES_8BPP_BLOCK_BYTES {
+        if let Some(layout) = compact_classify_8bpp_block(slice, effective_rom_len) {
+            return Ok((slice.len() / 64, layout));
+        }
+        return Err("compact 8bpp sprite bank failed strict threshold".to_string());
     }
 
     let mut total_blocks = 0usize;
@@ -1816,7 +2120,7 @@ pub fn scan_contiguous_tiles_8bpp_in_range(
         return Vec::new();
     }
 
-    let mut out = Vec::new();
+    let mut out: Vec<ContiguousTiles8bppBank> = Vec::new();
     while pos + MIN_TILES_8BPP_BYTES <= end {
         if rom[pos..pos + 4].iter().all(|&b| b == 0xFF) {
             pos += 4;
@@ -1825,37 +2129,89 @@ pub fn scan_contiguous_tiles_8bpp_in_range(
         // Probe current 4-byte phase first; if it fails cheap-prefiltered, probe 8-byte phases
         // within `[pos..pos+64)` (plus `pos+4`) to lock onto unaligned 64B tile boundaries.
         let mut seed_pos: Option<usize> = None;
-        if classify_8bpp_block(&rom[pos..pos + TILES_8BPP_BLOCK_BYTES], effective_len).is_some() {
-            seed_pos = Some(pos);
-        } else {
-            let probe = &rom[pos..pos + TILES_8BPP_BLOCK_BYTES];
-            if !is_constant_or_padding_block(probe)
-                && !gfx_block_has_code_signature(probe)
-                && !is_text_like_block(probe)
-                && !has_rom_pointer_cluster(probe, effective_len)
-                && !looks_like_pcm8_block(probe)
+        let mut is_compact_seed = false;
+        if pos + TILES_8BPP_BLOCK_BYTES <= end {
+            if classify_8bpp_block(&rom[pos..pos + TILES_8BPP_BLOCK_BYTES], effective_len).is_some()
             {
-                for &ph in &[
-                    8usize, 16, 24, 32, 40, 48, 56, 4, 12, 20, 28, 36, 44, 52, 60, 2, 6, 10, 14,
-                ] {
-                    let cand = pos + ph;
-                    if cand + MIN_TILES_8BPP_BYTES <= end
-                        && classify_8bpp_block(
-                            &rom[cand..cand + TILES_8BPP_BLOCK_BYTES],
-                            effective_len,
-                        )
-                        .is_some()
-                    {
-                        seed_pos = Some(cand);
-                        break;
+                seed_pos = Some(pos);
+            } else {
+                let probe = &rom[pos..pos + TILES_8BPP_BLOCK_BYTES];
+                if !is_constant_or_padding_block(probe)
+                    && !gfx_block_has_code_signature(probe)
+                    && !is_text_like_block(probe)
+                    && !has_rom_pointer_cluster(probe, effective_len)
+                    && !looks_like_pcm8_block(probe)
+                {
+                    for &ph in &[
+                        8usize, 16, 24, 32, 40, 48, 56, 4, 12, 20, 28, 36, 44, 52, 60, 2, 6, 10, 14,
+                    ] {
+                        let cand = pos + ph;
+                        if cand + TILES_8BPP_BLOCK_BYTES <= end
+                            && classify_8bpp_block(
+                                &rom[cand..cand + TILES_8BPP_BLOCK_BYTES],
+                                effective_len,
+                            )
+                            .is_some()
+                        {
+                            seed_pos = Some(cand);
+                            break;
+                        }
                     }
                 }
             }
+        }
+        if seed_pos.is_none()
+            && pos + MIN_TILES_8BPP_BYTES <= end
+            && out
+                .last()
+                .is_none_or(|prev| pos >= prev.offset + prev.size + TILES_8BPP_BLOCK_BYTES)
+            && compact_classify_8bpp_block(&rom[pos..pos + MIN_TILES_8BPP_BYTES], effective_len)
+                .is_some()
+        {
+            seed_pos = Some(pos);
+            is_compact_seed = true;
         }
         let Some(sp) = seed_pos else {
             pos += TILES_8BPP_SCAN_STEP;
             continue;
         };
+
+        if is_compact_seed {
+            let mut run_end = sp + MIN_TILES_8BPP_BYTES;
+            while run_end + 64 <= end
+                && run_end - sp < TILES_8BPP_BLOCK_BYTES
+                && compact_classify_8bpp_block(&rom[run_end - 192..run_end + 64], effective_len)
+                    .is_some()
+            {
+                run_end += 64;
+            }
+            let (trim_start, trim_end) = trim_gfx_padding(&rom[sp..run_end], sp, 64);
+            let run_len = trim_end.saturating_sub(trim_start);
+            if run_len >= MIN_TILES_8BPP_BYTES {
+                if let Ok((tile_count, layout)) =
+                    validate_8bpp_bank_slice(&rom[trim_start..trim_end], effective_len)
+                {
+                    if let Some(prev) = out.last_mut() {
+                        if prev.offset + prev.size == trim_start {
+                            prev.size += run_len;
+                            prev.tile_count += tile_count;
+                            pos = (run_end.saturating_add(1)) & !1;
+                            continue;
+                        }
+                    }
+                    out.push(ContiguousTiles8bppBank {
+                        offset: trim_start,
+                        size: run_len,
+                        tile_count,
+                        layout,
+                    });
+                    pos = (run_end.saturating_add(1)) & !1;
+                    continue;
+                }
+            }
+            pos = run_end.max(sp + TILES_8BPP_SCAN_STEP);
+            continue;
+        }
 
         let (snapped_start, _) =
             trim_gfx_padding(&rom[sp..sp + TILES_8BPP_BLOCK_BYTES], sp, 64);
@@ -1893,7 +2249,7 @@ pub fn scan_contiguous_tiles_8bpp_in_range(
                 break;
             }
         }
-        // Tail-extend in 128B (2-tile) steps when the remaining tail stays valid 8bpp data
+        // Tail-extend in 128B (2-tile) then 64B (1-tile) steps when the remaining tail stays valid 8bpp
         while run_end + 128 <= end && run_end >= run_start + TILES_8BPP_BLOCK_BYTES {
             let tail = &rom[run_end..run_end + 128];
             let overlap_blk = &rom[run_end + 128 - TILES_8BPP_BLOCK_BYTES..run_end + 128];
@@ -1904,6 +2260,20 @@ pub fn scan_contiguous_tiles_8bpp_in_range(
                 && classify_8bpp_block(overlap_blk, effective_len).is_some()
             {
                 run_end += 128;
+            } else {
+                break;
+            }
+        }
+        while run_end + 64 <= end && run_end >= run_start + TILES_8BPP_BLOCK_BYTES {
+            let tail = &rom[run_end..run_end + 64];
+            let overlap_blk = &rom[run_end + 64 - TILES_8BPP_BLOCK_BYTES..run_end + 64];
+            if !is_constant_or_padding_block(tail)
+                && !gfx_block_has_code_signature(tail)
+                && !is_text_like_block(tail)
+                && !has_rom_pointer_cluster(tail, effective_len)
+                && classify_8bpp_block(overlap_blk, effective_len).is_some()
+            {
+                run_end += 64;
             } else {
                 break;
             }
@@ -2149,6 +2519,54 @@ fn validate_bitmap_rgb555_bank_slice(
             valid_blocks += 1;
         }
         pos += BITMAP_RGB555_BLOCK_BYTES;
+    }
+    if total_blocks == 1 {
+        // Strict single-block (512..1023 B) RGB555 bitmap check: require unmistakable 2D smoothness,
+        // non-trivial horizontal flat pixel runs (rejecting 1D arithmetic/XOR ramps), and non-zero
+        // vertical variation (rejecting exact 1D periodic patterns).
+        if valid_blocks == 1 {
+            let pixels = slice[..BITMAP_RGB555_BLOCK_BYTES].as_chunks::<2>().0;
+            let n = pixels.len();
+            let mut sum_h = 0u64;
+            let mut exact_h = 0usize;
+            let mut distinct: HashSet<u16> = HashSet::new();
+            for i in 0..n {
+                let w = u16::from_le_bytes(pixels[i]);
+                if distinct.len() < 32 {
+                    distinct.insert(w);
+                }
+                if i > 0 {
+                    let p = u16::from_le_bytes(pixels[i - 1]);
+                    if p == w {
+                        exact_h += 1;
+                    }
+                    sum_h += u64::from(rgb555_manhattan(p, w));
+                }
+            }
+            let mean_h = sum_h as f64 / (n - 1) as f64;
+            let mut best_v = f64::MAX;
+            for &stride in &[128usize, 96, 80, 64, 48, 32, 24, 16, 8] {
+                if n >= stride * 2 {
+                    let mut sv = 0u64;
+                    let vp = n - stride;
+                    for i in 0..vp {
+                        sv += u64::from(rgb555_manhattan(
+                            u16::from_le_bytes(pixels[i]),
+                            u16::from_le_bytes(pixels[i + stride]),
+                        ));
+                    }
+                    best_v = best_v.min(sv as f64 / vp as f64);
+                }
+            }
+            if distinct.len() >= 20
+                && exact_h * 100 >= (n - 1) * 12
+                && mean_h <= 9.5
+                && (0.05..=10.5).contains(&best_v)
+            {
+                return Ok(slice.len() / 2);
+            }
+        }
+        return Err("512B RGB555 bitmap bank failed strict single-block threshold".to_string());
     }
     let min_pct = if total_blocks < 4 { 100 } else { 80 };
     if total_blocks < 2 || valid_blocks * 100 < total_blocks * min_pct {
@@ -2666,5 +3084,37 @@ mod tests {
         assert!(scan_contiguous_tiles_4bpp(&rom).is_empty());
         assert!(scan_contiguous_tiles_8bpp(&rom).is_empty());
         assert!(scan_contiguous_tilemaps(&rom).is_empty());
+    }
+
+    #[test]
+    fn detects_compact_256b_4bpp_and_512b_rgb555() {
+        // Compact 8-tile (256 B) 4bpp sprite sheet
+        let mut rom = vec![0xFFu8; 0x1000];
+        let sprite = make_synthetic_4bpp_tileset(8);
+        assert_eq!(sprite.len(), 256);
+        rom.extend_from_slice(&sprite);
+        rom.extend_from_slice(&vec![0xFFu8; 0x400]);
+
+        let found4 = scan_contiguous_tiles_4bpp(&rom);
+        assert_eq!(found4.len(), 1);
+        assert_eq!(found4[0].offset, 0x1000);
+        assert_eq!(found4[0].size, 256);
+
+        // Compact 512 B (16x16) smooth 15-bit RGB555 direct-color icon bitmap
+        let mut rom_rgb = vec![0xFFu8; 0x1000];
+        for y in 0u16..16 {
+            for x in 0u16..16 {
+                let r = (x / 2 + 2) & 0x1F;
+                let g = (y / 2 + 4) & 0x1F;
+                let b = ((x + y) / 2 + 2) & 0x1F;
+                let px = r | (g << 5) | (b << 10);
+                rom_rgb.extend_from_slice(&px.to_le_bytes());
+            }
+        }
+        rom_rgb.extend_from_slice(&vec![0xFFu8; 0x400]);
+        let found_rgb = scan_contiguous_bitmaps_rgb555(&rom_rgb);
+        assert_eq!(found_rgb.len(), 1);
+        assert_eq!(found_rgb[0].offset, 0x1000);
+        assert_eq!(found_rgb[0].size, 512);
     }
 }
