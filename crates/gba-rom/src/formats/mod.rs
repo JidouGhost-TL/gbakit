@@ -107,15 +107,18 @@ pub mod lha_lh5;
 pub mod low_entropy_struct;
 pub mod lv_dir;
 pub mod magicpockets_vfs;
+pub mod majesco_boxing;
 pub mod map0;
 pub mod marker_bundles;
 pub mod mass_media_adpcm;
 pub mod mass_media_bolt;
 pub mod mbm_mcm;
+pub mod metro3d_anim;
 pub mod mindseye_lz;
 pub mod mistic_burp;
 pub mod mit_p34;
 pub mod mobius;
+pub mod mobius_rle_sprite;
 pub mod morgen_vfs;
 pub mod mto0;
 pub mod mto_gta_bank;
@@ -161,6 +164,7 @@ pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
 pub mod vanguard_pack;
 pub mod vd_dev_vc;
+pub mod virtucraft_sprite;
 pub mod visual_impact;
 pub mod visual_impact_v1;
 pub mod vv_anim_bank;
@@ -435,6 +439,18 @@ pub const FORMAT_ID_COMM10_SPRITE_PACK: &str = "studio.comm10-sprite-pack";
 
 /// Canonical format ID for Banpresto Super Robot Taisen `0xE0` 12-bit encoded text/script banks (`text.srw-e0`).
 pub const FORMAT_ID_SRW_E0_TEXT: &str = "text.srw-e0";
+
+/// Canonical format ID for Midway / Virtucraft OAM + BIOS-LZ77 sprite banks (`studio.virtucraft-sprite-bank`).
+pub const FORMAT_ID_VIRTUCRAFT_SPRITE_BANK: &str = "studio.virtucraft-sprite-bank";
+
+/// Canonical format ID for Majesco / Digital Factory 8-slice nibble-RLE sprite & tilemap banks (`studio.majesco-boxing-bank`).
+pub const FORMAT_ID_MAJESCO_BOXING_BANK: &str = "studio.majesco-boxing-bank";
+
+/// Canonical format ID for THQ / Metro3D RLE + Okumura-LZSS multi-frame dancer animation clips (`studio.metro3d-anim-bank`).
+pub const FORMAT_ID_METRO3D_ANIM_BANK: &str = "studio.metro3d-anim-bank";
+
+/// Canonical format ID for Mobius Entertainment row-based scanline-RLE sprite banks (`studio.mobius-rle-sprite-bank`).
+pub const FORMAT_ID_MOBIUS_RLE_SPRITE_BANK: &str = "studio.mobius-rle-sprite-bank";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -924,6 +940,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(hudson80::scan_hudson80(rom));
     found.extend(comm10_sprite::scan_comm10_sprite_packs(rom));
     found.extend(srw_text::scan_srw_e0_text(rom));
+    // Wave N1 (Virtucraft MK Sprite Banks, Majesco Boxing Banks, Metro3D Anim Banks, Mobius Scanline-RLE Sprites)
+    found.extend(virtucraft_sprite::scan_virtucraft_sprite_banks(rom));
+    found.extend(majesco_boxing::scan_majesco_boxing_banks(rom));
+    found.extend(metro3d_anim::scan_metro3d_anim_banks(rom));
+    found.extend(mobius_rle_sprite::scan_mobius_rle_sprite_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1756,6 +1777,10 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
+        FORMAT_ID_VIRTUCRAFT_SPRITE_BANK => virtucraft_sprite::validate(slice),
+        FORMAT_ID_MAJESCO_BOXING_BANK => majesco_boxing::validate(slice),
+        FORMAT_ID_METRO3D_ANIM_BANK => metro3d_anim::validate(slice),
+        FORMAT_ID_MOBIUS_RLE_SPRITE_BANK => mobius_rle_sprite::validate(slice),
         other => Err(format!("unknown studio format_id {other:?}")),
     }
 }

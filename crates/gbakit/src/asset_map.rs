@@ -19,7 +19,8 @@ use gba_compress::{
     decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa,
     decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_mugenborg_lz,
-    decode_lha, decode_lz11, decode_lz77, decode_mindseye_lz, decode_natsume_le, decode_nsp8,
+    decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
+    decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
@@ -113,6 +114,8 @@ use gba_rom::{
     FORMAT_ID_IN2GAMES_LZSS, FORMAT_ID_SILICON_DREAMS_RLE,
     FORMAT_ID_BACKBONE_INDEXED_TILEBANK, FORMAT_ID_FLUID_TILEMAP_BANK,
     FORMAT_ID_TOSE_70, FORMAT_ID_HUDSON_80, FORMAT_ID_COMM10_SPRITE_PACK, FORMAT_ID_SRW_E0_TEXT,
+    FORMAT_ID_VIRTUCRAFT_SPRITE_BANK, FORMAT_ID_MAJESCO_BOXING_BANK,
+    FORMAT_ID_METRO3D_ANIM_BANK, FORMAT_ID_MOBIUS_RLE_SPRITE_BANK,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -603,7 +606,14 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_VISUAL_IMPACT_VFS
                 | FORMAT_ID_VISUAL_IMPACT_VFS_V1,
         ) => 90,
-        Some(FORMAT_ID_BACKBONE_INDEXED_TILEBANK | FORMAT_ID_FLUID_TILEMAP_BANK) => 89,
+        Some(
+            FORMAT_ID_BACKBONE_INDEXED_TILEBANK
+                | FORMAT_ID_FLUID_TILEMAP_BANK
+                | FORMAT_ID_VIRTUCRAFT_SPRITE_BANK
+                | FORMAT_ID_MAJESCO_BOXING_BANK
+                | FORMAT_ID_METRO3D_ANIM_BANK
+                | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK,
+        ) => 89,
         Some(FORMAT_ID_IN2GAMES_LZSS | FORMAT_ID_SILICON_DREAMS_RLE) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
@@ -1000,6 +1010,10 @@ fn generate_asset_map_inner(
                     90
                 } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM
                     || ext.format_id == FORMAT_ID_CAMELOT_M4A_DPCM
+                    || ext.format_id == FORMAT_ID_VIRTUCRAFT_SPRITE_BANK
+                    || ext.format_id == FORMAT_ID_MAJESCO_BOXING_BANK
+                    || ext.format_id == FORMAT_ID_METRO3D_ANIM_BANK
+                    || ext.format_id == FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
                 {
                     89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
@@ -6197,6 +6211,10 @@ fn test_decode_entry(
             | FORMAT_ID_HUDSON_80
             | FORMAT_ID_COMM10_SPRITE_PACK
             | FORMAT_ID_SRW_E0_TEXT
+            | FORMAT_ID_VIRTUCRAFT_SPRITE_BANK
+            | FORMAT_ID_MAJESCO_BOXING_BANK
+            | FORMAT_ID_METRO3D_ANIM_BANK
+            | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6743,6 +6761,21 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         "hudson-80" | "hudson_80" | "hudson80" | "compress.hudson-80" => {
             decode_hudson80(slice, HUDSON80_MAX_OUTPUT)
                 .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "majesco-nibble-rle" | "majesco_nibble_rle" | "compress.majesco-nibble-rle" => {
+            decode_majesco_nibble_rle(slice)
+                .map(|(b, _)| b)
+                .map_err(|e| e.to_string())
+        }
+        "metro3d-rle" | "metro3d_rle" | "compress.metro3d-rle" => {
+            decode_metro3d_rle(slice)
+                .map(|(b, _)| b)
+                .map_err(|e| e.to_string())
+        }
+        "mobius-rle" | "mobius_rle" | "compress.mobius-rle" => {
+            decode_mobius_rle(slice, gba_compress::MOBIUS_RLE_DEFAULT_ROW_WIDTH)
+                .map(|(b, _, _)| b)
                 .map_err(|e| e.to_string())
         }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {

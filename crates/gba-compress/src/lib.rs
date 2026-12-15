@@ -52,7 +52,10 @@ pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
 pub mod konami_mugenborg_lz;
 pub mod lha_lh5;
+pub mod majesco_nibble_rle;
+pub mod metro3d_rle;
 pub mod mindseye_lz;
+pub mod mobius_rle;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
@@ -182,9 +185,20 @@ pub use lha_lh5::{
     parse_lha_header, LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT,
     LHA_MIN_HEADER_LEN, MAGIC_LH0, MAGIC_LH4, MAGIC_LH5,
 };
+pub use majesco_nibble_rle::{
+    decode_majesco_nibble_rle, encode_majesco_nibble_rle, MAJESCO_NIBBLE_RLE_MAX_OUTPUT,
+    MAJESCO_NIBBLE_RLE_MAX_TILES, MAJESCO_NIBBLE_RLE_SLICES,
+};
+pub use metro3d_rle::{
+    decode_metro3d_lzss, decode_metro3d_rle, encode_metro3d_rle, METRO3D_LZSS_MAX_OUTPUT,
+    METRO3D_RLE_MAX_OUTPUT,
+};
 pub use mindseye_lz::{
     decode_mindseye_lz, decode_mindseye_lz_with_stats, encode_mindseye_lz, MindseyeLzStats,
     MINDSEYE_LZ_HEADER_LEN, MINDSEYE_LZ_MAX_OUTPUT,
+};
+pub use mobius_rle::{
+    decode_mobius_rle, encode_mobius_rle, MOBIUS_RLE_DEFAULT_ROW_WIDTH, MOBIUS_RLE_MAX_OUTPUT,
 };
 pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_raw_with_stats, decode_natsume_le_with_stats,
