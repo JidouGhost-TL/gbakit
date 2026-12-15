@@ -65,6 +65,7 @@ mod map;
 mod modding;
 mod ppu;
 mod schema;
+mod sound_cli;
 mod table;
 mod text;
 mod video;
@@ -967,7 +968,7 @@ fn cmd_patch_create(
     Ok(())
 }
 
-fn cmd_sound_m4a(rom_path: &Path, offset_str: &str) -> Result<(), String> {
+pub(crate) fn cmd_sound_m4a(rom_path: &Path, offset_str: &str) -> Result<(), String> {
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let off = parse_offset(offset_str)?;
     if off >= bytes.len() {
@@ -3866,7 +3867,11 @@ fn encode_wav_u8_mono(sample_rate: u32, pcm_i8: &[i8]) -> Result<Vec<u8>, String
     Ok(out)
 }
 
-fn cmd_sound_wav(rom_path: &Path, offset_str: &str, out_path: &Path) -> Result<(), String> {
+pub(crate) fn cmd_sound_wav(
+    rom_path: &Path,
+    offset_str: &str,
+    out_path: &Path,
+) -> Result<(), String> {
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let off = parse_offset(offset_str)?;
     if off >= bytes.len() {
@@ -4167,10 +4172,10 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// Low-level PCM WAV and M4A song header utilities
+    /// Discover and render GBA soundtracks across all 21 sound engines (plus legacy wav/m4a)
     Sound {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
-        args: Vec<String>,
+        #[command(subcommand)]
+        command: sound_cli::SoundCommands,
     },
     /// Scan, export, compile SF2 soundfonts, and replace GBA audio assets
     Audio {
@@ -4677,23 +4682,6 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
             }
         }
         "save" => Err("usage: `gbakit save inspect|export|export-schema|import|set|probe|trim|info|verify|decode|fix ...`".into()),
-        "sound" if args.len() >= 7 && args[1] == "wav" => {
-            let offset = parse_flag_value(&args[3..], &["--offset"]);
-            let out = parse_flag_value(&args[3..], &["-o", "--output"]);
-            match (offset, out) {
-                (Some(off), Some(out_path)) => {
-                    cmd_sound_wav(Path::new(&args[2]), off, Path::new(out_path))
-                }
-                _ => Err("missing required --offset <hex> and -o <out.wav> for `sound wav`".into()),
-            }
-        }
-        "sound" if args.len() >= 5 && args[1] == "m4a" => {
-            match parse_flag_value(&args[3..], &["--song-header"]) {
-                Some(off) => cmd_sound_m4a(Path::new(&args[2]), off),
-                None => Err("missing required --song-header <hex> for `sound m4a`".into()),
-            }
-        }
-        "sound" => Err("usage: `gbakit sound wav <rom> --offset <hex> -o <out.wav>` or `gbakit sound m4a <rom> --song-header <hex>`".into()),
         "audio" if args.len() >= 3 && args[1] == "scan" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
             let show_all = args[2..].iter().any(|a| a == "--all");
@@ -5051,10 +5039,7 @@ fn main() -> ExitCode {
             let (full, json) = build_legacy_args("save", args, cli.json);
             (dispatch_legacy(&full), json)
         }
-        Commands::Sound { args } => {
-            let (full, json) = build_legacy_args("sound", args, cli.json);
-            (dispatch_legacy(&full), json)
-        }
+        Commands::Sound { command } => (sound_cli::dispatch_sound(command, cli.json), cli.json),
         Commands::Audio { args } => {
             let (full, json) = build_legacy_args("audio", args, cli.json);
             (dispatch_legacy(&full), json)
