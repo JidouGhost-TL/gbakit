@@ -210,6 +210,13 @@ impl CapabilitiesManifest {
                     notes: "Pointer-indexed 1bpp bitmap font glyph banks validated via bit density, periodic 8B/16B zero-row glyph boundaries, and zero-code-overlap guards",
                 },
                 FormatCapability {
+                    id: "gfx.gba-bitmap-rgb555",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Uncompressed GBA Mode-3 / 15-bit RGB555 direct-color bitmaps validated via bit-15 clear ratio, 2D RGB channel smoothness, and zero-code-overlap guards",
+                },
+                FormatCapability {
                     id: "audio.m4a-sappy",
                     category: "audio",
                     capabilities: vec!["parse", "decode", "reproduce", "edit"],

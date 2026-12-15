@@ -52,8 +52,8 @@ use gba_rom::{
     FORMAT_ID_AUDIO_PCM8, FORMAT_ID_DIMPS_BG, FORMAT_ID_DIMPS_SPRITE_BANK,
     FORMAT_ID_DIMPS_STAGE_MAP,
     FORMAT_ID_ENGINE_SW_SFX, FORMAT_ID_EUROCOM_EDL, FORMAT_ID_EZ00, FORMAT_ID_FLIGHTPLAN, FORMAT_ID_FULLFAT_SAMPLE_BANK,
-    FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GFX_FONT_1BPP, FORMAT_ID_GFX_TILEMAP,
-    FORMAT_ID_GFX_TILES_4BPP,
+    FORMAT_ID_GAX_FX_SAMPLE, FORMAT_ID_GFX_BITMAP_RGB555, FORMAT_ID_GFX_FONT_1BPP,
+    FORMAT_ID_GFX_TILEMAP, FORMAT_ID_GFX_TILES_4BPP,
     FORMAT_ID_GFX_TILES_8BPP, FORMAT_ID_GIF, FORMAT_ID_GRIPTONITE_BG_M3,
     FORMAT_ID_GRIPTONITE_GFX, FORMAT_ID_GRIPTONITE_HUFF, FORMAT_ID_GRIPTONITE_RAW_BG,
     FORMAT_ID_GRIPTONITE_SPRITE_LZRLE, FORMAT_ID_GZIP, FORMAT_ID_HALFBRICK_HBPAK,
@@ -2155,9 +2155,10 @@ fn collect_contiguous_gfx_banks_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::contiguous_gfx_banks::{
+        scan_contiguous_bitmaps_rgb555_in_range, scan_contiguous_fonts_1bpp_in_range,
         scan_contiguous_tilemaps_in_range, scan_contiguous_tiles_4bpp_in_range,
-        scan_contiguous_tiles_8bpp_in_range, MIN_TILEMAP_BYTES, MIN_TILES_4BPP_BYTES,
-        MIN_TILES_8BPP_BYTES,
+        scan_contiguous_tiles_8bpp_in_range, MIN_BITMAP_RGB555_BYTES, MIN_FONT_1BPP_BANK_BYTES,
+        MIN_TILEMAP_BYTES, MIN_TILES_4BPP_BYTES, MIN_TILES_8BPP_BYTES,
     };
 
     // Pass 1: Contiguous GBA BG screenblock tilemap banks (`gfx.gba-tilemap`, prio 41)
@@ -2249,6 +2250,70 @@ fn collect_contiguous_gfx_banks_in_gaps(
                         id: format!("contig_tiles4_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_GFX_TILES_4BPP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+    // Pass 4: Contiguous 15-bit RGB555 direct-color bitmap banks (`gfx.gba-bitmap-rgb555`, prio 41)
+    let bmp_gaps = unclaimed_gaps(rom.len(), accepted, MIN_BITMAP_RGB555_BYTES);
+    let mut bmp_extents = Vec::new();
+    for (gs, ge) in bmp_gaps {
+        for bank in scan_contiguous_bitmaps_rgb555_in_range(rom, gs, ge) {
+            bmp_extents.push(bank);
+        }
+    }
+    for bank in bmp_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("contig_bmp555_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_BITMAP_RGB555.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+    // Pass 5: Contiguous 1bpp bitmap font banks (`gfx.gba-font-1bpp`, prio 41)
+    let f1_gaps = unclaimed_gaps(rom.len(), accepted, MIN_FONT_1BPP_BANK_BYTES);
+    let mut f1_extents = Vec::new();
+    for (gs, ge) in f1_gaps {
+        for bank in scan_contiguous_fonts_1bpp_in_range(rom, gs, ge) {
+            f1_extents.push(bank);
+        }
+    }
+    for bank in f1_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("contig_font1bpp_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_FONT_1BPP.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
@@ -5717,6 +5782,9 @@ fn test_decode_entry(
             }
             FORMAT_ID_GFX_FONT_1BPP => {
                 gba_rom::formats::sorted_ptr_slicer::validate_font_1bpp_slice(slice)?;
+            }
+            FORMAT_ID_GFX_BITMAP_RGB555 => {
+                gba_rom::formats::contiguous_gfx_banks::validate_bitmap_rgb555_slice(slice)?;
             }
             FORMAT_ID_TEXT_STRING_POOL => {
                 gba_rom::formats::ptr_typed_bank::validate_string_pool_slice(slice)?;

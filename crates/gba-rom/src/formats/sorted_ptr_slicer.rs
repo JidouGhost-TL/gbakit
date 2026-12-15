@@ -39,23 +39,24 @@ use serde::{Deserialize, Serialize};
 
 use crate::{HEADER_SIZE, MAX_ROM_SIZE, ROM_BUS_BASE};
 
+use super::contiguous_gfx_banks::{block_passes_bitmap_rgb555, validate_bitmap_rgb555_slice};
 use super::contiguous_typed_banks::{region_has_code_signature, window_has_code_signature};
 use super::ptr_typed_bank::{
     validate_data_table_slice, validate_pcm8_slice, validate_string_pool_slice,
     validate_tilemap_slice, validate_tiles_4bpp_slice, validate_tiles_8bpp_slice,
 };
 use super::{
-    FORMAT_ID_AUDIO_PCM8, FORMAT_ID_GFX_FONT_1BPP, FORMAT_ID_GFX_TILEMAP,
-    FORMAT_ID_GFX_TILES_4BPP, FORMAT_ID_GFX_TILES_8BPP, FORMAT_ID_ROM_DATA_TABLE,
-    FORMAT_ID_TEXT_STRING_POOL,
+    FORMAT_ID_AUDIO_PCM8, FORMAT_ID_GFX_BITMAP_RGB555, FORMAT_ID_GFX_FONT_1BPP,
+    FORMAT_ID_GFX_PALETTE, FORMAT_ID_GFX_TILEMAP, FORMAT_ID_GFX_TILES_4BPP,
+    FORMAT_ID_GFX_TILES_8BPP, FORMAT_ID_ROM_DATA_TABLE, FORMAT_ID_TEXT_STRING_POOL,
 };
 
 /// Maximum candidate span length bounded by sorted targets (`256 KiB`).
 pub const MAX_SORTED_PTR_SPAN_BYTES: usize = 256 * 1024;
 /// Minimum trailing `0x00`/`0xFF` alignment pad run length to trim (`16` bytes).
 const MIN_TRAILING_PAD_RUN: usize = 16;
-/// Sliding window size (in 4-byte words) for pointer-cluster harvesting (`16` words = `64 B`).
-const PTR_CLUSTER_WINDOW_WORDS: usize = 16;
+/// Sliding window size (in 4-byte words) for pointer-cluster harvesting (`32` words = `128 B`).
+const PTR_CLUSTER_WINDOW_WORDS: usize = 32;
 /// Minimum valid ROM pointers in a 64-byte window to qualify as a pointer cluster.
 const MIN_CLUSTER_PTRS: usize = 3;
 /// Block size for precomputing ARM/Thumb code regions when harvesting literal pools.
@@ -90,6 +91,10 @@ pub enum SortedPtrSpanKind {
     Tiles4bpp,
     /// GBA BG screenblock tilemap (`gfx.gba-tilemap`).
     Tilemap,
+    /// 15-bit RGB555 direct-color bitmap (`gfx.gba-bitmap-rgb555`).
+    BitmapRgb555,
+    /// 15-bit BGR555 GBA palette bank (`gfx.gba-palette`).
+    Palette,
     /// 1bpp bitmap font glyph bank (`gfx.gba-font-1bpp`).
     Font1bpp,
     /// Smooth 8-bit signed/unsigned PCM waveform (`audio.gba-pcm8`).
@@ -107,6 +112,8 @@ impl SortedPtrSpanKind {
             Self::Tiles8bpp => FORMAT_ID_GFX_TILES_8BPP,
             Self::Tiles4bpp => FORMAT_ID_GFX_TILES_4BPP,
             Self::Tilemap => FORMAT_ID_GFX_TILEMAP,
+            Self::BitmapRgb555 => FORMAT_ID_GFX_BITMAP_RGB555,
+            Self::Palette => FORMAT_ID_GFX_PALETTE,
             Self::Font1bpp => FORMAT_ID_GFX_FONT_1BPP,
             Self::Pcm8 => FORMAT_ID_AUDIO_PCM8,
             Self::DataTable => FORMAT_ID_ROM_DATA_TABLE,
@@ -121,6 +128,8 @@ impl SortedPtrSpanKind {
             Self::Tiles8bpp => "sptr_tiles8",
             Self::Tiles4bpp => "sptr_tiles4",
             Self::Tilemap => "sptr_tilemap",
+            Self::BitmapRgb555 => "sptr_bmp555",
+            Self::Palette => "sptr_pal",
             Self::Font1bpp => "sptr_font1bpp",
             Self::Pcm8 => "sptr_pcm8",
             Self::DataTable => "sptr_datatable",
@@ -639,6 +648,142 @@ fn span_has_code_signature(slice: &[u8]) -> bool {
     false
 }
 
+/// Strict ARM32/Thumb16 code rejection for raw graphics spans (tiles, tilemaps,
+/// RGB555 bitmaps, palettes), while avoiding false ARM32 AL-cond rejections on
+/// Palette-14 (`0xE0xx`) tilemaps and `0xE0..0xEF` 8bpp tilesets.
+fn gfx_span_has_code_signature(slice: &[u8]) -> bool {
+    if region_has_code_signature(slice) {
+        return true;
+    }
+    let words = slice.as_chunks::<4>().0;
+    for &wb in words {
+        if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+            continue;
+        }
+        let w = u32::from_le_bytes(wb);
+        if (w & 0xFFFF_4000) == 0xE92D_4000
+            || (w & 0xFFFF_8000) == 0xE8BD_8000
+            || w == 0xE12F_FF1E
+            || (w & 0x0FFF_FF00) == 0x079F_F100
+        {
+            return true;
+        }
+    }
+    // Localized 16-word (64 B) ARM32 AL-condition stub detection (requires strong ARM opcodes
+    // so Palette-14 tilemaps / 0xE0..0xEF 8bpp tilesets are never falsely rejected).
+    if words.len() >= 8 {
+        let win_w = 16usize.min(words.len());
+        let step_w = 8usize;
+        let mut ws = 0usize;
+        while ws < words.len() {
+            let we = (ws + win_w).min(words.len());
+            let wslice = &words[ws..we];
+            if wslice.len() >= 8 {
+                let mut al_cond = 0usize;
+                let mut arm_strong = 0usize;
+                for &wb in wslice {
+                    if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+                        continue;
+                    }
+                    let w = u32::from_le_bytes(wb);
+                    if (w >> 28) == 0xE {
+                        al_cond += 1;
+                        let top8 = w >> 24;
+                        let top16 = w >> 16;
+                        if w == 0xE1A0_F00E
+                            || top8 == 0xEA
+                            || top8 == 0xEB
+                            || (w & 0xFF7F_0000) == 0xE51F_0000
+                            || top16 == 0xE3A0
+                            || top16 == 0xE1A0
+                            || top16 == 0xE590
+                            || top16 == 0xE580
+                        {
+                            arm_strong += 1;
+                        }
+                    }
+                }
+                if arm_strong >= 2 && al_cond * 100 >= wslice.len() * 45 {
+                    return true;
+                }
+            }
+            if we == words.len() {
+                break;
+            }
+            ws += step_w;
+        }
+    }
+    // Check 512-byte sliding windows for Thumb function structure
+    let win = 512usize;
+    let mut pos = 0usize;
+    while pos < slice.len() {
+        let end = (pos + win).min(slice.len());
+        let blk = &slice[pos..end];
+        let hws = blk.as_chunks::<2>().0;
+        if hws.len() >= 8 {
+            let mut push_lr = 0usize;
+            let mut pop_pc = 0usize;
+            let mut bx_lr = 0usize;
+            let mut bl_pairs = 0usize;
+            let mut pc_ldr = 0usize;
+            let mut thumb_ctrl = 0usize;
+            let mut consec_pc_ldr = 0usize;
+            for i in 0..hws.len() {
+                let hw = u16::from_le_bytes(hws[i]);
+                let lo = (hw & 0xFF) as u8;
+                if (hw & 0xFF00) == 0xB500 && is_valid_thumb_push_pop_rlist(lo) {
+                    push_lr += 1;
+                } else if (hw & 0xFF00) == 0xBD00 && is_valid_thumb_push_pop_rlist(lo) {
+                    pop_pc += 1;
+                } else if hw == 0x4770 {
+                    bx_lr += 1;
+                }
+                if (hw & 0xF800) == 0x4800 {
+                    pc_ldr += 1;
+                    consec_pc_ldr += 1;
+                    if consec_pc_ldr >= 3 {
+                        return true;
+                    }
+                } else {
+                    consec_pc_ldr = 0;
+                    if (hw & 0xF000) == 0xD000
+                        || (hw & 0xE000) == 0x2000
+                        || (hw & 0xF800) == 0x6000
+                    {
+                        thumb_ctrl += 1;
+                    }
+                }
+                if i + 1 < hws.len() {
+                    let next = u16::from_le_bytes(hws[i + 1]);
+                    let hi_off = hw & 0x07FF;
+                    if (hw & 0xF800) == 0xF000
+                        && (hi_off <= 0x01FF || hi_off >= 0x0600)
+                        && (next & 0xF800) == 0xF800
+                        && next != 0xFFFF
+                        && !(hw == 0xF000 && next == 0xF800)
+                    {
+                        bl_pairs += 1;
+                    }
+                }
+            }
+            if push_lr >= 1
+                || pop_pc >= 1
+                || (bx_lr >= 1 && bl_pairs >= 1)
+                || bx_lr >= 2
+                || bl_pairs >= 2
+                || (pc_ldr >= 6 && thumb_ctrl >= 6)
+            {
+                return true;
+            }
+        }
+        if end == slice.len() {
+            break;
+        }
+        pos += win / 2;
+    }
+    false
+}
+
 /// Lightweight explicit-prologue code rejection for PCM8 spans (avoids false
 /// positives on negative signed PCM8 bytes `0xE0..0xFF` while rejecting all
 /// genuine ARM/Thumb function bodies).
@@ -962,11 +1107,24 @@ fn chunk_passes_tiles_8bpp(chunk: &[u8]) -> bool {
     {
         return false;
     }
+    // Reject single-byte-dominated non-zero sparse arrays (e.g. 90% 0x01 tables)
+    let mut byte_counts = [0usize; 256];
+    let mut max_bc = 0usize;
+    for &b in chunk {
+        let c = &mut byte_counts[b as usize];
+        *c += 1;
+        if *c > max_bc {
+            max_bc = *c;
+        }
+    }
+    if max_bc * 100 >= chunk.len() * 88 {
+        return false;
+    }
     let m = compute_tile_metrics(chunk);
     if m.total_bytes == 0 || m.distinct_bytes < 8 || m.non_zero_bytes * 20 < m.total_bytes {
         return false;
     }
-    let strong_8bpp = m.horiz_byte_match_nz >= 0.20 && m.vert_byte_match_s8_nz >= 0.20;
+    let strong_8bpp = m.horiz_byte_match_nz >= 0.18 && m.vert_byte_match_s8_nz >= 0.18;
     let prefers_8bpp = m.vert_byte_match_s8_nz > m.vert_byte_match_s4_nz
         || m.horiz_byte_match_nz > m.horiz_nib_match_nz;
     strong_8bpp && prefers_8bpp
@@ -976,7 +1134,7 @@ fn is_valid_tiles_8bpp_span(slice: &[u8]) -> bool {
     if slice.len() < 128
         || slice.len() > MAX_SORTED_PTR_SPAN_BYTES
         || !slice.len().is_multiple_of(64)
-        || span_has_code_signature(slice)
+        || gfx_span_has_code_signature(slice)
     {
         return false;
     }
@@ -1018,20 +1176,55 @@ fn chunk_passes_tiles_4bpp(chunk: &[u8]) -> bool {
     {
         return false;
     }
+    let zero_or_ff = chunk.iter().filter(|&&b| b == 0x00 || b == 0xFF).count();
+    if zero_or_ff * 100 >= chunk.len() * 80 {
+        return false;
+    }
+    // Reject 16-bit signed-int ramps (odd bytes 0x00/0xFF) and 32-bit int structs (upper 16 bits 0x00/0xFF)
+    let odd_00_ff = chunk
+        .iter()
+        .skip(1)
+        .step_by(2)
+        .filter(|&&b| b == 0x00 || b == 0xFF)
+        .count();
+    let even_00_ff = chunk
+        .iter()
+        .step_by(2)
+        .filter(|&&b| b == 0x00 || b == 0xFF)
+        .count();
+    if odd_00_ff * 100 >= (chunk.len() / 2) * 85 && even_00_ff * 100 < (chunk.len() / 2) * 45 {
+        return false;
+    }
+    let words = chunk.as_chunks::<4>().0;
+    if words.len() >= 16 {
+        let hi16_00_ff = words
+            .iter()
+            .filter(|&&w| (w[2] == 0x00 && w[3] == 0x00) || (w[2] == 0xFF && w[3] == 0xFF))
+            .count();
+        let lo16_00_ff = words
+            .iter()
+            .filter(|&&w| (w[0] == 0x00 && w[1] == 0x00) || (w[0] == 0xFF && w[1] == 0xFF))
+            .count();
+        if hi16_00_ff * 100 >= words.len() * 80 || lo16_00_ff * 100 >= words.len() * 75 {
+            return false;
+        }
+    }
     let m = compute_tile_metrics(chunk);
     if m.total_bytes == 0 || m.distinct_bytes < 4 || m.non_zero_bytes * 20 < m.total_bytes {
         return false;
     }
-    m.horiz_nib_match_nz >= 0.24
-        && m.vert_nib_match_nz >= 0.24
-        && m.vert_byte_match_s4 >= 0.12
+    (m.horiz_nib_match_nz >= 0.24 && m.vert_nib_match_nz >= 0.24 && m.vert_byte_match_s4 >= 0.12)
+        || (m.horiz_nib_match_nz >= 0.20
+            && m.vert_nib_match_nz >= 0.20
+            && m.vert_byte_match_s4_nz >= 0.08
+            && m.non_zero_bytes * 100 >= m.total_bytes * 15)
 }
 
 fn is_valid_tiles_4bpp_span(slice: &[u8]) -> bool {
     if slice.len() < 64
         || slice.len() > MAX_SORTED_PTR_SPAN_BYTES
         || !slice.len().is_multiple_of(32)
-        || span_has_code_signature(slice)
+        || gfx_span_has_code_signature(slice)
     {
         return false;
     }
@@ -1076,6 +1269,17 @@ fn chunk_passes_tilemap(chunk: &[u8]) -> bool {
     {
         return false;
     }
+    // Reject struct tables with even moderate ROM pointer density (>= 8%)
+    let words = chunk.as_chunks::<4>().0;
+    if words.len() >= 8 {
+        let ptrs = words
+            .iter()
+            .filter(|&&w| (0x0800_00C0..0x0A00_0000).contains(&u32::from_le_bytes(w)))
+            .count();
+        if ptrs * 100 >= words.len() * 8 {
+            return false;
+        }
+    }
     let entries = chunk.as_chunks::<2>().0;
     let count = entries.len();
     if count < 32 {
@@ -1087,6 +1291,7 @@ fn chunk_passes_tilemap(chunk: &[u8]) -> bool {
     let mut zero_count = 0usize;
     let mut coherent_pairs = 0usize;
     let mut identity_count = 0usize;
+    let mut dec1_count = 0usize;
     let mut distinct: HashSet<u16> = HashSet::new();
     let mut prev_idx: Option<u16> = None;
 
@@ -1111,11 +1316,27 @@ fn chunk_passes_tilemap(chunk: &[u8]) -> bool {
             if tile_idx.abs_diff(prev) <= 2 {
                 coherent_pairs += 1;
             }
+            if prev == tile_idx.wrapping_add(1) {
+                dec1_count += 1;
+            }
         }
         prev_idx = Some(tile_idx);
     }
 
-    if distinct.len() < 4 || zero_count * 100 >= count * 90 || identity_count * 100 >= count * 95 {
+    // Reject 8-bit small-index grids (0x00..0x0F in both even and odd bytes)
+    let small_both = entries
+        .iter()
+        .filter(|&&p| p[0] <= 0x0F && p[1] <= 0x0F)
+        .count();
+    if small_both * 100 >= count * 85 {
+        return false;
+    }
+
+    if distinct.len() < 6
+        || zero_count * 100 >= count * 75
+        || identity_count * 100 >= count * 95
+        || dec1_count * 100 >= count * 60
+    {
         return false;
     }
     if flip_count * 100 > count * 40 {
@@ -1136,7 +1357,7 @@ fn is_valid_tilemap_span(slice: &[u8]) -> bool {
     if slice.len() < 64
         || slice.len() > MAX_TILEMAP_SPAN_BYTES
         || !slice.len().is_multiple_of(2)
-        || span_has_code_signature(slice)
+        || gfx_span_has_code_signature(slice)
     {
         return false;
     }
@@ -1166,6 +1387,111 @@ fn is_valid_tilemap_span(slice: &[u8]) -> bool {
         pos = end;
     }
     total > 0 && passed * 100 >= total * 85 && validate_tilemap_slice(slice).is_ok()
+}
+
+// -----------------------------------------------------------------------------
+// Validator 4b & 4c: `gfx.gba-bitmap-rgb555` & `gfx.gba-palette`
+// -----------------------------------------------------------------------------
+
+fn is_valid_bitmap_rgb555_span(slice: &[u8], effective_rom_len: usize) -> bool {
+    if slice.len() < 256
+        || slice.len() > MAX_SORTED_PTR_SPAN_BYTES
+        || !slice.len().is_multiple_of(2)
+        || gfx_span_has_code_signature(slice)
+    {
+        return false;
+    }
+    if slice.len() <= 4096 {
+        return block_passes_bitmap_rgb555(slice, effective_rom_len)
+            && validate_bitmap_rgb555_slice(slice).is_ok();
+    }
+    let chunk_size = 2048usize;
+    let mut total = 0usize;
+    let mut passed = 0usize;
+    let mut pos = 0usize;
+    while pos < slice.len() {
+        let end = (pos + chunk_size).min(slice.len());
+        let blk = &slice[pos..end];
+        if blk.len() >= 256 {
+            let ok = block_passes_bitmap_rgb555(blk, effective_rom_len);
+            if total == 0 && !ok {
+                return false;
+            }
+            if end == slice.len() && !ok {
+                return false;
+            }
+            total += 1;
+            if ok {
+                passed += 1;
+            }
+        }
+        pos = end;
+    }
+    total > 0 && passed * 100 >= total * 85 && validate_bitmap_rgb555_slice(slice).is_ok()
+}
+
+fn is_valid_palette_span(slice: &[u8]) -> bool {
+    if slice.len() < 32
+        || slice.len() > 4096
+        || !slice.len().is_multiple_of(32)
+        || is_constant_or_padding(slice)
+        || is_mostly_ascii(slice)
+        || looks_like_pointer_array(slice)
+        || gfx_span_has_code_signature(slice)
+    {
+        return false;
+    }
+    let entries = slice.as_chunks::<2>().0;
+    let n = entries.len();
+    let mut non_zero = 0usize;
+    let mut high_rgb = 0usize;
+    let mut distinct: HashSet<u16> = HashSet::new();
+    let mut sum_diff = 0u64;
+    let mut step1_count = 0usize;
+    let mut prev: Option<u16> = None;
+
+    for &pair in entries {
+        let w = u16::from_le_bytes(pair);
+        if (w & 0x8000) != 0 {
+            return false;
+        }
+        if w != 0 {
+            non_zero += 1;
+            if w >= 0x0400 {
+                high_rgb += 1;
+            }
+        }
+        if distinct.len() < 256 {
+            distinct.insert(w);
+        }
+        if let Some(p) = prev {
+            let dr = (w & 0x1F).abs_diff(p & 0x1F);
+            let dg = ((w >> 5) & 0x1F).abs_diff((p >> 5) & 0x1F);
+            let db = ((w >> 10) & 0x1F).abs_diff((p >> 10) & 0x1F);
+            sum_diff += u64::from(dr) + u64::from(dg) + u64::from(db);
+            if w.abs_diff(p) == 1 {
+                step1_count += 1;
+            }
+        }
+        prev = Some(w);
+    }
+
+    let min_distinct = if slice.len() == 32 {
+        8
+    } else if slice.len() < 512 {
+        16
+    } else {
+        24
+    };
+    if distinct.len() < min_distinct
+        || non_zero * 100 < n * 50
+        || high_rgb * 100 < non_zero * 40
+        || step1_count * 100 >= n * 35
+    {
+        return false;
+    }
+    let mean_diff = sum_diff as f64 / (n - 1) as f64;
+    mean_diff <= 14.0
 }
 
 // -----------------------------------------------------------------------------
@@ -1256,7 +1582,7 @@ fn check_font_1bpp_stride(sample: &[u8], glyph_bytes: usize) -> bool {
     vert_ratio >= 0.38 && horiz_ratio >= 0.28
 }
 
-fn chunk_passes_font_1bpp(chunk: &[u8]) -> bool {
+pub(crate) fn chunk_passes_font_1bpp(chunk: &[u8]) -> bool {
     if chunk.len() < MIN_FONT_1BPP_BYTES
         || !chunk.len().is_multiple_of(8)
         || is_constant_or_padding(chunk)
@@ -1637,7 +1963,12 @@ fn aligned_trimmed_len(raw_len: usize, non_pad_len: usize, has_pad: bool, align:
 }
 
 /// Classify a single pointer-bounded candidate slice `[start .. raw_end)`.
-fn classify_candidate_span(rom: &[u8], start: usize, raw_end: usize) -> Option<SortedPtrSpan> {
+fn classify_candidate_span(
+    rom: &[u8],
+    start: usize,
+    raw_end: usize,
+    effective_rom_len: usize,
+) -> Option<SortedPtrSpan> {
     if raw_end <= start || raw_end > rom.len() {
         return None;
     }
@@ -1703,6 +2034,28 @@ fn classify_candidate_span(rom: &[u8], start: usize, raw_end: usize) -> Option<S
         }
     }
 
+    // 4b. `gfx.gba-bitmap-rgb555`
+    if let Some(len_bmp) = aligned_trimmed_len(raw_len, non_pad_len, has_pad, 2) {
+        if len_bmp >= 256 && is_valid_bitmap_rgb555_span(&raw_slice[..len_bmp], effective_rom_len) {
+            return Some(SortedPtrSpan {
+                kind: SortedPtrSpanKind::BitmapRgb555,
+                offset: start,
+                size: len_bmp,
+            });
+        }
+    }
+
+    // 4c. `gfx.gba-palette` (exact 32B..4096B BGR555 palette or multi-palette bank)
+    if let Some(len_pal) = aligned_trimmed_len(raw_len, non_pad_len, has_pad, 32) {
+        if (32..=4096).contains(&len_pal) && is_valid_palette_span(&raw_slice[..len_pal]) {
+            return Some(SortedPtrSpan {
+                kind: SortedPtrSpanKind::Palette,
+                offset: start,
+                size: len_pal,
+            });
+        }
+    }
+
     // 5. `gfx.gba-font-1bpp`
     if let Some(len_f) = aligned_trimmed_len(raw_len, non_pad_len, has_pad, 8) {
         if (MIN_FONT_1BPP_BYTES..=MAX_FONT_1BPP_BYTES).contains(&len_f)
@@ -1735,6 +2088,72 @@ fn classify_candidate_span(rom: &[u8], start: usize, raw_end: usize) -> Option<S
                 offset: start,
                 size: len_dt,
             });
+        }
+    }
+
+    // 8. Prefix-slicing for mixed-asset or small-headered (4/8/12/16B) pointer-anchored gaps
+    //    (e.g., `(w, h, flags)` header + tileset, or tileset followed by a palette/tilemap before `T_{i+1}`).
+    for &hdr_off in &[0usize, 4, 8, 12, 16] {
+        if raw_len < hdr_off + 512 {
+            break;
+        }
+        let sub = &raw_slice[hdr_off..];
+        let sub_start = start + hdr_off;
+        if sub.len() >= 1024 && chunk_passes_tiles_8bpp(&sub[..1024]) {
+            let mut plen = 1024usize;
+            while plen + 1024 <= sub.len() && chunk_passes_tiles_8bpp(&sub[plen..plen + 1024]) {
+                plen += 1024;
+            }
+            if is_valid_tiles_8bpp_span(&sub[..plen]) {
+                return Some(SortedPtrSpan {
+                    kind: SortedPtrSpanKind::Tiles8bpp,
+                    offset: sub_start,
+                    size: plen,
+                });
+            }
+        }
+        if sub.len() >= 512 && chunk_passes_tiles_4bpp(&sub[..512]) {
+            let mut plen = 512usize;
+            while plen + 512 <= sub.len() && chunk_passes_tiles_4bpp(&sub[plen..plen + 512]) {
+                plen += 512;
+            }
+            if is_valid_tiles_4bpp_span(&sub[..plen]) {
+                return Some(SortedPtrSpan {
+                    kind: SortedPtrSpanKind::Tiles4bpp,
+                    offset: sub_start,
+                    size: plen,
+                });
+            }
+        }
+        if sub.len() >= 1024 && block_passes_bitmap_rgb555(&sub[..1024], effective_rom_len) {
+            let mut plen = 1024usize;
+            while plen + 1024 <= sub.len()
+                && block_passes_bitmap_rgb555(&sub[plen..plen + 1024], effective_rom_len)
+            {
+                plen += 1024;
+            }
+            if is_valid_bitmap_rgb555_span(&sub[..plen], effective_rom_len) {
+                return Some(SortedPtrSpan {
+                    kind: SortedPtrSpanKind::BitmapRgb555,
+                    offset: sub_start,
+                    size: plen,
+                });
+            }
+        }
+        if sub.len() >= 512 && chunk_passes_tilemap(&sub[..512]) {
+            let mut plen = 512usize;
+            while plen + 512 <= sub.len().min(MAX_TILEMAP_SPAN_BYTES)
+                && chunk_passes_tilemap(&sub[plen..plen + 512])
+            {
+                plen += 512;
+            }
+            if is_valid_tilemap_span(&sub[..plen]) {
+                return Some(SortedPtrSpan {
+                    kind: SortedPtrSpanKind::Tilemap,
+                    offset: sub_start,
+                    size: plen,
+                });
+            }
         }
     }
 
@@ -1788,7 +2207,7 @@ pub fn scan_sorted_ptr_spans_in_gaps(
                 .min(ge)
                 .min(t.saturating_add(MAX_SORTED_PTR_SPAN_BYTES));
 
-            if let Some(span) = classify_candidate_span(rom, t, raw_end) {
+            if let Some(span) = classify_candidate_span(rom, t, raw_end, effective_len) {
                 last_claimed_end = span.offset + span.size;
                 out.push(span);
             }
