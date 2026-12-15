@@ -15,14 +15,16 @@ use gba_compress::{
     decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_bpe_marvelous, decode_bpe_namco,
     decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
-    decode_diff_filter, decode_ecd_lzss, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
+    decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_ez00,
+    decode_griptonite_huff, decode_griptonite_m3,
     decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_jorudan_lz,
     decode_konami_dict,
     decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz,
     decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
-    CRAWFISH_LZNP_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
+    CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
+    HUMANSOFT_LZ_MAX_OUTPUT,
     IMPA_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
     LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, PUCRUNCH_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -79,6 +81,7 @@ use gba_rom::{
     FORMAT_ID_PAC3, FORMAT_ID_PAYLOAD_REL_OFFSET_BANK, FORMAT_ID_PIFF_RBHF,
     FORMAT_ID_PLT_ENGINE, FORMAT_ID_POINTER_TABLE, FORMAT_ID_PUCRUNCH, FORMAT_ID_RARE_AHUFF,
     FORMAT_ID_RARE_HUFF50, FORMAT_ID_ECD_LZSS, FORMAT_ID_JORUDAN_LZ, FORMAT_ID_NATSUME_SPRITE_BANK,
+    FORMAT_ID_CULTURE_BRAIN_LZ, FORMAT_ID_AUTODESK_FLIC, FORMAT_ID_TANTALUS_SPRITE_BANK,
     FORMAT_ID_REL_OFFSET_BANK,
     FORMAT_ID_RFX_RAR20, FORMAT_ID_RIFF_SCR,
     FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N, FORMAT_ID_ROM_DATA_TABLE, FORMAT_ID_HUMANSOFT_LZ, FORMAT_ID_GRIPTONITE_STRHUFF,
@@ -568,8 +571,14 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
 /// sub-ROM entries into the outer depth-0 overlap resolver so low-priority sub-ROM
 /// probes (e.g. 32-byte `gfx.gba-palette` at 60) never shadow higher-priority outer
 /// detections (e.g. `audio.*` at 80 or `compress.bios-*` at 70).
-fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>) -> u8 {
+fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id: &str) -> u8 {
     if status == AssetStatus::Opaque {
+        if entry_id.starts_with("interior_padding_")
+            || entry_id.starts_with("interior_fill_padding_")
+            || entry_id.starts_with("alignment_slack_")
+        {
+            return 15;
+        }
         return 94;
     }
     match format_id {
@@ -739,7 +748,11 @@ fn generate_asset_map_inner(
                             100u8,
                         )
                     } else {
-                        let prio = subrom_entry_priority(entry.status, entry.format_id.as_deref());
+                        let prio = subrom_entry_priority(
+                            entry.status,
+                            entry.format_id.as_deref(),
+                            &entry.id,
+                        );
                         (
                             format!("subrom{sub_idx}_{}", entry.id),
                             entry.format_id,
@@ -947,6 +960,10 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
                 {
                     90
+                } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
+                    || ext.format_id == FORMAT_ID_CULTURE_BRAIN_LZ_PACK
+                {
+                    88
                 } else {
                     87
                 };
@@ -6038,6 +6055,9 @@ fn test_decode_entry(
             | FORMAT_ID_RARE_AHUFF
             | FORMAT_ID_JORUDAN_LZ
             | FORMAT_ID_ECD_LZSS
+            | FORMAT_ID_CULTURE_BRAIN_LZ
+            | FORMAT_ID_AUTODESK_FLIC
+            | FORMAT_ID_TANTALUS_SPRITE_BANK
             | FORMAT_ID_NATSUME_SPRITE_BANK
             | FORMAT_ID_CAMELOT_SPRITE_BANK
             | FORMAT_ID_CAMELOT_DATA_BANK
@@ -6532,6 +6552,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "ecd-lzss" | "ecd_lzss" | "ecd" | "compress.ecd-lzss" => {
             decode_ecd_lzss(slice, ECD_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "culture-brain-lz" | "culture_brain_lz" | "cb-lz" | "compress.culture-brain-lz" => {
+            decode_culture_brain_lz(slice, CULTURE_BRAIN_LZ_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }

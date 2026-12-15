@@ -200,6 +200,12 @@ Formats:
     Jorudan 0xC0 4:12 MSB-first LZSS compression codec (8-byte LE header with 0xC0 tag, u24 decomp_size, u32 exact comp_size)
   - compress.ecd-lzss [compress] (tier 3): parse, decode, reproduce
     AI / Hudson / Banpresto / Rocket Company ECD\x01 / ECD\x00 10-bit ring-buffer LZSS compression codec (16-byte BE header + raw prefix + 1024-byte ring buffer)
+  - compress.culture-brain-lz [compress] (tier 3): parse, decode, reproduce
+    Culture Brain MSB-flag hybrid 1-byte/2-byte LZ77 compression codec and engine-gated standalone/bank stream scanner (4-byte LE uncompressed size)
+  - video.autodesk-flic [video] (tier 2): parse, decode, reproduce
+    Autodesk FLIC (FLI 0xAF11 / FLC 0xAF12) animation container with full 0xF100/0xF1FA chunk-chain and frame sub-chunk structural validation
+  - studio.tantalus-sprite-bank [studio] (tier 2): parse, decode, reproduce
+    Tantalus 3D Engine scanline-offset sprite bank (u8 height, i8 y_offset, strictly increasing u16 row_offsets starting at height*2+2)
   - studio.natsume-sprite-bank [studio] (tier 3): parse
     Natsume GBA (u24_offset, u8_tile_count) headerless "Le" compressed sprite banks (ARM IWRAM decompressor fingerprint-gated)
   - studio.camelot-sprite-bank [studio] (tier 3): parse

@@ -36,6 +36,7 @@ pub mod at4p;
 pub mod bpe;
 pub mod camelot_lz;
 pub mod crawfish_lznp;
+pub mod culture_brain_lz;
 pub mod ecd_lzss;
 pub mod ez00;
 pub mod griptonite_huff;
@@ -90,6 +91,10 @@ pub use crawfish_lznp::{
     decode_crawfish_lznp, decode_crawfish_lznp_raw, decode_crawfish_lznp_raw_with_stats,
     encode_crawfish_lznp, encode_crawfish_lznp_raw, CrawfishLznpStats, CRAWFISH_LZNP_HEADER_LEN,
     CRAWFISH_LZNP_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
+};
+pub use culture_brain_lz::{
+    decode_culture_brain_lz, decode_culture_brain_lz_with_stats, encode_culture_brain_lz,
+    CultureBrainLzStats, CULTURE_BRAIN_LZ_HEADER_LEN, CULTURE_BRAIN_LZ_MAX_OUTPUT,
 };
 pub use ecd_lzss::{
     decode_ecd_lzss, decode_ecd_lzss_with_stats, detect_ecd_lzss, encode_ecd_lzss,

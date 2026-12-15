@@ -777,6 +777,27 @@ impl CapabilitiesManifest {
                     notes: "AI / Hudson / Banpresto / Rocket Company ECD\\x01 / ECD\\x00 10-bit ring-buffer LZSS compression codec (16-byte BE header + raw prefix + 1024-byte ring buffer)",
                 },
                 FormatCapability {
+                    id: "compress.culture-brain-lz",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Culture Brain MSB-flag hybrid 1-byte/2-byte LZ77 compression codec and engine-gated standalone/bank stream scanner (4-byte LE uncompressed size)",
+                },
+                FormatCapability {
+                    id: "video.autodesk-flic",
+                    category: "video",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 2,
+                    notes: "Autodesk FLIC (FLI 0xAF11 / FLC 0xAF12) animation container with full 0xF100/0xF1FA chunk-chain and frame sub-chunk structural validation",
+                },
+                FormatCapability {
+                    id: "studio.tantalus-sprite-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 2,
+                    notes: "Tantalus 3D Engine scanline-offset sprite bank (u8 height, i8 y_offset, strictly increasing u16 row_offsets starting at height*2+2)",
+                },
+                FormatCapability {
                     id: "studio.natsume-sprite-bank",
                     category: "studio",
                     capabilities: vec!["parse"],
