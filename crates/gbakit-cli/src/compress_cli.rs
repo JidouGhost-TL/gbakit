@@ -19,8 +19,10 @@ use gbakit::compress::{
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl,
     decode_rnc2, decode_sgga, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
-    decode_stellvia_f2, decode_sting_lz16, decode_tose70, decode_treasure_lz,
-    decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz, encode_a2m_lzss,
+    decode_spd1_rle, decode_stellvia_f2, decode_sting_lz16, decode_takara_dpcm,
+    decode_tonkinhouse_lz, decode_tose70, decode_treasure_lz,
+    decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz, decode_youkaidou_lzss,
+    encode_a2m_lzss,
     encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_bpe,
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
@@ -33,16 +35,19 @@ use gbakit::compress::{
     encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
     encode_rare_huff50, encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
     encode_sgga_raw, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
-    encode_stellvia_f2, encode_sting_lz16, encode_tose70, encode_treasure_lz, encode_vv_rle,
-    encode_webfoot_lz_hdr8, encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT,
+    encode_spd1_rle, encode_stellvia_f2, encode_sting_lz16, encode_takara_dpcm,
+    encode_tonkinhouse_lz, encode_tose70, encode_treasure_lz, encode_vv_rle,
+    encode_webfoot_lz_hdr8, encode_winkysoft_lz, encode_youkaidou_lzss, BpeSizeMode, Nsp8Mode,
+    ARTOON_PACK_MAX_OUTPUT,
     AV_CHAS_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT,
     CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT,
     EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
     IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
     PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
-    SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
-    TOSE70_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, VV_RLE_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
+    SGGA_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, SPD1_RLE_MAX_OUTPUT,
+    STELLVIA_F2_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
+    TREASURE_LZ_MAX_OUTPUT, VV_RLE_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
 };
 use gbakit::rom::formats::{
     alphadream_lz, deflate_streams, eurocom_edl, rfx_rar20, visual_impact,
@@ -382,6 +387,34 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["av-chas", "av_chas", "chas", "av-chac", "av_chac"],
         description: "Amusement Vision CHAR/CHAC RLE / CHAS Okumura LZSS character compression (Shining Force)",
+    },
+    CodecDescriptor {
+        id: "compress.spd1-rle",
+        decode: true,
+        encode: true,
+        aliases: &["spd1-rle", "spd1_rle", "warioware-rle"],
+        description: "Nintendo SPD1 / WarioWare 2-stage DMA3-RLE + 4bpp bitpack compression",
+    },
+    CodecDescriptor {
+        id: "compress.youkaidou-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["youkaidou-lzss", "youkaidou_lzss"],
+        description: "Starfish / Youkaidou BE-u32 MSB-bitstream Okumura LZSS compression",
+    },
+    CodecDescriptor {
+        id: "compress.takara-dpcm",
+        decode: true,
+        encode: true,
+        aliases: &["takara-dpcm", "takara_dpcm"],
+        description: "Takara / Winkysoft 4-mode bitstream DPCM/RLE voice compression (Inuyasha)",
+    },
+    CodecDescriptor {
+        id: "compress.tonkinhouse-lz",
+        decode: true,
+        encode: true,
+        aliases: &["tonkinhouse-lz", "tonkinhouse_lz"],
+        description: "Tonkin House variable-width MSB-bitstream LZ77 compression (Princess Blue)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -830,6 +863,25 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             let out = decode_av_chas(slice, AV_CHAS_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.av-chas", out.bytes, out.consumed))
         }
+        "spd1-rle" | "spd1_rle" | "warioware-rle" | "compress.spd1-rle" => {
+            let out = decode_spd1_rle(slice, SPD1_RLE_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.spd1-rle", out.bytes, out.consumed))
+        }
+        "youkaidou-lzss" | "youkaidou_lzss" | "compress.youkaidou-lzss" => {
+            let out = decode_youkaidou_lzss(slice, YOUKAIDOU_LZSS_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.youkaidou-lzss", out.bytes, out.consumed))
+        }
+        "takara-dpcm" | "takara_dpcm" | "compress.takara-dpcm" => {
+            let out =
+                decode_takara_dpcm(slice, TAKARA_DPCM_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.takara-dpcm", out.bytes, out.consumed))
+        }
+        "tonkinhouse-lz" | "tonkinhouse_lz" | "compress.tonkinhouse-lz" => {
+            let out = decode_tonkinhouse_lz(slice, TONKINHOUSE_LZ_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.tonkinhouse-lz", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1089,6 +1141,22 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "av-chac" | "av_chac" => {
             let bytes = encode_av_chac(data).map_err(|e| e.to_string())?;
             Ok(("compress.av-chas", bytes))
+        }
+        "spd1-rle" | "spd1_rle" | "warioware-rle" | "compress.spd1-rle" => {
+            let bytes = encode_spd1_rle(data).map_err(|e| e.to_string())?;
+            Ok(("compress.spd1-rle", bytes))
+        }
+        "youkaidou-lzss" | "youkaidou_lzss" | "compress.youkaidou-lzss" => {
+            let bytes = encode_youkaidou_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.youkaidou-lzss", bytes))
+        }
+        "takara-dpcm" | "takara_dpcm" | "compress.takara-dpcm" => {
+            let bytes = encode_takara_dpcm(data).map_err(|e| e.to_string())?;
+            Ok(("compress.takara-dpcm", bytes))
+        }
+        "tonkinhouse-lz" | "tonkinhouse_lz" | "compress.tonkinhouse-lz" => {
+            let bytes = encode_tonkinhouse_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.tonkinhouse-lz", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;

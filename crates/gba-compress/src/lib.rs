@@ -67,14 +67,18 @@ pub mod rnc2;
 pub mod sgga;
 pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
+pub mod spd1_rle;
 pub mod stellvia_f2;
 pub mod sting_lz16;
+pub mod takara_dpcm;
+pub mod tonkinhouse_lz;
 pub mod tose70;
 pub mod treasure_lz;
 pub mod vv_rle;
 pub mod webfoot_lz;
 pub mod winkysoft_lz;
 pub mod yaz0;
+pub mod youkaidou_lzss;
 
 pub use a2m_lzss::{
     decode_a2m_lzss, decode_a2m_lzss_with_stats, encode_a2m_lzss, encode_a2m_lzss_with_param,
@@ -247,6 +251,17 @@ pub use rle_excl::{
     decode_rle_excl, detect_rle_excl, encode_rle_excl_byte, encode_rle_excl_halfword,
     parse_rle_excl_header, RleExclHeader, RleExclUnit, MAGIC_RLE_EXCL, RLE_EXCL_HEADER_LEN,
     RLE_EXCL_MAX_COMP, RLE_EXCL_MAX_OUTPUT,
+};
+pub use spd1_rle::{
+    decode_spd1_rle, decode_spd1_rle_in_rom, encode_spd1_rle, Spd1RleRomSpan, SPD1_RLE_MAX_OUTPUT,
+};
+pub use takara_dpcm::{decode_takara_dpcm, encode_takara_dpcm, TAKARA_DPCM_MAX_OUTPUT};
+pub use tonkinhouse_lz::{
+    decode_tonkinhouse_lz, decode_tonkinhouse_lz_raw, decode_tonkinhouse_lz_u16,
+    encode_tonkinhouse_lz, TONKINHOUSE_LZ_MAX_OUTPUT,
+};
+pub use youkaidou_lzss::{
+    decode_youkaidou_lzss, encode_youkaidou_lzss, YOUKAIDOU_LZSS_MAX_OUTPUT,
 };
 pub use rnc2::{
     decode_rnc2, decode_rnc2_with_stats, detect_rnc2, encode_rnc2, parse_rnc2_header, rnc_crc16,

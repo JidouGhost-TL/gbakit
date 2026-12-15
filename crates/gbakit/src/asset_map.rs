@@ -25,16 +25,17 @@ use gba_compress::{
     decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
-    decode_shinen_mode7, decode_silicon_dreams_rle, decode_stellvia_f2, decode_sting_lz16,
-    decode_treasure_lz,
+    decode_shinen_mode7, decode_silicon_dreams_rle, decode_spd1_rle, decode_stellvia_f2,
+    decode_sting_lz16, decode_takara_dpcm, decode_tonkinhouse_lz, decode_treasure_lz,
     decode_vv_rle_tilemap,
     decode_webfoot_lz,
-    decode_winkysoft_lz, ARTOON_PACK_MAX_OUTPUT, AV_CHAS_MAX_OUTPUT, BPE_MAX_OUTPUT,
-    CAMELOT_LZ_MAX_OUTPUT,
+    decode_winkysoft_lz, decode_youkaidou_lzss, ARTOON_PACK_MAX_OUTPUT, AV_CHAS_MAX_OUTPUT,
+    BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
     EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
     HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
-    SHINEN_LZSS_MAX_OUTPUT,
+    SHINEN_LZSS_MAX_OUTPUT, SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT,
+    TONKINHOUSE_LZ_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL,
     MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -124,6 +125,7 @@ use gba_rom::{
     FORMAT_ID_VIRTUCRAFT_SPRITE_BANK, FORMAT_ID_MAJESCO_BOXING_BANK,
     FORMAT_ID_METRO3D_ANIM_BANK, FORMAT_ID_MOBIUS_RLE_SPRITE_BANK,
     FORMAT_ID_EIGHTING_LZ, FORMAT_ID_STELLVIA_F2, FORMAT_ID_AV_SPRITE_BANK,
+    FORMAT_ID_SPD1_RLE, FORMAT_ID_YOUKAIDOU_LZSS, FORMAT_ID_TAKARA_DPCM, FORMAT_ID_TONKINHOUSE_LZ,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -630,7 +632,11 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_SILICON_DREAMS_RLE
                 | FORMAT_ID_SHINEN_LZSS
                 | FORMAT_ID_EIGHTING_LZ
-                | FORMAT_ID_STELLVIA_F2,
+                | FORMAT_ID_STELLVIA_F2
+                | FORMAT_ID_SPD1_RLE
+                | FORMAT_ID_YOUKAIDOU_LZSS
+                | FORMAT_ID_TAKARA_DPCM
+                | FORMAT_ID_TONKINHOUSE_LZ,
         ) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
@@ -6238,6 +6244,10 @@ fn test_decode_entry(
             | FORMAT_ID_EIGHTING_LZ
             | FORMAT_ID_STELLVIA_F2
             | FORMAT_ID_AV_SPRITE_BANK
+            | FORMAT_ID_SPD1_RLE
+            | FORMAT_ID_YOUKAIDOU_LZSS
+            | FORMAT_ID_TAKARA_DPCM
+            | FORMAT_ID_TONKINHOUSE_LZ
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6808,6 +6818,26 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
             decode_eighting_lz(slice, EIGHTING_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "spd1-rle" | "spd1_rle" | "warioware-rle" | "compress.spd1-rle" => {
+            decode_spd1_rle(slice, SPD1_RLE_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "youkaidou-lzss" | "youkaidou_lzss" | "compress.youkaidou-lzss" => {
+            decode_youkaidou_lzss(slice, YOUKAIDOU_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "takara-dpcm" | "takara_dpcm" | "compress.takara-dpcm" => {
+            decode_takara_dpcm(slice, TAKARA_DPCM_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "tonkinhouse-lz" | "tonkinhouse_lz" | "compress.tonkinhouse-lz" => {
+            decode_tonkinhouse_lz(slice, TONKINHOUSE_LZ_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
