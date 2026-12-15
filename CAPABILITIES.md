@@ -244,6 +244,22 @@ Formats:
     Konami Mugenborg 16-byte palette + multi-chunk tile graphics containers (compressed via compress.konami-mugenborg-lz)
   - audio.camelot-m4a-dpcm [audio] (tier 3): parse, reproduce
     Camelot extended M4A negative-size 4-bit DPCM voice samples (16-byte WaveData header with negative sample count + 4-byte state + 4-bit nibble payload; contiguous chain verified)
+  - compress.in2games-lzss [compress] (tier 3): parse, decode, reproduce
+    In2Games / Cosmigo 8-byte-headered Okumura 4096-byte ring-buffer LZSS tile streams (Little Einsteins, Ultimate Arcade Games)
+  - compress.silicon-dreams-rle [compress] (tier 3): parse, decode, reproduce
+    Silicon Dreams / EA PackBits byte-RLE sprite banks (0x01/0x02 header, 0x80 EOF, 0xCD 4-byte align pad decoding to exact GBA OAM sprite sizes; LEGO Soccer Mania)
+  - studio.backbone-indexed-tilebank [studio] (tier 3): parse, reproduce
+    Backbone Entertainment / Digital Eclipse indexed tilebanks with 0x55 base-16 skip-sentinel invariant and 20-byte trailing descriptor (Rayman: Hoodlum's Revenge)
+  - studio.fluid-tilemap-bank [studio] (tier 3): parse, reproduce
+    Fluid Studios 2D u24-indexed tilemap + compressed tile payload banks (Creatures, The Amazing Virtual Sea-Monkeys)
+  - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
+    TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
+  - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce
+    Hudson Soft 0x80/0x90/0xE0 Byte-Pair Encoding (BPE) and 1024-halfword ring-buffer 16-bit LZSS compression streams
+  - studio.comm10-sprite-pack [studio] (tier 3): parse, reproduce
+    Shared comm-010 4-section sprite/palette/OAM/animation archive packs (01 00 CC CC 44 00 00 00 header with monotonic palette/tile/OAM/anim offsets across Pluster World, SMT Devil Children, Legend of Dynamic, PukuPuku Tennen Kairanban)
+  - text.srw-e0 [text] (tier 3): parse, reproduce
+    Banpresto Super Robot Taisen 0xE0..0xEF 12-bit glyph-encoded 0xFF-terminated dialogue and script text banks
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

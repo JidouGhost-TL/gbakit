@@ -1309,6 +1309,90 @@
       "notes": "Camelot extended M4A negative-size 4-bit DPCM voice samples (16-byte WaveData header with negative sample count + 4-byte state + 4-bit nibble payload; contiguous chain verified)"
     },
     {
+      "id": "compress.in2games-lzss",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "In2Games / Cosmigo 8-byte-headered Okumura 4096-byte ring-buffer LZSS tile streams (Little Einsteins, Ultimate Arcade Games)"
+    },
+    {
+      "id": "compress.silicon-dreams-rle",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Silicon Dreams / EA PackBits byte-RLE sprite banks (0x01/0x02 header, 0x80 EOF, 0xCD 4-byte align pad decoding to exact GBA OAM sprite sizes; LEGO Soccer Mania)"
+    },
+    {
+      "id": "studio.backbone-indexed-tilebank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Backbone Entertainment / Digital Eclipse indexed tilebanks with 0x55 base-16 skip-sentinel invariant and 20-byte trailing descriptor (Rayman: Hoodlum's Revenge)"
+    },
+    {
+      "id": "studio.fluid-tilemap-bank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Fluid Studios 2D u24-indexed tilemap + compressed tile payload banks (Creatures, The Amazing Virtual Sea-Monkeys)"
+    },
+    {
+      "id": "compress.tose-70",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)"
+    },
+    {
+      "id": "compress.hudson-80",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Hudson Soft 0x80/0x90/0xE0 Byte-Pair Encoding (BPE) and 1024-halfword ring-buffer 16-bit LZSS compression streams"
+    },
+    {
+      "id": "studio.comm10-sprite-pack",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Shared comm-010 4-section sprite/palette/OAM/animation archive packs (01 00 CC CC 44 00 00 00 header with monotonic palette/tile/OAM/anim offsets across Pluster World, SMT Devil Children, Legend of Dynamic, PukuPuku Tennen Kairanban)"
+    },
+    {
+      "id": "text.srw-e0",
+      "category": "text",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Banpresto Super Robot Taisen 0xE0..0xEF 12-bit glyph-encoded 0xFF-terminated dialogue and script text banks"
+    },
+    {
       "id": "compress.camelot-lz",
       "category": "compress",
       "capabilities": [

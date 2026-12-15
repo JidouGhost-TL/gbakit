@@ -427,6 +427,8 @@ pub enum StringBankEncoding {
     ShiftJisScript,
     /// Fixed-width NUL/space-padded ASCII, Latin-1, or Shift-JIS string table.
     FixedWidth,
+    /// UTF-16LE printable ASCII/Latin-1 string bank (`lo in 0x20..=0x7E, hi == 0x00`).
+    Utf16Le,
 }
 
 /// A discovered standalone contiguous string bank (`text.gba-string-bank`).
@@ -717,14 +719,16 @@ fn block_is_prose_stream(blk: &[u8]) -> bool {
 }
 
 /// Evaluate whether a `>= 256 B` block is strict Shift-JIS Japanese dialogue/script
-/// (tolerating interleaved short script control opcodes up to 25%).
+/// (tolerating interleaved short script control opcodes and NUL separators).
 fn block_is_sjis_script(blk: &[u8]) -> bool {
     let n = blk.len();
     if n < 256 || window_has_code_signature(blk) || block_has_arm_branch_trampoline(blk) {
         return false;
     }
-    // Reject blocks containing ROM pointers (e.g. M4A song/track headers)
-    if count_rom_pointers_in_block(blk, MAX_ROM_SIZE) >= 2 {
+    // Reject blocks containing ROM pointers (e.g. M4A song/track headers); scale threshold
+    // with block length so multi-100 KiB Shift-JIS dialogue streams are not rejected by 2 stray words.
+    let max_rom_ptrs = (n / 128).max(2);
+    if count_rom_pointers_in_block(blk, MAX_ROM_SIZE) >= max_rom_ptrs {
         return false;
     }
     let mut i = 0usize;
@@ -732,8 +736,12 @@ fn block_is_sjis_script(blk: &[u8]) -> bool {
     let mut common_jp = 0usize;
     let mut kana_chars = 0usize;
     let mut valid_bytes = 0usize;
+    let mut nul_bytes = 0usize;
+    let mut ascii_alnum = 0usize;
     let mut seen_chars = [false; 256];
     let mut distinct_trails = 0usize;
+    let mut seen_alpha = [false; 26];
+    let mut distinct_alpha = 0usize;
     while i < n {
         let b = blk[i];
         if is_jis0208_lead(b) && i + 1 < n {
@@ -757,15 +765,151 @@ fn block_is_sjis_script(blk: &[u8]) -> bool {
         }
         if is_allowed_ascii_text_byte(b) || is_halfwidth_katakana(b) {
             valid_bytes += 1;
+            if b.is_ascii_alphanumeric() {
+                ascii_alnum += 1;
+                if b.is_ascii_alphabetic() {
+                    let idx = (b.to_ascii_lowercase() - b'a') as usize;
+                    if !seen_alpha[idx] {
+                        seen_alpha[idx] = true;
+                        distinct_alpha += 1;
+                    }
+                }
+            }
+        } else if b == 0x00 {
+            nul_bytes += 1;
+            valid_bytes += 1;
         }
         i += 1;
     }
-    let min_sjis = (n * 45) / 256;
-    sjis_chars >= min_sjis.max(40)
-        && distinct_trails >= 12
-        && valid_bytes * 100 >= n * 75
+    if nul_bytes * 100 > n * 35 {
+        return false;
+    }
+    // Profile A: Control-code-bearing Shift-JIS Japanese dialogue/script stream
+    let min_sjis = ((n * 32) / 256).max(28);
+    if sjis_chars >= min_sjis
+        && distinct_trails >= 10
+        && valid_bytes * 100 >= n * 60
         && common_jp * 100 >= sjis_chars * 80
-        && kana_chars * 100 >= sjis_chars * 30
+        && kana_chars * 100 >= sjis_chars * 22
+    {
+        return true;
+    }
+    // Profile B: Pure JIS X 0208 Kanji/character table (e.g. font/kanji lookup banks)
+    if sjis_chars * 2 * 100 >= n * 92
+        && distinct_trails >= 16
+        && common_jp * 100 >= sjis_chars * 85
+    {
+        return true;
+    }
+    // Profile C: Mixed ASCII + Shift-JIS script / debug text stream
+    if sjis_chars >= 6
+        && distinct_trails >= 5
+        && common_jp * 100 >= sjis_chars * 75
+        && valid_bytes * 100 >= n * 85
+        && ascii_alnum * 100 >= n * 20
+        && distinct_alpha >= 6
+    {
+        return true;
+    }
+    false
+}
+
+/// Returns `true` if `blk` is a valid UTF-16LE printable ASCII/Latin-1 text block.
+fn block_is_utf16le_text(blk: &[u8]) -> bool {
+    if blk.len() < 64 || !blk.len().is_multiple_of(2) {
+        return false;
+    }
+    if window_has_code_signature(blk) || block_has_arm_branch_trampoline(blk) {
+        return false;
+    }
+    let max_rom_ptrs = (blk.len() / 128).max(2);
+    if count_rom_pointers_in_block(blk, MAX_ROM_SIZE) >= max_rom_ptrs {
+        return false;
+    }
+    let units = blk.len() / 2;
+    let mut hi_zero = 0usize;
+    let mut lo_valid = 0usize;
+    let mut lo_alpha = 0usize;
+    let mut lo_nul = 0usize;
+    let mut seen_lo = [false; 128];
+    let mut distinct_lo = 0usize;
+    let mut total_bg = 0usize;
+    let mut common_bg = 0usize;
+    let mut prev_alpha: Option<u8> = None;
+
+    for pair in blk.as_chunks::<2>().0 {
+        let lo = pair[0];
+        let hi = pair[1];
+        if hi == 0x00 {
+            hi_zero += 1;
+            if is_allowed_ascii_text_byte(lo) {
+                lo_valid += 1;
+                if lo < 128 && !seen_lo[lo as usize] {
+                    seen_lo[lo as usize] = true;
+                    distinct_lo += 1;
+                }
+                if lo.is_ascii_alphabetic() {
+                    lo_alpha += 1;
+                    if let Some(p) = prev_alpha {
+                        total_bg += 1;
+                        if is_common_euro_bigram(p, lo) {
+                            common_bg += 1;
+                        }
+                    }
+                    prev_alpha = Some(lo);
+                } else {
+                    prev_alpha = None;
+                }
+            } else if lo == 0x00 {
+                lo_nul += 1;
+                lo_valid += 1;
+                prev_alpha = None;
+            } else {
+                prev_alpha = None;
+            }
+        } else {
+            prev_alpha = None;
+        }
+    }
+
+    hi_zero * 100 >= units * 94
+        && lo_valid * 100 >= units * 92
+        && lo_nul * 100 <= units * 35
+        && lo_alpha * 100 >= units * 32
+        && distinct_lo >= 10
+        && total_bg >= 6
+        && common_bg * 100 >= total_bg * 25
+}
+
+/// Validate a UTF-16LE ASCII/Latin-1 string bank slice (`>= 128 B`, even length).
+fn validate_utf16le_string_bank(slice: &[u8]) -> Result<(StringBankEncoding, usize), String> {
+    if slice.len() < MIN_STRING_BANK_BYTES || !slice.len().is_multiple_of(2) {
+        return Err("UTF-16LE string bank too short or odd-sized".to_string());
+    }
+    if region_has_code_signature(slice) {
+        return Err("UTF-16LE string bank contains code signatures".to_string());
+    }
+    let mut total_blocks = 0usize;
+    let mut valid_blocks = 0usize;
+    let mut pos = 0usize;
+    while pos + 64 <= slice.len() {
+        total_blocks += 1;
+        if block_is_utf16le_text(&slice[pos..pos + 64]) {
+            valid_blocks += 1;
+        }
+        pos += 64;
+    }
+    if total_blocks >= 2 && valid_blocks * 100 >= total_blocks * 75 && block_is_utf16le_text(slice) {
+        let nul_terms = slice
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .filter(|&&p| p == [0, 0])
+            .count()
+            .max(1);
+        return Ok((StringBankEncoding::Utf16Le, nul_terms));
+    }
+    Err("slice failed UTF-16LE string bank validation".to_string())
 }
 
 /// Validate a continuous prose or Shift-JIS script stream slice (`>= 512 B`).
@@ -1243,6 +1387,7 @@ fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, us
     validate_nul_string_bank_internal(slice)
         .or_else(|_| validate_fixed_width_string_table(slice))
         .or_else(|_| validate_prose_or_script_stream(slice))
+        .or_else(|_| validate_utf16le_string_bank(slice))
 }
 
 /// Validate a `text.gba-string-bank` slice for `gbakit map verify`.
@@ -1445,6 +1590,62 @@ fn scan_fixed_width_string_tables_in_subrange(
     }
 }
 
+/// Scan an unclaimed sub-range `[sub_start, sub_end)` for UTF-16LE printable
+/// ASCII/Latin-1 string banks (`>= 128 B`, 2-byte aligned).
+fn scan_utf16le_string_banks_in_subrange(
+    rom: &[u8],
+    sub_start: usize,
+    sub_end: usize,
+    out: &mut Vec<ContiguousStringBank>,
+) {
+    let mut pos = (sub_start.saturating_add(1)) & !1;
+    if pos >= sub_end || sub_end - pos < MIN_STRING_BANK_BYTES {
+        return;
+    }
+    while pos + MIN_STRING_BANK_BYTES <= sub_end {
+        if !block_is_utf16le_text(&rom[pos..pos + 64]) {
+            pos += 32;
+            continue;
+        }
+        let run_start = pos;
+        let mut run_end = pos + 64;
+        let mut cursor = run_end;
+        while cursor + 64 <= sub_end {
+            if block_is_utf16le_text(&rom[cursor..cursor + 64]) {
+                run_end = cursor + 64;
+                cursor = run_end;
+            } else if !window_has_code_signature(&rom[cursor..cursor + 64])
+                && cursor + 128 <= sub_end
+                && block_is_utf16le_text(&rom[cursor + 64..cursor + 128])
+            {
+                run_end = cursor + 128;
+                cursor = run_end;
+            } else {
+                break;
+            }
+        }
+        let (trim_start, trim_end) = trim_table_padding(&rom[run_start..run_end], run_start);
+        let trim_start = (trim_start + 1) & !1;
+        let trim_end = trim_end & !1;
+        let run_len = trim_end.saturating_sub(trim_start);
+        if run_len >= MIN_STRING_BANK_BYTES {
+            if let Ok((encoding, est_count)) =
+                validate_utf16le_string_bank(&rom[trim_start..trim_end])
+            {
+                out.push(ContiguousStringBank {
+                    offset: trim_start,
+                    size: run_len,
+                    encoding,
+                    string_count: est_count,
+                });
+                pos = (run_end.saturating_add(1)) & !1;
+                continue;
+            }
+        }
+        pos = (run_end.max(run_start + 32).saturating_add(1)) & !1;
+    }
+}
+
 /// Scan an unclaimed byte range `[range_start, range_end)` of `rom` for
 /// standalone contiguous ASCII / Latin-1 / Shift-JIS string banks, fixed-width
 /// padded string tables, and continuous prose / Shift-JIS script streams
@@ -1559,6 +1760,23 @@ pub fn scan_contiguous_string_banks_in_range(
 
     if !prose_hits.is_empty() {
         out.extend(prose_hits);
+        out.sort_by_key(|b| b.offset);
+    }
+
+    // Fourth pass over remaining unclaimed sub-ranges for UTF-16LE ASCII/Latin-1 string banks.
+    let mut u16_hits = Vec::new();
+    sub_cursor = start;
+    for bank in &out {
+        if bank.offset > sub_cursor {
+            scan_utf16le_string_banks_in_subrange(rom, sub_cursor, bank.offset, &mut u16_hits);
+        }
+        sub_cursor = sub_cursor.max(bank.offset + bank.size);
+    }
+    if end > sub_cursor {
+        scan_utf16le_string_banks_in_subrange(rom, sub_cursor, end, &mut u16_hits);
+    }
+    if !u16_hits.is_empty() {
+        out.extend(u16_hits);
         out.sort_by_key(|b| b.offset);
     }
 
@@ -3561,6 +3779,83 @@ mod tests {
         );
         for t in &tables {
             assert!(validate_data_table_slice(&rom[t.offset..t.offset + t.size], rom.len()).is_ok());
+        }
+    }
+
+    #[test]
+    fn detects_sjis_control_dialogue_kanji_table_mixed_and_utf16le() {
+        let mut rom = make_base_rom(0x10000);
+
+        // 1. Shift-JIS dialogue with NUL + 0x1A control opcodes at 0x1000 (~768 B)
+        let sjis_phrases: &[&[u8]] = &[
+            &[
+                0x83, 0x60, 0x83, 0x83, 0x82, 0xA4, 0x82, 0xB5, 0x82, 0xA2, 0x81, 0xF4, 0x81, 0x76,
+                0x1A, 0x02, 0x1A, 0x0F, 0x00, 0x01, 0x1A, 0x12, 0x00, 0x00, 0x1A, 0xFF, 0x00, 0x00,
+            ],
+            &[
+                0x89, 0xE4, 0x82, 0xAA, 0x89, 0xC6, 0x82, 0xCD, 0x82, 0xB1, 0x82, 0xCC, 0x82, 0xA4,
+                0x82, 0xC9, 0x82, 0xC8, 0x82, 0xDC, 0x82, 0xB5, 0x82, 0xBD, 0x81, 0x42, 0x00, 0x00,
+            ],
+            &[
+                0x82, 0xA0, 0x82, 0xC6, 0x82, 0xC9, 0x82, 0xCD, 0x81, 0x40, 0x82, 0xA0, 0x82, 0xCC,
+                0x90, 0xA2, 0x82, 0xC5, 0x82, 0xA2, 0x82, 0xC1, 0x82, 0xB5, 0x82, 0xE6, 0x00, 0x00,
+            ],
+            &[
+                0x89, 0xC6, 0x91, 0xB0, 0x97, 0xB7, 0x8D, 0x73, 0x82, 0xAA, 0x91, 0xD2, 0x82, 0xBF,
+                0x82, 0xAB, 0x82, 0xEA, 0x82, 0xC8, 0x82, 0xA2, 0x81, 0x49, 0x1A, 0x03, 0x00, 0x00,
+            ],
+        ];
+        let mut off = 0x1000usize;
+        for _ in 0..7 {
+            for p in sjis_phrases {
+                rom[off..off + p.len()].copy_from_slice(p);
+                off += p.len();
+            }
+        }
+
+        // 2. Pure JIS X 0208 Kanji character table at 0x3000 (640 B)
+        let mut k_off = 0x3000usize;
+        for lead in 0x89u8..=0x8Du8 {
+            for trail in 0x40u8..0x80u8 {
+                if trail == 0x7F {
+                    continue;
+                }
+                rom[k_off] = lead;
+                rom[k_off + 1] = trail;
+                k_off += 2;
+            }
+        }
+
+        // 3. UTF-16LE printable ASCII string bank at 0x5000 (~320 B)
+        let u16_text = "Press Start to Begin the Adventure!\0Select Your Character and Stage\0Options and Controls Menu\0High Scores Leaderboard\0";
+        let mut u_off = 0x5000usize;
+        for b in u16_text.bytes() {
+            rom[u_off] = b;
+            rom[u_off + 1] = 0x00;
+            u_off += 2;
+        }
+
+        let banks = scan_contiguous_string_banks(&rom);
+        assert!(
+            banks
+                .iter()
+                .any(|b| (0x1000..=0x1040).contains(&b.offset) && b.encoding == StringBankEncoding::ShiftJisScript),
+            "expected Shift-JIS control dialogue near 0x1000, got {banks:?}"
+        );
+        assert!(
+            banks
+                .iter()
+                .any(|b| (0x3000..=0x3040).contains(&b.offset) && b.encoding == StringBankEncoding::ShiftJisScript),
+            "expected Shift-JIS Kanji table near 0x3000, got {banks:?}"
+        );
+        assert!(
+            banks
+                .iter()
+                .any(|b| (0x5000..=0x5020).contains(&b.offset) && b.encoding == StringBankEncoding::Utf16Le),
+            "expected UTF-16LE string bank near 0x5000, got {banks:?}"
+        );
+        for b in &banks {
+            assert!(validate_string_bank_slice(&rom[b.offset..b.offset + b.size]).is_ok());
         }
     }
 }

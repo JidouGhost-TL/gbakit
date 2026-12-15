@@ -587,25 +587,45 @@ pub fn scan_embedded_multiboot(rom: &[u8]) -> Vec<EmbeddedMultiBootPayload> {
                         rom[off + MULTIBOOT_ENTRY_OFFSET + 2],
                         rom[off + MULTIBOOT_ENTRY_OFFSET + 3],
                     ]);
-                    if (op >> 24) == 0xEA {
+                    let entry_target = if (op >> 24) == 0xEA {
                         let imm24 = (op & 0x00FF_FFFF) as i32;
                         let signed_words = (imm24 << 8) >> 8;
                         let pc = (MULTIBOOT_ENTRY_OFFSET + 8) as isize;
-                        if let Some(target) = pc.checked_add(signed_words as isize * 4) {
-                            if target >= 0 && (target as usize) <= MAX_MULTIBOOT_SIZE {
-                                let default_len = (rom.len() - off).min(MAX_MULTIBOOT_SIZE);
-                                payloads.push(EmbeddedMultiBootPayload {
-                                    offset: off,
-                                    title: hdr.title.clone(),
-                                    game_code: hdr.game_code.clone(),
-                                    maker_code: hdr.maker_code.clone(),
-                                    entry_branch_opcode: op,
-                                    entry_target_offset: target as usize,
-                                    length: default_len,
-                                    confirmed_exact_length: false,
-                                });
-                            }
+                        pc.checked_add(signed_words as isize * 4)
+                            .filter(|&t| t >= 0 && (t as usize) <= MAX_MULTIBOOT_SIZE)
+                            .map(|t| t as usize)
+                    } else if (hdr.entry_opcode >> 24) == 0xEA
+                        && (op & 0xFFFF_FF00) == 0xE3A0_0000
+                        && off + MULTIBOOT_ENTRY_OFFSET + 8 <= rom.len()
+                        && has_agb_nintendo_logo(&rom[off..])
+                    {
+                        let op2 = u32::from_le_bytes([
+                            rom[off + MULTIBOOT_ENTRY_OFFSET + 4],
+                            rom[off + MULTIBOOT_ENTRY_OFFSET + 5],
+                            rom[off + MULTIBOOT_ENTRY_OFFSET + 6],
+                            rom[off + MULTIBOOT_ENTRY_OFFSET + 7],
+                        ]);
+                        // Direct ARM32 CRT0 MultiBoot entry: `MOV r0, #mode; MSR cpsr_c, r0`
+                        if (op2 & 0xFFF0_FFF0) == 0xE120_F000 {
+                            Some(MULTIBOOT_ENTRY_OFFSET)
+                        } else {
+                            None
                         }
+                    } else {
+                        None
+                    };
+                    if let Some(target) = entry_target {
+                        let default_len = (rom.len() - off).min(MAX_MULTIBOOT_SIZE);
+                        payloads.push(EmbeddedMultiBootPayload {
+                            offset: off,
+                            title: hdr.title.clone(),
+                            game_code: hdr.game_code.clone(),
+                            maker_code: hdr.maker_code.clone(),
+                            entry_branch_opcode: op,
+                            entry_target_offset: target,
+                            length: default_len,
+                            confirmed_exact_length: false,
+                        });
                     }
                 }
             }
@@ -987,5 +1007,28 @@ mod tests {
         assert_eq!(subs[0].game_code, "AC8P");
         assert_eq!(subs[1].offset, 0x63F80);
         assert_eq!(subs[1].game_code, "ARYE");
+    }
+
+    #[test]
+    fn scans_embedded_multiboot_with_arm_crt0_entry() {
+        let mut rom = vec![0xFFu8; 0x10000];
+        let mut outer = synthetic_rom();
+        outer[AGB_LOGO_OFFSET..AGB_LOGO_OFFSET + AGB_LOGO_LEN]
+            .copy_from_slice(&AGB_NINTENDO_LOGO);
+        rom[..outer.len()].copy_from_slice(&outer);
+
+        // Embedded MultiBoot payload at 0x2000 using direct CRT0 entry (`MOV r0, #0x12; MSR cpsr_c, r0`)
+        let mut mb = outer;
+        mb[0xA0..0xAC].copy_from_slice(b"STAFY 3\0\0\0\0\0");
+        mb[0xAC..0xB0].copy_from_slice(b"B3DJ");
+        mb[0xBD] = compute_header_complement(&mb[0xA0..0xBD]);
+        rom[0x2000..0x2000 + mb.len()].copy_from_slice(&mb);
+        rom[0x2000 + 0xC0..0x2000 + 0xC4].copy_from_slice(&0xE3A0_0012u32.to_le_bytes());
+        rom[0x2000 + 0xC4..0x2000 + 0xC8].copy_from_slice(&0xE121_F000u32.to_le_bytes());
+
+        let payloads = scan_embedded_multiboot(&rom);
+        assert_eq!(payloads.len(), 1);
+        assert_eq!(payloads[0].offset, 0x2000);
+        assert_eq!(payloads[0].game_code, "B3DJ");
     }
 }

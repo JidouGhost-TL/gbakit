@@ -54,6 +54,8 @@ pub const MIN_LE_TILES_4BPP_BYTES: usize = 512;
 pub const MIN_LE_FONT_1BPP_BYTES: usize = 512;
 /// Minimum byte size for adjacency-validated uniform 16-bit GBA screenblock tilemaps (256 B).
 pub const MIN_UNIFORM_TILEMAP_BYTES: usize = 256;
+/// Minimum byte size for adjacency-validated solid-color non-zero 4bpp/8bpp tile blocks (256 B).
+pub const MIN_SOLID_TILE_BYTES: usize = 256;
 /// Minimum byte size for 2D level metatile / collision grids (512 B).
 pub const MIN_METATILE_GRID_2D_BYTES: usize = 512;
 
@@ -2529,7 +2531,7 @@ pub struct UniformTilemapRun {
 }
 
 #[inline]
-fn is_valid_uniform_tilemap_entry(w: u16, require_pal0: bool) -> bool {
+fn is_valid_uniform_tilemap_entry(w: u16, standalone: bool) -> bool {
     if w == 0x0000 || w == 0xFFFF {
         return false;
     }
@@ -2544,8 +2546,17 @@ fn is_valid_uniform_tilemap_entry(w: u16, require_pal0: bool) -> bool {
     {
         return false;
     }
-    if require_pal0 && hi > 0x0F {
-        return false;
+    if standalone {
+        // Reject two-character printable ASCII repeating fills (e.g. "  ", "AB")
+        if (0x20..=0x7E).contains(&lo) && (0x20..=0x7E).contains(&hi) {
+            return false;
+        }
+        // GBA screenblock u16: bits 0..9 = tile (0..1023), bit 10 = H-flip, bit 11 = V-flip,
+        // bits 12..15 = palette bank (0..15). For standalone runs, allow palette bank 0..15
+        // when flip bits are clear (`(hi & 0x0C) == 0`), or palette bank 0 (`hi <= 0x0F`).
+        if hi > 0x0F && (hi & 0x0C) != 0 {
+            return false;
+        }
     }
     true
 }
@@ -2666,6 +2677,101 @@ pub fn scan_uniform_tilemaps_in_range(
             continue;
         }
         pos = run_end.max(run_start + 32);
+    }
+
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Scanner 6b: Adjacency-Validated Solid-Color 4bpp/8bpp Tile Blocks
+// ---------------------------------------------------------------------------
+
+/// Pixel format of an adjacency-validated solid-color tile block.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SolidTileKind {
+    /// Solid-color 4bpp tiles (nibble-same byte `0x11..=0xEE`, exact 32-byte multiple).
+    Tiles4bpp,
+    /// Solid-color 8bpp tiles / Mode-4 bitmap fill (non-`0x00`/`0xFF`/`0x80`, exact 64-byte multiple).
+    Tiles8bpp,
+}
+
+/// A discovered adjacency-validated solid-color 4bpp or 8bpp tile block.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SolidColorTileBlock {
+    /// ROM file offset (4-byte aligned).
+    pub offset: usize,
+    /// Exact byte length (`>= 256`, multiple of 32 for 4bpp or 64 for 8bpp).
+    pub size: usize,
+    /// Constant fill byte value.
+    pub fill_byte: u8,
+    /// Detected tile format (`Tiles4bpp` or `Tiles8bpp`).
+    pub kind: SolidTileKind,
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for non-`00`/`FF`
+/// solid-color 4bpp or 8bpp tile blocks (`>= 256 B`), ONLY when directly adjacent
+/// (within 32 B) to a verified `gfx.gba-tiles-4bpp` or `gfx.gba-tiles-8bpp` entry.
+#[must_use]
+pub fn scan_solid_color_tile_blocks_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+    adj_start_4bpp: bool,
+    adj_end_4bpp: bool,
+    adj_start_8bpp: bool,
+    adj_end_8bpp: bool,
+) -> Vec<SolidColorTileBlock> {
+    if !(adj_start_4bpp || adj_end_4bpp || adj_start_8bpp || adj_end_8bpp) {
+        return Vec::new();
+    }
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let end = range_end.min(effective_len);
+    let start = range_start.max(MIN_LE_SCAN_OFFSET);
+    if start >= end || end - start < MIN_SOLID_TILE_BYTES {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    let mut pos = start;
+    while pos + MIN_SOLID_TILE_BYTES <= end {
+        let b = rom[pos];
+        if b == 0x00 || b == 0xFF {
+            pos += 1;
+            continue;
+        }
+        let mut run_end = pos + 1;
+        while run_end < end && rom[run_end] == b {
+            run_end += 1;
+        }
+        let raw_len = run_end - pos;
+        if raw_len >= MIN_SOLID_TILE_BYTES {
+            let near_start = pos <= start.saturating_add(32);
+            let near_end = run_end.saturating_add(32) >= end;
+            let nibble_same = (b & 0x0F) == (b >> 4);
+            let is_4bpp = nibble_same && ((near_start && adj_start_4bpp) || (near_end && adj_end_4bpp));
+            let is_8bpp =
+                b != 0x80 && ((near_start && adj_start_8bpp) || (near_end && adj_end_8bpp));
+
+            if let Some((kind, align)) = if is_4bpp {
+                Some((SolidTileKind::Tiles4bpp, 32usize))
+            } else if is_8bpp {
+                Some((SolidTileKind::Tiles8bpp, 64usize))
+            } else {
+                None
+            } {
+                let emit_start = (pos.saturating_add(3)) & !3;
+                let emit_len = (run_end.saturating_sub(emit_start) / align) * align;
+                if emit_len >= MIN_SOLID_TILE_BYTES {
+                    out.push(SolidColorTileBlock {
+                        offset: emit_start,
+                        size: emit_len,
+                        fill_byte: b,
+                        kind,
+                    });
+                }
+            }
+        }
+        pos = run_end;
     }
 
     out
@@ -3349,5 +3455,67 @@ mod tests {
             }
         }
         assert!(le_block_has_code_signature(&thumb));
+    }
+
+    #[test]
+    fn detects_standalone_pal_n_uniform_tilemaps_and_adjacent_solid_tiles() {
+        // Standalone 1200 B uniform screenblock tilemap with palette bank 6 (`0x6102`, flip=0)
+        let mut screen = Vec::with_capacity(1200);
+        for _ in 0..600 {
+            screen.extend_from_slice(&0x6102u16.to_le_bytes());
+        }
+        let (rom_s, off_s) = wrap_in_rom(&screen);
+        let hits_s =
+            scan_uniform_tilemaps_in_range(&rom_s, off_s, off_s + screen.len(), false, false);
+        assert_eq!(hits_s.len(), 1);
+        assert_eq!(hits_s[0].size, 1200);
+
+        // Printable ASCII pair ("AB" = 0x4241) must be rejected on standalone runs
+        let mut asc = Vec::with_capacity(1200);
+        for _ in 0..600 {
+            asc.extend_from_slice(b"AB");
+        }
+        let (rom_a, off_a) = wrap_in_rom(&asc);
+        assert!(
+            scan_uniform_tilemaps_in_range(&rom_a, off_a, off_a + asc.len(), false, false)
+                .is_empty()
+        );
+
+        // Adjacency-validated solid-color 4bpp tile block (512 B of 0xEE)
+        let solid4 = vec![0xEEu8; 512];
+        let (rom_4, off_4) = wrap_in_rom(&solid4);
+        // Rejected when NOT adjacent to a verified tileset
+        assert!(
+            scan_solid_color_tile_blocks_in_range(
+                &rom_4, off_4, off_4 + 512, false, false, false, false
+            )
+            .is_empty()
+        );
+        // Accepted when directly adjacent to verified gfx.gba-tiles-4bpp
+        let h4 = scan_solid_color_tile_blocks_in_range(
+            &rom_4, off_4, off_4 + 512, true, false, false, false,
+        );
+        assert_eq!(h4.len(), 1);
+        assert_eq!(h4[0].kind, SolidTileKind::Tiles4bpp);
+        assert_eq!(h4[0].size, 512);
+
+        // Adjacency-validated solid-color 8bpp tile block (512 B of 0x01), while 0x80 is rejected
+        let solid8 = vec![0x01u8; 512];
+        let (rom_8, off_8) = wrap_in_rom(&solid8);
+        let h8 = scan_solid_color_tile_blocks_in_range(
+            &rom_8, off_8, off_8 + 512, false, false, false, true,
+        );
+        assert_eq!(h8.len(), 1);
+        assert_eq!(h8[0].kind, SolidTileKind::Tiles8bpp);
+        assert_eq!(h8[0].size, 512);
+
+        let sil = vec![0x80u8; 512];
+        let (rom_sil, off_sil) = wrap_in_rom(&sil);
+        assert!(
+            scan_solid_color_tile_blocks_in_range(
+                &rom_sil, off_sil, off_sil + 512, true, true, true, true
+            )
+            .is_empty()
+        );
     }
 }
