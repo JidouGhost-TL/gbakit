@@ -156,6 +156,14 @@ Formats:
     Mistic Software hierarchical Burp VFS archives with 20-byte LE TOC, recursive sub-archives, Raw DEFLATE (RFC 1951), RNC2 CRC-16, and BIOS Huff+LZ77 leaf decoders
   - compress.rnc2 [compress] (tier 3): parse, decode, reproduce
     Rob Northen Compression Method 2 (RNC\x02) codec with 18-byte BE header, dual CRC-16 (0xA001) verification, and verified ROM scanner
+  - compress.humansoft-lz [compress] (tier 3): parse, decode, reproduce
+    Human Soft Prefix-Code LZ77 codec (1/2/4-byte LE size, Kraft-complete length/distance prefix tables, 32-bit MSB-first bitstream) with pointer-referenced ROM scanner
+  - studio.griptonite-strhuff [studio] (tier 3): parse, decode, reproduce
+    Griptonite Games / Amaze Entertainment Huffman String Tables (u16 binary tree + monotonic u32 offset table + LSB-first bit-packed NUL-terminated string pool)
+  - compress.winkysoft-lz [compress] (tier 3): parse, decode, reproduce
+    Winkysoft / Konami 13-bit dual-mode LZSS codec (MSB-first flag bits, 8-bit short / 13-bit long back-references, 3-byte EOF sentinel) with Thumb-signature-gated self-relative bank scanner
+  - compress.lha-lh5 [compress] (tier 3): parse, decode, reproduce
+    Level-0 LHA / LZH (-lh5- / -lh4- / -lh0-) canonical-Huffman LZSS archive members with 8-bit header checksum and CRC-16-IBM (0xA001) verification
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

@@ -390,11 +390,11 @@ fn assets_replace_batch_with_pokemon_charmap_strings_and_code_mod() {
 // =============================================================================
 
 #[test]
-fn compress_list_reports_all_26_codecs() {
+fn compress_list_reports_all_29_codecs() {
     let payload = run_ok_json(&["--json", "compress", "list"]);
-    assert_eq!(payload["count"], 26);
+    assert_eq!(payload["count"], 29);
     let codecs = payload["codecs"].as_array().expect("codecs array");
-    assert_eq!(codecs.len(), 26);
+    assert_eq!(codecs.len(), 29);
 
     let ids: Vec<&str> = codecs
         .iter()
@@ -418,6 +418,9 @@ fn compress_list_reports_all_26_codecs() {
         "compress.ez00",
         "compress.nsp8",
         "compress.rnc2",
+        "compress.humansoft-lz",
+        "compress.winkysoft-lz",
+        "compress.lha-lh5",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -468,6 +471,9 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("ez00", "compress.ez00"),
         ("nsp8", "compress.nsp8"),
         ("rnc2", "compress.rnc2"),
+        ("humansoft-lz", "compress.humansoft-lz"),
+        ("winkysoft-lz", "compress.winkysoft-lz"),
+        ("lha-lh5", "compress.lha-lh5"),
         ("webfoot-lz", "compress.webfoot-lz"),
         ("camelot-lz", "compress.camelot-lz"),
         ("pucrunch", "compress.pucrunch"),
