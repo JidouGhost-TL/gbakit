@@ -390,11 +390,11 @@ fn assets_replace_batch_with_pokemon_charmap_strings_and_code_mod() {
 // =============================================================================
 
 #[test]
-fn compress_list_reports_all_63_codecs() {
+fn compress_list_reports_all_67_codecs() {
     let payload = run_ok_json(&["--json", "compress", "list"]);
-    assert_eq!(payload["count"], 63);
+    assert_eq!(payload["count"], 67);
     let codecs = payload["codecs"].as_array().expect("codecs array");
-    assert_eq!(codecs.len(), 63);
+    assert_eq!(codecs.len(), 67);
 
     let ids: Vec<&str> = codecs
         .iter()
@@ -457,6 +457,8 @@ fn compress_list_reports_all_63_codecs() {
         "compress.konami-lzff",
         "compress.tdk-be24-lz",
         "compress.banpresto-fc-lz",
+        "compress.refpack",
+        "compress.raylight-pucrunch",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",
@@ -527,6 +529,8 @@ fn compress_encode_decode_round_trip_bios_and_studio_codecs() {
         ("konami-lzff", "compress.konami-lzff"),
         ("tdk-be24-lz", "compress.tdk-be24-lz"),
         ("banpresto-fc-lz", "compress.banpresto-fc-lz"),
+        ("refpack", "compress.refpack"),
+        ("raylight-pucrunch", "compress.raylight-pucrunch"),
     ];
 
     for (codec_arg, expected_canonical) in codecs_to_test {

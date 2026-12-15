@@ -272,6 +272,14 @@ Formats:
     Mobius Entertainment 12-bit LSB-first 0x0000-terminated LZSS codec (A Sound of Thunder)
   - studio.art-sprite-frame-bank [studio] (tier 3): parse, reproduce
     Art Co., Ltd. 8-byte sprite-frame animation descriptor tables + contiguous 4bpp frame payload banks (Space Channel 5: Ulala's Cosmic Attack)
+  - studio.skyworks-voxel-terrain [studio] (tier 3): parse, reproduce
+    Skyworks Technologies 1024x1024 Voxel Space interleaved (color_idx, height) terrain map + 256-color RGB555 palette (Quad Desert Fury, ATV: Thunder Ridge Riders, 2-in-1 Quad Desert Fury + Monster Trucks)
+  - compress.refpack [compress] (tier 3): parse, decode, reproduce
+    EA RefPack / QFS (0x10/0x11/0x90/0x91 0xFB) byte-aligned LZ77 compression (Pinky and the Brain, Robot Wars: Extreme Destruction, Looney Tunes: Back in Action)
+  - compress.raylight-pucrunch [compress] (tier 3): parse, decode, reproduce
+    Raylight Studios Blue Roses 9-byte Compact PuCrunch (u24 uncompressed size + PuCrunch parameters + RLE table; Street Racing Syndicate, Big Mutha Truckers)
+  - gfx.jpeg-dqt-raw [gfx] (tier 3): parse, reproduce
+    SOI-less Baseline DCT JPEG streams starting directly at DQT (FF DB 00 43 00) through EOI (FF D9) (Raylight Blue Roses: Street Racing Syndicate, Big Mutha Truckers)
   - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
     TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
   - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce
