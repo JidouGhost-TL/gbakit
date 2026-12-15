@@ -90,42 +90,58 @@ pub fn detect_natsume_le(input: &[u8]) -> bool {
     parse_natsume_le_header(input).is_ok()
 }
 
-/// Decompress a Natsume `"Le"` stream starting at `input[0]`, returning decoded bytes and stats.
-pub fn decode_natsume_le_with_stats(
-    input: &[u8],
-    max_output: usize,
+/// Decompress a headerless Natsume `"Le"` bitstream starting at `payload[0]` for an externally
+/// supplied `decomp_size` (used by Natsume's ARM IWRAM decompressor in sprite banks and
+/// 2-byte/4-byte headered streams).
+pub fn decode_natsume_le_raw_with_stats(
+    payload: &[u8],
+    decomp_size: usize,
 ) -> Result<(DecodeOutcome, NatsumeLeStats)> {
-    let header = parse_natsume_le_header(input)?;
-    let cap = max_output.min(NATSUME_LE_MAX_OUTPUT);
-    let decomp_size = header.decomp_size as usize;
-    if decomp_size > cap {
+    decode_natsume_le_inner(
+        payload,
+        decomp_size,
+        NatsumeLeHeader {
+            decomp_size: decomp_size as u32,
+            flags: 0,
+        },
+        false,
+    )
+}
+
+fn decode_natsume_le_inner(
+    payload: &[u8],
+    decomp_size: usize,
+    header: NatsumeLeHeader,
+    strict_trailing_flags: bool,
+) -> Result<(DecodeOutcome, NatsumeLeStats)> {
+    if decomp_size == 0 || decomp_size > NATSUME_LE_MAX_OUTPUT {
         return Err(Error::InvalidField {
-            what: "Natsume Le decomp_size exceeds max_output",
-            value: u64::from(header.decomp_size),
+            what: "Natsume Le decomp_size",
+            value: decomp_size as u64,
         });
     }
 
     let mut out = Vec::with_capacity(decomp_size.min(65536));
-    let mut pos = NATSUME_LE_HEADER_LEN;
+    let mut pos = 0usize;
     let mut long_matches = 0usize;
     let mut short_matches = 0usize;
     let mut lit1_ops = 0usize;
     let mut lit3_ops = 0usize;
 
     while out.len() < decomp_size {
-        if pos >= input.len() {
+        if pos >= payload.len() {
             return Err(Error::Truncated {
                 offset: pos,
                 needed: 1,
                 available: 0,
             });
         }
-        let flags = input[pos];
+        let flags = payload[pos];
         pos += 1;
 
         for slot in 0..4u8 {
             if out.len() == decomp_size {
-                if (flags >> (slot * 2)) != 0 {
+                if strict_trailing_flags && (flags >> (slot * 2)) != 0 {
                     return Err(Error::InvalidField {
                         what: "Natsume Le trailing flag bits",
                         value: u64::from(flags >> (slot * 2)),
@@ -136,14 +152,14 @@ pub fn decode_natsume_le_with_stats(
             let op = (flags >> (slot * 2)) & 0b11;
             match op {
                 0b00 => {
-                    if pos + 2 > input.len() {
+                    if pos + 2 > payload.len() {
                         return Err(Error::Truncated {
                             offset: pos,
                             needed: 2,
-                            available: input.len().saturating_sub(pos),
+                            available: payload.len().saturating_sub(pos),
                         });
                     }
-                    let w = u16::from_le_bytes([input[pos], input[pos + 1]]);
+                    let w = u16::from_le_bytes([payload[pos], payload[pos + 1]]);
                     pos += 2;
                     let disp = usize::from(w & 0x0FFF) + 5;
                     let len = usize::from(w >> 12) + 3;
@@ -166,14 +182,14 @@ pub fn decode_natsume_le_with_stats(
                     long_matches += 1;
                 }
                 0b01 => {
-                    if pos >= input.len() {
+                    if pos >= payload.len() {
                         return Err(Error::Truncated {
                             offset: pos,
                             needed: 1,
                             available: 0,
                         });
                     }
-                    let b = input[pos];
+                    let b = payload[pos];
                     pos += 1;
                     let disp = usize::from(b & 3) + 1;
                     let len = usize::from(b >> 2) + 2;
@@ -196,23 +212,23 @@ pub fn decode_natsume_le_with_stats(
                     short_matches += 1;
                 }
                 0b10 => {
-                    if pos >= input.len() {
+                    if pos >= payload.len() {
                         return Err(Error::Truncated {
                             offset: pos,
                             needed: 1,
                             available: 0,
                         });
                     }
-                    out.push(input[pos]);
+                    out.push(payload[pos]);
                     pos += 1;
                     lit1_ops += 1;
                 }
                 0b11 => {
-                    if pos + 3 > input.len() {
+                    if pos + 3 > payload.len() {
                         return Err(Error::Truncated {
                             offset: pos,
                             needed: 3,
-                            available: input.len().saturating_sub(pos),
+                            available: payload.len().saturating_sub(pos),
                         });
                     }
                     if out.len() + 3 > decomp_size {
@@ -221,7 +237,7 @@ pub fn decode_natsume_le_with_stats(
                             value: (out.len() + 3) as u64,
                         });
                     }
-                    out.extend_from_slice(&input[pos..pos + 3]);
+                    out.extend_from_slice(&payload[pos..pos + 3]);
                     pos += 3;
                     lit3_ops += 1;
                 }
@@ -247,6 +263,27 @@ pub fn decode_natsume_le_with_stats(
         },
         stats,
     ))
+}
+
+/// Decompress a Natsume `"Le"` stream starting at `input[0]`, returning decoded bytes and stats.
+pub fn decode_natsume_le_with_stats(
+    input: &[u8],
+    max_output: usize,
+) -> Result<(DecodeOutcome, NatsumeLeStats)> {
+    let header = parse_natsume_le_header(input)?;
+    let cap = max_output.min(NATSUME_LE_MAX_OUTPUT);
+    let decomp_size = header.decomp_size as usize;
+    if decomp_size > cap {
+        return Err(Error::InvalidField {
+            what: "Natsume Le decomp_size exceeds max_output",
+            value: u64::from(header.decomp_size),
+        });
+    }
+    let (mut outcome, mut stats) =
+        decode_natsume_le_inner(&input[NATSUME_LE_HEADER_LEN..], decomp_size, header, true)?;
+    outcome.consumed += NATSUME_LE_HEADER_LEN;
+    stats.consumed += NATSUME_LE_HEADER_LEN;
+    Ok((outcome, stats))
 }
 
 /// Decompress a Natsume `"Le"` stream starting at `input[0]`.

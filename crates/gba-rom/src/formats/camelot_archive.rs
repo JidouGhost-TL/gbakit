@@ -25,7 +25,10 @@ use gba_compress::{
     CamelotLzStats, CAMELOT_LZ_MAX_OUTPUT,
 };
 
-use super::{align_up_4, DetectedFormatExtent, FORMAT_ID_CAMELOT_ARCHIVE};
+use super::{
+    align_up_4, DetectedFormatExtent, FORMAT_ID_CAMELOT_ARCHIVE, FORMAT_ID_CAMELOT_DATA_BANK,
+    FORMAT_ID_CAMELOT_SPRITE_BANK,
+};
 use crate::ROM_BUS_BASE;
 
 /// Mask applied to Camelot master-table entries to strip localization flags in bits 28..31.
@@ -893,6 +896,276 @@ pub fn scan_camelot_archive(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         offset: tbl.table_offset,
         size: archive.consumed_end(),
     }]
+}
+
+fn is_valid_camelot_sprite_dim(d: u8) -> bool {
+    matches!(d, 8 | 16 | 24 | 32 | 48 | 64)
+}
+
+/// Validate a Camelot 20-byte Sprite Bank slice (`studio.camelot-sprite-bank`).
+///
+/// The slice begins at the first 20-byte sprite descriptor (`width, height, ... , p1, p2`).
+pub fn validate_camelot_sprite_bank(slice: &[u8]) -> Result<()> {
+    if slice.len() < 20 * 16 + 64 {
+        return Err(Error::Truncated {
+            offset: 0,
+            needed: 20 * 16 + 64,
+            available: slice.len(),
+        });
+    }
+    if !is_valid_camelot_sprite_dim(slice[0]) || !is_valid_camelot_sprite_dim(slice[1]) {
+        return Err(Error::InvalidField {
+            what: "Camelot sprite bank dimensions",
+            value: u64::from(u16::from_le_bytes([slice[0], slice[1]])),
+        });
+    }
+    let p1 = u32_at(slice, 12)?;
+    let p2 = u32_at(slice, 16)?;
+    if p2 < ROM_BUS_BASE || p1 <= p2 || (p1 - p2) as usize >= slice.len() {
+        return Err(Error::InvalidField {
+            what: "Camelot sprite bank pointers",
+            value: u64::from(p1),
+        });
+    }
+    Ok(())
+}
+
+/// Validate a Camelot `before_T` `u32` relative-offset data bank (`studio.camelot-data-bank`).
+pub fn validate_camelot_data_bank(slice: &[u8]) -> Result<()> {
+    if slice.len() < 64 {
+        return Err(Error::Truncated {
+            offset: 0,
+            needed: 64,
+            available: slice.len(),
+        });
+    }
+    let first = u32_at(slice, 0)? as usize;
+    if first < 16 || (first & 3) != 0 || first >= slice.len() {
+        return Err(Error::InvalidField {
+            what: "Camelot data bank first offset",
+            value: first as u64,
+        });
+    }
+    let count = first / 4;
+    if !(4..=4096).contains(&count) {
+        return Err(Error::InvalidField {
+            what: "Camelot data bank entry count",
+            value: count as u64,
+        });
+    }
+    let mut prev = first;
+    for i in 1..count {
+        let cur = u32_at(slice, i * 4)? as usize;
+        if cur <= prev || cur >= slice.len() {
+            return Err(Error::InvalidField {
+                what: "Camelot data bank non-monotonic offset",
+                value: cur as u64,
+            });
+        }
+        prev = cur;
+    }
+    Ok(())
+}
+
+/// Scan a Camelot GBA ROM for its `before_T` 20-byte Sprite Bank (`studio.camelot-sprite-bank`),
+/// strictly gated on the presence of a verified Camelot Master Asset Table.
+#[must_use]
+pub fn scan_camelot_sprite_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    let Some(tbl) = find_camelot_master_table(rom) else {
+        return Vec::new();
+    };
+
+    // Collect sorted unique before-T slot offsets plus table_offset as upper bound.
+    let mut before_slots: Vec<usize> = tbl
+        .entries
+        .iter()
+        .map(|s| s.rom_offset)
+        .filter(|&off| off > 0 && off < tbl.table_offset)
+        .collect();
+    before_slots.sort_unstable();
+    before_slots.dedup();
+    if before_slots.is_empty() {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    for (idx, &slot_off) in before_slots.iter().enumerate() {
+        let limit = before_slots
+            .get(idx + 1)
+            .copied()
+            .unwrap_or(tbl.table_offset)
+            .min(rom.len());
+        if limit <= slot_off + 20 * 16 + 64 {
+            continue;
+        }
+
+        // Case A: slot starts directly at the 20-byte sprite struct table (BTME/BMGE/AGFE).
+        // Case B: slot starts with a 36-byte Thumb lookup trampoline whose literal pool at +0x20
+        //         points to the 20-byte sprite struct table at slot_off + 0x24 (AGSE).
+        let base = if rom[slot_off..].starts_with(&[0x00, 0x4C, 0x20, 0x47]) {
+            if slot_off + 0x24 + 20 > limit {
+                continue;
+            }
+            let lit = u32_at(rom, slot_off + 0x20).unwrap_or(0);
+            if lit == ROM_BUS_BASE + (slot_off as u32) + 0x24 {
+                slot_off + 0x24
+            } else {
+                continue;
+            }
+        } else {
+            slot_off
+        };
+
+        if !is_valid_camelot_sprite_dim(rom[base]) || !is_valid_camelot_sprite_dim(rom[base + 1]) {
+            continue;
+        }
+        let p1_0 = u32_at(rom, base + 12).unwrap_or(0);
+        let p2_0 = u32_at(rom, base + 16).unwrap_or(0);
+        let base_bus = ROM_BUS_BASE + base as u32;
+        let limit_bus = ROM_BUS_BASE + limit as u32;
+        if p2_0 <= base_bus || p1_0 <= p2_0 || p1_0 >= limit_bus {
+            continue;
+        }
+
+        let p2_off = (p2_0 - ROM_BUS_BASE) as usize;
+        let struct_bytes = p2_off - base;
+        let rem = struct_bytes % 20;
+        if struct_bytes < 20 * 16 || (rem != 0 && rem != 8) {
+            continue;
+        }
+        let n_structs = struct_bytes / 20;
+
+        // Validate struct table pointers and collect sorted unique frame pointer tables (p1).
+        let mut valid_ptrs = 0usize;
+        let mut p1_tables: Vec<usize> = Vec::new();
+        for i in 0..n_structs {
+            let o = base + i * 20;
+            let sp1 = u32_at(rom, o + 12).unwrap_or(0);
+            let sp2 = u32_at(rom, o + 16).unwrap_or(0);
+            let ok1 = sp1 == 0 || (sp1 >= base_bus && sp1 < limit_bus);
+            let ok2 = sp2 == 0 || (sp2 >= base_bus && sp2 < limit_bus);
+            if ok1 && ok2 {
+                valid_ptrs += 1;
+                if sp1 >= p2_0 && sp1 < limit_bus {
+                    p1_tables.push((sp1 - ROM_BUS_BASE) as usize);
+                }
+            }
+        }
+        p1_tables.sort_unstable();
+        p1_tables.dedup();
+        if valid_ptrs * 10 < n_structs * 8 || p1_tables.is_empty() {
+            continue;
+        }
+
+        // Read frame pointers from each p1 table (bounded by the next p1 table, or until
+        // a non-pointer word is encountered, capped at 256 frames per sprite) and verify
+        // NUL-terminated sprite frames.
+        let mut frame_offs: Vec<usize> = Vec::new();
+        for (ti, &t_start) in p1_tables.iter().enumerate() {
+            let t_end = p1_tables
+                .get(ti + 1)
+                .copied()
+                .unwrap_or(limit)
+                .min(t_start + 256 * 4)
+                .min(limit);
+            let mut cur = t_start;
+            while cur + 4 <= t_end {
+                let fp = u32_at(rom, cur).unwrap_or(0);
+                if fp >= p2_0 && fp < limit_bus {
+                    let foff = (fp - ROM_BUS_BASE) as usize;
+                    if foff != t_start {
+                        frame_offs.push(foff);
+                    }
+                    cur += 4;
+                } else {
+                    break;
+                }
+            }
+        }
+        frame_offs.sort_unstable();
+        frame_offs.dedup();
+        if frame_offs.len() < 50 {
+            continue;
+        }
+        let nul_terminated = frame_offs
+            .windows(2)
+            .filter(|w| w[1] > w[0] && rom[w[1] - 1] == 0)
+            .count();
+        if nul_terminated * 10 < (frame_offs.len() - 1) * 8 {
+            continue;
+        }
+
+        // Trim any trailing 0xFF/0x00 padding at the end of the slot.
+        let min_end = (*frame_offs.last().unwrap()).max(*p1_tables.last().unwrap()) + 16;
+        let mut end = limit;
+        while end > min_end && (rom[end - 1] == 0xFF || rom[end - 1] == 0) {
+            end -= 1;
+        }
+        end = align_up_4(end).min(limit);
+        if end > base && validate_camelot_sprite_bank(&rom[base..end]).is_ok() {
+            out.push(DetectedFormatExtent {
+                format_id: FORMAT_ID_CAMELOT_SPRITE_BANK,
+                subkind: "camelot_sprite_bank",
+                offset: base,
+                size: end - base,
+            });
+        }
+    }
+
+    out
+}
+
+/// Scan a Camelot GBA ROM for `before_T` `u32` relative-offset data banks
+/// (`studio.camelot-data-bank`, e.g., `BTME` slot 29 @ `0x828000`), strictly gated on a verified
+/// Camelot Master Asset Table.
+#[must_use]
+pub fn scan_camelot_data_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    let Some(tbl) = find_camelot_master_table(rom) else {
+        return Vec::new();
+    };
+
+    let mut before_slots: Vec<usize> = tbl
+        .entries
+        .iter()
+        .map(|s| s.rom_offset)
+        .filter(|&off| off > 0 && off < tbl.table_offset)
+        .collect();
+    before_slots.sort_unstable();
+    before_slots.dedup();
+    if before_slots.is_empty() {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    for (idx, &slot_off) in before_slots.iter().enumerate() {
+        let limit = before_slots
+            .get(idx + 1)
+            .copied()
+            .unwrap_or(tbl.table_offset)
+            .min(rom.len());
+        if limit <= slot_off + 256 {
+            continue;
+        }
+        // Skip Thumb code/trampoline slots and sprite banks.
+        if rom[slot_off..].starts_with(&[0x00, 0x4C, 0x20, 0x47]) {
+            continue;
+        }
+        let mut end = limit;
+        while end > slot_off + 256 && (rom[end - 1] == 0xFF || rom[end - 1] == 0) {
+            end -= 1;
+        }
+        end = align_up_4(end).min(limit);
+        if validate_camelot_data_bank(&rom[slot_off..end]).is_ok() {
+            out.push(DetectedFormatExtent {
+                format_id: FORMAT_ID_CAMELOT_DATA_BANK,
+                subkind: "camelot_data_bank",
+                offset: slot_off,
+                size: end - slot_off,
+            });
+        }
+    }
+
+    out
 }
 
 #[cfg(test)]

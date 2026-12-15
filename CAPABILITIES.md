@@ -196,6 +196,16 @@ Formats:
     Rare GBA Static Huffman (0x50) compression codec (4-byte header + RLE byte-frequency table + greedy Huffman tree + 32-bit LSB-first bitstream with 0x100 EOF)
   - compress.rare-ahuff [compress] (tier 3): parse, decode, reproduce
     Rare GBA Adaptive Huffman (0x60) compression codec (4-byte header + dynamic FGK/Vitter tree with 0x8000 weight rescaling + 0x100 EOF / 0x101 NYT)
+  - compress.jorudan-lz [compress] (tier 3): parse, decode, reproduce
+    Jorudan 0xC0 4:12 MSB-first LZSS compression codec (8-byte LE header with 0xC0 tag, u24 decomp_size, u32 exact comp_size)
+  - compress.ecd-lzss [compress] (tier 3): parse, decode, reproduce
+    AI / Hudson / Banpresto / Rocket Company ECD\x01 / ECD\x00 10-bit ring-buffer LZSS compression codec (16-byte BE header + raw prefix + 1024-byte ring buffer)
+  - studio.natsume-sprite-bank [studio] (tier 3): parse
+    Natsume GBA (u24_offset, u8_tile_count) headerless "Le" compressed sprite banks (ARM IWRAM decompressor fingerprint-gated)
+  - studio.camelot-sprite-bank [studio] (tier 3): parse
+    Camelot GBA before-T 20-byte Sprite Banks (sprite descriptors, animation script tables, and NUL-terminated compressed sprite frames across Golden Sun 1/2, Mario Golf, and Mario Tennis)
+  - studio.camelot-data-bank [studio] (tier 3): parse
+    Camelot GBA before-T u32 relative-offset data banks anchored by the Camelot Master Asset Table
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

@@ -11,23 +11,26 @@ use gbakit::compress::{
     decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_bpe_marvelous, decode_bpe_namco,
     decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
-    decode_diff_filter, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
-    decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_konami_dict,
+    decode_diff_filter, decode_ecd_lzss, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
+    decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_jorudan_lz,
+    decode_konami_dict,
     decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_webfoot_lz,
     decode_winkysoft_lz, encode_a2m_lzss, encode_artoon_pack, encode_at4p, encode_bpe,
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
-    encode_camelot_format2, encode_crawfish_lznp, encode_diff16, encode_diff8, encode_ez00,
+    encode_camelot_format2, encode_crawfish_lznp, encode_diff16, encode_diff8, encode_ecd_lzss,
+    encode_ez00,
     encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
-    encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_konami_dict, encode_lha_lh5,
+    encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_jorudan_lz, encode_konami_dict,
+    encode_lha_lh5,
     encode_lz11, encode_lz77, encode_lz77_vram, encode_natsume_le, encode_nsp8,
     encode_pucrunch_wrapped, encode_rare_ahuff, encode_rare_huff50, encode_rle,
     encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
     encode_shinen_mode7, encode_sting_lz16, encode_treasure_lz, encode_webfoot_lz_hdr8,
     encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT,
-    CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
-    IMPA_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, PUCRUNCH_MAX_OUTPUT,
+    CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
+    HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, PUCRUNCH_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, WINKYSOFT_LZ_MAX_OUTPUT,
 };
@@ -236,6 +239,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["rare-ahuff", "rare_ahuff"],
         description: "Rare GBA Adaptive Huffman (0x60 + u24_le size + dynamic FGK/Vitter tree + 0x100 EOF)",
+    },
+    CodecDescriptor {
+        id: "compress.jorudan-lz",
+        decode: true,
+        encode: true,
+        aliases: &["jorudan-lz", "jorudan_lz"],
+        description: "Jorudan 0xC0 4:12 MSB-first LZSS (8-byte LE header + exact comp_size payload)",
+    },
+    CodecDescriptor {
+        id: "compress.ecd-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["ecd-lzss", "ecd_lzss", "ecd"],
+        description: "AI / Hudson / Banpresto / Rocket Company ECD\\x01 / ECD\\x00 10-bit ring-buffer LZSS",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -594,6 +611,14 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             let out = decode_rare_ahuff(slice, RARE_HUFF_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.rare-ahuff", out.bytes, out.consumed))
         }
+        "jorudan-lz" | "jorudan_lz" | "compress.jorudan-lz" => {
+            let out = decode_jorudan_lz(slice, JORUDAN_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.jorudan-lz", out.bytes, out.consumed))
+        }
+        "ecd-lzss" | "ecd_lzss" | "ecd" | "compress.ecd-lzss" => {
+            let out = decode_ecd_lzss(slice, ECD_LZSS_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.ecd-lzss", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -767,6 +792,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "rare-ahuff" | "rare_ahuff" | "compress.rare-ahuff" => {
             let bytes = encode_rare_ahuff(data).map_err(|e| e.to_string())?;
             Ok(("compress.rare-ahuff", bytes))
+        }
+        "jorudan-lz" | "jorudan_lz" | "compress.jorudan-lz" => {
+            let bytes = encode_jorudan_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.jorudan-lz", bytes))
+        }
+        "ecd-lzss" | "ecd_lzss" | "ecd" | "compress.ecd-lzss" => {
+            let bytes = encode_ecd_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.ecd-lzss", bytes))
         }
         "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
             let bytes = encode_webfoot_lz_hdr8(data).map_err(|e| e.to_string())?;
