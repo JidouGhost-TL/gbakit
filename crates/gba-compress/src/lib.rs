@@ -37,6 +37,7 @@ pub mod bpe;
 pub mod camelot_lz;
 pub mod crawfish_lznp;
 pub mod ecd_lzss;
+pub mod exient_dpcm4;
 pub mod ez00;
 pub mod griptonite_huff;
 pub mod griptonite_m3;
@@ -55,6 +56,7 @@ pub mod rnc2;
 pub mod sgga;
 pub mod sting_lz16;
 pub mod treasure_lz;
+pub mod vv_rle;
 pub mod webfoot_lz;
 pub mod winkysoft_lz;
 pub mod yaz0;
@@ -96,6 +98,10 @@ pub use ecd_lzss::{
     parse_ecd_lzss_header, EcdLzssHeader, EcdLzssStats, EcdMode, ECD_LZSS_HEADER_LEN,
     ECD_LZSS_MAX_MATCH, ECD_LZSS_MAX_OUTPUT, ECD_LZSS_RING_INIT, ECD_LZSS_RING_MASK,
     ECD_LZSS_RING_SIZE, MAGIC_ECD_LZSS, MAGIC_ECD_RAW,
+};
+pub use exient_dpcm4::{
+    decode_exient_dpcm4, decode_exient_dpcm4_from, encode_exient_dpcm4, nibble_quadratic_delta,
+    EXIENT_DPCM4_MAX_OUTPUT,
 };
 pub use ez00::{
     decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
@@ -181,6 +187,11 @@ pub use sting_lz16::{
 };
 pub use treasure_lz::{
     decode_treasure_lz, decode_treasure_lz_sized, encode_treasure_lz, TREASURE_LZ_MAX_OUTPUT,
+};
+pub use vv_rle::{
+    decode_vv_rle_row, decode_vv_rle_tilemap, decode_vv_rle_tilemap_with_stats, encode_vv_rle,
+    encode_vv_rle_row, encode_vv_rle_tilemap, VvRleDimOrder, VvRleStats, VV_RLE_MAX_DIM,
+    VV_RLE_MAX_OUTPUT,
 };
 pub use webfoot_lz::{
     decode_webfoot_lz, decode_webfoot_lz_hdr4, decode_webfoot_lz_hdr8, decode_webfoot_lz_raw,

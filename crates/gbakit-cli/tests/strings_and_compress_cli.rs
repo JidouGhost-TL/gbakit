@@ -390,11 +390,11 @@ fn assets_replace_batch_with_pokemon_charmap_strings_and_code_mod() {
 // =============================================================================
 
 #[test]
-fn compress_list_reports_all_37_codecs() {
+fn compress_list_reports_all_39_codecs() {
     let payload = run_ok_json(&["--json", "compress", "list"]);
-    assert_eq!(payload["count"], 37);
+    assert_eq!(payload["count"], 39);
     let codecs = payload["codecs"].as_array().expect("codecs array");
-    assert_eq!(codecs.len(), 37);
+    assert_eq!(codecs.len(), 39);
 
     let ids: Vec<&str> = codecs
         .iter()
@@ -429,6 +429,8 @@ fn compress_list_reports_all_37_codecs() {
         "compress.rare-ahuff",
         "compress.jorudan-lz",
         "compress.ecd-lzss",
+        "studio.vv-rle-tilemap",
+        "audio.exient-dpcm4",
         "compress.webfoot-lz",
         "compress.camelot-lz",
         "compress.pucrunch",

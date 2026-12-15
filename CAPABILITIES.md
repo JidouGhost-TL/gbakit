@@ -206,6 +206,14 @@ Formats:
     Camelot GBA before-T 20-byte Sprite Banks (sprite descriptors, animation script tables, and NUL-terminated compressed sprite frames across Golden Sun 1/2, Mario Golf, and Mario Tennis)
   - studio.camelot-data-bank [studio] (tier 3): parse
     Camelot GBA before-T u32 relative-offset data banks anchored by the Camelot Master Asset Table
+  - studio.vv-s3d [studio] (tier 3): parse, reproduce
+    Vicarious Visions S3D 3D skater/model/animation banks (versions 6, 7, 8, 11 across Tony Hawk's Pro Skater 4, Underground 1/2, American Sk8land, Extreme Skate Adventure, and Jet Grind Radio)
+  - studio.vv-rle-tilemap [studio] (tier 3): parse, decode, reproduce
+    Vicarious Visions standalone 16-bit row-indexed RLE tilemap layers (0x8000 repeat / 0xC000 literal run tokens with full row-by-row decompression verification)
+  - audio.exient-dpcm4 [audio] (tier 3): parse, decode, reproduce
+    Exient XGS 4-bit quadratic DPCM audio banks (low-nibble-first signed quadratic delta decoded to clamped 8-bit PCM across FIFA Soccer 06/07 and 2006 FIFA World Cup)
+  - studio.razorback-fmv [studio] (tier 3): parse, reproduce
+    Razorback Developments interleaved 256-color BGR555 palette and compressed-frame FMV banks anchored by strictly-increasing ROM pointer tables
   - compress.camelot-lz [compress] (tier 3): parse, decode, reproduce
     Camelot GBA IWRAM custom decompressors (Format 0 LSB-first adaptive LZSS, Format 1 / Raw DECOMP3 MSB-first LZSS, Format 2 16-nibble MTF LZSS, and Thumb BL BCJ post-filter)
   - studio.camelot-archive [studio] (tier 3): parse, decode, reproduce

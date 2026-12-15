@@ -60,6 +60,7 @@ pub mod dimps_sprite_bank;
 pub mod dimps_stage;
 pub mod ecd_lzss;
 pub mod eurocom_edl;
+pub mod exient_dpcm4;
 pub mod ez00;
 pub mod flightplan_arc;
 pub mod fullfat_audio;
@@ -119,6 +120,7 @@ pub mod ptr_text;
 pub mod ptr_typed_bank;
 pub mod pucrunch;
 pub mod rare_huff;
+pub mod razorback_fmv;
 pub mod rel_offset_bank;
 pub mod rel_offset_bank_u16;
 pub mod rfx_rar20;
@@ -142,6 +144,8 @@ pub mod visual_impact;
 pub mod visual_impact_v1;
 pub mod vv_anim_bank;
 pub mod vv_iso_level;
+pub mod vv_rle_tilemap;
+pub mod vv_s3d;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
 pub mod vv_vpx2;
@@ -344,6 +348,18 @@ pub const FORMAT_ID_CAMELOT_SPRITE_BANK: &str = "studio.camelot-sprite-bank";
 
 /// Canonical format ID for Camelot GBA `before_T` `u32` relative-offset data banks (`studio.camelot-data-bank`).
 pub const FORMAT_ID_CAMELOT_DATA_BANK: &str = "studio.camelot-data-bank";
+
+/// Canonical format ID for Vicarious Visions `S3D` 3D model/animation containers (`studio.vv-s3d`).
+pub const FORMAT_ID_VV_S3D: &str = "studio.vv-s3d";
+
+/// Canonical format ID for Vicarious Visions standalone row-indexed RLE tilemap layers (`studio.vv-rle-tilemap`).
+pub const FORMAT_ID_VV_RLE_TILEMAP: &str = "studio.vv-rle-tilemap";
+
+/// Canonical format ID for Exient XGS 4-bit quadratic DPCM audio banks (`audio.exient-dpcm4`).
+pub const FORMAT_ID_EXIENT_DPCM4: &str = "audio.exient-dpcm4";
+
+/// Canonical format ID for Razorback Developments Palette + Compressed-Frame FMV banks (`studio.razorback-fmv`).
+pub const FORMAT_ID_RAZORBACK_FMV: &str = "studio.razorback-fmv";
 
 /// Canonical format ID for Camelot GBA Master Asset Archives (`studio.camelot-archive`).
 pub const FORMAT_ID_CAMELOT_ARCHIVE: &str = "studio.camelot-archive";
@@ -788,6 +804,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(natsume_le::scan_natsume_sprite_banks(rom));
     found.extend(camelot_archive::scan_camelot_sprite_banks(rom));
     found.extend(camelot_archive::scan_camelot_data_banks(rom));
+    // Wave L4 (Western Publisher Communities: Vicarious Visions S3D & RLE Tilemaps, Exient DPCM4, Razorback FMV)
+    found.extend(vv_s3d::scan_vv_s3d(rom));
+    found.extend(vv_rle_tilemap::scan_vv_rle_tilemap(rom));
+    found.extend(exient_dpcm4::scan_exient_dpcm4(rom));
+    found.extend(razorback_fmv::scan_razorback_fmv(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1171,6 +1192,26 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             camelot_archive::validate_camelot_data_bank(slice).map_err(|e| e.to_string())
         }
         FORMAT_ID_VV_SPRITE_BANK => vv_sprite_bank::validate(slice).map_err(|e| e.to_string()),
+        FORMAT_ID_VV_S3D => {
+            let bank = vv_s3d::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VV_RLE_TILEMAP => {
+            let asset = vv_rle_tilemap::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_EXIENT_DPCM4 => {
+            let bank = exient_dpcm4::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_RAZORBACK_FMV => {
+            let bank = razorback_fmv::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
         FORMAT_ID_KONAMI_KCE_LZ2BIT => {
             let archive = konami_kce_lz2bit::parse(slice).map_err(|e| e.to_string())?;
             let repacked = archive.to_bytes().map_err(|e| e.to_string())?;
