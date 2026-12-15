@@ -29,7 +29,8 @@ use gba_gfx::{
 use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
-    scan_pointer_tables, scan_ppu_transfers, validate_studio_format_slice, AgbHeader,
+    scan_offset_table_archives, scan_pointer_tables, scan_ppu_transfers,
+    validate_studio_format_slice, AgbHeader,
     ArchiveFormat, PointerTableScanOptions, PpuTargetKind,
     FORMAT_ID_A2M_ARCHIVE, FORMAT_ID_ALPHADREAM_LZ,
     FORMAT_ID_ANIM_FRAM, FORMAT_ID_ANP_ENGINE, FORMAT_ID_BANDAI_MMM, FORMAT_ID_BARKING_LIZARDS_VFS,
@@ -65,7 +66,8 @@ use gba_rom::{
     FORMAT_ID_MTO_LZPACK,
     FORMAT_ID_MULTICART_SUBROM, FORMAT_ID_NAMCO_KW_BPE,
     FORMAT_ID_NAMCO_PF_BPE, FORMAT_ID_NATSUME_LE, FORMAT_ID_NFP, FORMAT_ID_NITRO_GBA,
-    FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_ORBITAL_TILES, FORMAT_ID_PAC3, FORMAT_ID_PIFF_RBHF,
+    FORMAT_ID_NSP8, FORMAT_ID_NSQ0, FORMAT_ID_OFFSET_SIZE_PAIR_TABLE, FORMAT_ID_ORBITAL_TILES,
+    FORMAT_ID_PAC3, FORMAT_ID_PAYLOAD_REL_OFFSET_BANK, FORMAT_ID_PIFF_RBHF,
     FORMAT_ID_PLT_ENGINE, FORMAT_ID_POINTER_TABLE, FORMAT_ID_PUCRUNCH, FORMAT_ID_REL_OFFSET_BANK,
     FORMAT_ID_RFX_RAR20, FORMAT_ID_RIFF_SCR,
     FORMAT_ID_RNC2, FORMAT_ID_ROCKET_2N, FORMAT_ID_HUMANSOFT_LZ, FORMAT_ID_GRIPTONITE_STRHUFF,
@@ -81,7 +83,8 @@ use gba_rom::{
     FORMAT_ID_VISUAL_IMPACT_VFS_V1,
     FORMAT_ID_VV_ANIM_BANK, FORMAT_ID_VV_ISO_LEVEL,
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
-    FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZLIB, HEADER_SIZE, ROM_BUS_BASE,
+    FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
+    HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
     dpcm_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base, scan_m4a_wavedata_chains,
@@ -1058,6 +1061,67 @@ fn generate_asset_map_inner(
     // on statically re-linked sub-ROM slices (already scanned accurately at depth == 0).
     if base_bus_addr == ROM_BUS_BASE {
         collect_ppu_transfer_candidates(rom, &mut candidates);
+    }
+
+    // 7d. Generalized relative-offset-table and `(offset, size)` pair-table archive scanners
+    // (Wave D2). Placed strictly below all specialized studio/codec/audio/PPU-transfer scanners
+    // (`67..=95`) so specialized formats always win, while recovering headerless offset-indexed
+    // asset banks across remaining dark matter.
+    if base_bus_addr == ROM_BUS_BASE {
+        for ext in scan_offset_table_archives(rom) {
+            if ext.size > 0
+                && ext
+                    .offset
+                    .checked_add(ext.size)
+                    .is_some_and(|e| e <= rom.len())
+            {
+                let ext_end = ext.offset + ext.size;
+                for cand in &mut candidates {
+                    if (cand.id.starts_with("trailing_padding_")
+                        || cand.id.contains("_trailing_padding_"))
+                        && ext.offset < cand.offset
+                        && ext_end > cand.offset
+                        && ext_end <= cand.offset + cand.size
+                    {
+                        let old_off = cand.offset as u64;
+                        let old_sz = cand.size as u64;
+                        let trim = ext_end - cand.offset;
+                        cand.offset = ext_end;
+                        cand.size -= trim;
+                        if let Some(prefix) = cand.id.split("trailing_padding_").next() {
+                            cand.id = format!("{prefix}trailing_padding_{ext_end:08x}");
+                        }
+                        for fs in &mut free_space {
+                            if fs.offset == old_off && fs.size == old_sz {
+                                fs.offset = cand.offset as u64;
+                                fs.size = cand.size as u64;
+                            }
+                        }
+                    }
+                }
+                free_space.retain(|fs| fs.size > 0);
+                // Strictly below all specialized studio (87..90), generic archive (88),
+                // Tier-3/pointer-probed codecs (85..86), audio engines (80..82), and PPU
+                // transfers (76), while above unreferenced linear-scan heuristics (54..68).
+                let priority = match ext.format_id {
+                    FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => 75,
+                    FORMAT_ID_PAYLOAD_REL_OFFSET_BANK => 74,
+                    _ => 73,
+                };
+                candidates.push(CandidateExtent {
+                    priority,
+                    offset: ext.offset,
+                    size: ext.size,
+                    id: format!("{}_{:08x}", ext.subkind, ext.offset),
+                    status: AssetStatus::Identified,
+                    format_id: Some(ext.format_id.to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                });
+            }
+        }
     }
 
     // Deterministic overlap resolution: higher priority wins, then earlier offset, then larger size.
@@ -5048,8 +5112,14 @@ fn test_decode_entry(
             | FORMAT_ID_MTO_GTA_BANK
             | FORMAT_ID_ALPHADREAM_UFB2
             | FORMAT_ID_REL_OFFSET_BANK_U16
-            | FORMAT_ID_COUNTED_OFFSET_BANK_U16 => {
+            | FORMAT_ID_COUNTED_OFFSET_BANK_U16
+            | FORMAT_ID_PAYLOAD_REL_OFFSET_BANK
+            | FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => {
+                gba_rom::formats::offset_size_pair_table::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_CLIMAX_GFX_BUNDLE => {
                 gba_rom::formats::climax_gfx::validate_in_rom(rom, off, slice.len())

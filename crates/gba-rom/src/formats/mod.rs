@@ -98,8 +98,10 @@ pub mod nitro_gba;
 pub mod nsp8;
 pub mod nsq0;
 pub mod nst_soundbank;
+pub mod offset_size_pair_table;
 pub mod orbital_tiles;
 pub mod pac3;
+pub mod payload_rel_offset_bank;
 pub mod pcm_voice;
 pub mod piff_rbhf;
 pub mod plt_engine;
@@ -129,6 +131,7 @@ pub mod vv_iso_level;
 pub mod vv_sprite_bank;
 pub mod vv_tiles;
 pub mod vv_vpx2;
+pub mod zero_based_rel_offset_bank;
 pub mod webfoot;
 pub mod webfoot_lz;
 pub mod winkysoft_lz;
@@ -507,6 +510,15 @@ pub const FORMAT_ID_REL_OFFSET_BANK_U16: &str = "studio.rel-offset-bank-u16";
 /// Canonical format ID for count-prefixed 2-byte-aligned relative-offset archives (`studio.counted-offset-bank-u16`).
 pub const FORMAT_ID_COUNTED_OFFSET_BANK_U16: &str = "studio.counted-offset-bank-u16";
 
+/// Canonical format ID for generalized `(offset, size)` pair-table archives (`studio.offset-size-pair-table`).
+pub const FORMAT_ID_OFFSET_SIZE_PAIR_TABLE: &str = "studio.offset-size-pair-table";
+
+/// Canonical format ID for payload-relative and small-count 4B-aligned relative-offset archives (`studio.payload-rel-offset-bank`).
+pub const FORMAT_ID_PAYLOAD_REL_OFFSET_BANK: &str = "studio.payload-rel-offset-bank";
+
+/// Canonical format ID for zero-based uncounted 4B-aligned relative-offset archives (`studio.zero-based-rel-offset-bank`).
+pub const FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK: &str = "studio.zero-based-rel-offset-bank";
+
 /// A single verified studio format extent discovered during a ROM scan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DetectedFormatExtent {
@@ -679,6 +691,25 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(alphadream_ufb2::scan_alphadream_ufb2(rom));
     found.extend(rel_offset_bank_u16::scan_rel_offset_banks_u16(rom));
     found.extend(counted_offset_bank_u16::scan_counted_offset_banks_u16(rom));
+
+    found.sort_by(|a, b| {
+        a.offset
+            .cmp(&b.offset)
+            .then_with(|| b.size.cmp(&a.size))
+            .then_with(|| a.format_id.cmp(b.format_id))
+    });
+    found
+}
+
+/// Scan a GBA ROM image for generalized relative-offset-table and `(offset, size)` pair-table
+/// archives (Wave D2). Intended to run after specialized studio/codec/audio scanners.
+///
+/// Results are sorted deterministically by `(offset, Reverse(size), format_id)`.
+pub fn scan_offset_table_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    let mut found = Vec::new();
+    found.extend(offset_size_pair_table::scan_offset_size_pair_tables(rom));
+    found.extend(payload_rel_offset_bank::scan_payload_rel_offset_banks(rom));
+    found.extend(zero_based_rel_offset_bank::scan_zero_based_rel_offset_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1292,6 +1323,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_COUNTED_OFFSET_BANK_U16 => {
             let bank = counted_offset_bank_u16::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => {
+            let tbl = offset_size_pair_table::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = tbl.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..tbl.consumed_end()], &repacked)
+        }
+        FORMAT_ID_PAYLOAD_REL_OFFSET_BANK => {
+            let bank = payload_rel_offset_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK => {
+            let bank = zero_based_rel_offset_bank::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
