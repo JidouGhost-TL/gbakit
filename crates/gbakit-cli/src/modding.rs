@@ -18,7 +18,8 @@ use gbakit::sound::{
 };
 
 use super::{
-    ensure_distinct_paths, has_flag, parse_flag_value, parse_offset, parse_positional_arg, required,
+    check_file_overwrite, ensure_distinct_paths, has_flag, parse_flag_value, parse_offset,
+    parse_positional_arg, required,
 };
 
 /// Flags taking a value for `gfx replace` (used to skip values when finding the positional ROM).
@@ -96,6 +97,7 @@ pub fn cmd_gfx_replace(args: &[String]) -> Result<(), String> {
     let image_path = Path::new(required(args, &["--image"], "--image <in.png|ppm>")?);
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
     let as_json = has_flag(args, "--json");
+    let force = has_flag(args, "--force");
     let write_palette = has_flag(args, "--write-palette");
     let allow_relocate = has_flag(args, "--allow-relocate");
 
@@ -124,6 +126,7 @@ pub fn cmd_gfx_replace(args: &[String]) -> Result<(), String> {
         return Err("--write-palette requires --palette-offset <hex|dec>".into());
     }
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let image_bytes =
@@ -305,6 +308,7 @@ pub fn cmd_gfx_replace_map(args: &[String]) -> Result<(), String> {
     let map_path = Path::new(required(args, &["--map"], "--map <in.tmx|scr>")?);
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
     let as_json = has_flag(args, "--json");
+    let force = has_flag(args, "--force");
     let allow_relocate = has_flag(args, "--allow-relocate");
 
     let palette_bank = match parse_flag_value(args, &["--palette-bank"]) {
@@ -331,6 +335,7 @@ pub fn cmd_gfx_replace_map(args: &[String]) -> Result<(), String> {
         None => None,
     };
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let map_bytes = fs::read(map_path).map_err(|e| format!("read {}: {e}", map_path.display()))?;
@@ -514,6 +519,7 @@ pub fn cmd_audio_replace(args: &[String]) -> Result<(), String> {
     let wav_path = Path::new(required(args, &["--wav"], "--wav <in.wav>")?);
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
     let as_json = has_flag(args, "--json");
+    let force = has_flag(args, "--force");
     let allow_relocate = has_flag(args, "--allow-relocate");
     let codec = AudioCodec::parse(parse_flag_value(args, &["--codec"]).unwrap_or("pcm8"))?;
     let rate = match parse_flag_value(args, &["--rate"]) {
@@ -535,6 +541,7 @@ pub fn cmd_audio_replace(args: &[String]) -> Result<(), String> {
         None => None,
     };
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let wav_bytes = fs::read(wav_path).map_err(|e| format!("read {}: {e}", wav_path.display()))?;

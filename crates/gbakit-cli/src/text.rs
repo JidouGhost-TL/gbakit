@@ -31,7 +31,8 @@ use gbakit::text::{
 };
 
 use super::{
-    ensure_distinct_paths, has_flag, parse_flag_value, parse_offset, parse_positional_arg, required,
+    check_file_overwrite, ensure_distinct_paths, has_flag, parse_flag_value, parse_offset,
+    parse_positional_arg, required,
 };
 
 const EXTRACT_VALUE_FLAGS: &[&[&str]] = &[&["--offset"], &["--table"], &["--max-len"]];
@@ -394,6 +395,7 @@ pub fn cmd_text_replace(args: &[String]) -> Result<(), String> {
     let charmap = load_charmap(parse_flag_value(args, &["--table"]))?;
     let lz77 = has_flag(args, "--lz77");
     let allow_relocate = has_flag(args, "--allow-relocate");
+    let force = has_flag(args, "--force");
     let as_json = has_flag(args, "--json");
 
     let capacity = match parse_flag_value(args, &["--capacity"]) {
@@ -409,6 +411,7 @@ pub fn cmd_text_replace(args: &[String]) -> Result<(), String> {
     };
 
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let options = TextReplaceOptions {
@@ -557,6 +560,7 @@ pub fn cmd_text_huffman_replace(args: &[String]) -> Result<(), String> {
     let new_text = required(args, &["--text"], "--text <str>")?;
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
     let allow_relocate = has_flag(args, "--allow-relocate");
+    let force = has_flag(args, "--force");
     let as_json = has_flag(args, "--json");
 
     let capacity = match parse_flag_value(args, &["--capacity"]) {
@@ -572,6 +576,7 @@ pub fn cmd_text_huffman_replace(args: &[String]) -> Result<(), String> {
     };
 
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let new_bytes =
         parse_huffman_text(new_text).map_err(|e| format!("parse Huffman --text: {e}"))?;
@@ -739,6 +744,7 @@ pub fn cmd_text_camelot_replace(args: &[String]) -> Result<(), String> {
     let new_text = required(args, &["--text"], "--text <str>")?;
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
     let allow_relocate = has_flag(args, "--allow-relocate");
+    let force = has_flag(args, "--force");
     let as_json = has_flag(args, "--json");
 
     let capacity = match parse_flag_value(args, &["--capacity"]) {
@@ -754,6 +760,7 @@ pub fn cmd_text_camelot_replace(args: &[String]) -> Result<(), String> {
     };
 
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let bank = load_camelot_bank(&rom, trees_offset, offsets_opt)?;
@@ -839,11 +846,13 @@ pub fn cmd_text_font_dump(args: &[String]) -> Result<(), String> {
     let bpp = parse_bpp(required(args, &["--bpp"], "--bpp 1|2")?)?;
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.png|ppm>")?);
     let msb_first = !has_flag(args, "--lsb");
+    let force = has_flag(args, "--force");
     let as_json = has_flag(args, "--json");
     let cols = match parse_flag_value(args, &["--cols"]) {
         Some(s) => parse_offset(s).map_err(|e| format!("invalid --cols: {e}"))?,
         None => 16,
     };
+    check_file_overwrite(out_path, force)?;
 
     let format = match out_path
         .extension()
@@ -939,6 +948,7 @@ pub fn cmd_text_font_replace(args: &[String]) -> Result<(), String> {
     let bpp = parse_bpp(required(args, &["--bpp"], "--bpp 1|2")?)?;
     let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
     let msb_first = !has_flag(args, "--lsb");
+    let force = has_flag(args, "--force");
     let as_json = has_flag(args, "--json");
     let cols = match parse_flag_value(args, &["--cols"]) {
         Some(s) => parse_offset(s).map_err(|e| format!("invalid --cols: {e}"))?,
@@ -946,6 +956,7 @@ pub fn cmd_text_font_replace(args: &[String]) -> Result<(), String> {
     };
 
     ensure_distinct_paths(rom_path, out_path)?;
+    check_file_overwrite(out_path, force)?;
 
     let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let image_bytes =
@@ -1033,7 +1044,9 @@ pub fn cmd_text_font_widths(args: &[String]) -> Result<(), String> {
             None => 1,
         };
         let out_path = Path::new(required(args, &["-o", "--output"], "-o <out.gba>")?);
+        let force = has_flag(args, "--force");
         ensure_distinct_paths(rom_path, out_path)?;
+        check_file_overwrite(out_path, force)?;
 
         let mut rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
         let image_bytes =
