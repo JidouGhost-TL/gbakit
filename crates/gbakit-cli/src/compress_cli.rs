@@ -13,31 +13,36 @@ use gbakit::compress::{
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_exient_dpcm4,
     decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
-    decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_jorudan_lz,
+    decode_hudson_lz, decode_huffman, decode_humansoft_lz, decode_impa, decode_in2games_lzss,
+    decode_jorudan_lz,
     decode_konami_dict,
     decode_lha, decode_lz11, decode_lz77, decode_natsume_le, decode_nsp8, decode_pucrunch,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
-    decode_shinen_mode7, decode_sting_lz16, decode_treasure_lz, decode_vv_rle_tilemap,
+    decode_shinen_mode7, decode_silicon_dreams_rle, decode_sting_lz16, decode_treasure_lz,
+    decode_vv_rle_tilemap,
     decode_webfoot_lz,
     decode_winkysoft_lz, encode_a2m_lzss, encode_artoon_pack, encode_at4p, encode_bpe,
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
     encode_diff8, encode_ecd_lzss, encode_exient_dpcm4, encode_ez00,
     encode_griptonite_huff, encode_griptonite_m3, encode_hudson_lz, encode_huffman_4bit,
-    encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_jorudan_lz, encode_konami_dict,
+    encode_huffman_8bit, encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz,
+    encode_konami_dict,
     encode_lha_lh5,
     encode_lz11, encode_lz77, encode_lz77_vram, encode_natsume_le, encode_nsp8,
     encode_pucrunch_wrapped, encode_rare_ahuff, encode_rare_huff50, encode_rle,
     encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2, encode_sgga_raw,
-    encode_shinen_mode7, encode_sting_lz16, encode_treasure_lz, encode_vv_rle,
+    encode_shinen_mode7, encode_silicon_dreams_rle, encode_sting_lz16, encode_treasure_lz,
+    encode_vv_rle,
     encode_webfoot_lz_hdr8,
     encode_winkysoft_lz, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT, BPE_MAX_OUTPUT,
     CAMELOT_LZ_MAX_OUTPUT, CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT,
     DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
-    IMPA_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
+    IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP,
     PUCRUNCH_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
-    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT, VV_RLE_MAX_OUTPUT,
+    RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, TREASURE_LZ_MAX_OUTPUT,
+    VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
 };
 use gbakit::rom::formats::{
@@ -280,6 +285,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["exient-dpcm4", "exient_dpcm4"],
         description: "Exient XGS 4-bit quadratic DPCM audio codec (low nibble first, clamped signed 8-bit PCM)",
+    },
+    CodecDescriptor {
+        id: "compress.in2games-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["in2games-lzss", "in2games_lzss"],
+        description: "In2Games / Cosmigo 8-byte-headered Okumura 4096-byte ring-buffer LZSS tile codec",
+    },
+    CodecDescriptor {
+        id: "compress.silicon-dreams-rle",
+        decode: true,
+        encode: true,
+        aliases: &["silicon-dreams-rle", "silicon_dreams_rle"],
+        description: "Silicon Dreams / EA PackBits byte-RLE sprite codec (0x01/0x02 header, 0x80 EOF, 0xCD 4B align pad)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -660,6 +679,16 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 decode_exient_dpcm4(slice, EXIENT_DPCM4_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("audio.exient-dpcm4", out.bytes, out.consumed))
         }
+        "in2games-lzss" | "in2games_lzss" | "compress.in2games-lzss" => {
+            let out =
+                decode_in2games_lzss(slice, IN2GAMES_LZSS_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.in2games-lzss", out.bytes, out.consumed))
+        }
+        "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
+            let out = decode_silicon_dreams_rle(slice, SILICON_DREAMS_RLE_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.silicon-dreams-rle", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -857,6 +886,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "exient-dpcm4" | "exient_dpcm4" | "audio.exient-dpcm4" => {
             let bytes = encode_exient_dpcm4(data);
             Ok(("audio.exient-dpcm4", bytes))
+        }
+        "in2games-lzss" | "in2games_lzss" | "compress.in2games-lzss" => {
+            let bytes = encode_in2games_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.in2games-lzss", bytes))
+        }
+        "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
+            let bytes = encode_silicon_dreams_rle(data);
+            Ok(("compress.silicon-dreams-rle", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;

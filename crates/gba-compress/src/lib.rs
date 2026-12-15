@@ -44,6 +44,7 @@ pub mod griptonite_huff;
 pub mod griptonite_m3;
 pub mod humansoft_lz;
 pub mod impa;
+pub mod in2games_lzss;
 pub mod jorudan_lz;
 pub mod konami_kceo_f0;
 pub mod konami_lz2bit;
@@ -55,6 +56,7 @@ pub mod rare_huff;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
+pub mod silicon_dreams_rle;
 pub mod sting_lz16;
 pub mod treasure_lz;
 pub mod vv_rle;
@@ -130,6 +132,12 @@ pub use humansoft_lz::{
 pub use impa::{
     decode_impa, decode_impa_raw, encode_impa, IMPA_HEADER_LEN, IMPA_MAX_OUTPUT, MAGIC_IMPA,
 };
+pub use in2games_lzss::{
+    decode_in2games_lzss, encode_in2games_lzss, encode_in2games_lzss_with_header,
+    parse_in2games_lzss_header, In2GamesLzssHeader, IN2GAMES_LZSS_HEADER_LEN,
+    IN2GAMES_LZSS_MAX_MATCH, IN2GAMES_LZSS_MAX_OUTPUT, IN2GAMES_LZSS_MIN_MATCH,
+    IN2GAMES_LZSS_RING_INIT, IN2GAMES_LZSS_RING_MASK, IN2GAMES_LZSS_RING_SIZE,
+};
 pub use jorudan_lz::{
     decode_jorudan_lz, decode_jorudan_lz_with_stats, detect_jorudan_lz, encode_jorudan_lz,
     parse_jorudan_lz_header, JorudanLzHeader, JorudanLzStats, JORUDAN_LZ_HEADER_LEN,
@@ -185,6 +193,10 @@ pub use rnc2::{
 };
 pub use sgga::{
     decode_sgga, detect_sgga, encode_sgga_raw, parse_sgga_header, SggaHeader, SGGA_MAX_OUTPUT,
+};
+pub use silicon_dreams_rle::{
+    decode_silicon_dreams_rle, decode_silicon_dreams_rle_opts, encode_silicon_dreams_rle,
+    SILICON_DREAMS_RLE_EOF, SILICON_DREAMS_RLE_MAX_OUTPUT, SILICON_DREAMS_RLE_PAD,
 };
 pub use sting_lz16::{
     decode_sting_lz16, decode_sting_lz16_with_stats, encode_sting_lz16, StingLz16Stats,
