@@ -63,6 +63,7 @@ pub mod lha_lh5;
 pub mod majesco_nibble_rle;
 pub mod metro3d_rle;
 pub mod mindseye_lz;
+pub mod mobius_lz;
 pub mod mobius_lz12;
 pub mod mobius_rle;
 pub mod natsume_le;
@@ -256,6 +257,11 @@ pub use metro3d_rle::{
 pub use mindseye_lz::{
     decode_mindseye_lz, decode_mindseye_lz_with_stats, encode_mindseye_lz, MindseyeLzStats,
     MINDSEYE_LZ_HEADER_LEN, MINDSEYE_LZ_MAX_OUTPUT,
+};
+pub use mobius_lz::{
+    decode_mobius_lz, decode_mobius_lz_with_stats, encode_mobius_lz, parse_mobius_lz_header,
+    MobiusLzStats, MOBIUS_LZ_HEADER_LEN, MOBIUS_LZ_MAX_DIST, MOBIUS_LZ_MAX_LEN,
+    MOBIUS_LZ_MAX_LIT, MOBIUS_LZ_MAX_OUTPUT, MOBIUS_LZ_MIN_LEN,
 };
 pub use mobius_lz12::{
     decode_mobius_lz12, decode_mobius_lz12_with_stats, encode_mobius_lz12, MobiusLz12Stats,

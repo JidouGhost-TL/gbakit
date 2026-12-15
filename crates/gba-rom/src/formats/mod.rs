@@ -125,6 +125,9 @@ pub mod konami_kceo_f0;
 pub mod konami_lzff;
 pub mod m4a_elf_adpcm4;
 pub mod nintendo_bmg1;
+pub mod fullfat_3d_model;
+pub mod mobius_lz;
+pub mod mobius_skel_anim;
 pub mod shinen_lzsh;
 pub mod tdk_be24_lz;
 pub mod konami_mugenborg_gfx;
@@ -593,6 +596,15 @@ pub const FORMAT_ID_FF6_LZSS: &str = "compress.ff6-lzss";
 
 /// Canonical format ID for TOSE / Nintendo `MDTP` self-framed escape-`0xFF` RLE map planes (`compress.tose-mdtp`).
 pub const FORMAT_ID_TOSE_MDTP: &str = "compress.tose-mdtp";
+
+/// Canonical format ID for Mobius Entertainment standalone `u32 LE` + 9-bit sliding-window LZ streams (`compress.mobius-lz`).
+pub const FORMAT_ID_MOBIUS_LZ: &str = "compress.mobius-lz";
+
+/// Canonical format ID for Full Fat 3D vertex-animated model containers (`studio.fullfat-3d-model`).
+pub const FORMAT_ID_FULLFAT_3D_MODEL: &str = "studio.fullfat-3d-model";
+
+/// Canonical format ID for Mobius Entertainment 3D skeletal keyframe animations (`studio.mobius-skel-anim`).
+pub const FORMAT_ID_MOBIUS_SKEL_ANIM: &str = "studio.mobius-skel-anim";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1148,6 +1160,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(griptonite_lzrle::scan_griptonite_lzrle(rom));
     found.extend(vv_af12_lz77::scan_vv_af12_lz77(rom));
     found.extend(griptonite_mod_song::scan_griptonite_mod_songs(rom));
+    // Wave R2 (Western Multi-ROM Action/Racing/Licensed Studios: Mobius-LZ, Full Fat 3D Model, Mobius 3D Skel Anim)
+    found.extend(mobius_lz::scan_mobius_lz(rom));
+    found.extend(fullfat_3d_model::scan_fullfat_3d_models(rom));
+    found.extend(mobius_skel_anim::scan_mobius_skel_anims(rom));
     // Wave Q2 (Multi-ROM Japanese Studio Formats: comm-010 LH5/Huffman text banks, Eighting Kururin LZ, comm-010 Kanji font)
     found.extend(comm10_lh5_text::scan_comm10_lh5_text_banks(rom));
     found.extend(comm10_huff_text::scan_comm10_huff_text_banks(rom));
@@ -1732,6 +1748,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
+        FORMAT_ID_MOBIUS_LZ => mobius_lz::validate(slice),
+        FORMAT_ID_FULLFAT_3D_MODEL => fullfat_3d_model::validate(slice),
+        FORMAT_ID_MOBIUS_SKEL_ANIM => mobius_skel_anim::validate(slice),
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

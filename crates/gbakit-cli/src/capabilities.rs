@@ -1302,6 +1302,27 @@ impl CapabilitiesManifest {
                     notes: "TOSE / Nintendo MDTP self-framed escape-0xFF RLE map-plane compression (Densetsu no Stafy 2 & 3)",
                 },
                 FormatCapability {
+                    id: "compress.mobius-lz",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Mobius Entertainment standalone u32-prefixed 9-bit sliding-window LZ streams (Bionicle, 2-in-1 Lego Bionicle + Knights' Kingdom, Max Payne, Inspector Gadget)",
+                },
+                FormatCapability {
+                    id: "studio.fullfat-3d-model",
+                    category: "studio",
+                    capabilities: vec!["parse", "reproduce"],
+                    tier: 3,
+                    notes: "Full Fat 3D vertex-animated model containers with 56-byte header, base/keyframe vertices, triangles, animation sequences, and triangle groups (Dave Mirra BMX 3, Backyard Skateboarding 2006, Aggressive Inline, Freekstyle)",
+                },
+                FormatCapability {
+                    id: "studio.mobius-skel-anim",
+                    category: "studio",
+                    capabilities: vec!["parse", "reproduce"],
+                    tier: 3,
+                    notes: "Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)",
+                },
+                FormatCapability {
                     id: "compress.banpresto-fc-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
