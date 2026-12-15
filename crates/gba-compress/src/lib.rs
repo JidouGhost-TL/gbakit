@@ -31,6 +31,7 @@
 #![forbid(unsafe_code)]
 
 pub mod a2m_lzss;
+pub mod artoon_pack;
 pub mod at4p;
 pub mod bpe;
 pub mod camelot_lz;
@@ -48,6 +49,7 @@ pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
 pub mod sting_lz16;
+pub mod treasure_lz;
 pub mod webfoot_lz;
 pub mod winkysoft_lz;
 pub mod yaz0;
@@ -56,6 +58,11 @@ pub use a2m_lzss::{
     decode_a2m_lzss, decode_a2m_lzss_with_stats, encode_a2m_lzss, encode_a2m_lzss_with_param,
     parse_a2m_lzss_header, A2mLzssHeader, A2mLzssStats, A2M_LZSS_DEFAULT_PARAM,
     A2M_LZSS_HEADER_LEN, A2M_LZSS_MAX_OUTPUT,
+};
+pub use artoon_pack::{
+    decode_artoon_pack, decode_artoon_pack_with_stats, detect_artoon_pack, encode_artoon_pack,
+    parse_artoon_pack_header, ArtoonPackHeader, ArtoonPackMode, ArtoonPackStats,
+    ARTOON_PACK_HEADER_LEN, ARTOON_PACK_MAX_OUTPUT, MAGIC_ARTOON_MODE3, MAGIC_ARTOON_MODE4,
 };
 pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
@@ -106,9 +113,9 @@ pub use konami_lz2bit::{
     KONAMI_LZ2BIT_MAX_OUTPUT, KONAMI_LZ2BIT_THUMB_SIG,
 };
 pub use lha_lh5::{
-    decode_lha, decode_lha_with_stats, detect_lha, encode_lha_lh5, lha_crc16, parse_lha_header,
-    LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT, LHA_MIN_HEADER_LEN, MAGIC_LH0,
-    MAGIC_LH4, MAGIC_LH5,
+    decode_lh5_raw, decode_lha, decode_lha_with_stats, detect_lha, encode_lha_lh5, lha_crc16,
+    parse_lha_header, LhaHeader, LhaMethod, LhaStats, LHA_MAX_COMP, LHA_MAX_OUTPUT,
+    LHA_MIN_HEADER_LEN, MAGIC_LH0, MAGIC_LH4, MAGIC_LH5,
 };
 pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_with_stats, detect_natsume_le, encode_natsume_le,
@@ -142,6 +149,9 @@ pub use sgga::{
 pub use sting_lz16::{
     decode_sting_lz16, decode_sting_lz16_with_stats, encode_sting_lz16, StingLz16Stats,
     STING_LZ16_MAX_OUTPUT,
+};
+pub use treasure_lz::{
+    decode_treasure_lz, decode_treasure_lz_sized, encode_treasure_lz, TREASURE_LZ_MAX_OUTPUT,
 };
 pub use webfoot_lz::{
     decode_webfoot_lz, decode_webfoot_lz_hdr4, decode_webfoot_lz_hdr8, decode_webfoot_lz_raw,

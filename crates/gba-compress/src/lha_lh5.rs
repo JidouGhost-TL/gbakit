@@ -553,6 +553,21 @@ fn decode_lh_payload(payload: &[u8], orig_size: usize, np: usize) -> Result<Vec<
     Ok(out)
 }
 
+/// Decode a raw `-lh5-` (8 KiB canonical-Huffman LZSS) payload without a Level-0 LHA header.
+///
+/// Used by studio containers (such as MIT / Rocket Company `P3`/`P4` graphics blocks) that frame
+/// raw `-lh5-` streams with their own uncompressed-size header.
+pub fn decode_lh5_raw(payload: &[u8], orig_size: usize, max_output: usize) -> Result<Vec<u8>> {
+    if orig_size > max_output {
+        return Err(Error::ResourceLimit {
+            resource: "lha_max_output",
+            requested: orig_size as u64,
+            limit: max_output as u64,
+        });
+    }
+    decode_lh_payload(payload, orig_size, LhaMethod::Lh5.np())
+}
+
 /// Decode a Level-0 LHA (`-lh5-` / `-lh4-` / `-lh0-`) archive member, verifying header checksum
 /// and CRC-16-IBM.
 pub fn decode_lha_with_stats(input: &[u8], max_output: usize) -> Result<(DecodeOutcome, LhaStats)> {
