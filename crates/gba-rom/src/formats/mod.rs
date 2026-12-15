@@ -547,6 +547,12 @@ pub const FORMAT_ID_GFX_TILEMAP: &str = "gfx.gba-tilemap";
 /// Canonical format ID for pointer-indexed 1bpp bitmap font glyph banks (`gfx.gba-font-1bpp`).
 pub const FORMAT_ID_GFX_FONT_1BPP: &str = "gfx.gba-font-1bpp";
 
+/// Canonical format ID for GBA 15-bit RGB555 direct-color bitmaps (`gfx.gba-bitmap-rgb555`).
+pub const FORMAT_ID_GFX_BITMAP_RGB555: &str = "gfx.gba-bitmap-rgb555";
+
+/// Canonical format ID for GBA 15-bit BGR555 palettes (`gfx.gba-palette`).
+pub const FORMAT_ID_GFX_PALETTE: &str = "gfx.gba-palette";
+
 /// Canonical format ID for pointer-indexed NUL-terminated ASCII/Shift-JIS string pools (`text.gba-string-pool`).
 pub const FORMAT_ID_TEXT_STRING_POOL: &str = "text.gba-string-pool";
 

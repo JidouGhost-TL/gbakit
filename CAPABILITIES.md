@@ -38,6 +38,8 @@ Formats:
     Pointer-indexed GBA BG screenblock tilemap banks validated via 10-bit tile-index coherence and 4-bit palette-bank distribution
   - gfx.gba-font-1bpp [gfx] (tier 3): parse, decode
     Pointer-indexed 1bpp bitmap font glyph banks validated via bit density, periodic 8B/16B zero-row glyph boundaries, and zero-code-overlap guards
+  - gfx.gba-bitmap-rgb555 [gfx] (tier 3): parse, decode
+    Uncompressed GBA Mode-3 / 15-bit RGB555 direct-color bitmaps validated via bit-15 clear ratio, 2D RGB channel smoothness, and zero-code-overlap guards
   - audio.m4a-sappy [audio] (tier 3): parse, decode, reproduce, edit
     MP2000/M4A voicegroups, song tables, PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export
   - audio.arm-sound-engines [audio] (tier 2): parse, decode
