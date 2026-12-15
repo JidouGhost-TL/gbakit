@@ -64,6 +64,8 @@ pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
 pub mod rare_huff;
+pub mod raylight_pucrunch;
+pub mod refpack;
 pub mod rle_excl;
 pub mod rnc2;
 pub mod sgga;
@@ -304,6 +306,14 @@ pub use helixe_bitmask_rle::{
 pub use visual_impact_rnc2::{
     decode_visual_impact_rnc2, decode_visual_impact_rnc2_raw, encode_visual_impact_rnc2,
     MAGIC_VISUAL_IMPACT_RNC2, VISUAL_IMPACT_RNC2_HEADER_LEN, VISUAL_IMPACT_RNC2_MAX_OUTPUT,
+};
+pub use raylight_pucrunch::{
+    decode_raylight_pucrunch, encode_raylight_pucrunch, parse_raylight_pucrunch_header,
+    RaylightPuCrunchHeader, RAYLIGHT_PUCRUNCH_HEADER_LEN, RAYLIGHT_PUCRUNCH_MAX_OUTPUT,
+};
+pub use refpack::{
+    decode_refpack, detect_refpack, encode_refpack, parse_refpack_header, RefPackHeader,
+    MAGIC_REFPACK_BYTE1, REFPACK_MAX_OUTPUT,
 };
 pub use vv_rle::{
     decode_vv_rle_row, decode_vv_rle_tilemap, decode_vv_rle_tilemap_with_stats, encode_vv_rle,

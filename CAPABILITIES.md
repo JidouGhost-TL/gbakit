@@ -266,6 +266,14 @@ Formats:
     Helixe Studios 3D Character Model + Vertex Animation Clip Bank (exact stride 4 + align4(n_verts*3) + align4(n_tris*2), contiguous clips + mesh + nullable clip pointer table; Star Wars: The New Droid Army)
   - studio.helixe-bitmask-tilebank [studio] (tier 3): parse, reproduce
     Helixe Studios 8bpp/4bpp Bitmask-RLE Level Tilebank Container (8-pointer descriptor + deduplicated word-offset table + exact Bitmask-RLE tile blob + anim/composite tables; 13+ Helixe GBA titles)
+  - studio.skyworks-voxel-terrain [studio] (tier 3): parse, reproduce
+    Skyworks Technologies 1024x1024 Voxel Space interleaved (color_idx, height) terrain map + 256-color RGB555 palette (Quad Desert Fury, ATV: Thunder Ridge Riders, 2-in-1 Quad Desert Fury + Monster Trucks)
+  - compress.refpack [compress] (tier 3): parse, decode, reproduce
+    EA RefPack / QFS (0x10/0x11/0x90/0x91 0xFB) byte-aligned LZ77 compression (Pinky and the Brain, Robot Wars: Extreme Destruction, Looney Tunes: Back in Action)
+  - compress.raylight-pucrunch [compress] (tier 3): parse, decode, reproduce
+    Raylight Studios Blue Roses 9-byte Compact PuCrunch (u24 uncompressed size + PuCrunch parameters + RLE table; Street Racing Syndicate, Big Mutha Truckers)
+  - gfx.jpeg-dqt-raw [gfx] (tier 3): parse, reproduce
+    SOI-less Baseline DCT JPEG streams starting directly at DQT (FF DB 00 43 00) through EOI (FF D9) (Raylight Blue Roses: Street Racing Syndicate, Big Mutha Truckers)
   - compress.tose-70 [compress] (tier 3): parse, decode, reproduce
     TOSE 0x70 hybrid LZSS + 4-bit/8-bit canonical Huffman + optional nibble/byte/halfword delta post-filter (v1 interleaved and v2 counts-first variants across FF1&2/4/5, DQM Caravan Heart, Slime MoriMori, Harvest Moon FoMT/MFoMT, Kawa no Nushi Tsuri 5)
   - compress.hudson-80 [compress] (tier 3): parse, decode, reproduce

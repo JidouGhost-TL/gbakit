@@ -102,6 +102,7 @@ pub mod is_asc03;
 pub mod jcg_engine;
 pub mod jonfs;
 pub mod jorudan_lz;
+pub mod jpeg_dqt_raw;
 pub mod jpeg_jfif;
 pub mod jupiter_aob;
 pub mod kcej_bundle;
@@ -151,7 +152,9 @@ pub mod ptr_text;
 pub mod ptr_typed_bank;
 pub mod pucrunch;
 pub mod rare_huff;
+pub mod raylight_pucrunch;
 pub mod razorback_fmv;
+pub mod refpack;
 pub mod rel_offset_bank;
 pub mod rel_offset_bank_u16;
 pub mod rfx_rar20;
@@ -163,6 +166,7 @@ pub mod scrabble_dict;
 pub mod scrp;
 pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
+pub mod skyworks_voxel_terrain;
 pub mod sonic_battle_sprite_bank;
 pub mod sorted_ptr_slicer;
 pub mod srw_text;
@@ -461,6 +465,18 @@ pub const FORMAT_ID_HELIXE_3D_ANIM_BANK: &str = "studio.helixe-3d-anim-bank";
 
 /// Canonical format ID for Helixe Studios 64-bit / 32-bit Bitmask-RLE Level Tilebank Containers (`studio.helixe-bitmask-tilebank`).
 pub const FORMAT_ID_HELIXE_BITMASK_TILEBANK: &str = "studio.helixe-bitmask-tilebank";
+
+/// Canonical format ID for Skyworks Technologies 1024×1024 Voxel Space Terrain + RGB555 Palette (`studio.skyworks-voxel-terrain`).
+pub const FORMAT_ID_SKYWORKS_VOXEL_TERRAIN: &str = "studio.skyworks-voxel-terrain";
+
+/// Canonical format ID for EA RefPack / QFS byte-aligned LZ77 compressed streams (`compress.refpack`).
+pub const FORMAT_ID_REFPACK: &str = "compress.refpack";
+
+/// Canonical format ID for Raylight Studios Blue Roses 9-byte Compact PuCrunch compressed streams (`compress.raylight-pucrunch`).
+pub const FORMAT_ID_RAYLIGHT_PUCRUNCH: &str = "compress.raylight-pucrunch";
+
+/// Canonical format ID for SOI-less Baseline DCT JPEG streams starting at DQT (`gfx.jpeg-dqt-raw`).
+pub const FORMAT_ID_JPEG_DQT_RAW: &str = "gfx.jpeg-dqt-raw";
 
 /// Canonical format ID for TOSE `0x70` hybrid LZSS + Canonical Huffman compressed streams (`compress.tose-70`).
 pub const FORMAT_ID_TOSE_70: &str = "compress.tose-70";
@@ -1030,6 +1046,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(konami_lzff::scan_konami_lzff(rom));
     found.extend(marvelous_lz_bank::scan_marvelous_lz_banks(rom));
     found.extend(brownie_u16_bank::scan_brownie_u16_banks(rom));
+    // Wave P3 (Multi-ROM Studio Tail: Skyworks Voxel Terrain, EA RefPack, Raylight Compact PuCrunch, SOI-less JPEG)
+    found.extend(skyworks_voxel_terrain::scan_skyworks_voxel_terrain(rom));
+    found.extend(refpack::scan_refpack(rom));
+    found.extend(raylight_pucrunch::scan_raylight_pucrunch(rom));
+    found.extend(jpeg_dqt_raw::scan_jpeg_dqt_raw(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1494,6 +1515,18 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_VISUAL_IMPACT_RNC2 => visual_impact_rnc2::validate(slice),
         FORMAT_ID_HELIXE_3D_ANIM_BANK => helixe_3d_anim_bank::validate(slice),
         FORMAT_ID_HELIXE_BITMASK_TILEBANK => helixe_bitmask_tilebank::validate(slice),
+        FORMAT_ID_SKYWORKS_VOXEL_TERRAIN => skyworks_voxel_terrain::validate(slice),
+        FORMAT_ID_REFPACK => {
+            let asset = refpack::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_RAYLIGHT_PUCRUNCH => {
+            let asset = raylight_pucrunch::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_JPEG_DQT_RAW => jpeg_dqt_raw::validate(slice),
         FORMAT_ID_TOSE_70 => {
             let asset = tose70::parse(slice).map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;

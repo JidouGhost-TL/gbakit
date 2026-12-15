@@ -24,7 +24,8 @@ use gba_compress::{
     decode_konami_mugenborg_lz,
     decode_lha, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_rle, decode_natsume_le, decode_nsp8, decode_shinen_lzss,
-    decode_helixe_bitmask_rle, decode_visual_impact_rnc2,
+    decode_helixe_bitmask_rle, decode_raylight_pucrunch, decode_refpack,
+    decode_visual_impact_rnc2,
     decode_pucrunch, decode_tose70,
     decode_rare_ahuff, decode_rare_huff50, decode_rle, decode_rle_excl, decode_rnc2, decode_sgga,
     decode_shinen_mode7, decode_silicon_dreams_rle, decode_spd1_rle, decode_stellvia_f2,
@@ -40,6 +41,7 @@ use gba_compress::{
     LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, SHINEN_LZSS_MAX_OUTPUT,
     SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT,
     VISUAL_IMPACT_RNC2_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
+    RAYLIGHT_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     MINDSEYE_LZ_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
@@ -131,6 +133,8 @@ use gba_rom::{
     FORMAT_ID_EIGHTING_LZ, FORMAT_ID_STELLVIA_F2, FORMAT_ID_AV_SPRITE_BANK,
     FORMAT_ID_SPD1_RLE, FORMAT_ID_YOUKAIDOU_LZSS, FORMAT_ID_TAKARA_DPCM, FORMAT_ID_TONKINHOUSE_LZ,
     FORMAT_ID_KONAMI_LZFF, FORMAT_ID_MARVELOUS_LZ_BANK, FORMAT_ID_BROWNIE_U16_BANK,
+    FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
+    FORMAT_ID_JPEG_DQT_RAW,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
     HEADER_SIZE, ROM_BUS_BASE,
 };
@@ -634,7 +638,8 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_HELIXE_3D_ANIM_BANK
                 | FORMAT_ID_HELIXE_BITMASK_TILEBANK
                 | FORMAT_ID_MARVELOUS_LZ_BANK
-                | FORMAT_ID_BROWNIE_U16_BANK,
+                | FORMAT_ID_BROWNIE_U16_BANK
+                | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN,
         ) => 89,
         Some(
             FORMAT_ID_IN2GAMES_LZSS
@@ -647,8 +652,11 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_YOUKAIDOU_LZSS
                 | FORMAT_ID_TAKARA_DPCM
                 | FORMAT_ID_TONKINHOUSE_LZ
-                | FORMAT_ID_KONAMI_LZFF,
+                | FORMAT_ID_KONAMI_LZFF
+                | FORMAT_ID_REFPACK
+                | FORMAT_ID_RAYLIGHT_PUCRUNCH,
         ) => 88,
+        Some(FORMAT_ID_JPEG_DQT_RAW) => 87,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 86,
@@ -6265,6 +6273,10 @@ fn test_decode_entry(
             | FORMAT_ID_KONAMI_LZFF
             | FORMAT_ID_MARVELOUS_LZ_BANK
             | FORMAT_ID_BROWNIE_U16_BANK
+            | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
+            | FORMAT_ID_REFPACK
+            | FORMAT_ID_RAYLIGHT_PUCRUNCH
+            | FORMAT_ID_JPEG_DQT_RAW
             | FORMAT_ID_WEBFOOT_LZ
             | FORMAT_ID_CAMELOT_LZ
             | FORMAT_ID_KONAMI_KCEO_F0
@@ -6805,6 +6817,16 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "visual-impact-rnc2" | "visual_impact_rnc2" | "vi-rnc2" | "compress.visual-impact-rnc2" => {
             decode_visual_impact_rnc2(slice, VISUAL_IMPACT_RNC2_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "refpack" | "qfs" | "ea-refpack" | "compress.refpack" => {
+            decode_refpack(slice, REFPACK_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "raylight-pucrunch" | "raylight_pucrunch" | "compress.raylight-pucrunch" => {
+            decode_raylight_pucrunch(slice, RAYLIGHT_PUCRUNCH_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
