@@ -248,6 +248,7 @@ fn cmd_info(path: &PathBuf, as_json: bool) -> Result<(), String> {
 fn cmd_checksum(
     rom: &Path,
     fix: bool,
+    check: bool,
     output: Option<&Path>,
     force: bool,
     as_json: bool,
@@ -280,6 +281,12 @@ fn cmd_checksum(
                 "Checksum: 0x{:02X}, computed: 0x{:02X}, valid: {}",
                 hdr.header_checksum, hdr.computed_checksum, was_valid
             );
+        }
+        if check && !was_valid {
+            return Err(format!(
+                "header checksum mismatch: stored 0x{:02X}, computed 0x{:02X}",
+                hdr.header_checksum, hdr.computed_checksum
+            ));
         }
         return Ok(());
     }
@@ -718,6 +725,7 @@ fn format_size_human(bytes: usize) -> String {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn cmd_rom_expand(
     rom_path: &Path,
     output_path: &Path,
@@ -725,8 +733,10 @@ fn cmd_rom_expand(
     next_pow2: bool,
     fill_byte: u8,
     allow_non_pow2: bool,
+    force: bool,
     as_json: bool,
 ) -> Result<(), String> {
+    check_file_overwrite(output_path, force)?;
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let target_size = if next_pow2 {
         next_power_of_two_rom_size(bytes.len()).map_err(|e| format!("invalid target size: {e}"))?
@@ -903,7 +913,10 @@ fn cmd_patch_create(
     modified: &Path,
     output: &Path,
     format_opt: Option<&str>,
+    force: bool,
+    as_json: bool,
 ) -> Result<(), String> {
+    check_file_overwrite(output, force)?;
     let orig_bytes = fs::read(orig).map_err(|e| format!("read {}: {e}", orig.display()))?;
     let mod_bytes = fs::read(modified).map_err(|e| format!("read {}: {e}", modified.display()))?;
 
@@ -950,6 +963,9 @@ fn cmd_patch_create(
         PatchFormat::Bps => BpsPatch::create(&orig_bytes, &mod_bytes, None),
     };
 
+    if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+    }
     fs::write(output, &patch_bytes).map_err(|e| format!("write {}: {e}", output.display()))?;
 
     let format_str = match format {
@@ -958,12 +974,30 @@ fn cmd_patch_create(
         PatchFormat::Bps => "bps",
     };
 
-    println!(
-        "{{\"format\":\"{format_str}\",\"orig_bytes\":{},\"modified_bytes\":{},\"patch_bytes\":{}}}",
-        orig_bytes.len(),
-        mod_bytes.len(),
-        patch_bytes.len()
-    );
+    if as_json {
+        let payload = serde_json::json!({
+            "ok": true,
+            "format": format_str,
+            "orig": orig.display().to_string(),
+            "modified": modified.display().to_string(),
+            "output": output.display().to_string(),
+            "orig_bytes": orig_bytes.len(),
+            "modified_bytes": mod_bytes.len(),
+            "patch_bytes": patch_bytes.len(),
+            "bytes": patch_bytes.len(),
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
+    } else {
+        println!(
+            "{{\"format\":\"{format_str}\",\"orig_bytes\":{},\"modified_bytes\":{},\"patch_bytes\":{}}}",
+            orig_bytes.len(),
+            mod_bytes.len(),
+            patch_bytes.len()
+        );
+    }
     Ok(())
 }
 
@@ -2617,14 +2651,39 @@ fn cmd_audio_soundfont(
     Ok(())
 }
 
-fn cmd_patch_apply(patch: &Path, input: &Path, output: &Path) -> Result<(), String> {
+fn cmd_patch_apply(
+    patch: &Path,
+    input: &Path,
+    output: &Path,
+    force: bool,
+    as_json: bool,
+) -> Result<(), String> {
+    check_file_overwrite(output, force)?;
     let patch_bytes = fs::read(patch).map_err(|e| format!("read {}: {e}", patch.display()))?;
     let input_bytes = fs::read(input).map_err(|e| format!("read {}: {e}", input.display()))?;
 
     let patched = apply_patch_unified(&patch_bytes, &input_bytes)
         .map_err(|e| format!("apply patch {}: {e}", patch.display()))?;
 
-    fs::write(output, &patched).map_err(|e| format!("write {}: {e}", output.display()))
+    if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+    }
+    fs::write(output, &patched).map_err(|e| format!("write {}: {e}", output.display()))?;
+
+    if as_json {
+        let payload = serde_json::json!({
+            "ok": true,
+            "patch": patch.display().to_string(),
+            "input": input.display().to_string(),
+            "output": output.display().to_string(),
+            "bytes": patched.len(),
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
+    }
+    Ok(())
 }
 
 fn cmd_patch_classic_nes_unlock(
@@ -2707,7 +2766,16 @@ fn cmd_patch_classic_nes_unlock(
     Ok(())
 }
 
-fn cmd_patch_debug_menu(rom_path: &Path, out_path: Option<&Path>) -> Result<(), String> {
+fn cmd_patch_debug_menu(
+    rom_path: &Path,
+    out_path: Option<&Path>,
+    force: bool,
+    as_json: bool,
+) -> Result<(), String> {
+    let fallback_out = rom_path.with_extension("debug.gba");
+    let dest = out_path.unwrap_or(&fallback_out);
+    check_file_overwrite(dest, force)?;
+
     let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let patch = gbakit::patches::find_for_rom(&bytes).ok_or_else(|| {
         let code = gbakit::rom::AgbHeader::parse(&bytes)
@@ -2720,28 +2788,47 @@ fn cmd_patch_debug_menu(rom_path: &Path, out_path: Option<&Path>) -> Result<(), 
         .apply(&bytes)
         .map_err(|e| format!("apply debug menu patch: {e}"))?;
 
-    let fallback_out = rom_path.with_extension("debug.gba");
-    let dest = out_path.unwrap_or(&fallback_out);
+    if let Some(parent) = dest.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent).map_err(|e| format!("create dir {}: {e}", parent.display()))?;
+    }
     fs::write(dest, &patched).map_err(|e| format!("write {}: {e}", dest.display()))?;
 
-    let inputs = patch.input_sequence.join(", ");
-    println!(
-        "{{\"game_code\":\"{}\",\"display_name\":\"{}\",\"hook_type\":\"{}\",\"target_handler\":\"0x{:08X}\",\"input_sequence\":[{}],\"output\":\"{}\"}}",
-        patch.game_code,
-        json_escape(patch.display_name),
-        patch.hook_type,
-        patch.target_handler,
-        patch.input_sequence.iter().map(|s| format!("\"{}\"", s)).collect::<Vec<_>>().join(","),
-        dest.display()
-    );
-    eprintln!(
-        "Applied debug menu patch for {} [{}]\n  Target handler: 0x{:08X}\n  Activation inputs: {}\n  Saved to: {}",
-        patch.display_name,
-        patch.game_code,
-        patch.target_handler,
-        if inputs.is_empty() { "automatic / at boot" } else { &inputs },
-        dest.display()
-    );
+    if as_json {
+        let payload = serde_json::json!({
+            "ok": true,
+            "game_code": patch.game_code,
+            "display_name": patch.display_name,
+            "hook_type": patch.hook_type.to_string(),
+            "target_handler": format!("0x{:08X}", patch.target_handler),
+            "input_sequence": patch.input_sequence,
+            "input": rom_path.display().to_string(),
+            "output": dest.display().to_string(),
+            "bytes": patched.len(),
+        });
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?
+        );
+    } else {
+        let inputs = patch.input_sequence.join(", ");
+        println!(
+            "{{\"game_code\":\"{}\",\"display_name\":\"{}\",\"hook_type\":\"{}\",\"target_handler\":\"0x{:08X}\",\"input_sequence\":[{}],\"output\":\"{}\"}}",
+            patch.game_code,
+            json_escape(patch.display_name),
+            patch.hook_type,
+            patch.target_handler,
+            patch.input_sequence.iter().map(|s| format!("\"{}\"", s)).collect::<Vec<_>>().join(","),
+            dest.display()
+        );
+        eprintln!(
+            "Applied debug menu patch for {} [{}]\n  Target handler: 0x{:08X}\n  Activation inputs: {}\n  Saved to: {}",
+            patch.display_name,
+            patch.game_code,
+            patch.target_handler,
+            if inputs.is_empty() { "automatic / at boot" } else { &inputs },
+            dest.display()
+        );
+    }
     Ok(())
 }
 
@@ -3940,6 +4027,7 @@ fn cmd_gfx_tile4(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn cmd_gfx_rip(
     rom_path: &Path,
     out_dir: Option<&Path>,
@@ -3947,11 +4035,13 @@ fn cmd_gfx_rip(
     tilesets_flag: bool,
     tilemaps_flag: bool,
     sprites_flag: bool,
+    force: bool,
     as_json: bool,
 ) -> Result<(), String> {
-    let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     let default_out = PathBuf::from("gfx_rip");
     let target_dir = out_dir.unwrap_or(&default_out);
+    check_dir_overwrite(target_dir, force)?;
+    let bytes = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
 
     let (ext_pal, ext_tile, ext_map, ext_spr) =
         if !palettes_flag && !tilesets_flag && !tilemaps_flag && !sprites_flag {
@@ -4001,6 +4091,43 @@ fn has_flag(args: &[String], name: &str) -> bool {
 
 fn required<'a>(args: &'a [String], names: &[&str], what: &str) -> Result<&'a str, String> {
     parse_flag_value(args, names).ok_or_else(|| format!("missing required {what}"))
+}
+
+pub(crate) fn check_file_overwrite(path: &Path, force: bool) -> Result<(), String> {
+    if path.is_dir() {
+        return Err(format!(
+            "refusing to overwrite existing directory {} with a file",
+            path.display()
+        ));
+    }
+    if path.exists() && !force {
+        return Err(format!(
+            "refusing to overwrite existing file {} without --force",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
+fn check_dir_overwrite(dir: &Path, force: bool) -> Result<(), String> {
+    if dir.is_file() {
+        return Err(format!(
+            "refusing to overwrite existing file {} with output directory",
+            dir.display()
+        ));
+    }
+    if dir.is_dir() && !force {
+        let is_non_empty = fs::read_dir(dir)
+            .map(|mut rd| rd.next().is_some())
+            .unwrap_or(false);
+        if is_non_empty {
+            return Err(format!(
+                "refusing to overwrite non-empty output directory {} without --force",
+                dir.display()
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn ensure_distinct_paths(input: &Path, output: &Path) -> Result<(), String> {
@@ -4120,6 +4247,9 @@ enum Commands {
         /// Repair the header complement checksum at offset 0xBD
         #[arg(long = "fix")]
         fix: bool,
+        /// Exit with code 1 if the header checksum is invalid (CI gate)
+        #[arg(long = "check", alias = "strict")]
+        check: bool,
         /// Output path for the repaired ROM (requires --fix)
         #[arg(short = 'o', long = "output")]
         output: Option<PathBuf>,
@@ -4371,6 +4501,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
         }
         "rom" if args.len() >= 2 && args[1] == "expand" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
+            let force = args[2..].iter().any(|a| a == "--force");
             let next_pow2 = args[2..].iter().any(|a| a == "--next-pow2");
             let allow_non_pow2 = args[2..].iter().any(|a| a == "--exact");
             let size_opt = parse_flag_value(&args[2..], &["--size", "-s"]);
@@ -4396,6 +4527,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                         next_pow2,
                         fill_byte,
                         allow_non_pow2,
+                        force,
                         as_json,
                     ),
                     (_, _, Err(e)) => Err(e),
@@ -4404,7 +4536,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                 }
             }
         }
-        "rom" => Err("usage: `gbakit rom expand <input.gba> (--size <spec> | --next-pow2) -o <output.gba> [--fill <0xff|0x00|hex|dec>] [--exact] [--json]`, `gbakit rom tables <rom.gba> [--min-entries 8]`, or `gbakit rom multiboot <rom.gba> [-o <out.mb.gba>] [--index <n>] [--json]`".into()),
+        "rom" => Err("usage: `gbakit rom expand <input.gba> (--size <spec> | --next-pow2) -o <output.gba> [--fill <0xff|0x00|hex|dec>] [--exact] [--force] [--json]`, `gbakit rom tables <rom.gba> [--min-entries 8]`, or `gbakit rom multiboot <rom.gba> [-o <out.mb.gba>] [--index <n>] [--json]`".into()),
         "multiboot" if args.len() >= 3 && args[1] == "serve" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
             let mock = args[2..].iter().any(|a| a == "--mock");
@@ -4475,9 +4607,17 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                 ),
             }
         }
-        "patch" if args.len() >= 3 && args[1] == "debug-menu" => {
-            let out_opt = parse_flag_value(&args[3..], &["-o", "--output"]);
-            cmd_patch_debug_menu(Path::new(&args[2]), out_opt.map(Path::new))
+        "patch" if args.len() >= 2 && args[1] == "debug-menu" => {
+            let as_json = has_flag(&args[2..], "--json");
+            let force = has_flag(&args[2..], "--force");
+            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"]);
+            let file_arg = parse_positional_arg(&args[2..], &[&["-o", "--output"]]);
+            match file_arg {
+                Some(rom) => {
+                    cmd_patch_debug_menu(Path::new(rom), out_opt.map(Path::new), force, as_json)
+                }
+                None => Err("missing required <rom.gba> for `patch debug-menu`".into()),
+            }
         }
         "patch" if args.len() >= 2 && args[1] == "list-debug-menus" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
@@ -4491,26 +4631,53 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                 None => Err("missing required <rom.gba> for `patch test`".into()),
             }
         }
-        "patch" if args.len() == 5 && args[1] == "apply" => cmd_patch_apply(
-            Path::new(&args[2]),
-            Path::new(&args[3]),
-            Path::new(&args[4]),
-        ),
-        "patch" if args.len() >= 6 && args[1] == "create" => {
-            let out_opt = parse_flag_value(&args[4..], &["-o", "--output"]);
-            let format_opt = parse_flag_value(&args[4..], &["-f", "--format"]);
+        "patch" if args.len() >= 2 && args[1] == "apply" => {
+            let as_json = has_flag(&args[2..], "--json");
+            let force = has_flag(&args[2..], "--force");
+            let pos = parse_all_positional_args(&args[2..], &[]);
+            if pos.len() != 3 {
+                return Err(
+                    "usage: `gbakit patch apply <patch> <input> <new-output> [--force] [--json]`"
+                        .into(),
+                );
+            }
+            cmd_patch_apply(
+                Path::new(pos[0]),
+                Path::new(pos[1]),
+                Path::new(pos[2]),
+                force,
+                as_json,
+            )
+        }
+        "patch" if args.len() >= 2 && args[1] == "create" => {
+            let as_json = has_flag(&args[2..], "--json");
+            let force = has_flag(&args[2..], "--force");
+            let out_opt = parse_flag_value(&args[2..], &["-o", "--output"]);
+            let format_opt = parse_flag_value(&args[2..], &["-f", "--format"]);
+            let pos = parse_all_positional_args(
+                &args[2..],
+                &[&["-o", "--output"], &["-f", "--format"]],
+            );
+            if pos.len() != 2 {
+                return Err(
+                    "usage: `gbakit patch create <orig> <modified> -o <out.bps|ups|ips> [--format <format>] [--force] [--json]`"
+                        .into(),
+                );
+            }
             match out_opt {
                 Some(out) => cmd_patch_create(
-                    Path::new(&args[2]),
-                    Path::new(&args[3]),
+                    Path::new(pos[0]),
+                    Path::new(pos[1]),
                     Path::new(out),
                     format_opt,
+                    force,
+                    as_json,
                 ),
                 None => Err("missing required -o <out.bps|ups|ips> option for `patch create`".into()),
             }
         }
         "patch" => {
-            Err("usage: `gbakit patch test <rom.gba> [--json]`, `gbakit patch classic-nes-unlock <rom.gba> -o <out.ips|out.gba> [--ips] [--mirror-only] [--json]`, `gbakit patch debug-menu <rom.gba> [-o <out.gba>]`, `gbakit patch list-debug-menus [--json]`, `gbakit patch apply <patch> <input> <new-output>`, or `gbakit patch create <orig> <modified> -o <out.bps|ups|ips> [--format <format>]`".into())
+            Err("usage: `gbakit patch test <rom.gba> [--json]`, `gbakit patch classic-nes-unlock <rom.gba> -o <out.ips|out.gba> [--ips] [--mirror-only] [--json]`, `gbakit patch debug-menu <rom.gba> [-o <out.gba>] [--force] [--json]`, `gbakit patch list-debug-menus [--json]`, `gbakit patch apply <patch> <input> <new-output> [--force] [--json]`, or `gbakit patch create <orig> <modified> -o <out.bps|ups|ips> [--format <format>] [--force] [--json]`".into())
         }
         "cheat" if args.len() >= 2 && args[1] == "list" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
@@ -4798,6 +4965,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
         }
         "gfx" if args.len() >= 3 && args[1] == "rip" => {
             let as_json = args[2..].iter().any(|a| a == "--json");
+            let force = args[2..].iter().any(|a| a == "--force");
             let palettes = args[2..].iter().any(|a| a == "--palettes");
             let tilesets = args[2..].iter().any(|a| a == "--tilesets");
             let tilemaps = args[2..].iter().any(|a| a == "--tilemaps");
@@ -4812,6 +4980,7 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
                     tilesets,
                     tilemaps,
                     sprites,
+                    force,
                     as_json,
                 ),
                 None => Err("missing required <rom.gba> for `gfx rip`".into()),
@@ -4952,7 +5121,29 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
     }
 }
 
+fn install_broken_pipe_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let payload = info
+            .payload()
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| info.payload().downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        if payload.contains("failed printing to stdout")
+            && (payload.contains("Broken pipe")
+                || payload.contains("broken pipe")
+                || payload.contains("os error 32")
+                || payload.contains("pipe is being closed"))
+        {
+            std::process::exit(0);
+        }
+        default_hook(info);
+    }));
+}
+
 fn main() -> ExitCode {
+    install_broken_pipe_panic_hook();
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
@@ -5013,10 +5204,11 @@ fn main() -> ExitCode {
         Commands::Checksum {
             rom,
             fix,
+            check,
             output,
             force,
         } => (
-            cmd_checksum(&rom, fix, output.as_deref(), force, cli.json),
+            cmd_checksum(&rom, fix, check, output.as_deref(), force, cli.json),
             cli.json,
         ),
         Commands::Inspect { args } => {
@@ -6182,6 +6374,7 @@ mod tests {
             false,
             false,
             false,
+            false,
         )
         .expect("cmd_gfx_rip text succeeds");
 
@@ -6191,9 +6384,18 @@ mod tests {
         assert!(manifest_text.contains("\"game_code\": \"MG4E\""));
         assert!(manifest_text.contains("\"palette_count\":"));
 
-        // Test json CLI rip
-        cmd_gfx_rip(tf.path(), Some(td.path()), false, false, false, false, true)
-            .expect("cmd_gfx_rip json succeeds");
+        // Test json CLI rip (overwriting existing output dir requires --force)
+        cmd_gfx_rip(
+            tf.path(),
+            Some(td.path()),
+            false,
+            false,
+            false,
+            false,
+            true,
+            true,
+        )
+        .expect("cmd_gfx_rip json succeeds");
 
         // Test selective flags (only palettes)
         let td_pal = TempDir::new("gfx_rip_pal_only");
@@ -6201,6 +6403,7 @@ mod tests {
             tf.path(),
             Some(td_pal.path()),
             true,
+            false,
             false,
             false,
             false,
@@ -6228,31 +6431,44 @@ mod tests {
 
         // 1. IPS by extension
         let ips_path = td.path().join("patch.ips");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ips_path, None).expect("create ips patch");
+        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ips_path, None, false, false)
+            .expect("create ips patch");
         let ips_applied = td.path().join("out_ips.gba");
-        cmd_patch_apply(&ips_path, tf_orig.path(), &ips_applied).expect("apply ips patch");
+        cmd_patch_apply(&ips_path, tf_orig.path(), &ips_applied, false, false)
+            .expect("apply ips patch");
         assert_eq!(fs::read(&ips_applied).unwrap(), mod_data);
 
         // 2. UPS by extension
         let ups_path = td.path().join("patch.ups");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ups_path, None).expect("create ups patch");
+        cmd_patch_create(tf_orig.path(), tf_mod.path(), &ups_path, None, false, false)
+            .expect("create ups patch");
         let ups_applied = td.path().join("out_ups.gba");
-        cmd_patch_apply(&ups_path, tf_orig.path(), &ups_applied).expect("apply ups patch");
+        cmd_patch_apply(&ups_path, tf_orig.path(), &ups_applied, false, false)
+            .expect("apply ups patch");
         assert_eq!(fs::read(&ups_applied).unwrap(), mod_data);
 
         // 3. BPS by extension
         let bps_path = td.path().join("patch.bps");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &bps_path, None).expect("create bps patch");
+        cmd_patch_create(tf_orig.path(), tf_mod.path(), &bps_path, None, false, false)
+            .expect("create bps patch");
         let bps_applied = td.path().join("out_bps.gba");
-        cmd_patch_apply(&bps_path, tf_orig.path(), &bps_applied).expect("apply bps patch");
+        cmd_patch_apply(&bps_path, tf_orig.path(), &bps_applied, false, false)
+            .expect("apply bps patch");
         assert_eq!(fs::read(&bps_applied).unwrap(), mod_data);
 
         // 4. BPS with explicit --format override on unknown extension
         let custom_bps_path = td.path().join("patch.custom");
-        cmd_patch_create(tf_orig.path(), tf_mod.path(), &custom_bps_path, Some("bps"))
-            .expect("create custom bps patch with explicit format");
+        cmd_patch_create(
+            tf_orig.path(),
+            tf_mod.path(),
+            &custom_bps_path,
+            Some("bps"),
+            false,
+            false,
+        )
+        .expect("create custom bps patch with explicit format");
         let custom_applied = td.path().join("out_custom.gba");
-        cmd_patch_apply(&custom_bps_path, tf_orig.path(), &custom_applied)
+        cmd_patch_apply(&custom_bps_path, tf_orig.path(), &custom_applied, false, false)
             .expect("apply custom bps patch");
         assert_eq!(fs::read(&custom_applied).unwrap(), mod_data);
 
@@ -6262,6 +6478,8 @@ mod tests {
             &ups_path,
             wrong_input.path(),
             &td.path().join("fail_ups.gba"),
+            false,
+            false,
         );
         assert!(err_ups.is_err(), "UPS apply should fail on wrong input CRC");
         assert!(err_ups.unwrap_err().contains("CRC-32 mismatch"));
@@ -6270,6 +6488,8 @@ mod tests {
             &bps_path,
             wrong_input.path(),
             &td.path().join("fail_bps.gba"),
+            false,
+            false,
         );
         assert!(err_bps.is_err(), "BPS apply should fail on wrong input CRC");
         assert!(err_bps.unwrap_err().contains("CRC-32 mismatch"));

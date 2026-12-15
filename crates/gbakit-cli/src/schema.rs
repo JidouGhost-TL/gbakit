@@ -49,6 +49,9 @@ pub enum SchemaCommands {
         /// Output path for the patched binary file
         #[arg(short = 'o', long = "output")]
         output: PathBuf,
+        /// Overwrite the output file if it already exists
+        #[arg(long = "force")]
+        force: bool,
     },
 }
 
@@ -176,12 +179,14 @@ pub fn dispatch_schema(cmd: SchemaCommands, as_json: bool) -> Result<(), String>
             set,
             csv,
             output,
+            force,
         } => {
             if set.is_empty() && csv.is_none() {
                 return Err(
-                    "usage: `gbakit schema patch <input> --schema <schema.json> (--set <path=val>... | --csv <edits.csv>) -o <output>`".into(),
+                    "usage: `gbakit schema patch <input> --schema <schema.json> (--set <path=val>... | --csv <edits.csv>) -o <output> [--force]`".into(),
                 );
             }
+            crate::check_file_overwrite(&output, force)?;
             let doc_schema = load_schema(&schema)?;
             let bytes =
                 fs::read(&input).map_err(|e| format!("read {}: {e}", input.display()))?;
