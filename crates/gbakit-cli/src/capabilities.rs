@@ -1337,6 +1337,27 @@ impl CapabilitiesManifest {
                     notes: "Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)",
                 },
                 FormatCapability {
+                    id: "gfx.crawfish-fps-sprite",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Crawfish / Stalker Interactive FPS column-span 8bpp sprite banks with 16-byte descriptors and Doom-padded or compact 0xFF-terminated vertical posts (Ecks vs Sever, Ballistic: Ecks vs. Sever, Wolfenstein 3D)",
+                },
+                FormatCapability {
+                    id: "gfx.graphicstate-col-sprite",
+                    category: "gfx",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Graphic State column-span 8bpp sprite banks indexed by ROM pointer tables with 8-byte headers and single-span vertical columns (Dark Arena, Cruis'n Velocity)",
+                },
+                FormatCapability {
+                    id: "compress.namco-dict13",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Namco 13-bit MSB-first packed dictionary bitstream with 0x1FFF end-of-stream sentinel and monotonic pointer-table index (Kotoba no Puzzle: Mojipittan Advance)",
+                },
+                FormatCapability {
                     id: "compress.banpresto-fc-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

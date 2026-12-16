@@ -63,6 +63,7 @@ pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
+pub mod crawfish_fps_sprite;
 pub mod crawfish_lznp;
 pub mod crawfish_sfa3_bank;
 pub mod culture_brain_lz;
@@ -92,6 +93,7 @@ pub mod fluid_tilemap;
 pub mod fullfat_audio;
 pub mod gba_video_containers;
 pub mod gif_embed;
+pub mod graphicstate_col_sprite;
 pub mod griptonite_bg_m3;
 pub mod griptonite_gfx;
 pub mod griptonite_huff;
@@ -124,6 +126,7 @@ pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_lzff;
 pub mod m4a_elf_adpcm4;
+pub mod namco_dict13;
 pub mod nintendo_bmg1;
 pub mod fullfat_3d_model;
 pub mod mobius_lz;
@@ -605,6 +608,15 @@ pub const FORMAT_ID_FULLFAT_3D_MODEL: &str = "studio.fullfat-3d-model";
 
 /// Canonical format ID for Mobius Entertainment 3D skeletal keyframe animations (`studio.mobius-skel-anim`).
 pub const FORMAT_ID_MOBIUS_SKEL_ANIM: &str = "studio.mobius-skel-anim";
+
+/// Canonical format ID for Crawfish / Stalker Interactive FPS column-span sprite banks (`gfx.crawfish-fps-sprite`).
+pub const FORMAT_ID_CRAWFISH_FPS_SPRITE: &str = "gfx.crawfish-fps-sprite";
+
+/// Canonical format ID for Graphic State column-span sprite banks (`gfx.graphicstate-col-sprite`).
+pub const FORMAT_ID_GRAPHICSTATE_COL_SPRITE: &str = "gfx.graphicstate-col-sprite";
+
+/// Canonical format ID for Namco 13-bit MSB-first packed dictionary pools (`compress.namco-dict13`).
+pub const FORMAT_ID_NAMCO_DICT13: &str = "compress.namco-dict13";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1169,6 +1181,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(comm10_huff_text::scan_comm10_huff_text_banks(rom));
     found.extend(eighting_kururin_lz::scan_eighting_kururin_lz(rom));
     found.extend(comm10_kanji_font::scan_comm10_kanji_fonts(rom));
+    // Wave S3 (Medium-Entropy Studio Containers: Crawfish/Stalker FPS Sprites, Graphic State Sprites, Namco Dict13)
+    found.extend(crawfish_fps_sprite::scan_crawfish_fps_sprite(rom));
+    found.extend(graphicstate_col_sprite::scan_graphicstate_col_sprite(rom));
+    found.extend(namco_dict13::scan_namco_dict13(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1751,6 +1767,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_MOBIUS_LZ => mobius_lz::validate(slice),
         FORMAT_ID_FULLFAT_3D_MODEL => fullfat_3d_model::validate(slice),
         FORMAT_ID_MOBIUS_SKEL_ANIM => mobius_skel_anim::validate(slice),
+        FORMAT_ID_CRAWFISH_FPS_SPRITE => crawfish_fps_sprite::validate(slice),
+        FORMAT_ID_GRAPHICSTATE_COL_SPRITE => graphicstate_col_sprite::validate(slice),
+        FORMAT_ID_NAMCO_DICT13 => namco_dict13::validate(slice),
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

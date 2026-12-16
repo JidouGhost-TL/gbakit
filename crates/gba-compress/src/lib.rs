@@ -66,6 +66,7 @@ pub mod mindseye_lz;
 pub mod mobius_lz;
 pub mod mobius_lz12;
 pub mod mobius_rle;
+pub mod namco_dict13;
 pub mod natsume_le;
 pub mod nsp8;
 pub mod pucrunch;
@@ -269,6 +270,10 @@ pub use mobius_lz12::{
 };
 pub use mobius_rle::{
     decode_mobius_rle, encode_mobius_rle, MOBIUS_RLE_DEFAULT_ROW_WIDTH, MOBIUS_RLE_MAX_OUTPUT,
+};
+pub use namco_dict13::{
+    decode_namco_dict13, decode_namco_dict13_codes, encode_namco_dict13, encode_namco_dict13_codes,
+    NamcoDict13Stats, NAMCO_DICT13_BITS, NAMCO_DICT13_EOS, NAMCO_DICT13_MAX_OUTPUT,
 };
 pub use natsume_le::{
     decode_natsume_le, decode_natsume_le_raw_with_stats, decode_natsume_le_with_stats,

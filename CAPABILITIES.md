@@ -360,6 +360,12 @@ Formats:
     Full Fat 3D vertex-animated model containers with 56-byte header, base/keyframe vertices, triangles, animation sequences, and triangle groups (Dave Mirra BMX 3, Backyard Skateboarding 2006, Aggressive Inline, Freekstyle)
   - studio.mobius-skel-anim [studio] (tier 3): parse, reproduce
     Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)
+  - gfx.crawfish-fps-sprite [gfx] (tier 3): parse, decode, reproduce
+    Crawfish / Stalker Interactive FPS column-span 8bpp sprite banks with 16-byte descriptors and Doom-padded or compact 0xFF-terminated vertical posts (Ecks vs Sever, Ballistic: Ecks vs. Sever, Wolfenstein 3D)
+  - gfx.graphicstate-col-sprite [gfx] (tier 3): parse, decode, reproduce
+    Graphic State column-span 8bpp sprite banks indexed by ROM pointer tables with 8-byte headers and single-span vertical columns (Dark Arena, Cruis'n Velocity)
+  - compress.namco-dict13 [compress] (tier 3): parse, decode, reproduce
+    Namco 13-bit MSB-first packed dictionary bitstream with 0x1FFF end-of-stream sentinel and monotonic pointer-table index (Kotoba no Puzzle: Mojipittan Advance)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
