@@ -238,6 +238,27 @@ impl CapabilitiesManifest {
                     notes: "Shin'en GAX2/GAX3 song headers (`audio.gax-song-header`), channel order tables + compressed pattern pools (`audio.gax-sequence`), instrument pointer tables + descriptors (`audio.gax-instrument-table`), and null-slot-bridged sample pointer tables (`audio.gax-sample-table`)",
                 },
                 FormatCapability {
+                    id: "audio.krawall-song-graph",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Krawall / ProTracker MOD / S3M full song graph recovery (`audio.krawall-module`, `audio.krawall-pattern`, `audio.krawall-sample-table`) covering native 364-byte Module headers + packed Pattern pools + `samples[]` pointer tables as well as MOD/S3M headers and patterns",
+                },
+                FormatCapability {
+                    id: "audio.kceh-soundbank",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Konami KCEH and string-stripped Factor 5 MusyX `RelocBank32` full soundbank containers (`audio.kceh-soundbank`, `audio.kceh-sample-table`) recovering 32-byte bank headers, instrument/sequence/sub/SFX/auxiliary tables, sample offset tables, and 16-byte sample headers",
+                },
+                FormatCapability {
+                    id: "audio.logik-song-graph",
+                    category: "audio",
+                    capabilities: vec!["parse", "decode"],
+                    tier: 3,
+                    notes: "Logik State GBAModPlay song modules (`audio.logik-module` for `GBAMOD1.`/`GBAMOD2.`/`GBAMOD30`) and V2/V3 contiguous sample descriptor tables (`audio.logik-sample-table`)",
+                },
+                FormatCapability {
                     id: "audio.arm-sound-engines",
                     category: "audio",
                     capabilities: vec!["parse", "decode"],
@@ -1552,6 +1573,13 @@ impl CapabilitiesManifest {
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 3,
                     notes: "Self-verifying RFC 1950 ZLIB DEFLATE streams (Adler-32 trailer verified) with pure-Rust inflation and byte-identical repacking",
+                },
+                FormatCapability {
+                    id: "compress.zlib-notrailer",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "GBA ZLIB DEFLATE streams with zeroed 4-byte Adler-32 trailers (`00 00 00 00`), ROM-quorum gated (>= 4 streams) with pure-Rust inflation and byte-identical repacking",
                 },
                 FormatCapability {
                     id: "studio.capcom-mmbn-sprite",

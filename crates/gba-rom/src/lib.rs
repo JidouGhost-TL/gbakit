@@ -440,6 +440,7 @@ pub use formats::{
     FORMAT_ID_VV_SPRITE_BANK, FORMAT_ID_VV_TILES,
     FORMAT_ID_WEBFOOT,
     FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_WINKYSOFT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
+    FORMAT_ID_ZLIB_NOTRAILER,
 };
 pub use formatkit_layout::tables::{FixedStrideOffsetTable, TableSizeMode};
 
