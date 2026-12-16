@@ -32,6 +32,7 @@ pub mod alphadream_ufb2;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod art_sprite_frame_bank;
+pub mod artoon_be24_lzss;
 pub mod artoon_pack;
 pub mod autodesk_flic;
 pub mod av_sprite_bank;
@@ -40,6 +41,7 @@ pub mod bandai_mmm;
 pub mod banpresto_srw_bank;
 pub mod barking_lizards_vfs;
 pub mod bpe_archives;
+pub mod bpe_standalone;
 pub mod broccoli;
 pub mod brow;
 pub mod brownie_bank;
@@ -221,6 +223,8 @@ pub mod webfoot;
 pub mod webfoot_lz;
 pub mod will_pack;
 pub mod winkysoft_lz;
+pub mod namco_mojipittan_dict;
+pub mod zlib_notrailer;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
 pub const FORMAT_ID_PLT_ENGINE: &str = "studio.plt-engine";
@@ -605,6 +609,18 @@ pub const FORMAT_ID_FULLFAT_3D_MODEL: &str = "studio.fullfat-3d-model";
 
 /// Canonical format ID for Mobius Entertainment 3D skeletal keyframe animations (`studio.mobius-skel-anim`).
 pub const FORMAT_ID_MOBIUS_SKEL_ANIM: &str = "studio.mobius-skel-anim";
+
+/// Canonical format ID for Artoon headerless 24-bit BE Kosinski-variant LZSS streams (`compress.artoon-be24-lzss`).
+pub const FORMAT_ID_ARTOON_BE24_LZSS: &str = "compress.artoon-be24-lzss";
+
+/// Canonical format ID for standalone Philip Gage Byte-Pair Encoding streams (`compress.bpe`).
+pub const FORMAT_ID_BPE: &str = "compress.bpe";
+
+/// Canonical format ID for ZLIB-headered raw DEFLATE streams without Adler-32 trailer (`compress.zlib-notrailer`).
+pub const FORMAT_ID_ZLIB_NOTRAILER: &str = "compress.zlib-notrailer";
+
+/// Canonical format ID for Namco Mojipittan 13-bit packed Japanese dictionary pools (`studio.namco-mojipittan-dict`).
+pub const FORMAT_ID_NAMCO_MOJIPITTAN_DICT: &str = "studio.namco-mojipittan-dict";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1163,6 +1179,11 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     // Wave R2 (Western Multi-ROM Action/Racing/Licensed Studios: Mobius-LZ, Full Fat 3D Model, Mobius 3D Skel Anim)
     found.extend(mobius_lz::scan_mobius_lz(rom));
     found.extend(fullfat_3d_model::scan_fullfat_3d_models(rom));
+    // Wave S2 (High-entropy b2 final sweep: Artoon BE24 LZSS, standalone BPE, ZLIB-notrailer, Namco Mojipittan dict)
+    found.extend(artoon_be24_lzss::scan_artoon_be24_lzss(rom));
+    found.extend(bpe_standalone::scan_bpe_standalone(rom));
+    found.extend(zlib_notrailer::scan_zlib_notrailer(rom));
+    found.extend(namco_mojipittan_dict::scan_namco_mojipittan_dict(rom));
     found.extend(mobius_skel_anim::scan_mobius_skel_anims(rom));
     // Wave Q2 (Multi-ROM Japanese Studio Formats: comm-010 LH5/Huffman text banks, Eighting Kururin LZ, comm-010 Kanji font)
     found.extend(comm10_lh5_text::scan_comm10_lh5_text_banks(rom));
@@ -1751,6 +1772,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_MOBIUS_LZ => mobius_lz::validate(slice),
         FORMAT_ID_FULLFAT_3D_MODEL => fullfat_3d_model::validate(slice),
         FORMAT_ID_MOBIUS_SKEL_ANIM => mobius_skel_anim::validate(slice),
+        FORMAT_ID_ARTOON_BE24_LZSS => {
+            let asset = artoon_be24_lzss::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ZLIB_NOTRAILER => {
+            let asset = zlib_notrailer::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_NAMCO_MOJIPITTAN_DICT => {
+            let dict = namco_mojipittan_dict::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = dict.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..dict.consumed_end()], &repacked)
+        }
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

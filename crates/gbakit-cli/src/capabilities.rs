@@ -1337,6 +1337,27 @@ impl CapabilitiesManifest {
                     notes: "Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)",
                 },
                 FormatCapability {
+                    id: "compress.artoon-be24-lzss",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Artoon headerless 24-bit BE Kosinski-variant LZSS compression with 0x0000 EOF sentinel, strictly gated on Thumb IWRAM decompressor signature (Yoshi Topsy-Turvy)",
+                },
+                FormatCapability {
+                    id: "compress.zlib-notrailer",
+                    category: "compress",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "ZLIB-headered (0x78) RFC 1951 raw DEFLATE streams with stripped 4-byte Adler-32 trailer (An American Tail: Fievel's Gold Rush)",
+                },
+                FormatCapability {
+                    id: "studio.namco-mojipittan-dict",
+                    category: "studio",
+                    capabilities: vec!["parse", "reproduce"],
+                    tier: 3,
+                    notes: "Namco Mojipittan 13-bit packed Japanese dictionary pool (0x1FFF-terminated bitstreams) verified 100% against its immediately-following monotonic NULL-bucketed ROM pointer table (Kotoba no Puzzle: Mojipittan Advance)",
+                },
+                FormatCapability {
                     id: "compress.banpresto-fc-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],

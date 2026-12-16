@@ -25,6 +25,7 @@ use gba_compress::{
     decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle, decode_natsume_le, decode_nsp8,
     decode_ff6_lzss, decode_shinen_lzsh, decode_shinen_lzss, decode_tose_mdtp, decode_will_pack,
+    decode_artoon_be24_lzss, decode_zlib_notrailer,
     decode_helixe_bitmask_rle, decode_griptonite_lzrle, decode_raylight_pucrunch, decode_refpack,
     decode_visual_impact_rnc2,
     decode_pucrunch, decode_razorback_pucrunch, decode_tose70,
@@ -48,6 +49,7 @@ use gba_compress::{
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
     RNC2_MAX_OUTPUT, SGGA_MAX_OUTPUT, SHINEN_LZSH_MAX_OUTPUT, SILICON_DREAMS_RLE_MAX_OUTPUT, STELLVIA_F2_MAX_OUTPUT,
     FF6_LZSS_MAX_OUTPUT, TOSE_MDTP_MAX_OUTPUT, WILL_PACK_MAX_OUTPUT,
+    ARTOON_BE24_LZSS_MAX_OUTPUT, ZLIB_NOTRAILER_MAX_OUTPUT,
     TREASURE_LZ_MAX_OUTPUT,
     VV_RLE_MAX_OUTPUT,
     WINKYSOFT_LZ_MAX_OUTPUT,
@@ -140,6 +142,8 @@ use gba_rom::{
     FORMAT_ID_SHINEN_LZSH, FORMAT_ID_FIRE_EMBLEM_HUFF, FORMAT_ID_NINTENDO_BMG1,
     FORMAT_ID_WILL_PACK, FORMAT_ID_FF6_LZSS, FORMAT_ID_TOSE_MDTP,
     FORMAT_ID_MOBIUS_LZ, FORMAT_ID_FULLFAT_3D_MODEL, FORMAT_ID_MOBIUS_SKEL_ANIM,
+    FORMAT_ID_ARTOON_BE24_LZSS, FORMAT_ID_BPE, FORMAT_ID_ZLIB_NOTRAILER,
+    FORMAT_ID_NAMCO_MOJIPITTAN_DICT,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
     FORMAT_ID_JPEG_DQT_RAW, FORMAT_ID_GRIPTONITE_LZRLE, FORMAT_ID_VIDEO_VV_AF12_LZ77,
@@ -679,6 +683,10 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_WILL_PACK
                 | FORMAT_ID_FF6_LZSS
                 | FORMAT_ID_TOSE_MDTP
+                | FORMAT_ID_ARTOON_BE24_LZSS
+                | FORMAT_ID_BPE
+                | FORMAT_ID_ZLIB_NOTRAILER
+                | FORMAT_ID_NAMCO_MOJIPITTAN_DICT
                 | FORMAT_ID_FIRE_EMBLEM_HUFF
                 | FORMAT_ID_NINTENDO_BMG1
                 | FORMAT_ID_FULLFAT_3D_MODEL
@@ -1109,6 +1117,10 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_NINTENDO_BMG1
                     || ext.format_id == FORMAT_ID_MOBIUS_LZ_TILESET
                     || ext.format_id == FORMAT_ID_MOBIUS_SKEL_ANIM
+                    || ext.format_id == FORMAT_ID_ARTOON_BE24_LZSS
+                    || ext.format_id == FORMAT_ID_BPE
+                    || ext.format_id == FORMAT_ID_ZLIB_NOTRAILER
+                    || ext.format_id == FORMAT_ID_NAMCO_MOJIPITTAN_DICT
                 {
                     88
                 } else {
@@ -6404,6 +6416,9 @@ fn test_decode_entry(
             | FORMAT_ID_MOBIUS_LZ
             | FORMAT_ID_FULLFAT_3D_MODEL
             | FORMAT_ID_MOBIUS_SKEL_ANIM
+            | FORMAT_ID_ARTOON_BE24_LZSS
+            | FORMAT_ID_ZLIB_NOTRAILER
+            | FORMAT_ID_NAMCO_MOJIPITTAN_DICT
             | FORMAT_ID_BROWNIE_SJIS_SCRIPT
             | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
             | FORMAT_ID_REFPACK
@@ -7000,6 +7015,16 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "will-pack" | "will_pack" | "compress.will-pack" => {
             decode_will_pack(slice, WILL_PACK_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "artoon-be24-lzss" | "artoon_be24_lzss" | "compress.artoon-be24-lzss" => {
+            decode_artoon_be24_lzss(slice, ARTOON_BE24_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "zlib-notrailer" | "zlib_notrailer" | "compress.zlib-notrailer" => {
+            decode_zlib_notrailer(slice, ZLIB_NOTRAILER_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }

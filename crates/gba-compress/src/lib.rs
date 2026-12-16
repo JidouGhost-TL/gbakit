@@ -31,6 +31,7 @@
 #![forbid(unsafe_code)]
 
 pub mod a2m_lzss;
+pub mod artoon_be24_lzss;
 pub mod artoon_pack;
 pub mod at4p;
 pub mod av_chas;
@@ -94,16 +95,27 @@ pub mod will_pack;
 pub mod winkysoft_lz;
 pub mod yaz0;
 pub mod youkaidou_lzss;
+pub mod zlib_notrailer;
 
 pub use a2m_lzss::{
     decode_a2m_lzss, decode_a2m_lzss_with_stats, encode_a2m_lzss, encode_a2m_lzss_with_param,
     parse_a2m_lzss_header, A2mLzssHeader, A2mLzssStats, A2M_LZSS_DEFAULT_PARAM,
     A2M_LZSS_HEADER_LEN, A2M_LZSS_MAX_OUTPUT,
 };
+pub use artoon_be24_lzss::{
+    decode_artoon_be24_lzss, decode_artoon_be24_lzss_with_stats, encode_artoon_be24_lzss,
+    parse_artoon_be24_lzss_header, ArtoonBe24LzssHeader, ArtoonBe24LzssStats,
+    ARTOON_BE24_LZSS_HEADER_LEN, ARTOON_BE24_LZSS_MAX_OUTPUT,
+};
 pub use artoon_pack::{
     decode_artoon_pack, decode_artoon_pack_with_stats, detect_artoon_pack, encode_artoon_pack,
     parse_artoon_pack_header, ArtoonPackHeader, ArtoonPackMode, ArtoonPackStats,
     ARTOON_PACK_HEADER_LEN, ARTOON_PACK_MAX_OUTPUT, MAGIC_ARTOON_MODE3, MAGIC_ARTOON_MODE4,
+};
+pub use zlib_notrailer::{
+    decode_zlib_notrailer, decode_zlib_notrailer_with_stats, encode_zlib_notrailer,
+    is_valid_zlib_notrailer_header, ZlibNoTrailerStats, ZLIB_NOTRAILER_HEADER_LEN,
+    ZLIB_NOTRAILER_MAX_COMPRESSED, ZLIB_NOTRAILER_MAX_OUTPUT,
 };
 pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,

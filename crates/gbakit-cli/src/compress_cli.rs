@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
 use gbakit::compress::{
-    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_banpresto_fc_lz,
+    decode_a2m_lzss, decode_artoon_be24_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_banpresto_fc_lz,
     decode_bpe_marvelous,
     decode_bpe_namco, decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
@@ -25,8 +25,8 @@ use gbakit::compress::{
     decode_helixe_bitmask_rle, decode_spd1_rle, decode_stellvia_f2, decode_sting_lz16,
     decode_takara_dpcm, decode_tdk_be24_lz, decode_tonkinhouse_lz, decode_tose70, decode_treasure_lz,
     decode_visual_impact_rnc2, decode_vv_rle_tilemap, decode_webfoot_lz, decode_winkysoft_lz,
-    decode_youkaidou_lzss, encode_a2m_lzss,
-    encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_banpresto_fc_lz,
+    decode_youkaidou_lzss, decode_zlib_notrailer, encode_a2m_lzss,
+    encode_artoon_be24_lzss, encode_artoon_pack, encode_at4p, encode_av_chac, encode_av_chas, encode_banpresto_fc_lz,
     encode_bpe,
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
@@ -44,7 +44,8 @@ use gbakit::compress::{
     encode_helixe_bitmask_rle, encode_spd1_rle, encode_stellvia_f2, encode_sting_lz16,
     encode_takara_dpcm, encode_tdk_be24_lz, encode_tonkinhouse_lz, encode_tose70, encode_treasure_lz,
     encode_visual_impact_rnc2, encode_vv_rle, encode_webfoot_lz_hdr8, encode_winkysoft_lz,
-    encode_youkaidou_lzss, BpeSizeMode, Nsp8Mode, ARTOON_PACK_MAX_OUTPUT,
+    encode_youkaidou_lzss, encode_zlib_notrailer, BpeSizeMode, Nsp8Mode,
+    ARTOON_BE24_LZSS_MAX_OUTPUT, ARTOON_PACK_MAX_OUTPUT, ZLIB_NOTRAILER_MAX_OUTPUT,
     AV_CHAS_MAX_OUTPUT, BANPRESTO_FC_LZ_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT,
     CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT,
@@ -540,6 +541,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["tose-mdtp", "tose_mdtp", "mdtp"],
         description: "TOSE / Nintendo MDTP self-framed escape-0xFF RLE map-plane compression (Densetsu no Stafy 2/3)",
+    },
+    CodecDescriptor {
+        id: "compress.artoon-be24-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["artoon-be24-lzss", "artoon_be24_lzss"],
+        description: "Artoon headerless u24 BE Kosinski-variant LZSS (Yoshi Topsy-Turvy)",
+    },
+    CodecDescriptor {
+        id: "compress.zlib-notrailer",
+        decode: true,
+        encode: true,
+        aliases: &["zlib-notrailer", "zlib_notrailer"],
+        description: "ZLIB-headered raw DEFLATE without 4-byte Adler-32 trailer (An American Tail)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -1081,6 +1096,16 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             let out = decode_tose_mdtp(slice, TOSE_MDTP_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.tose-mdtp", out.bytes, out.consumed))
         }
+        "artoon-be24-lzss" | "artoon_be24_lzss" | "compress.artoon-be24-lzss" => {
+            let out = decode_artoon_be24_lzss(slice, ARTOON_BE24_LZSS_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.artoon-be24-lzss", out.bytes, out.consumed))
+        }
+        "zlib-notrailer" | "zlib_notrailer" | "compress.zlib-notrailer" => {
+            let out = decode_zlib_notrailer(slice, ZLIB_NOTRAILER_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.zlib-notrailer", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1420,6 +1445,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "tose-mdtp" | "tose_mdtp" | "mdtp" | "compress.tose-mdtp" => {
             let bytes = encode_tose_mdtp(data).map_err(|e| e.to_string())?;
             Ok(("compress.tose-mdtp", bytes))
+        }
+        "artoon-be24-lzss" | "artoon_be24_lzss" | "compress.artoon-be24-lzss" => {
+            let bytes = encode_artoon_be24_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.artoon-be24-lzss", bytes))
+        }
+        "zlib-notrailer" | "zlib_notrailer" | "compress.zlib-notrailer" => {
+            let bytes = encode_zlib_notrailer(data).map_err(|e| e.to_string())?;
+            Ok(("compress.zlib-notrailer", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;
