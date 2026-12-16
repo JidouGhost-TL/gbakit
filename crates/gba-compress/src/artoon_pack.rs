@@ -369,10 +369,17 @@ fn decode_mode3(input: &[u8], hdr: ArtoonPackHeader) -> Result<(Vec<u8>, usize)>
     }
 
     let used_flag_bytes = bit_pos.div_ceil(8);
-    let aligned_flag_bytes = (used_flag_bytes + 3) & !3;
-    if flag_bytes < used_flag_bytes || flag_bytes > aligned_flag_bytes {
+    if flag_bytes < used_flag_bytes || flag_bytes > used_flag_bytes + 8 {
         return Err(Error::Malformed(
             "artoon_mode3_flag_padding: unexpected unused bytes in flag section".into(),
+        ));
+    }
+    if input[ARTOON_PACK_HEADER_LEN + used_flag_bytes..hdr.data_offset]
+        .iter()
+        .any(|&b| b != 0)
+    {
+        return Err(Error::Malformed(
+            "artoon_mode3_flag_padding: non-zero byte in flag section tail".into(),
         ));
     }
 

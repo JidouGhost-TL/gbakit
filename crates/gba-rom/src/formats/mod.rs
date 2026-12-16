@@ -65,6 +65,7 @@ pub mod contiguous_typed_banks;
 pub mod counted_offset_bank;
 pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
+pub mod crawfish_fps_sprite;
 pub mod crawfish_lznp;
 pub mod crawfish_sfa3_bank;
 pub mod culture_brain_lz;
@@ -94,6 +95,7 @@ pub mod fluid_tilemap;
 pub mod fullfat_audio;
 pub mod gba_video_containers;
 pub mod gif_embed;
+pub mod graphicstate_col_sprite;
 pub mod griptonite_bg_m3;
 pub mod griptonite_gfx;
 pub mod griptonite_huff;
@@ -126,6 +128,7 @@ pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_lzff;
 pub mod m4a_elf_adpcm4;
+pub mod namco_dict13;
 pub mod nintendo_bmg1;
 pub mod fullfat_3d_model;
 pub mod mobius_lz;
@@ -223,7 +226,6 @@ pub mod webfoot;
 pub mod webfoot_lz;
 pub mod will_pack;
 pub mod winkysoft_lz;
-pub mod namco_mojipittan_dict;
 pub mod zlib_notrailer;
 
 /// Canonical format ID for the `PLT\0`/`IMG\0`/`PAT\0`/`SCR\0`/`TON\0` studio engine.
@@ -619,8 +621,14 @@ pub const FORMAT_ID_BPE: &str = "compress.bpe";
 /// Canonical format ID for ZLIB-headered raw DEFLATE streams without Adler-32 trailer (`compress.zlib-notrailer`).
 pub const FORMAT_ID_ZLIB_NOTRAILER: &str = "compress.zlib-notrailer";
 
-/// Canonical format ID for Namco Mojipittan 13-bit packed Japanese dictionary pools (`studio.namco-mojipittan-dict`).
-pub const FORMAT_ID_NAMCO_MOJIPITTAN_DICT: &str = "studio.namco-mojipittan-dict";
+/// Canonical format ID for Crawfish / Stalker Interactive FPS column-span sprite banks (`gfx.crawfish-fps-sprite`).
+pub const FORMAT_ID_CRAWFISH_FPS_SPRITE: &str = "gfx.crawfish-fps-sprite";
+
+/// Canonical format ID for Graphic State column-span sprite banks (`gfx.graphicstate-col-sprite`).
+pub const FORMAT_ID_GRAPHICSTATE_COL_SPRITE: &str = "gfx.graphicstate-col-sprite";
+
+/// Canonical format ID for Namco 13-bit MSB-first packed dictionary pools (`compress.namco-dict13`).
+pub const FORMAT_ID_NAMCO_DICT13: &str = "compress.namco-dict13";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1179,17 +1187,20 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     // Wave R2 (Western Multi-ROM Action/Racing/Licensed Studios: Mobius-LZ, Full Fat 3D Model, Mobius 3D Skel Anim)
     found.extend(mobius_lz::scan_mobius_lz(rom));
     found.extend(fullfat_3d_model::scan_fullfat_3d_models(rom));
-    // Wave S2 (High-entropy b2 final sweep: Artoon BE24 LZSS, standalone BPE, ZLIB-notrailer, Namco Mojipittan dict)
+    // Wave S2 (High-entropy b2 final sweep: Artoon BE24 LZSS, standalone BPE, ZLIB-notrailer)
     found.extend(artoon_be24_lzss::scan_artoon_be24_lzss(rom));
     found.extend(bpe_standalone::scan_bpe_standalone(rom));
     found.extend(zlib_notrailer::scan_zlib_notrailer(rom));
-    found.extend(namco_mojipittan_dict::scan_namco_mojipittan_dict(rom));
     found.extend(mobius_skel_anim::scan_mobius_skel_anims(rom));
     // Wave Q2 (Multi-ROM Japanese Studio Formats: comm-010 LH5/Huffman text banks, Eighting Kururin LZ, comm-010 Kanji font)
     found.extend(comm10_lh5_text::scan_comm10_lh5_text_banks(rom));
     found.extend(comm10_huff_text::scan_comm10_huff_text_banks(rom));
     found.extend(eighting_kururin_lz::scan_eighting_kururin_lz(rom));
     found.extend(comm10_kanji_font::scan_comm10_kanji_fonts(rom));
+    // Wave S3 (Medium-Entropy Studio Containers: Crawfish/Stalker FPS Sprites, Graphic State Sprites, Namco Dict13)
+    found.extend(crawfish_fps_sprite::scan_crawfish_fps_sprite(rom));
+    found.extend(graphicstate_col_sprite::scan_graphicstate_col_sprite(rom));
+    found.extend(namco_dict13::scan_namco_dict13(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1782,11 +1793,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
         }
-        FORMAT_ID_NAMCO_MOJIPITTAN_DICT => {
-            let dict = namco_mojipittan_dict::parse(slice).map_err(|e| e.to_string())?;
-            let repacked = dict.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..dict.consumed_end()], &repacked)
-        }
+        FORMAT_ID_CRAWFISH_FPS_SPRITE => crawfish_fps_sprite::validate(slice),
+        FORMAT_ID_GRAPHICSTATE_COL_SPRITE => graphicstate_col_sprite::validate(slice),
+        FORMAT_ID_NAMCO_DICT13 => namco_dict13::validate(slice),
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

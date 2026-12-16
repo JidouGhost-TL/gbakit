@@ -370,8 +370,12 @@ Formats:
     Artoon headerless 24-bit BE Kosinski-variant LZSS compression with 0x0000 EOF sentinel, strictly gated on Thumb IWRAM decompressor signature (Yoshi Topsy-Turvy)
   - compress.zlib-notrailer [compress] (tier 3): parse, decode, reproduce
     ZLIB-headered (0x78) RFC 1951 raw DEFLATE streams with stripped 4-byte Adler-32 trailer (An American Tail: Fievel's Gold Rush)
-  - studio.namco-mojipittan-dict [studio] (tier 3): parse, reproduce
-    Namco Mojipittan 13-bit packed Japanese dictionary pool (0x1FFF-terminated bitstreams) verified 100% against its immediately-following monotonic NULL-bucketed ROM pointer table (Kotoba no Puzzle: Mojipittan Advance)
+  - gfx.crawfish-fps-sprite [gfx] (tier 3): parse, decode, reproduce
+    Crawfish / Stalker Interactive FPS column-span 8bpp sprite banks with 16-byte descriptors and Doom-padded or compact 0xFF-terminated vertical posts (Ecks vs Sever, Ballistic: Ecks vs. Sever, Wolfenstein 3D)
+  - gfx.graphicstate-col-sprite [gfx] (tier 3): parse, decode, reproduce
+    Graphic State column-span 8bpp sprite banks indexed by ROM pointer tables with 8-byte headers and single-span vertical columns (Dark Arena, Cruis'n Velocity)
+  - compress.namco-dict13 [compress] (tier 3): parse, decode, reproduce
+    Namco 13-bit MSB-first packed dictionary bitstream with 0x1FFF end-of-stream sentinel and monotonic pointer-table index (Kotoba no Puzzle: Mojipittan Advance)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
@@ -434,8 +438,6 @@ Formats:
     Self-verifying RFC 1952 GZIP DEFLATE streams (CRC-32 and ISIZE trailer verified) with pure-Rust inflation and byte-identical repacking
   - compress.zlib [compress] (tier 3): parse, decode, reproduce
     Self-verifying RFC 1950 ZLIB DEFLATE streams (Adler-32 trailer verified) with pure-Rust inflation and byte-identical repacking
-  - compress.zlib-notrailer [compress] (tier 3): parse, decode, reproduce
-    GBA ZLIB DEFLATE streams with zeroed 4-byte Adler-32 trailers (`00 00 00 00`), ROM-quorum gated (>= 4 streams) with pure-Rust inflation and byte-identical repacking
   - studio.capcom-mmbn-sprite [studio] (tier 3): parse, decode, reproduce
     Capcom Mega Man Battle Network 1-6 / 4.5 self-contained uncompressed sprite archives (animation tables, 20-byte frame descriptors, 4bpp tile chunks, RGB555 palettes, and 5-byte OAM piece lists) with RGBA compositing and byte-identical repacking
   - studio.dimps-bg [studio] (tier 3): parse, decode, reproduce

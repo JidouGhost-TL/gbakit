@@ -1978,14 +1978,37 @@
       "notes": "ZLIB-headered (0x78) RFC 1951 raw DEFLATE streams with stripped 4-byte Adler-32 trailer (An American Tail: Fievel's Gold Rush)"
     },
     {
-      "id": "studio.namco-mojipittan-dict",
-      "category": "studio",
+      "id": "gfx.crawfish-fps-sprite",
+      "category": "gfx",
       "capabilities": [
         "parse",
+        "decode",
         "reproduce"
       ],
       "tier": 3,
-      "notes": "Namco Mojipittan 13-bit packed Japanese dictionary pool (0x1FFF-terminated bitstreams) verified 100% against its immediately-following monotonic NULL-bucketed ROM pointer table (Kotoba no Puzzle: Mojipittan Advance)"
+      "notes": "Crawfish / Stalker Interactive FPS column-span 8bpp sprite banks with 16-byte descriptors and Doom-padded or compact 0xFF-terminated vertical posts (Ecks vs Sever, Ballistic: Ecks vs. Sever, Wolfenstein 3D)"
+    },
+    {
+      "id": "gfx.graphicstate-col-sprite",
+      "category": "gfx",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Graphic State column-span 8bpp sprite banks indexed by ROM pointer tables with 8-byte headers and single-span vertical columns (Dark Arena, Cruis'n Velocity)"
+    },
+    {
+      "id": "compress.namco-dict13",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Namco 13-bit MSB-first packed dictionary bitstream with 0x1FFF end-of-stream sentinel and monotonic pointer-table index (Kotoba no Puzzle: Mojipittan Advance)"
     },
     {
       "id": "compress.banpresto-fc-lz",
@@ -2325,17 +2348,6 @@
       ],
       "tier": 3,
       "notes": "Self-verifying RFC 1950 ZLIB DEFLATE streams (Adler-32 trailer verified) with pure-Rust inflation and byte-identical repacking"
-    },
-    {
-      "id": "compress.zlib-notrailer",
-      "category": "compress",
-      "capabilities": [
-        "parse",
-        "decode",
-        "reproduce"
-      ],
-      "tier": 3,
-      "notes": "GBA ZLIB DEFLATE streams with zeroed 4-byte Adler-32 trailers (`00 00 00 00`), ROM-quorum gated (>= 4 streams) with pure-Rust inflation and byte-identical repacking"
     },
     {
       "id": "studio.capcom-mmbn-sprite",
