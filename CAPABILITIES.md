@@ -46,6 +46,12 @@ Formats:
     Nintendo M4A/Sappy full song graph recovery (`audio.m4a-song-header`, `audio.m4a-sequence`, `audio.m4a-voicegroup`, `audio.m4a-keysplit-table`, `audio.m4a-wave-ram`) with deterministic bytecode termination and voicegroup/keysplit verification
   - audio.gax-song-graph [audio] (tier 3): parse, decode
     Shin'en GAX2/GAX3 song headers (`audio.gax-song-header`), channel order tables + compressed pattern pools (`audio.gax-sequence`), instrument pointer tables + descriptors (`audio.gax-instrument-table`), and null-slot-bridged sample pointer tables (`audio.gax-sample-table`)
+  - audio.krawall-song-graph [audio] (tier 3): parse, decode
+    Krawall / ProTracker MOD / S3M full song graph recovery (`audio.krawall-module`, `audio.krawall-pattern`, `audio.krawall-sample-table`) covering native 364-byte Module headers + packed Pattern pools + `samples[]` pointer tables as well as MOD/S3M headers and patterns
+  - audio.kceh-soundbank [audio] (tier 3): parse, decode
+    Konami KCEH and string-stripped Factor 5 MusyX `RelocBank32` full soundbank containers (`audio.kceh-soundbank`, `audio.kceh-sample-table`) recovering 32-byte bank headers, instrument/sequence/sub/SFX/auxiliary tables, sample offset tables, and 16-byte sample headers
+  - audio.logik-song-graph [audio] (tier 3): parse, decode
+    Logik State GBAModPlay song modules (`audio.logik-module` for `GBAMOD1.`/`GBAMOD2.`/`GBAMOD30`) and V2/V3 contiguous sample descriptor tables (`audio.logik-sample-table`)
   - audio.arm-sound-engines [audio] (tier 2): parse, decode
     21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX2/GAX3 song graphs + sample pools, MusyX, Krawall full 18B-header + PCM + 64B-tail records, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction
   - audio.gba-pcm8 [audio] (tier 3): parse, decode
@@ -422,6 +428,8 @@ Formats:
     Self-verifying RFC 1952 GZIP DEFLATE streams (CRC-32 and ISIZE trailer verified) with pure-Rust inflation and byte-identical repacking
   - compress.zlib [compress] (tier 3): parse, decode, reproduce
     Self-verifying RFC 1950 ZLIB DEFLATE streams (Adler-32 trailer verified) with pure-Rust inflation and byte-identical repacking
+  - compress.zlib-notrailer [compress] (tier 3): parse, decode, reproduce
+    GBA ZLIB DEFLATE streams with zeroed 4-byte Adler-32 trailers (`00 00 00 00`), ROM-quorum gated (>= 4 streams) with pure-Rust inflation and byte-identical repacking
   - studio.capcom-mmbn-sprite [studio] (tier 3): parse, decode, reproduce
     Capcom Mega Man Battle Network 1-6 / 4.5 self-contained uncompressed sprite archives (animation tables, 20-byte frame descriptors, 4bpp tile chunks, RGB555 palettes, and 5-byte OAM piece lists) with RGBA compositing and byte-identical repacking
   - studio.dimps-bg [studio] (tier 3): parse, decode, reproduce

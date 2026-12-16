@@ -780,6 +780,175 @@ fn find_subslice(haystack: &[u8], needle: &[u8], start: usize) -> Option<usize> 
         .map(|pos| start + pos)
 }
 
+/// Recovered Konami KCEH / Factor 5 MusyX `RelocBank32` full soundbank graph extents.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KcehBankGraph {
+    /// Validated `KcehBankHeader` + instrument/sequence/sub/SFX/extra data spans (`off..off+stbl_rel`).
+    pub soundbanks: Vec<(usize, usize)>,
+    /// Relative `[u32]` sample offset tables (`off+stbl_rel..off+s0`).
+    pub sample_tables: Vec<(usize, usize)>,
+    /// Full inline sample records (16-byte `KcehSampleHeader` + PCM8 payload).
+    pub samples: Vec<(usize, usize)>,
+}
+
+/// Scan a GBA ROM for validated 32-byte `KcehBankHeader` / `RelocBank32` soundbank containers
+/// (used by both Konami KCEH and string-stripped Factor 5 MusyX titles) and return their
+/// soundbank header+sequence bodies, sample offset tables, and full inline sample records.
+#[must_use]
+pub fn scan_kceh_bank_extents(rom: &[u8]) -> KcehBankGraph {
+    let mut graph = KcehBankGraph::default();
+    let rlen = rom.len();
+    if rlen < 0x40 {
+        return graph;
+    }
+
+    let mut seen_banks = HashSet::new();
+    let mut seen_hdrs = HashSet::new();
+    let mut off = 0usize;
+
+    while off + 0x40 <= rlen {
+        let Ok(bank_hdr) = KcehBankHeader::parse(&rom[off..]) else {
+            off += 4;
+            continue;
+        };
+
+        let sfx_table_rel = bank_hdr.sfx_table_off as usize;
+        let stbl_rel = bank_hdr.sample_table_off as usize;
+        let remaining = rlen - off;
+
+        if stbl_rel + 32 >= remaining
+            || sfx_table_rel < KCEH_BANK_HEADER_SIZE
+            || sfx_table_rel > stbl_rel
+            || !sfx_table_rel.is_multiple_of(4)
+        {
+            off += 4;
+            continue;
+        }
+
+        let stbl = off + stbl_rel;
+        if stbl + 12 > rlen {
+            off += 4;
+            continue;
+        }
+
+        let s0 = read_u32_le(rom, stbl) as usize;
+        let s1 = read_u32_le(rom, stbl + 4) as usize;
+        let s2 = read_u32_le(rom, stbl + 8) as usize;
+
+        if !(stbl_rel < s0 && s0 < s1 && s1 < s2 && s2 + KCEH_SAMPLE_HEADER_SIZE < remaining)
+            || !s0.is_multiple_of(4)
+            || !s1.is_multiple_of(4)
+            || !s2.is_multiple_of(4)
+        {
+            off += 4;
+            continue;
+        }
+
+        let l0 = read_u32_le(rom, off + s0) as usize;
+        let l1 = read_u32_le(rom, off + s1) as usize;
+        if !(MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&l0)
+            || !(MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&l1)
+        {
+            off += 4;
+            continue;
+        }
+
+        let min_s1 = s0.saturating_add(KCEH_SAMPLE_HEADER_SIZE).saturating_add(l0);
+        let min_s2 = s1.saturating_add(KCEH_SAMPLE_HEADER_SIZE).saturating_add(l1);
+        if !(min_s1 <= s1 && s1 <= min_s1.saturating_add(16))
+            || !(min_s2 <= s2 && s2 <= min_s2.saturating_add(16))
+        {
+            off += 4;
+            continue;
+        }
+
+        if seen_banks.insert(off) {
+            graph.soundbanks.push((off, stbl_rel));
+            graph.sample_tables.push((stbl, s0 - stbl_rel));
+        }
+
+        let table_end = off + s0;
+        let mut cur = stbl;
+        let mut max_end = table_end;
+        while cur + 4 <= table_end {
+            let so = read_u32_le(rom, cur) as usize;
+            cur += 4;
+            if !(stbl_rel < so && so + KCEH_SAMPLE_HEADER_SIZE < remaining) {
+                break;
+            }
+            let hdr_off = off + so;
+            let Ok(hdr) = KcehSampleHeader::parse(&rom[hdr_off..]) else {
+                continue;
+            };
+            let slen = hdr.sample_len as usize;
+            if !(MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&slen) {
+                continue;
+            }
+            let rec_end = hdr_off.saturating_add(KCEH_SAMPLE_HEADER_SIZE).saturating_add(slen);
+            if rec_end > rlen {
+                continue;
+            }
+            if seen_hdrs.insert(hdr_off) {
+                graph
+                    .samples
+                    .push((hdr_off, KCEH_SAMPLE_HEADER_SIZE + slen));
+            }
+            if rec_end > max_end {
+                max_end = rec_end;
+            }
+        }
+
+        off = (max_end + 3) & !3;
+    }
+
+    graph
+}
+
+/// Validate a standalone `audio.kceh-soundbank` slice (`off..off+sample_table_off`).
+pub fn validate_kceh_soundbank_slice(slice: &[u8]) -> Result<()> {
+    let hdr = KcehBankHeader::parse(slice).map_err(|_| Error::InvalidField {
+        what: "kceh_soundbank_header",
+        value: slice.len() as u64,
+    })?;
+    let stbl_rel = hdr.sample_table_off as usize;
+    let sfx_rel = hdr.sfx_table_off as usize;
+    if stbl_rel != slice.len()
+        || sfx_rel < KCEH_BANK_HEADER_SIZE
+        || sfx_rel > stbl_rel
+        || !sfx_rel.is_multiple_of(4)
+    {
+        return Err(Error::InvalidField {
+            what: "kceh_soundbank_span",
+            value: slice.len() as u64,
+        });
+    }
+    Ok(())
+}
+
+/// Validate a standalone `audio.kceh-sample-table` slice (`[u32]` relative sample offsets).
+pub fn validate_kceh_sample_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 12 || !slice.len().is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "kceh_sample_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    let s0 = read_u32_le(slice, 0) as usize;
+    let s1 = read_u32_le(slice, 4) as usize;
+    let s2 = read_u32_le(slice, 8) as usize;
+    if !(s0 < s1 && s1 < s2)
+        || !s0.is_multiple_of(4)
+        || !s1.is_multiple_of(4)
+        || !s2.is_multiple_of(4)
+    {
+        return Err(Error::InvalidField {
+            what: "kceh_sample_table_offsets",
+            value: s0 as u64,
+        });
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1139,5 +1308,18 @@ mod tests {
         assert!(samples[3].is_rle);
         assert_eq!(samples[3].size, 256); // align16(12 + 240)
         assert!(samples[3].pcm_data.is_empty());
+    }
+
+    #[test]
+    fn scans_and_validates_kceh_bank_graph() {
+        let rom = build_synthetic_kceh_rom(false);
+        let graph = scan_kceh_bank_extents(&rom);
+        assert_eq!(graph.soundbanks, vec![(0x0800, 0x0080)]);
+        assert_eq!(graph.sample_tables, vec![(0x0880, 0x0010)]);
+        assert_eq!(graph.samples.len(), 4);
+
+        validate_kceh_soundbank_slice(&rom[0x0800..0x0880]).expect("kceh soundbank validates");
+        validate_kceh_sample_table_slice(&rom[0x0880..0x0890])
+            .expect("kceh sample table validates");
     }
 }

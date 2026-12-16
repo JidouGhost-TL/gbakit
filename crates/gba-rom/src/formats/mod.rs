@@ -741,6 +741,9 @@ pub const FORMAT_ID_GZIP: &str = "compress.gzip";
 /// Canonical format ID for RFC 1950 ZLIB compressed streams (`compress.zlib`).
 pub const FORMAT_ID_ZLIB: &str = "compress.zlib";
 
+/// Canonical format ID for GBA ZLIB streams with zeroed 4-byte Adler-32 trailers (`compress.zlib-notrailer`).
+pub const FORMAT_ID_ZLIB_NOTRAILER: &str = "compress.zlib-notrailer";
+
 /// Canonical format ID for Capcom MMBN 1-6 / 4.5 self-contained sprite archives (`studio.capcom-mmbn-sprite`).
 pub const FORMAT_ID_CAPCOM_MMBN_SPRITE: &str = "studio.capcom-mmbn-sprite";
 
@@ -1007,6 +1010,7 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(fullfat_audio::scan_fullfat_sample_banks(rom));
     found.extend(deflate_streams::scan_gzip_streams(rom));
     found.extend(deflate_streams::scan_zlib_streams(rom));
+    found.extend(deflate_streams::scan_zlib_notrailer_streams(rom));
     // Wave 11 (Capcom MMBN Sprites + Dimps Stage Maps & BGs)
     found.extend(capcom_mmbn::scan_capcom_mmbn_sprites(rom));
     found.extend(dimps_stage::scan_dimps_bgs(rom));
@@ -1919,6 +1923,12 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_ZLIB => {
             let stream = deflate_streams::parse_zlib(slice).map_err(|e| e.to_string())?;
+            let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ZLIB_NOTRAILER => {
+            let stream =
+                deflate_streams::parse_zlib_notrailer(slice).map_err(|e| e.to_string())?;
             let repacked = stream.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..stream.consumed_end()], &repacked)
         }

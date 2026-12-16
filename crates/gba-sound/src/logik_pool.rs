@@ -570,6 +570,198 @@ fn find_subslice(haystack: &[u8], needle: &[u8], start: usize) -> Option<usize> 
         .map(|pos| start + pos)
 }
 
+/// Recovered Logik State GBAModPlay song modules (`GBAMOD1.` / `GBAMOD2.` / `GBAMOD30`)
+/// and sample descriptor tables (`LogikSampleDescV2` / `LogikSampleDescV3`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LogikSongGraph {
+    /// Song module extents (`GBAMOD1.` / `GBAMOD2.` / `GBAMOD30`).
+    pub modules: Vec<(usize, usize)>,
+    /// Contiguous sample descriptor tables (`u32 count` + `count * 20` or `count * 24` bytes).
+    pub sample_tables: Vec<(usize, usize)>,
+}
+
+/// Validate whether `rom[off..]` begins with a genuine `GBAMOD1.`, `GBAMOD2.`, or `GBAMOD30`
+/// song module header (rejecting bare magic strings embedded inside driver code).
+fn is_valid_logik_mod_header(rom: &[u8], off: usize) -> Option<usize> {
+    let hdr = LogikModHeader::parse(rom.get(off..)?).ok()?;
+    if &hdr.magic == GBAMOD30_MAGIC {
+        if (1..=32).contains(&hdr.num_channels)
+            && ((MIN_SAMPLE_RATE_HZ..=MAX_SAMPLE_RATE_HZ).contains(&hdr.mix_rate_hz)
+                || hdr.mix_rate_hz == 0xFF)
+        {
+            return Some(0x3C);
+        }
+    } else if (&hdr.magic == GBAMOD2_MAGIC || &hdr.magic == GBAMOD1_MAGIC)
+        && (MIN_SAMPLE_RATE_HZ..=MAX_SAMPLE_RATE_HZ).contains(&hdr.mix_rate_hz)
+        && (1..=256).contains(&hdr.num_patterns)
+    {
+        return Some(0x1C);
+    }
+    None
+}
+
+/// Scan a GBA ROM for Logik State GBAModPlay song modules (`GBAMOD1.` / `GBAMOD2.` / `GBAMOD30`)
+/// and sample descriptor tables (`LogikSampleDescV2` / `LogikSampleDescV3`).
+#[must_use]
+pub fn scan_logik_song_extents(rom: &[u8]) -> LogikSongGraph {
+    let mut graph = LogikSongGraph::default();
+    if !detect_logik_state(rom) {
+        return graph;
+    }
+
+    // 1. Collect all validated GBAMOD1./GBAMOD2./GBAMOD30 module offsets.
+    let mut mod_starts: Vec<(usize, usize)> = Vec::new();
+    for magic in [GBAMOD30_MAGIC, GBAMOD2_MAGIC, GBAMOD1_MAGIC] {
+        let mut pos = 0usize;
+        while let Some(idx) = find_subslice(rom, magic, pos) {
+            pos = idx + 8;
+            if idx.is_multiple_of(4) {
+                if let Some(min_hdr) = is_valid_logik_mod_header(rom, idx) {
+                    mod_starts.push((idx, min_hdr));
+                }
+            }
+        }
+    }
+    mod_starts.sort_by_key(|&(off, _)| off);
+    mod_starts.dedup_by_key(|e| e.0);
+
+    for i in 0..mod_starts.len() {
+        let (off, min_hdr) = mod_starts[i];
+        let size = if let Some(&(next_off, _)) = mod_starts.get(i + 1) {
+            let gap = next_off.saturating_sub(off);
+            if gap >= min_hdr && gap <= 131_072 {
+                gap
+            } else {
+                min_hdr
+            }
+        } else {
+            min_hdr
+        };
+        graph.modules.push((off, size));
+    }
+
+    // 2. Collect V3 (24-byte) and V2 (20-byte) sample descriptor table headers.
+    let rlen = rom.len();
+    let mut off = 0usize;
+    while off + 4 + LOGIK_DESC_V2_SIZE * MIN_BANK_SAMPLES <= rlen {
+        let n = read_u32_le(rom, off) as usize;
+        if (MIN_BANK_SAMPLES..=MAX_BANK_SAMPLES).contains(&n) {
+            // Try V3 (24-byte descriptors)
+            if let Some(dbase_v3) = off
+                .checked_add(4)
+                .and_then(|v| v.checked_add(n.saturating_mul(LOGIK_DESC_V3_SIZE)))
+            {
+                if dbase_v3 <= rlen {
+                    if let (Ok(d0), Ok(d1), Ok(d2), Ok(dlast)) = (
+                        LogikSampleDescV3::parse(&rom[off + 4..]),
+                        LogikSampleDescV3::parse(&rom[off + 4 + LOGIK_DESC_V3_SIZE..]),
+                        LogikSampleDescV3::parse(&rom[off + 4 + 2 * LOGIK_DESC_V3_SIZE..]),
+                        LogikSampleDescV3::parse(&rom[off + 4 + (n - 1) * LOGIK_DESC_V3_SIZE..]),
+                    ) {
+                        let (o0, l0) = (d0.data_offset as usize, d0.length as usize);
+                        let (o1, l1) = (d1.data_offset as usize, d1.length as usize);
+                        let (o2, l2) = (d2.data_offset as usize, d2.length as usize);
+                        let last_end = dbase_v3
+                            .checked_add(dlast.data_offset as usize)
+                            .and_then(|v| v.checked_add(dlast.length as usize));
+                        if o0 == 0
+                            && l0 <= MAX_SAMPLE_BYTES
+                            && o1 == l0
+                            && l1 <= MAX_SAMPLE_BYTES
+                            && (MIN_SAMPLE_RATE_HZ..=MAX_SAMPLE_RATE_HZ).contains(&d1.sample_rate_hz)
+                            && o2 == o1.saturating_add(l1)
+                            && l2 <= MAX_SAMPLE_BYTES
+                            && (MIN_SAMPLE_RATE_HZ..=MAX_SAMPLE_RATE_HZ).contains(&d2.sample_rate_hz)
+                            && l0.saturating_add(l1).saturating_add(l2) >= 64
+                            && last_end.is_some_and(|end| end <= rlen)
+                        {
+                            graph.sample_tables.push((off, dbase_v3 - off));
+                            off = (last_end.unwrap_or(dbase_v3) + 3) & !3;
+                            continue;
+                        }
+                    }
+                }
+            }
+            // Try V2 (20-byte descriptors)
+            if let Some(dbase_v2) = off
+                .checked_add(4)
+                .and_then(|v| v.checked_add(n.saturating_mul(LOGIK_DESC_V2_SIZE)))
+            {
+                if dbase_v2 <= rlen {
+                    if let (Ok(d0), Ok(d1), Ok(d2), Ok(dlast)) = (
+                        LogikSampleDescV2::parse(&rom[off + 4..]),
+                        LogikSampleDescV2::parse(&rom[off + 4 + LOGIK_DESC_V2_SIZE..]),
+                        LogikSampleDescV2::parse(&rom[off + 4 + 2 * LOGIK_DESC_V2_SIZE..]),
+                        LogikSampleDescV2::parse(&rom[off + 4 + (n - 1) * LOGIK_DESC_V2_SIZE..]),
+                    ) {
+                        let (o0, l0) = (d0.data_offset as usize, d0.length as usize);
+                        let (o1, l1) = (d1.data_offset as usize, d1.length as usize);
+                        let (o2, l2) = (d2.data_offset as usize, d2.length as usize);
+                        let last_end = dbase_v2
+                            .checked_add(dlast.data_offset as usize)
+                            .and_then(|v| v.checked_add(dlast.length as usize));
+                        if o0 == 0
+                            && l0 <= MAX_SAMPLE_BYTES
+                            && o1 == l0
+                            && l1 <= MAX_SAMPLE_BYTES
+                            && d1.default_volume() <= 64
+                            && o2 == o1.saturating_add(l1)
+                            && l2 <= MAX_SAMPLE_BYTES
+                            && d2.default_volume() <= 64
+                            && l0.saturating_add(l1).saturating_add(l2) >= 64
+                            && last_end.is_some_and(|end| end <= rlen)
+                        {
+                            graph.sample_tables.push((off, dbase_v2 - off));
+                            off = (last_end.unwrap_or(dbase_v2) + 3) & !3;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        off += 4;
+    }
+
+    graph
+}
+
+/// Validate a standalone `audio.logik-module` slice (`GBAMOD1.` / `GBAMOD2.` / `GBAMOD30`).
+pub fn validate_logik_module_slice(slice: &[u8]) -> Result<()> {
+    if is_valid_logik_mod_header(slice, 0).is_some() {
+        Ok(())
+    } else {
+        Err(Error::InvalidField {
+            what: "logik_module",
+            value: slice.len() as u64,
+        })
+    }
+}
+
+/// Validate a standalone `audio.logik-sample-table` slice (`u32 count` + `count * 20` or `24` B).
+pub fn validate_logik_sample_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 4 + LOGIK_DESC_V2_SIZE * MIN_BANK_SAMPLES {
+        return Err(Error::Truncated {
+            offset: 0,
+            needed: 4 + LOGIK_DESC_V2_SIZE * MIN_BANK_SAMPLES,
+            available: slice.len(),
+        });
+    }
+    let n = read_u32_le(slice, 0) as usize;
+    if !(MIN_BANK_SAMPLES..=MAX_BANK_SAMPLES).contains(&n) {
+        return Err(Error::InvalidField {
+            what: "logik_sample_table_count",
+            value: n as u64,
+        });
+    }
+    if slice.len() == 4 + n * LOGIK_DESC_V3_SIZE || slice.len() == 4 + n * LOGIK_DESC_V2_SIZE {
+        return Ok(());
+    }
+    Err(Error::InvalidField {
+        what: "logik_sample_table_len",
+        value: slice.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -789,5 +981,24 @@ mod tests {
         assert!(scan_logik_soundpool(&rom).is_empty());
         assert!(export_logik_samples_wav16(&rom).is_err());
         assert!(compile_logik_soundfont(&rom, None).is_err());
+    }
+
+    #[test]
+    fn scans_and_validates_logik_song_graph() {
+        let mut rom = build_synthetic_logik_v3_rom();
+        // Set num_channels = 4 on module 0 at 0x0200, and add module 1 at 0x0300.
+        write_u32_le(&mut rom, 0x0228, 4);
+        rom[0x0300..0x0308].copy_from_slice(GBAMOD30_MAGIC);
+        write_u32_le(&mut rom, 0x0328, 6);
+        write_u32_le(&mut rom, 0x0334, 10_512);
+
+        let graph = scan_logik_song_extents(&rom);
+        assert_eq!(graph.modules, vec![(0x0200, 0x0100), (0x0300, 0x003C)]);
+        assert_eq!(graph.sample_tables, vec![(0x0400, 4 + 4 * LOGIK_DESC_V3_SIZE)]);
+
+        validate_logik_module_slice(&rom[0x0200..0x0300]).expect("mod 0 validates");
+        validate_logik_module_slice(&rom[0x0300..0x033C]).expect("mod 1 validates");
+        validate_logik_sample_table_slice(&rom[0x0400..0x0400 + 4 + 4 * LOGIK_DESC_V3_SIZE])
+            .expect("sample table validates");
     }
 }

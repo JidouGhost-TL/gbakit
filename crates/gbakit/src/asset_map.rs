@@ -146,6 +146,7 @@ use gba_rom::{
     FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG, FORMAT_ID_COMM10_LH5_TEXT_BANK,
     FORMAT_ID_COMM10_HUFF_TEXT_BANK, FORMAT_ID_EIGHTING_KURURIN_LZ, FORMAT_ID_COMM10_KANJI_FONT,
     FORMAT_ID_WEBFOOT, FORMAT_ID_WEBFOOT_LZ, FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK, FORMAT_ID_ZLIB,
+    FORMAT_ID_ZLIB_NOTRAILER,
     HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
@@ -157,13 +158,17 @@ use gba_sound::m4a::{
 use gba_sound::{
     detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_soundpool,
     scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_soundpool,
-    scan_gax_song_extents, scan_gax_soundpool, scan_hudson_jp_soundpool, scan_konami_soundpool,
-    scan_krawall_soundpool, scan_logik_soundpool, scan_musyx_soundpool, scan_natsume_soundpool,
+    scan_gax_song_extents, scan_gax_soundpool, scan_hudson_jp_soundpool, scan_kceh_bank_extents,
+    scan_konami_soundpool, scan_krawall_song_extents, scan_krawall_soundpool,
+    scan_logik_song_extents, scan_logik_soundpool, scan_musyx_soundpool, scan_natsume_soundpool,
     scan_paragon5_soundpool, scan_rare_songs, scan_rare_soundpool, scan_rd1_midi_spans,
     scan_rd1_song_table_spans, scan_rd1_soundpool, scan_skyworks_hybrid_soundpool,
     scan_skyworks_pcm_soundpool, scan_sonix_soundpool, scan_southpaw_soundpool,
     scan_torus_soundpool, scan_webfoot_soundpool, validate_gax_sample_table_slice,
-    validate_gax_song_header_slice, DetectedSoundEngine, KrawallSampleFormat,
+    validate_gax_song_header_slice, validate_kceh_sample_table_slice,
+    validate_kceh_soundbank_slice, validate_krawall_module_slice, validate_krawall_pattern_slice,
+    validate_krawall_sample_table_slice, validate_logik_module_slice,
+    validate_logik_sample_table_slice, DetectedSoundEngine, KrawallSampleFormat,
 };
 use mobiclip::{scan_mobiclip_streams, scan_vxgb_streams, MobiclipStreamView, VxgbStreamView};
 use serde::{Deserialize, Serialize};
@@ -3281,6 +3286,25 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     "audio.musyx-sample",
                 );
             }
+            // String-stripped Factor 5 MusyX builds share the 32-byte RelocBank32 container
+            // (identical layout to Konami KCEH soundbanks).
+            let kceh_graph = scan_kceh_bank_extents(rom);
+            for (off, sz) in kceh_graph.soundbanks {
+                push_audio_sample(out, rom.len(), off, sz, "kceh_bank", "audio.kceh-soundbank");
+            }
+            for (off, sz) in kceh_graph.sample_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "kceh_smptbl",
+                    "audio.kceh-sample-table",
+                );
+            }
+            for (off, sz) in kceh_graph.samples {
+                push_audio_sample(out, rom.len(), off, sz, "konami", "audio.konami-sample");
+            }
         }
         DetectedSoundEngine::EadSma(_) => {
             for s in scan_ead_sma_soundpool(rom) {
@@ -3362,6 +3386,23 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     "audio.krawall-sample",
                 );
             }
+            let krawall_graph = scan_krawall_song_extents(rom);
+            for (off, sz) in krawall_graph.modules {
+                push_audio_sample(out, rom.len(), off, sz, "krawall_mod", "audio.krawall-module");
+            }
+            for (off, sz) in krawall_graph.patterns {
+                push_audio_sample(out, rom.len(), off, sz, "krawall_pat", "audio.krawall-pattern");
+            }
+            for (off, sz) in krawall_graph.sample_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "krawall_smptbl",
+                    "audio.krawall-sample-table",
+                );
+            }
         }
         DetectedSoundEngine::Rare(_) => {
             for s in scan_rare_soundpool(rom) {
@@ -3426,6 +3467,23 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     "audio.konami-sample",
                 );
             }
+            let kceh_graph = scan_kceh_bank_extents(rom);
+            for (off, sz) in kceh_graph.soundbanks {
+                push_audio_sample(out, rom.len(), off, sz, "kceh_bank", "audio.kceh-soundbank");
+            }
+            for (off, sz) in kceh_graph.sample_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "kceh_smptbl",
+                    "audio.kceh-sample-table",
+                );
+            }
+            for (off, sz) in kceh_graph.samples {
+                push_audio_sample(out, rom.len(), off, sz, "konami", "audio.konami-sample");
+            }
         }
         DetectedSoundEngine::LogikState(_) => {
             for s in scan_logik_soundpool(rom) {
@@ -3436,6 +3494,20 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     s.size,
                     "logik",
                     "audio.logik-sample",
+                );
+            }
+            let logik_graph = scan_logik_song_extents(rom);
+            for (off, sz) in logik_graph.modules {
+                push_audio_sample(out, rom.len(), off, sz, "logik_mod", "audio.logik-module");
+            }
+            for (off, sz) in logik_graph.sample_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "logik_smptbl",
+                    "audio.logik-sample-table",
                 );
             }
         }
@@ -6442,6 +6514,7 @@ fn test_decode_entry(
             | FORMAT_ID_FULLFAT_SAMPLE_BANK
             | FORMAT_ID_GZIP
             | FORMAT_ID_ZLIB
+            | FORMAT_ID_ZLIB_NOTRAILER
             | FORMAT_ID_CAPCOM_MMBN_SPRITE
             | FORMAT_ID_VISUAL_IMPACT_VFS_V1
             | FORMAT_ID_MTO_LZPACK
@@ -6640,6 +6713,27 @@ fn test_decode_entry(
                         slice.len()
                     ));
                 }
+            }
+            "audio.krawall-module" => {
+                validate_krawall_module_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.krawall-pattern" => {
+                validate_krawall_pattern_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.krawall-sample-table" => {
+                validate_krawall_sample_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.kceh-soundbank" => {
+                validate_kceh_soundbank_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.kceh-sample-table" => {
+                validate_kceh_sample_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.logik-module" => {
+                validate_logik_module_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.logik-sample-table" => {
+                validate_logik_sample_table_slice(slice).map_err(|e| e.to_string())?;
             }
             FORMAT_ID_KRAWALL_VOICE => {
                 gba_rom::formats::pcm_voice::validate_krawall_voice_in_rom(rom, off, slice.len())
@@ -7142,6 +7236,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         "zlib" | "compress.zlib" => gba_rom::formats::deflate_streams::parse_zlib(slice)
             .and_then(|stream| stream.decompress())
             .map_err(|e| e.to_string()),
+        "zlib-notrailer" | "compress.zlib-notrailer" => {
+            gba_rom::formats::deflate_streams::parse_zlib_notrailer(slice)
+                .and_then(|stream| stream.decompress())
+                .map_err(|e| e.to_string())
+        }
         "rfx-rar20" | "rfx_rar20" | "rar20" | "compress.rfx-rar20" => {
             gba_rom::formats::rfx_rar20::parse(slice)
                 .and_then(|block| block.decode())

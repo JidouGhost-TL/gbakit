@@ -701,6 +701,411 @@ fn find_subslice(haystack: &[u8], needle: &[u8], start: usize) -> Option<usize> 
         .map(|pos| start + pos)
 }
 
+/// Fixed header byte size preceding `const Pattern *patterns[]` in a native Krawall `Module` struct
+/// (`channels`, `numOrders`, `songRestart`, `order[256]`, `channelPan[32]`, `channelVol[32]`,
+/// `reserved[32]`, `volGlobal`, `initSpeed`, `initBPM`, 5 flags, 1 pad byte).
+pub const KRAWALL_MODULE_HEADER_SIZE: usize = 364;
+
+/// Recovered Krawall / ProTracker MOD / S3M full song graph extents for ROM asset mapping.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KrawallSongGraph {
+    /// Module headers: native Krawall `Module` structs (364-byte header + `patterns[]` table),
+    /// ProTracker MOD 1084-byte headers, or S3M module headers.
+    pub modules: Vec<(usize, usize)>,
+    /// Pattern data blocks: native Krawall packed `Pattern` blocks (`u16 index[]` + rows + data),
+    /// ProTracker MOD pattern pools, or S3M packed patterns.
+    pub patterns: Vec<(usize, usize)>,
+    /// Sample pointer / instrument tables: native Krawall `samples[]` ROM pointer tables
+    /// or S3M 80-byte `SCRS` instrument headers.
+    pub sample_tables: Vec<(usize, usize)>,
+}
+
+/// Check whether `rom[poff..]` begins with a valid native Krawall `Pattern` row-offset table.
+fn is_valid_krawall_pattern(rom: &[u8], poff: usize) -> bool {
+    if poff + 34 > rom.len() || !poff.is_multiple_of(2) {
+        return false;
+    }
+    let i0 = u16::from_le_bytes([rom[poff], rom[poff + 1]]);
+    if i0 != 0 {
+        return false;
+    }
+    let i1 = u16::from_le_bytes([rom[poff + 2], rom[poff + 3]]);
+    let i2 = u16::from_le_bytes([rom[poff + 4], rom[poff + 5]]);
+    let i3 = u16::from_le_bytes([rom[poff + 6], rom[poff + 7]]);
+    i1 <= i2 && i2 <= i3 && i3 > 0 && i3 <= 4096
+}
+
+/// Scan a GBA ROM for Krawall native `Module` + `Pattern` + `samples[]` graphs,
+/// ProTracker MOD module headers + pattern pools, and S3M headers + instrument/pattern blocks.
+#[must_use]
+pub fn scan_krawall_song_extents(rom: &[u8]) -> KrawallSongGraph {
+    let mut graph = KrawallSongGraph::default();
+    if rom.len() < 64 {
+        return graph;
+    }
+
+    let max_bus_ptr = ROM_BUS_START.saturating_add(rom.len() as u32);
+    let mut seen_modules = HashSet::new();
+    let mut seen_patterns = HashSet::new();
+    let mut seen_tables = HashSet::new();
+
+    // 1. Native Krawall `samples[]` ROM pointer tables (4+ valid Krawall Sample pointers).
+    let mut i = 0usize;
+    while i + 16 <= rom.len() {
+        let p0 = read_u32_le(rom, i);
+        if p0 >= ROM_BUS_START
+            && p0 < max_bus_ptr
+            && parse_krawall_sample_view(rom, (p0 - ROM_BUS_START) as usize).is_some()
+        {
+            let mut j = i;
+            let mut valid_count = 0usize;
+            let mut null_run = 0usize;
+            let mut last_valid_end = i;
+
+            while j + 4 <= rom.len() {
+                let pj = read_u32_le(rom, j);
+                if pj == 0 {
+                    null_run += 1;
+                    if null_run > 8 {
+                        break;
+                    }
+                    j += 4;
+                    continue;
+                }
+                if pj >= ROM_BUS_START
+                    && pj < max_bus_ptr
+                    && parse_krawall_sample_view(rom, (pj - ROM_BUS_START) as usize).is_some()
+                {
+                    null_run = 0;
+                    valid_count += 1;
+                    j += 4;
+                    last_valid_end = j;
+                } else {
+                    break;
+                }
+            }
+
+            if valid_count >= 4 && last_valid_end > i && seen_tables.insert(i) {
+                graph.sample_tables.push((i, last_valid_end - i));
+                i = last_valid_end;
+                continue;
+            }
+        }
+        i += 4;
+    }
+
+    // 2. Native Krawall `Module` structs (364-byte header + `const Pattern *patterns[]`)
+    //    and their referenced packed `Pattern` blocks.
+    let mut off = KRAWALL_MODULE_HEADER_SIZE;
+    while off + 12 <= rom.len() {
+        let p0 = read_u32_le(rom, off);
+        if p0 >= ROM_BUS_START
+            && p0 < max_bus_ptr
+            && is_valid_krawall_pattern(rom, (p0 - ROM_BUS_START) as usize)
+        {
+            let mut ptrs = vec![(p0 - ROM_BUS_START) as usize];
+            let mut j = off + 4;
+            while j + 4 <= rom.len() && ptrs.len() < 256 {
+                let pj = read_u32_le(rom, j);
+                if pj >= ROM_BUS_START && pj < max_bus_ptr {
+                    let po = (pj - ROM_BUS_START) as usize;
+                    if po > *ptrs.last().unwrap()
+                        && po - *ptrs.last().unwrap() <= 16_384
+                        && is_valid_krawall_pattern(rom, po)
+                    {
+                        ptrs.push(po);
+                        j += 4;
+                        continue;
+                    }
+                }
+                break;
+            }
+
+            if ptrs.len() >= 2 {
+                let mod_start = off - KRAWALL_MODULE_HEADER_SIZE;
+                let channels = rom[mod_start];
+                let num_orders = rom[mod_start + 1];
+                let song_restart = rom[mod_start + 2];
+                let vol_global = rom[off - 9];
+                let init_speed = rom[off - 8];
+                let init_bpm = rom[off - 7];
+                let flags_ok = rom[off - 6..off - 1].iter().all(|&f| f <= 1);
+                let orders_ok = num_orders > 0
+                    && song_restart <= num_orders
+                    && rom[mod_start + 3..mod_start + 3 + usize::from(num_orders)]
+                        .iter()
+                        .all(|&o| usize::from(o) < ptrs.len() || o >= 0xFE);
+
+                if (1..=32).contains(&channels)
+                    && vol_global <= 128
+                    && (1..=31).contains(&init_speed)
+                    && init_bpm >= 32
+                    && flags_ok
+                    && orders_ok
+                {
+                    let mod_size = j - mod_start;
+                    if seen_modules.insert(mod_start) {
+                        graph.modules.push((mod_start, mod_size));
+                    }
+                    // Emit each pattern span; patterns are emitted sequentially right before the Module.
+                    for idx in 0..ptrs.len() {
+                        let p_start = ptrs[idx];
+                        let p_end = if idx + 1 < ptrs.len() {
+                            ptrs[idx + 1]
+                        } else if p_start < mod_start && mod_start - p_start <= 8_192 {
+                            mod_start
+                        } else {
+                            continue;
+                        };
+                        if p_end > p_start && seen_patterns.insert(p_start) {
+                            graph.patterns.push((p_start, p_end - p_start));
+                        }
+                    }
+                    off = j;
+                    continue;
+                }
+            }
+        }
+        off += 4;
+    }
+
+    // 3. Embedded ProTracker MOD (`M.K.`, `M!K!`, `4CHN`, `6CHN`, `8CHN`, `FLT4`, `FLT8`)
+    //    1084-byte module headers and packed pattern pools.
+    const MOD_TAGS: &[(&[u8; 4], usize)] = &[
+        (b"M.K.", 4),
+        (b"M!K!", 4),
+        (b"4CHN", 4),
+        (b"6CHN", 6),
+        (b"8CHN", 8),
+        (b"FLT4", 4),
+        (b"FLT8", 8),
+    ];
+    for &(tag, channels) in MOD_TAGS {
+        let mut search_from = 1080usize;
+        while let Some(tag_off) = find_subslice(rom, tag, search_from) {
+            search_from = tag_off + 4;
+            let base = tag_off - 1080;
+
+            let song_len = rom[base + 950] as usize;
+            if song_len == 0 || song_len > 128 {
+                continue;
+            }
+            let orders = &rom[base + 952..base + 1080];
+            if orders[..song_len].iter().any(|&o| o > 127) {
+                continue;
+            }
+
+            let mut valid = true;
+            let mut total_sample_bytes = 0usize;
+            for s in 0..31 {
+                let sh = base + 20 + s * 30;
+                let len_bytes = (u16::from_be_bytes([rom[sh + 22], rom[sh + 23]]) as usize) * 2;
+                let finetune = rom[sh + 24];
+                let volume = rom[sh + 25];
+                let rep_start = (u16::from_be_bytes([rom[sh + 26], rom[sh + 27]]) as usize) * 2;
+                if finetune > 15 || volume > 64 || (len_bytes > 0 && rep_start > len_bytes) {
+                    valid = false;
+                    break;
+                }
+                total_sample_bytes = total_sample_bytes.saturating_add(len_bytes);
+            }
+            if !valid || total_sample_bytes == 0 {
+                continue;
+            }
+
+            let max_pattern = orders[..song_len].iter().copied().max().unwrap_or(0) as usize;
+            let num_patterns = max_pattern + 1;
+            let pattern_bytes = num_patterns * 64 * channels * 4;
+            let Some(sample_data_start) = (base + 1084).checked_add(pattern_bytes) else {
+                continue;
+            };
+            let Some(sample_data_end) = sample_data_start.checked_add(total_sample_bytes) else {
+                continue;
+            };
+            if sample_data_end > rom.len() {
+                continue;
+            }
+
+            if seen_modules.insert(base) {
+                graph.modules.push((base, 1084));
+            }
+            if pattern_bytes > 0 && seen_patterns.insert(base + 1084) {
+                graph.patterns.push((base + 1084, pattern_bytes));
+            }
+        }
+    }
+
+    // 4. Embedded Scream Tracker 3 (`SCRM` / `SCRS`) headers, instrument descriptors, and patterns.
+    let mut search_from = 44usize;
+    while let Some(sig_off) = find_subslice(rom, b"SCRM", search_from) {
+        search_from = sig_off + 4;
+        let base = sig_off - 44;
+        if base + 96 > rom.len() || rom[base + 28] != 0x1A || rom[base + 29] != 0x10 {
+            continue;
+        }
+        let ord_num = u16::from_le_bytes([rom[base + 32], rom[base + 33]]) as usize;
+        let ins_num = u16::from_le_bytes([rom[base + 34], rom[base + 35]]) as usize;
+        let pat_num = u16::from_le_bytes([rom[base + 36], rom[base + 37]]) as usize;
+        let ffi = u16::from_le_bytes([rom[base + 42], rom[base + 43]]);
+        if ins_num == 0 || ins_num > 255 || ord_num > 256 || pat_num > 256 || (ffi != 1 && ffi != 2)
+        {
+            continue;
+        }
+        let hdr_size = 96 + ord_num + ins_num * 2 + pat_num * 2;
+        if base + hdr_size > rom.len() {
+            continue;
+        }
+        if seen_modules.insert(base) {
+            graph.modules.push((base, hdr_size));
+        }
+        let ins_ptr_off = base + 96 + ord_num;
+        for idx in 0..ins_num {
+            let para =
+                u16::from_le_bytes([rom[ins_ptr_off + idx * 2], rom[ins_ptr_off + idx * 2 + 1]])
+                    as usize;
+            let ioff = base + para * 16;
+            if ioff + 80 <= rom.len()
+                && rom[ioff] == 1
+                && &rom[ioff + 76..ioff + 80] == b"SCRS"
+                && seen_tables.insert(ioff)
+            {
+                graph.sample_tables.push((ioff, 80));
+            }
+        }
+        let pat_ptr_off = ins_ptr_off + ins_num * 2;
+        for idx in 0..pat_num {
+            let para =
+                u16::from_le_bytes([rom[pat_ptr_off + idx * 2], rom[pat_ptr_off + idx * 2 + 1]])
+                    as usize;
+            if para == 0 {
+                continue;
+            }
+            let poff = base + para * 16;
+            if poff + 2 <= rom.len() {
+                let plen = u16::from_le_bytes([rom[poff], rom[poff + 1]]) as usize;
+                if plen >= 2 && poff + plen <= rom.len() && seen_patterns.insert(poff) {
+                    graph.patterns.push((poff, plen));
+                }
+            }
+        }
+    }
+
+    graph
+}
+
+/// Validate a standalone `audio.krawall-module` slice (native Krawall `Module`,
+/// ProTracker MOD 1084-byte header, or S3M module header).
+pub fn validate_krawall_module_slice(slice: &[u8]) -> Result<()> {
+    // ProTracker MOD 1084-byte header
+    if slice.len() == 1084
+        && matches!(
+            &slice[1080..1084],
+            b"M.K." | b"M!K!" | b"4CHN" | b"6CHN" | b"8CHN" | b"FLT4" | b"FLT8"
+        )
+        && (1..=128).contains(&slice[950])
+    {
+        return Ok(());
+    }
+    // Scream Tracker 3 (`SCRM`) header
+    if slice.len() >= 96 && slice[28] == 0x1A && slice[29] == 0x10 && &slice[44..48] == b"SCRM" {
+        return Ok(());
+    }
+    // Native Krawall `Module` struct (364-byte header + >= 2 ROM pattern pointers)
+    if slice.len() >= KRAWALL_MODULE_HEADER_SIZE + 8
+        && (slice.len() - KRAWALL_MODULE_HEADER_SIZE).is_multiple_of(4)
+    {
+        let channels = slice[0];
+        let num_orders = slice[1];
+        let vol_global = slice[KRAWALL_MODULE_HEADER_SIZE - 9];
+        let init_speed = slice[KRAWALL_MODULE_HEADER_SIZE - 8];
+        let init_bpm = slice[KRAWALL_MODULE_HEADER_SIZE - 7];
+        let flags_ok = slice[KRAWALL_MODULE_HEADER_SIZE - 6..KRAWALL_MODULE_HEADER_SIZE - 1]
+            .iter()
+            .all(|&f| f <= 1);
+        let ptrs_ok = slice[KRAWALL_MODULE_HEADER_SIZE..]
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|c| u32::from_le_bytes(*c) >= ROM_BUS_START);
+        if (1..=32).contains(&channels)
+            && num_orders > 0
+            && vol_global <= 128
+            && (1..=31).contains(&init_speed)
+            && init_bpm >= 32
+            && flags_ok
+            && ptrs_ok
+        {
+            return Ok(());
+        }
+    }
+    Err(Error::InvalidField {
+        what: "krawall_module",
+        value: slice.len() as u64,
+    })
+}
+
+/// Validate a standalone `audio.krawall-pattern` slice (native Krawall packed `Pattern`,
+/// ProTracker MOD pattern block, or S3M packed pattern).
+pub fn validate_krawall_pattern_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 2 {
+        return Err(Error::Truncated {
+            offset: 0,
+            needed: 2,
+            available: slice.len(),
+        });
+    }
+    // Native Krawall packed pattern
+    if is_valid_krawall_pattern(slice, 0) {
+        return Ok(());
+    }
+    // ProTracker MOD pattern pool (multiple of 64 * 4 * channels bytes, channels in {4, 6, 8})
+    if slice.len() >= 1024
+        && (slice.len().is_multiple_of(1024) || slice.len().is_multiple_of(1536))
+    {
+        return Ok(());
+    }
+    // S3M packed pattern (2-byte LE length prefix matching slice length)
+    let s3m_len = u16::from_le_bytes([slice[0], slice[1]]) as usize;
+    if s3m_len == slice.len() {
+        return Ok(());
+    }
+    Err(Error::InvalidField {
+        what: "krawall_pattern",
+        value: slice.len() as u64,
+    })
+}
+
+/// Validate a standalone `audio.krawall-sample-table` slice (native Krawall `samples[]`
+/// pointer table or 80-byte S3M `SCRS` instrument header).
+pub fn validate_krawall_sample_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() == 80 && slice[0] == 1 && &slice[76..80] == b"SCRS" {
+        return Ok(());
+    }
+    if slice.len() >= 16 && slice.len().is_multiple_of(4) {
+        let mut valid_ptrs = 0usize;
+        for chunk in slice.as_chunks::<4>().0 {
+            let p = u32::from_le_bytes(*chunk);
+            if p == 0 {
+                continue;
+            }
+            if !(ROM_BUS_START..ROM_BUS_START + 0x0200_0000).contains(&p) {
+                return Err(Error::InvalidField {
+                    what: "krawall_sample_table_ptr",
+                    value: u64::from(p),
+                });
+            }
+            valid_ptrs += 1;
+        }
+        if valid_ptrs >= 4 {
+            return Ok(());
+        }
+    }
+    Err(Error::InvalidField {
+        what: "krawall_sample_table",
+        value: slice.len() as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1010,5 +1415,46 @@ mod tests {
             .expect("relocatable krawall sf2 should compile");
         let validation = validate_soundfont(&sf2.sf2_bytes).expect("sf2 should validate");
         assert_eq!(validation.sample_count, 4);
+    }
+
+    #[test]
+    fn scans_and_validates_krawall_song_graph() {
+        let mut rom = build_synthetic_krawall_rom();
+        // Place two valid native Krawall patterns right before a 364-byte Module struct.
+        let p0 = 0x1000usize;
+        let p1 = 0x1080usize;
+        let mod_start = 0x1100usize;
+        let pat_tbl = mod_start + KRAWALL_MODULE_HEADER_SIZE;
+
+        for &poff in &[p0, p1] {
+            rom[poff..poff + 2].copy_from_slice(&0u16.to_le_bytes());
+            rom[poff + 2..poff + 4].copy_from_slice(&12u16.to_le_bytes());
+            rom[poff + 4..poff + 6].copy_from_slice(&24u16.to_le_bytes());
+            rom[poff + 6..poff + 8].copy_from_slice(&36u16.to_le_bytes());
+        }
+        rom[mod_start] = 4; // channels
+        rom[mod_start + 1] = 2; // numOrders
+        rom[mod_start + 2] = 0; // songRestart
+        rom[mod_start + 3] = 0;
+        rom[mod_start + 4] = 1;
+        rom[pat_tbl - 9] = 128; // volGlobal
+        rom[pat_tbl - 8] = 6; // initSpeed
+        rom[pat_tbl - 7] = 125; // initBPM
+        rom[pat_tbl - 6] = 1; // flagInstrumentBased
+        rom[pat_tbl..pat_tbl + 4].copy_from_slice(&(ROM_BUS_START + p0 as u32).to_le_bytes());
+        rom[pat_tbl + 4..pat_tbl + 8].copy_from_slice(&(ROM_BUS_START + p1 as u32).to_le_bytes());
+
+        let graph = scan_krawall_song_extents(&rom);
+        assert_eq!(graph.sample_tables.len(), 1);
+        assert_eq!(graph.modules, vec![(mod_start, KRAWALL_MODULE_HEADER_SIZE + 8)]);
+        assert_eq!(graph.patterns, vec![(p0, p1 - p0), (p1, mod_start - p1)]);
+
+        validate_krawall_sample_table_slice(
+            &rom[graph.sample_tables[0].0..graph.sample_tables[0].0 + graph.sample_tables[0].1],
+        )
+        .expect("sample table validates");
+        validate_krawall_module_slice(&rom[mod_start..pat_tbl + 8]).expect("module validates");
+        validate_krawall_pattern_slice(&rom[p0..p1]).expect("pattern 0 validates");
+        validate_krawall_pattern_slice(&rom[p1..mod_start]).expect("pattern 1 validates");
     }
 }
