@@ -41,9 +41,13 @@ Formats:
   - gfx.gba-bitmap-rgb555 [gfx] (tier 3): parse, decode
     Uncompressed GBA Mode-3 / 15-bit RGB555 direct-color bitmaps validated via bit-15 clear ratio, 2D RGB channel smoothness, and zero-code-overlap guards
   - audio.m4a-sappy [audio] (tier 3): parse, decode, reproduce, edit
-    MP2000/M4A voicegroups, song tables, PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export
+    MP2000/M4A song tables, song headers (`audio.m4a-song-header`), bytecode sequence tracks + PATT subroutines (`audio.m4a-sequence`), voicegroups + keysplit tables + PSG wave RAM (`audio.m4a-voicegroup`, `audio.m4a-keysplit-table`, `audio.m4a-wave-ram`), PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export
+  - audio.m4a-song-graph [audio] (tier 3): parse, decode
+    Nintendo M4A/Sappy full song graph recovery (`audio.m4a-song-header`, `audio.m4a-sequence`, `audio.m4a-voicegroup`, `audio.m4a-keysplit-table`, `audio.m4a-wave-ram`) with deterministic bytecode termination and voicegroup/keysplit verification
+  - audio.gax-song-graph [audio] (tier 3): parse, decode
+    Shin'en GAX2/GAX3 song headers (`audio.gax-song-header`), channel order tables + compressed pattern pools (`audio.gax-sequence`), instrument pointer tables + descriptors (`audio.gax-instrument-table`), and null-slot-bridged sample pointer tables (`audio.gax-sample-table`)
   - audio.arm-sound-engines [audio] (tier 2): parse, decode
-    21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX, MusyX, Krawall, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction
+    21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX2/GAX3 song graphs + sample pools, MusyX, Krawall full 18B-header + PCM + 64B-tail records, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction
   - audio.gba-pcm8 [audio] (tier 3): parse, decode
     Pointer-indexed signed/unsigned 8-bit PCM sample banks validated via waveform smoothness, mean-centering, and zero-crossing regularity
   - video.mobiclip [video] (tier 3): parse, decode
@@ -350,6 +354,12 @@ Formats:
     Final Fantasy VI Advance SNES-port LZSS compression (u16 LE compressed size, 2048-byte zero-filled ring @ 0x7DE, LSB-first flag byte, BZ6E)
   - compress.tose-mdtp [compress] (tier 3): parse, decode, reproduce
     TOSE / Nintendo MDTP self-framed escape-0xFF RLE map-plane compression (Densetsu no Stafy 2 & 3)
+  - compress.mobius-lz [compress] (tier 3): parse, decode, reproduce
+    Mobius Entertainment standalone u32-prefixed 9-bit sliding-window LZ streams (Bionicle, 2-in-1 Lego Bionicle + Knights' Kingdom, Max Payne, Inspector Gadget)
+  - studio.fullfat-3d-model [studio] (tier 3): parse, reproduce
+    Full Fat 3D vertex-animated model containers with 56-byte header, base/keyframe vertices, triangles, animation sequences, and triangle groups (Dave Mirra BMX 3, Backyard Skateboarding 2006, Aggressive Inline, Freekstyle)
+  - studio.mobius-skel-anim [studio] (tier 3): parse, reproduce
+    Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode

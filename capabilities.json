@@ -216,7 +216,27 @@
         "edit"
       ],
       "tier": 3,
-      "notes": "MP2000/M4A voicegroups, song tables, PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export"
+      "notes": "MP2000/M4A song tables, song headers (`audio.m4a-song-header`), bytecode sequence tracks + PATT subroutines (`audio.m4a-sequence`), voicegroups + keysplit tables + PSG wave RAM (`audio.m4a-voicegroup`, `audio.m4a-keysplit-table`, `audio.m4a-wave-ram`), PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export"
+    },
+    {
+      "id": "audio.m4a-song-graph",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Nintendo M4A/Sappy full song graph recovery (`audio.m4a-song-header`, `audio.m4a-sequence`, `audio.m4a-voicegroup`, `audio.m4a-keysplit-table`, `audio.m4a-wave-ram`) with deterministic bytecode termination and voicegroup/keysplit verification"
+    },
+    {
+      "id": "audio.gax-song-graph",
+      "category": "audio",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Shin'en GAX2/GAX3 song headers (`audio.gax-song-header`), channel order tables + compressed pattern pools (`audio.gax-sequence`), instrument pointer tables + descriptors (`audio.gax-instrument-table`), and null-slot-bridged sample pointer tables (`audio.gax-sample-table`)"
     },
     {
       "id": "audio.arm-sound-engines",
@@ -226,7 +246,7 @@
         "decode"
       ],
       "tier": 2,
-      "notes": "21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX, MusyX, Krawall, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction"
+      "notes": "21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX2/GAX3 song graphs + sample pools, MusyX, Krawall full 18B-header + PCM + 64B-tail records, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction"
     },
     {
       "id": "audio.gba-pcm8",
@@ -1873,6 +1893,37 @@
       ],
       "tier": 3,
       "notes": "TOSE / Nintendo MDTP self-framed escape-0xFF RLE map-plane compression (Densetsu no Stafy 2 & 3)"
+    },
+    {
+      "id": "compress.mobius-lz",
+      "category": "compress",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Mobius Entertainment standalone u32-prefixed 9-bit sliding-window LZ streams (Bionicle, 2-in-1 Lego Bionicle + Knights' Kingdom, Max Payne, Inspector Gadget)"
+    },
+    {
+      "id": "studio.fullfat-3d-model",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Full Fat 3D vertex-animated model containers with 56-byte header, base/keyframe vertices, triangles, animation sequences, and triangle groups (Dave Mirra BMX 3, Backyard Skateboarding 2006, Aggressive Inline, Freekstyle)"
+    },
+    {
+      "id": "studio.mobius-skel-anim",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)"
     },
     {
       "id": "compress.banpresto-fc-lz",
