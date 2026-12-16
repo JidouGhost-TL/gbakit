@@ -366,6 +366,12 @@ Formats:
     Full Fat 3D vertex-animated model containers with 56-byte header, base/keyframe vertices, triangles, animation sequences, and triangle groups (Dave Mirra BMX 3, Backyard Skateboarding 2006, Aggressive Inline, Freekstyle)
   - studio.mobius-skel-anim [studio] (tier 3): parse, reproduce
     Mobius Entertainment 3D skeletal keyframe animations with monotonic u16 frame timestamps, 3x3 orthogonal i8 rotation matrices, and XYZ translations (Bionicle, Bionicle: Maze of Shadows, Max Payne)
+  - compress.artoon-be24-lzss [compress] (tier 3): parse, decode, reproduce
+    Artoon headerless 24-bit BE Kosinski-variant LZSS compression with 0x0000 EOF sentinel, strictly gated on Thumb IWRAM decompressor signature (Yoshi Topsy-Turvy)
+  - compress.zlib-notrailer [compress] (tier 3): parse, decode, reproduce
+    ZLIB-headered (0x78) RFC 1951 raw DEFLATE streams with stripped 4-byte Adler-32 trailer (An American Tail: Fievel's Gold Rush)
+  - studio.namco-mojipittan-dict [studio] (tier 3): parse, reproduce
+    Namco Mojipittan 13-bit packed Japanese dictionary pool (0x1FFF-terminated bitstreams) verified 100% against its immediately-following monotonic NULL-bucketed ROM pointer table (Kotoba no Puzzle: Mojipittan Advance)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode

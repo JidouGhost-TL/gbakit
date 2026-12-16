@@ -7,12 +7,12 @@
 
 use formatkit_codec::deflate::zlib_compress_level;
 use formatkit_codec::gzip::{gzip_compress, gzip_decompress_one_with_limit};
-use formatkit_codec::inflate::{inflate_one_with_limit, zlib_inflate_one_with_limit};
+use formatkit_codec::inflate::zlib_inflate_one_with_limit;
 use formatkit_core::checksum::{adler32 as core_adler32, crc32_iso_hdlc};
 use formatkit_core::text::nul_terminated;
 use formatkit_core::{u16_at, u32_at, u32_at_endian, Endian, Error, Result};
 
-use super::{DetectedFormatExtent, FORMAT_ID_GZIP, FORMAT_ID_ZLIB, FORMAT_ID_ZLIB_NOTRAILER};
+use super::{DetectedFormatExtent, FORMAT_ID_GZIP, FORMAT_ID_ZLIB};
 
 /// Maximum compressed input window considered for a single GZIP stream (4 MiB).
 pub const MAX_GZIP_COMPRESSED: usize = 4 * 1024 * 1024;
@@ -126,16 +126,8 @@ impl ZlibStream {
         parse_zlib(&raw)
     }
 
-    /// Decompress the ZLIB payload and verify its Adler-32 trailer (or inflate raw DEFLATE
-    /// when `adler32 == 0` for zeroed-trailer GBA ZLIB streams).
+    /// Decompress the ZLIB payload and verify its Adler-32 trailer.
     pub fn decompress(&self) -> Result<Vec<u8>> {
-        if self.adler32 == 0 && self.raw_stream.len() >= 6 {
-            let outcome = inflate_one_with_limit(
-                &self.raw_stream[2..self.raw_stream.len() - 4],
-                MAX_ZLIB_UNCOMPRESSED,
-            )?;
-            return Ok(outcome.bytes);
-        }
         let outcome = zlib_inflate_one_with_limit(&self.raw_stream, MAX_ZLIB_UNCOMPRESSED)?;
         Ok(outcome.bytes)
     }
@@ -313,105 +305,6 @@ pub fn scan_zlib_streams(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found
 }
 
-/// Minimum number of zeroed-trailer ZLIB streams required in a ROM to accept
-/// `compress.zlib-notrailer` (eliminates isolated coincidental DEFLATE hits corpus-wide).
-pub const MIN_ZLIB_NOTRAILER_ROM_STREAMS: usize = 4;
-
-/// Parse and verify a ZLIB stream with a zeroed 4-byte Adler-32 trailer (`00 00 00 00`),
-/// as used in GBA builds compiled without Adler-32 verification (`compress.zlib-notrailer`).
-pub fn parse_zlib_notrailer(slice: &[u8]) -> Result<ZlibStream> {
-    if slice.len() < MIN_ZLIB_CONSUMED {
-        return Err(Error::Truncated {
-            offset: 0,
-            needed: MIN_ZLIB_CONSUMED,
-            available: slice.len(),
-        });
-    }
-    let cmf = slice[0];
-    let flg = slice[1];
-    if !is_valid_zlib_header(cmf, flg) {
-        return Err(Error::BadMagic {
-            offset: 0,
-            expected: 0x0000_78DA,
-            found: u32::from(u16::from_be_bytes([cmf, flg])),
-        });
-    }
-
-    let bounded = &slice[..slice.len().min(MAX_ZLIB_COMPRESSED)];
-    let outcome = inflate_one_with_limit(&bounded[2..], MAX_ZLIB_UNCOMPRESSED)?;
-    let deflate_end = 2usize.checked_add(outcome.consumed).ok_or(Error::InvalidField {
-        what: "zlib-notrailer length overflow",
-        value: outcome.consumed as u64,
-    })?;
-    let consumed = deflate_end.checked_add(4).ok_or(Error::InvalidField {
-        what: "zlib-notrailer trailer overflow",
-        value: deflate_end as u64,
-    })?;
-
-    if consumed < MIN_ZLIB_CONSUMED
-        || consumed > bounded.len()
-        || outcome.bytes.len() < MIN_ZLIB_UNCOMPRESSED
-    {
-        return Err(Error::InvalidField {
-            what: "zlib-notrailer stream too small",
-            value: consumed as u64,
-        });
-    }
-
-    let trailer = &bounded[deflate_end..consumed];
-    if trailer != [0, 0, 0, 0] {
-        return Err(Error::InvalidField {
-            what: "zlib-notrailer expected zeroed 4-byte trailer",
-            value: u64::from(u32::from_be_bytes([
-                trailer[0], trailer[1], trailer[2], trailer[3],
-            ])),
-        });
-    }
-
-    Ok(ZlibStream {
-        cmf,
-        flg,
-        adler32: 0,
-        uncompressed_size: outcome.bytes.len(),
-        raw_stream: bounded[..consumed].to_vec(),
-        consumed_end: consumed,
-    })
-}
-
-/// Scan a GBA ROM image for ZLIB streams with zeroed 4-byte Adler-32 trailers
-/// (`compress.zlib-notrailer`), gated by a ROM-level quorum of at least
-/// [`MIN_ZLIB_NOTRAILER_ROM_STREAMS`] valid streams.
-pub fn scan_zlib_notrailer_streams(rom: &[u8]) -> Vec<DetectedFormatExtent> {
-    let mut found = Vec::new();
-    let n = rom.len();
-    if n < MIN_ZLIB_CONSUMED {
-        return found;
-    }
-
-    let mut pos = 0usize;
-    while pos + MIN_ZLIB_CONSUMED <= n {
-        if is_valid_zlib_header(rom[pos], rom[pos + 1]) {
-            if let Ok(stream) = parse_zlib_notrailer(&rom[pos..]) {
-                let sz = stream.consumed_end();
-                found.push(DetectedFormatExtent {
-                    format_id: FORMAT_ID_ZLIB_NOTRAILER,
-                    subkind: "zlib_notrailer",
-                    offset: pos,
-                    size: sz,
-                });
-                pos += sz;
-                continue;
-            }
-        }
-        pos += 1;
-    }
-
-    if found.len() < MIN_ZLIB_NOTRAILER_ROM_STREAMS {
-        found.clear();
-    }
-    found
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -468,34 +361,5 @@ mod tests {
         assert_eq!(found[0].format_id, FORMAT_ID_ZLIB);
         assert_eq!(found[0].offset, 0x310);
         assert_eq!(found[0].size, raw.len());
-    }
-
-    #[test]
-    fn zlib_notrailer_parse_decompress_and_quorum_scan() {
-        let plain = b"Hello GBA zero-trailer ZLIB world! Repeating pattern 0123456789abcdef.";
-        let mut raw = zlib_compress_level(plain, 9);
-        let len = raw.len();
-        raw[len - 4..len].fill(0);
-
-        let parsed = parse_zlib_notrailer(&raw).expect("zero-trailer zlib should parse");
-        assert_eq!(parsed.adler32, 0);
-        assert_eq!(parsed.uncompressed_size, plain.len());
-        assert_eq!(parsed.decompress().unwrap(), plain);
-        assert_eq!(parsed.to_bytes().unwrap(), raw);
-
-        // Single stream in ROM must be rejected by ROM-level quorum (< 4)
-        let mut rom_single = vec![0xEEu8; 0x1000];
-        rom_single[0x200..0x200 + raw.len()].copy_from_slice(&raw);
-        assert!(scan_zlib_notrailer_streams(&rom_single).is_empty());
-
-        // 4 streams in ROM must all be recovered
-        let mut rom_multi = vec![0xEEu8; 0x2000];
-        for i in 0..4usize {
-            let off = 0x200 + i * 0x200;
-            rom_multi[off..off + raw.len()].copy_from_slice(&raw);
-        }
-        let found = scan_zlib_notrailer_streams(&rom_multi);
-        assert_eq!(found.len(), 4);
-        assert!(found.iter().all(|e| e.format_id == FORMAT_ID_ZLIB_NOTRAILER));
     }
 }
