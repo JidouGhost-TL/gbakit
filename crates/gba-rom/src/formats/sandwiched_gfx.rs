@@ -28,8 +28,9 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::formats::contiguous_gfx_banks::validate_bitmap_rgb555_slice;
-use crate::formats::contiguous_typed_banks::{region_has_code_signature, window_has_code_signature};
-use crate::formats::sorted_ptr_slicer::{validate_font_1bpp_slice, MIN_FONT_1BPP_BYTES};
+use crate::formats::sorted_ptr_slicer::{
+    target_has_code_prologue, validate_font_1bpp_slice, MIN_FONT_1BPP_BYTES,
+};
 use crate::{HEADER_SIZE, MAX_ROM_SIZE, ROM_BUS_BASE};
 
 /// Minimum ROM offset scanned (skips GBA header, CRT0, and boot vectors).
@@ -251,19 +252,36 @@ fn is_smooth_pcm8_waveform(blk: &[u8]) -> bool {
             && pos_small >= 6)
 }
 
-/// Strict ARM32 & Thumb16 anti-code firewall for a single block (`<= 512 B`).
+/// Strict ARM32 & Thumb16 anti-code firewall for a single graphics block (`<= 512 B`).
 ///
 /// Designed to guarantee `0 B` overlap with real ARM/Thumb functions even on small
-/// `32..255 B` gaps.
+/// `32..255 B` gaps, while avoiding false ARM32 `AL`-cond rejections on `0xE0..0xEF`
+/// 8bpp tilesets and Palette-14 (`0xE0xx`) tilemaps.
 fn block_has_code_signature(blk: &[u8]) -> bool {
-    if window_has_code_signature(blk) {
-        return true;
-    }
     if blk.len() < 16 {
         return false;
     }
 
-    // --- ARM32 checks ---
+    // --- ARM32 checks (at both phase 0 and phase 2 for explicit prologues/epilogues/BX) ---
+    for phase in [0usize, 2] {
+        if blk.len() < phase + 16 {
+            continue;
+        }
+        for &wb in blk[phase..].as_chunks::<4>().0 {
+            if wb[0] == wb[1] && wb[1] == wb[2] && wb[2] == wb[3] {
+                continue;
+            }
+            let w = u32::from_le_bytes(wb);
+            if (w & 0xFFFF_4000) == 0xE92D_4000
+                || (w & 0xFFFF_8000) == 0xE8BD_8000
+                || w == 0xE12F_FF1E
+                || w == 0xE1A0_F00E
+                || (w & 0x0FFF_FF00) == 0x079F_F100
+            {
+                return true;
+            }
+        }
+    }
     let words = blk.as_chunks::<4>().0;
     let mut al_cond = 0usize;
     let mut arm_strong = 0usize;
@@ -453,11 +471,12 @@ fn block_has_code_signature(blk: &[u8]) -> bool {
     false
 }
 
-/// Sliding-window strict code firewall over a full candidate region.
+/// Sliding-window strict code firewall over a full candidate graphics region.
+///
+/// Uses `block_has_code_signature` (which handles explicit ARM32 prologues/epilogues/BX,
+/// strong ARM32 opcodes, and full Thumb16 instruction-mix detection without false-rejecting
+/// `0xE0..0xEF` 8bpp tilesets or Palette-14 tilemaps).
 pub fn region_has_strict_code_signature(slice: &[u8]) -> bool {
-    if region_has_code_signature(slice) {
-        return true;
-    }
     const WIN: usize = 512;
     if slice.len() <= WIN {
         return block_has_code_signature(slice);
@@ -1470,7 +1489,12 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
             }
             let horiz_ok = nt_pairs >= 12 && coh_pairs2 * 100 >= nt_pairs * 36;
             let mt_ok = mt_tot >= 12 && mt_coh * 100 >= mt_tot * 56;
-            horiz_ok || mt_ok || vert_ok || col_stride_ok
+            let bank0_dense = hi_small * 100 >= count * 95
+                && non_trivial * 100 >= count * 25
+                && distinct.len() >= 8
+                && nt_pairs >= 16
+                && coh_pairs4 * 100 >= nt_pairs * 20;
+            horiz_ok || mt_ok || vert_ok || col_stride_ok || bank0_dense
         }
         Strictness::SingleAnchored => {
             if flip_count * 100 > non_trivial * 50
@@ -1661,8 +1685,10 @@ fn validate_bitmap_rgb555_candidate(slice: &[u8], effective_rom_len: usize) -> b
         return false;
     }
     let pixels = slice.as_chunks::<2>().0;
+    let mut non_zero = 0usize;
     let mut b_nonzero = 0usize;
     let mut smooth_pairs = 0usize;
+    let mut nz_pairs = 0usize;
     let mut small_ramp_steps = 0usize;
     let mut r_mask = 0u32;
     let mut g_mask = 0u32;
@@ -1675,6 +1701,9 @@ fn validate_bitmap_rgb555_candidate(slice: &[u8], effective_rom_len: usize) -> b
         r_mask |= 1u32 << r;
         g_mask |= 1u32 << g;
         b_mask |= 1u32 << b;
+        if p != 0 {
+            non_zero += 1;
+        }
         if b != 0 {
             b_nonzero += 1;
         }
@@ -1684,11 +1713,14 @@ fn validate_bitmap_rgb555_candidate(slice: &[u8], effective_rom_len: usize) -> b
             if (1..=4).contains(&raw_diff) {
                 small_ramp_steps += 1;
             }
-            let dr = r.abs_diff(prev & 0x1F);
-            let dg = g.abs_diff((prev >> 5) & 0x1F);
-            let db = b.abs_diff((prev >> 10) & 0x1F);
-            if dr + dg + db <= 8 {
-                smooth_pairs += 1;
+            if p != 0 || prev != 0 {
+                nz_pairs += 1;
+                let dr = r.abs_diff(prev & 0x1F);
+                let dg = g.abs_diff((prev >> 5) & 0x1F);
+                let db = b.abs_diff((prev >> 10) & 0x1F);
+                if dr + dg + db <= 8 {
+                    smooth_pairs += 1;
+                }
             }
         }
     }
@@ -1699,8 +1731,10 @@ fn validate_bitmap_rgb555_candidate(slice: &[u8], effective_rom_len: usize) -> b
     r_mask.count_ones() >= 6
         && g_mask.count_ones() >= 6
         && b_mask.count_ones() >= 6
-        && b_nonzero * 100 >= pixels.len() * 35
-        && smooth_pairs * 100 >= pixels.len() * 58
+        && non_zero * 100 >= pixels.len() * 25
+        && b_nonzero * 100 >= non_zero * 35
+        && nz_pairs >= 16
+        && smooth_pairs * 100 >= nz_pairs * 55
 }
 
 // ---------------------------------------------------------------------------
@@ -2514,6 +2548,142 @@ pub fn scan_sandwiched_gfx_gap(
     out
 }
 
+/// Probe a single pointer-bounded sub-span `[t0, t1)` (`32 B ..= 32 KiB`) where `t0` is a
+/// verified 4-byte-aligned `0x08/0x09xxxxxx` ROM pointer target, validating strictly as
+/// `gfx.gba-palette`, `gfx.gba-tilemap`, `gfx.gba-tiles-4bpp`, `gfx.gba-tiles-8bpp`, or
+/// `gfx.gba-bitmap-rgb555` with full anti-code, anti-padding, anti-text, and anti-PCM8 guards.
+fn probe_ptr_sliced_gfx_span(
+    rom: &[u8],
+    t0: usize,
+    t1: usize,
+    effective_rom_len: usize,
+) -> Option<SandwichedGfxExtent> {
+    if t0 < MIN_SANDWICHED_SCAN_OFFSET || t1 > rom.len() || t1 <= t0 {
+        return None;
+    }
+    let span_len = t1 - t0;
+    if !(MIN_SANDWICHED_GAP_BYTES..=MAX_PALETTE_SANDWICH_BYTES).contains(&span_len) {
+        return None;
+    }
+    if target_has_code_prologue(rom, t0) {
+        return None;
+    }
+
+    // 1. Exact 32 B or 512 B BGR555 palette (up to 4 B trailing alignment slack).
+    if span_len <= 40 || (512..=520).contains(&span_len) {
+        if let Some((s, e)) = align_gap_slice(rom, t0, t1, 32, 4) {
+            if validate_palette_candidate(&rom[s..e], effective_rom_len, false) {
+                return Some(SandwichedGfxExtent {
+                    offset: s,
+                    size: e - s,
+                    kind: SandwichedGfxKind::Palette,
+                });
+            }
+        }
+    }
+
+    if span_len < 64 {
+        return None;
+    }
+
+    // 2. 16-bit GBA BG screenblock tilemap (`64 B ..= 8 KiB`).
+    if let Some((s, e)) = align_gap_slice(rom, t0, t1, 2, 2) {
+        if validate_tilemap_candidate(&rom[s..e], effective_rom_len, Strictness::SingleAnchored) {
+            return Some(SandwichedGfxExtent {
+                offset: s,
+                size: e - s,
+                kind: SandwichedGfxKind::Tilemap,
+            });
+        }
+    }
+
+    // 3. 4bpp 8x8 tiles (`64 B ..= 8 KiB`, 32-byte aligned).
+    if let Some((s, e)) = align_gap_slice(rom, t0, t1, 32, 8) {
+        if validate_4bpp_candidate(&rom[s..e], effective_rom_len, Strictness::SingleAnchored) {
+            return Some(SandwichedGfxExtent {
+                offset: s,
+                size: e - s,
+                kind: SandwichedGfxKind::Tiles4bpp,
+            });
+        }
+    }
+
+    // 4. 8bpp 8x8 tiles (`128 B ..= 8 KiB`, 64-byte aligned).
+    if span_len >= 128 {
+        if let Some((s, e)) = align_gap_slice(rom, t0, t1, 64, 8) {
+            if validate_8bpp_candidate(&rom[s..e], effective_rom_len, Strictness::SingleAnchored) {
+                return Some(SandwichedGfxExtent {
+                    offset: s,
+                    size: e - s,
+                    kind: SandwichedGfxKind::Tiles8bpp,
+                });
+            }
+        }
+    }
+
+    // 5. 15-bit RGB555 direct-color bitmap (`256 B ..= 8 KiB`, even).
+    if span_len >= 256 {
+        if let Some((s, e)) = align_gap_slice(rom, t0, t1, 2, 2) {
+            if validate_bitmap_rgb555_candidate(&rom[s..e], effective_rom_len) {
+                return Some(SandwichedGfxExtent {
+                    offset: s,
+                    size: e - s,
+                    kind: SandwichedGfxKind::BitmapRgb555,
+                });
+            }
+        }
+    }
+
+    None
+}
+
+/// Scan an unclaimed ROM gap `[gap_start, gap_end)` by slicing at all sorted 4-byte-aligned
+/// `0x08/0x09xxxxxx` pointer targets inside the gap (`[T_i, min(T_{i+1}, gap_end))`).
+///
+/// Recovers pointer-anchored raw 4bpp/8bpp tiles, 16-bit tilemaps, 32/512 B BGR555 palettes,
+/// and RGB555 bitmaps (`32 B ..= 8 KiB`) even inside large gaps without adjacent graphics neighbors.
+#[must_use]
+pub fn scan_ptr_sliced_gfx_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    sorted_targets: &[usize],
+) -> Vec<SandwichedGfxExtent> {
+    let effective_rom_len = rom.len().min(MAX_ROM_SIZE);
+    let gs = gap_start.max(MIN_SANDWICHED_SCAN_OFFSET);
+    let ge = gap_end.min(effective_rom_len);
+    if ge <= gs || ge - gs < MIN_SANDWICHED_GAP_BYTES || sorted_targets.is_empty() {
+        return Vec::new();
+    }
+
+    let first = sorted_targets.partition_point(|&t| t < gs);
+    if first >= sorted_targets.len() || sorted_targets[first] >= ge {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    let mut last_end = gs;
+    let mut idx = first;
+    while idx < sorted_targets.len() {
+        let t0 = sorted_targets[idx];
+        if t0 >= ge {
+            break;
+        }
+        if t0 < last_end {
+            idx += 1;
+            continue;
+        }
+        let next_t = sorted_targets.get(idx + 1).copied().unwrap_or(ge);
+        let t1 = next_t.min(ge);
+        if let Some(ext) = probe_ptr_sliced_gfx_span(rom, t0, t1, effective_rom_len) {
+            last_end = ext.offset + ext.size;
+            out.push(ext);
+        }
+        idx += 1;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2862,5 +3032,29 @@ mod tests {
             true,
         )
         .is_empty());
+    }
+
+    #[test]
+    fn wave_x2_ptr_sliced_gfx_recovers_tiles_and_rejects_code() {
+        let mut rom = vec![0x00u8; 0x8000];
+        let tiles = make_synthetic_4bpp_tiles(8);
+        let tm = make_synthetic_tilemap(128);
+        rom[0x3000..0x3000 + tiles.len()].copy_from_slice(&tiles);
+        rom[0x3100..0x3100 + tm.len()].copy_from_slice(&tm);
+        // Inject a Thumb function at 0x3200 that must be strictly rejected
+        let thumb_fn: [u16; 16] = [
+            0xB510, 0x4805, 0x6800, 0x2800, 0xD002, 0x1C01, 0x6001, 0xE001, 0x2001, 0x6000,
+            0xBD10, 0x46C0, 0x4802, 0x6800, 0x4770, 0x46C0,
+        ];
+        for (i, &hw) in thumb_fn.iter().enumerate() {
+            rom[0x3200 + i * 2..0x3200 + i * 2 + 2].copy_from_slice(&hw.to_le_bytes());
+        }
+        let targets = vec![0x3000usize, 0x3100, 0x3200];
+        let hits = scan_ptr_sliced_gfx_gap(&rom, 0x3000, 0x3240, &targets);
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].offset, 0x3000);
+        assert_eq!(hits[0].kind, SandwichedGfxKind::Tiles4bpp);
+        assert_eq!(hits[1].offset, 0x3100);
+        assert_eq!(hits[1].kind, SandwichedGfxKind::Tilemap);
     }
 }

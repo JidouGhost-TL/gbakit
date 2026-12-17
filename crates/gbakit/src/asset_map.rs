@@ -3838,9 +3838,11 @@ fn collect_sandwiched_gfx_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::sandwiched_gfx::{
-        is_gfx_neighbor_format, scan_sandwiched_gfx_gap, MAX_EDGE_ANCHORED_GAP_BYTES,
-        MAX_SAME_TYPE_BRIDGE_BYTES, MIN_SANDWICHED_GAP_BYTES, MIN_SANDWICHED_SCAN_OFFSET,
+        is_gfx_neighbor_format, scan_ptr_sliced_gfx_gap, scan_sandwiched_gfx_gap,
+        MAX_EDGE_ANCHORED_GAP_BYTES, MAX_SAME_TYPE_BRIDGE_BYTES, MIN_SANDWICHED_GAP_BYTES,
+        MIN_SANDWICHED_SCAN_OFFSET,
     };
+    use gba_rom::formats::unaligned_scripts_and_text::collect_sorted_rom_ptr_targets;
 
     let min_bus = ROM_BUS_BASE + MIN_SANDWICHED_SCAN_OFFSET as u32;
     let max_bus = ROM_BUS_BASE + rom.len().min(gba_rom::MAX_ROM_SIZE) as u32;
@@ -3945,6 +3947,45 @@ fn collect_sandwiched_gfx_in_gaps(
             break;
         }
     }
+
+    // Wave X2: Interior pointer-sliced raw graphics / tilemaps / palettes / bitmaps (`32 B ..= 8 KiB`)
+    // across all remaining unclaimed gaps using sorted 4-byte-aligned `0x08/0x09xxxxxx` pointer targets.
+    let ptr_gfx_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_GAP_BYTES);
+    if !ptr_gfx_gaps.is_empty() {
+        let sorted_targets = collect_sorted_rom_ptr_targets(rom);
+        if !sorted_targets.is_empty() {
+            let mut ptr_recovered = Vec::new();
+            for (gs, ge) in ptr_gfx_gaps {
+                for ext in scan_ptr_sliced_gfx_gap(rom, gs, ge, &sorted_targets) {
+                    ptr_recovered.push(ext);
+                }
+            }
+            for ext in ptr_recovered {
+                let start = ext.offset;
+                let end = start + ext.size;
+                if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                    accepted.insert(
+                        start,
+                        (
+                            end,
+                            CandidateExtent {
+                                priority: 41,
+                                offset: start,
+                                size: ext.size,
+                                id: format!("ptr_{}_{start:08x}", ext.kind.id_prefix()),
+                                status: AssetStatus::Identified,
+                                format_id: Some(ext.kind.format_id().to_string()),
+                                reserved_capacity: None,
+                                references: Vec::new(),
+                                mapping: None,
+                                verified: Some(true),
+                            },
+                        ),
+                    );
+                }
+            }
+        }
+    }
 }
 
 /// Goal-95 Wave V2 (Lever 2 + Lever 4):
@@ -3958,8 +3999,9 @@ fn collect_unaligned_scripts_and_text_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::unaligned_scripts_and_text::{
-        collect_rom_ptr_target_bitset, extend_data_table_edge, extend_text_edge, is_rom_ptr_target,
-        scan_b4_tables_in_large_gap, scan_pointer_indexed_custom_tbl_text,
+        collect_rom_ptr_target_bitset, collect_sorted_rom_ptr_targets, extend_data_table_edge,
+        extend_text_edge, is_rom_ptr_target, scan_b4_tables_in_large_gap,
+        scan_pointer_indexed_custom_tbl_text, scan_ptr_sliced_tables_and_text_in_gap,
         scan_unaligned_ptr_scripts_in_range, validate_adjacent_data_table_gap,
         validate_adjacent_text_gap, validate_b4_small_int_table_gap,
         validate_custom_tbl_text_slice, validate_ptr_anchored_data_table_gap,
@@ -4284,6 +4326,56 @@ fn collect_unaligned_scripts_and_text_in_gaps(
                         },
                     ),
                 );
+            }
+        }
+    }
+
+    // Pass 6 (Wave X2): Interior pointer-sliced `rom.data-table` (fixed-stride, relative-offset,
+    // small-int/LUT, 0xFF-mask, pointer-bearing structs) & `text.gba-string-bank` (ASCII/Latin-1/
+    // UTF-16LE/Shift-JIS) sub-spans (`64 B ..= 8 KiB`) across remaining unclaimed gaps.
+    let ptr_slice_gaps = unclaimed_gaps(rom.len(), accepted, MIN_B4_SMALL_INT_TABLE_BYTES);
+    if !ptr_slice_gaps.is_empty() {
+        let sorted_targets = collect_sorted_rom_ptr_targets(rom);
+        if !sorted_targets.is_empty() {
+            let mut sliced_hits: Vec<(usize, usize, bool)> = Vec::new();
+            for (gs, ge) in ptr_slice_gaps {
+                for hit in scan_ptr_sliced_tables_and_text_in_gap(rom, gs, ge, &sorted_targets) {
+                    sliced_hits.push(hit);
+                }
+            }
+            for (start, len, is_text) in sliced_hits {
+                let end = start + len;
+                if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                    let (id, fmt) = if is_text {
+                        (
+                            format!("ptr_slice_text_{start:08x}"),
+                            FORMAT_ID_TEXT_STRING_BANK,
+                        )
+                    } else {
+                        (
+                            format!("ptr_slice_table_{start:08x}"),
+                            FORMAT_ID_ROM_DATA_TABLE,
+                        )
+                    };
+                    accepted.insert(
+                        start,
+                        (
+                            end,
+                            CandidateExtent {
+                                priority: 41,
+                                offset: start,
+                                size: len,
+                                id,
+                                status: AssetStatus::Identified,
+                                format_id: Some(fmt.to_string()),
+                                reserved_capacity: None,
+                                references: Vec::new(),
+                                mapping: None,
+                                verified: Some(true),
+                            },
+                        ),
+                    );
+                }
             }
         }
     }
