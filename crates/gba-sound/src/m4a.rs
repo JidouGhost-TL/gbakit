@@ -2214,14 +2214,28 @@ const fn is_valid_m4a_voice_type(vtype: u8) -> bool {
     )
 }
 
+/// Result of scanning a single M4A/Sappy sequence track or `PATT` subroutine.
+struct ScannedM4aSequence {
+    end: usize,
+    patts: Vec<usize>,
+    gotos: Vec<usize>,
+}
+
 /// Measure the exact byte length of a single M4A/Sappy sequence track or `PATT` subroutine
-/// starting at `offset`, returning `(end_offset, patt_target_offsets)` when it terminates
-/// cleanly at `0xB1` (`FINE`), `0xB2` (`GOTO`), or `0xB4` (`PEND`).
+/// starting at `offset`.
+///
+/// When `stop_on_pend` is `false` (top-level song track or `GOTO` continuation), `0xB4`
+/// (`PEND`) is a no-op when `patternLevel == 0` in Nintendo's `mid2agb`/M4A runtime, so
+/// scanning continues past inline `PEND` markers (preserving running status) until `0xB1`
+/// (`FINE`) or `0xB2` (`GOTO <ptr>` with optional trailing `0xB1`).
+/// When `stop_on_pend` is `true` (standalone `0xB3 PATT` subroutine), scanning terminates at
+/// `0xB4` (`PEND`), `0xB1` (`FINE`), or `0xB2` (`GOTO <ptr>` with optional trailing `0xB1`).
 fn scan_m4a_sequence_extent(
     rom: &[u8],
     offset: usize,
     base_bus_addr: u32,
-) -> Option<(usize, Vec<usize>)> {
+    stop_on_pend: bool,
+) -> Option<ScannedM4aSequence> {
     let n = rom.len();
     if offset < M4A_MIN_DATA_OFFSET || offset >= n {
         return None;
@@ -2229,6 +2243,7 @@ fn scan_m4a_sequence_extent(
     let mut pos = offset;
     let mut running: Option<u8> = None;
     let mut patts = Vec::new();
+    let mut gotos = Vec::new();
     let mut events = 0usize;
 
     while pos < n && events < MAX_M4A_SEQUENCE_EVENTS {
@@ -2269,8 +2284,21 @@ fn scan_m4a_sequence_extent(
 
         match b {
             0x80..=0xB0 => {}
-            0xB1 | 0xB4 => {
-                return Some((pos, patts));
+            0xB1 => {
+                return Some(ScannedM4aSequence {
+                    end: pos,
+                    patts,
+                    gotos,
+                });
+            }
+            0xB4 => {
+                if stop_on_pend {
+                    return Some(ScannedM4aSequence {
+                        end: pos,
+                        patts,
+                        gotos,
+                    });
+                }
             }
             0xB2 => {
                 if pos + 4 > n {
@@ -2282,7 +2310,16 @@ fn scan_m4a_sequence_extent(
                     return None;
                 }
                 pos += 4;
-                return Some((pos, patts));
+                // Standard `mid2agb` looping track epilogue: `GOTO <loop_target>; FINE` (`0xB1`).
+                if pos < n && rom[pos] == 0xB1 {
+                    pos += 1;
+                }
+                gotos.push(target);
+                return Some(ScannedM4aSequence {
+                    end: pos,
+                    patts,
+                    gotos,
+                });
             }
             0xB3 => {
                 if pos + 4 > n {
@@ -2313,10 +2350,24 @@ fn scan_m4a_sequence_extent(
                 pos += 5;
             }
             0xB9 => {
-                if pos + 1 > n {
+                if pos + 3 > n {
                     return None;
                 }
-                pos += 1;
+                let op = rom[pos];
+                pos += 3;
+                if (6..=11).contains(&op) {
+                    if pos + 4 > n {
+                        return None;
+                    }
+                    let ptr =
+                        u32::from_le_bytes([rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]]);
+                    let target = rom_ptr_to_offset_at(ptr, base_bus_addr, n)?;
+                    if target < M4A_MIN_DATA_OFFSET {
+                        return None;
+                    }
+                    pos += 4;
+                    gotos.push(target);
+                }
             }
             0xBA..=0xC5 | 0xC8 => {
                 if pos + 1 > n {
@@ -2371,6 +2422,109 @@ fn scan_m4a_sequence_extent(
     }
 
     None
+}
+
+/// Measure the exact byte length of a standalone or sandwiched M4A sequence track starting
+/// at `offset` (falling through inline `0xB4` `PEND` markers to `0xB1`/`0xB2 [0xB1]`, with
+/// fallback to standalone `0xB4` `PEND` subroutine termination).
+pub fn scan_m4a_sequence_len(rom: &[u8], offset: usize, base_bus_addr: u32) -> Option<usize> {
+    if let Some(scanned) = scan_m4a_sequence_extent(rom, offset, base_bus_addr, false) {
+        if scanned.end > offset {
+            return Some(scanned.end - offset);
+        }
+    }
+    if let Some(scanned) = scan_m4a_sequence_extent(rom, offset, base_bus_addr, true) {
+        if scanned.end > offset {
+            return Some(scanned.end - offset);
+        }
+    }
+    None
+}
+
+/// Two-phase traversal of M4A song tracks (`stop_on_pend = false`) and `0xB3 PATT`
+/// subroutines (`stop_on_pend = true`), following `0xB2 GOTO` jump targets and skipping
+/// targets already covered inside an emitted track extent.
+fn traverse_m4a_sequences(
+    rom: &[u8],
+    base_bus_addr: u32,
+    mut track_worklist: Vec<usize>,
+    out_sequences: &mut Vec<(usize, usize)>,
+) {
+    let mut seen_trk: HashSet<usize> = HashSet::new();
+    let mut seen_patt: HashSet<usize> = HashSet::new();
+    let mut patt_worklist: Vec<usize> = Vec::new();
+    let mut covered: Vec<(usize, usize)> = Vec::new();
+
+    let is_covered = |off: usize, intervals: &[(usize, usize)]| -> bool {
+        intervals.iter().any(|&(s, e)| off >= s && off < e)
+    };
+
+    loop {
+        let mut progressed = false;
+
+        // Phase 1: top-level tracks and `0xB2 GOTO` targets (fall through inline `0xB4 PEND`).
+        while let Some(cur) = track_worklist.pop() {
+            if !seen_trk.insert(cur) || is_covered(cur, &covered) {
+                continue;
+            }
+            let scanned = scan_m4a_sequence_extent(rom, cur, base_bus_addr, false)
+                .or_else(|| scan_m4a_sequence_extent(rom, cur, base_bus_addr, true));
+            if let Some(s) = scanned {
+                if s.end > cur {
+                    progressed = true;
+                    out_sequences.push((cur, s.end - cur));
+                    covered.push((cur, s.end));
+                }
+                for po in s.patts {
+                    if !seen_patt.contains(&po) && !is_covered(po, &covered) {
+                        patt_worklist.push(po);
+                    }
+                }
+                for go in s.gotos {
+                    if !(cur..s.end).contains(&go)
+                        && !seen_trk.contains(&go)
+                        && !is_covered(go, &covered)
+                    {
+                        track_worklist.push(go);
+                    }
+                }
+            }
+        }
+
+        // Phase 2: out-of-line `0xB3 PATT` subroutines (stop at `0xB4 PEND`).
+        while let Some(cur) = patt_worklist.pop() {
+            if !seen_patt.insert(cur) || is_covered(cur, &covered) {
+                continue;
+            }
+            if let Some(s) = scan_m4a_sequence_extent(rom, cur, base_bus_addr, true) {
+                if s.end > cur {
+                    progressed = true;
+                    out_sequences.push((cur, s.end - cur));
+                    covered.push((cur, s.end));
+                }
+                for po in s.patts {
+                    if !seen_patt.contains(&po) && !is_covered(po, &covered) {
+                        patt_worklist.push(po);
+                    }
+                }
+                for go in s.gotos {
+                    if !(cur..s.end).contains(&go)
+                        && !seen_trk.contains(&go)
+                        && !is_covered(go, &covered)
+                    {
+                        track_worklist.push(go);
+                    }
+                }
+            }
+        }
+
+        if track_worklist.is_empty() && patt_worklist.is_empty() {
+            break;
+        }
+        if !progressed {
+            break;
+        }
+    }
 }
 
 /// Validate that `slice` is a well-formed M4A `SongHeader` (`8 + track_count * 4` bytes).
@@ -2472,7 +2626,7 @@ pub fn validate_m4a_sequence_slice(slice: &[u8]) -> Result<()> {
 
         match b {
             0x80..=0xB0 => {}
-            0xB1 | 0xB4 => {
+            0xB1 => {
                 if pos == n {
                     return Ok(());
                 }
@@ -2481,8 +2635,16 @@ pub fn validate_m4a_sequence_slice(slice: &[u8]) -> Result<()> {
                     value: (n - pos) as u64,
                 });
             }
+            0xB4 => {
+                if pos == n {
+                    return Ok(());
+                }
+                // Inline `PEND` inside a top-level track (`patternLevel == 0` is a no-op;
+                // execution and running status continue to the next opcode/operand).
+            }
             0xB2 => {
-                if pos + 4 != n {
+                let valid_tail = pos + 4 == n || (pos + 5 == n && slice[pos + 4] == 0xB1);
+                if !valid_tail {
                     return Err(Error::InvalidField {
                         what: "m4a_sequence_goto_len",
                         value: (n - pos) as u64,
@@ -2547,14 +2709,37 @@ pub fn validate_m4a_sequence_slice(slice: &[u8]) -> Result<()> {
                 pos += 5;
             }
             0xB9 => {
-                if pos + 1 > n {
+                if pos + 3 > n {
                     return Err(Error::Truncated {
                         offset: pos,
-                        needed: 1,
-                        available: 0,
+                        needed: 3,
+                        available: n - pos,
                     });
                 }
-                pos += 1;
+                let op = slice[pos];
+                pos += 3;
+                if (6..=11).contains(&op) {
+                    if pos + 4 > n {
+                        return Err(Error::Truncated {
+                            offset: pos,
+                            needed: 4,
+                            available: n - pos,
+                        });
+                    }
+                    let ptr = u32::from_le_bytes([
+                        slice[pos],
+                        slice[pos + 1],
+                        slice[pos + 2],
+                        slice[pos + 3],
+                    ]);
+                    if !is_rom_bus_ptr(ptr) {
+                        return Err(Error::InvalidField {
+                            what: "m4a_sequence_memacc_ptr",
+                            value: ptr as u64,
+                        });
+                    }
+                    pos += 4;
+                }
             }
             0xBA..=0xC5 | 0xC8 => {
                 if pos + 1 > n {
@@ -2696,7 +2881,6 @@ pub fn collect_m4a_song_extents(
     };
 
     let mut seen_hdr = HashSet::new();
-    let mut seen_trk = HashSet::new();
     let mut vg_worklist: Vec<usize> = Vec::new();
     let mut seen_vg_queued = HashSet::new();
     let mut stop_offsets = HashSet::new();
@@ -2783,22 +2967,8 @@ pub fn collect_m4a_song_extents(
         }
     }
 
-    // Traverse all sequence tracks and PATT subroutines.
-    while let Some(cur) = track_worklist.pop() {
-        if !seen_trk.insert(cur) {
-            continue;
-        }
-        if let Some((end, patts)) = scan_m4a_sequence_extent(rom, cur, base_bus_addr) {
-            if end > cur {
-                out.sequences.push((cur, end - cur));
-            }
-            for po in patts {
-                if !seen_trk.contains(&po) {
-                    track_worklist.push(po);
-                }
-            }
-        }
-    }
+    // Traverse all sequence tracks, GOTO targets, and PATT subroutines.
+    traverse_m4a_sequences(rom, base_bus_addr, track_worklist, &mut out.sequences);
 
     // Traverse all root and child voicegroups, plus Keysplit tables and PSG Wave RAM buffers.
     let mut visited_vg = HashSet::new();
@@ -2987,7 +3157,6 @@ pub fn collect_m4a_wavedata_anchored_extents(
     // 3. Scan for 4-byte-aligned SongHeaders pointing to candidate voicegroups whose tracks
     //    parse cleanly via `scan_m4a_sequence_extent`.
     let mut seen_hdr: HashSet<usize> = HashSet::new();
-    let mut seen_trk: HashSet<usize> = HashSet::new();
     let mut vg_worklist: Vec<usize> = Vec::new();
     let mut seen_vg_queued: HashSet<usize> = HashSet::new();
     let mut track_worklist: Vec<usize> = Vec::new();
@@ -3023,7 +3192,7 @@ pub fn collect_m4a_wavedata_anchored_extents(
                         if let Some(toff) = rom_ptr_to_offset_at(p, base_bus_addr, n) {
                             if toff >= M4A_MIN_DATA_OFFSET && rom[toff] >= 0x80 {
                                 if !any_track_valid_seq
-                                    && scan_m4a_sequence_extent(rom, toff, base_bus_addr).is_some()
+                                    && scan_m4a_sequence_len(rom, toff, base_bus_addr).is_some()
                                 {
                                     any_track_valid_seq = true;
                                 }
@@ -3058,22 +3227,8 @@ pub fn collect_m4a_wavedata_anchored_extents(
         return out;
     }
 
-    // 4. Traverse all sequence tracks and PATT subroutines.
-    while let Some(cur) = track_worklist.pop() {
-        if !seen_trk.insert(cur) {
-            continue;
-        }
-        if let Some((end, patts)) = scan_m4a_sequence_extent(rom, cur, base_bus_addr) {
-            if end > cur {
-                out.sequences.push((cur, end - cur));
-            }
-            for po in patts {
-                if !seen_trk.contains(&po) {
-                    track_worklist.push(po);
-                }
-            }
-        }
-    }
+    // 4. Traverse all sequence tracks, GOTO targets, and PATT subroutines.
+    traverse_m4a_sequences(rom, base_bus_addr, track_worklist, &mut out.sequences);
 
     // 5. Traverse all root and child voicegroups, plus Keysplit tables and PSG Wave RAM buffers.
     let mut visited_vg = HashSet::new();
@@ -3617,5 +3772,60 @@ mod m4a_variant_tests {
         assert_eq!(graph.song_headers, vec![(sh_off, 12)]);
         assert_eq!(graph.sequences, vec![(trk_off, 4)]);
         assert_eq!(graph.voicegroups, vec![(vg_off, 12)]);
+    }
+
+    #[test]
+    fn m4a_inline_pend_fallthrough_and_goto_fine_epilogue() {
+        let mut rom = vec![0u8; 0x2000];
+        let st_off = 0x0400usize;
+        let sh_off = 0x0500usize;
+        let vg_off = 0x0600usize;
+        let trk_off = 0x0700usize;
+
+        // Voicegroup with 1 PSG Square1 entry
+        rom[vg_off] = 0x01;
+        rom[vg_off + 12] = 0xFF;
+
+        // SongTable[0] -> SongHeader
+        rom[st_off..st_off + 4].copy_from_slice(&offset_to_rom_ptr(sh_off).to_le_bytes());
+
+        // SongHeader: 1 track -> trk_off, voicegroup -> vg_off
+        rom[sh_off] = 1;
+        rom[sh_off + 4..sh_off + 8].copy_from_slice(&offset_to_rom_ptr(vg_off).to_le_bytes());
+        rom[sh_off + 8..sh_off + 12].copy_from_slice(&offset_to_rom_ptr(trk_off).to_le_bytes());
+
+        // Top-level mid2agb track with inline PATT/PEND fallthrough + running status across PEND
+        // + PATT call back to inline label + GOTO <loop>; FINE epilogue:
+        //   0x0700: D4 3C 7F 8C   (Note, key=60, vel=127, Wait)
+        //   0x0704: B4            (inline PEND — no-op at patternLevel == 0!)
+        //   0x0705: 3E 8C         (running status D4 note key=62, Wait)
+        //   0x0707: B3 <0x08000700> (PATT call to inline pattern)
+        //   0x070C: B2 <0x08000700> (GOTO loop start)
+        //   0x0711: B1            (FINE epilogue)
+        let loop_ptr = offset_to_rom_ptr(trk_off).to_le_bytes();
+        let mut track_bytes = vec![0xD4, 0x3C, 0x7F, 0x8C, 0xB4, 0x3E, 0x8C, 0xB3];
+        track_bytes.extend_from_slice(&loop_ptr);
+        track_bytes.push(0xB2);
+        track_bytes.extend_from_slice(&loop_ptr);
+        track_bytes.push(0xB1);
+        let trk_len = track_bytes.len();
+        rom[trk_off..trk_off + trk_len].copy_from_slice(&track_bytes);
+
+        let scan = M4aEngineScan {
+            song_table_offset: st_off,
+            song_table_address: offset_to_rom_ptr(st_off),
+            song_count: 1,
+            playable_song_count: 1,
+            max_tracks: 1,
+            voicegroup_count: 1,
+            directsound_sample_count: 0,
+            voicegroups: vec![offset_to_rom_ptr(vg_off)],
+            sample_pointers: Vec::new(),
+            mixer_variant: None,
+        };
+
+        let graph = collect_m4a_song_extents(&rom, ROM_BUS_START, &scan);
+        assert_eq!(graph.sequences, vec![(trk_off, trk_len)]);
+        assert!(validate_m4a_sequence_slice(&rom[trk_off..trk_off + trk_len]).is_ok());
     }
 }

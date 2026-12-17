@@ -2293,6 +2293,146 @@ pub fn validate_pcm8_pool_slice(slice: &[u8], rom_len: usize) -> Result<Pcm8Enco
     Err("slice failed smooth PCM8/PCM16 waveform validation".to_string())
 }
 
+/// Minimum byte length for a sandwiched audio PCM8 bridge gap (256 B).
+pub const MIN_SANDWICHED_PCM8_BYTES: usize = 256;
+/// Maximum byte length for a sandwiched audio PCM8 bridge gap (4 KiB).
+pub const MAX_SANDWICHED_PCM8_BYTES: usize = 4096;
+
+/// Validate a `256 B ..= 4 KiB` gap directly sandwiched between two verified `audio.*`
+/// entries as smooth signed (`i8`) or unsigned (`u8`) PCM8 waveform data (`r1 >= 0.72`,
+/// balanced oscillation, audio-band ZCR, non-padding, and strict anti-code firewall).
+pub fn validate_sandwiched_pcm8_slice(
+    slice: &[u8],
+    rom_len: usize,
+) -> Result<Pcm8Encoding, String> {
+    let n = slice.len();
+    if !(MIN_SANDWICHED_PCM8_BYTES..=MAX_SANDWICHED_PCM8_BYTES).contains(&n) {
+        return Err(format!(
+            "sandwiched PCM8 slice size {n} out of range ({MIN_SANDWICHED_PCM8_BYTES}..={MAX_SANDWICHED_PCM8_BYTES})"
+        ));
+    }
+    if !n.is_multiple_of(4) {
+        return Err(format!("sandwiched PCM8 slice size {n} is not 4-byte aligned"));
+    }
+    if region_has_code_signature(slice)
+        || pcm8_block_has_explicit_prologue(slice)
+        || is_ascii_like_block(slice)
+    {
+        return Err("sandwiched PCM8 slice contains code or ASCII text signature".to_string());
+    }
+    let effective_len = rom_len.min(MAX_ROM_SIZE).max(n);
+    let words_n = n / 4;
+    if words_n >= 16 && count_rom_pointers_in_block(slice, effective_len) * 100 >= words_n * 15 {
+        return Err("sandwiched PCM8 slice contains ROM pointer table density".to_string());
+    }
+
+    let mut counts = [0usize; 256];
+    let mut distinct = 0usize;
+    let mut max_count = 0usize;
+    let mut same_adj = 0usize;
+    let mut same_nibble_bytes = 0usize;
+    for (idx, &b) in slice.iter().enumerate() {
+        let c = &mut counts[b as usize];
+        if *c == 0 {
+            distinct += 1;
+        }
+        *c += 1;
+        if *c > max_count {
+            max_count = *c;
+        }
+        if idx > 0 && b == slice[idx - 1] {
+            same_adj += 1;
+        }
+        if (b & 0x0F) == (b >> 4) {
+            same_nibble_bytes += 1;
+        }
+    }
+    if distinct < 14
+        || max_count * 100 > n * 55
+        || same_adj * 100 > n * 58
+        || same_nibble_bytes * 100 > n * 24
+    {
+        return Err("sandwiched PCM8 slice looks like padding or tile data".to_string());
+    }
+
+    let nf = n as f64;
+    let pairs = (n - 1) as f64;
+    let mut best: Option<(Pcm8Encoding, f64)> = None;
+
+    for encoding in [Pcm8Encoding::Signed, Pcm8Encoding::Unsigned] {
+        let decode_sample = |b: u8| -> i32 {
+            match encoding {
+                Pcm8Encoding::Signed | Pcm8Encoding::Signed16 => i32::from(b as i8),
+                Pcm8Encoding::Unsigned => i32::from(b) - 128,
+            }
+        };
+        let mut sum_x = 0.0f64;
+        let mut sum_x2 = 0.0f64;
+        let mut sum_abs_dx = 0.0f64;
+        let mut sum_prev = 0.0f64;
+        let mut pos_count = 0usize;
+        let mut neg_count = 0usize;
+        let mut zcr_count = 0usize;
+        let mut prev_x = decode_sample(slice[0]);
+
+        for (idx, &b) in slice.iter().enumerate() {
+            let x = decode_sample(b);
+            let xf = f64::from(x);
+            sum_x += xf;
+            sum_x2 += xf * xf;
+            if x > 2 {
+                pos_count += 1;
+            } else if x < -2 {
+                neg_count += 1;
+            }
+            if idx > 0 {
+                sum_abs_dx += f64::from((x - prev_x).abs());
+                sum_prev += f64::from(prev_x) * xf;
+                if (prev_x >= 0 && x < 0) || (prev_x < 0 && x >= 0) {
+                    zcr_count += 1;
+                }
+            }
+            prev_x = x;
+        }
+
+        if pos_count * 100 < n * 15 || neg_count * 100 < n * 15 {
+            continue;
+        }
+        let mean_x = sum_x / nf;
+        let max_mean = if encoding == Pcm8Encoding::Signed { 24.0 } else { 12.0 };
+        if mean_x.abs() > max_mean {
+            continue;
+        }
+        let var_x = (sum_x2 / nf) - mean_x * mean_x;
+        if var_x <= 0.0 {
+            continue;
+        }
+        let std_x = var_x.sqrt();
+        if std_x < 4.0 {
+            continue;
+        }
+        let mean_abs_dx = sum_abs_dx / pairs;
+        if mean_abs_dx > 30.0 || mean_abs_dx > 0.80 * std_x {
+            continue;
+        }
+        let r1 = ((sum_prev / pairs) - mean_x * mean_x) / var_x;
+        let min_r1 = if encoding == Pcm8Encoding::Signed { 0.72 } else { 0.78 };
+        if r1 < min_r1 {
+            continue;
+        }
+        let zcr = (zcr_count as f64) / pairs;
+        if !(0.005..=0.35).contains(&zcr) {
+            continue;
+        }
+        if best.is_none_or(|(_, best_dx)| mean_abs_dx < best_dx) {
+            best = Some((encoding, mean_abs_dx));
+        }
+    }
+
+    best.map(|(enc, _)| enc)
+        .ok_or_else(|| "sandwiched PCM8 slice failed smooth waveform autocorrelation".to_string())
+}
+
 /// Scan an unclaimed sub-range `[sub_start, sub_end)` for 16-bit LE signed PCM wave pools.
 fn scan_pcm16_pools_in_subrange(
     rom: &[u8],

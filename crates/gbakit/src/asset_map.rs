@@ -163,8 +163,8 @@ use gba_rom::{
 };
 use gba_sound::m4a::{
     collect_m4a_song_extents, collect_m4a_wavedata_anchored_extents, dpcm_encoded_len,
-    dpcm_exact_encoded_len, rom_ptr_to_offset_at,
-    scan_m4a_engine_with_base, scan_m4a_wavedata_chains, validate_m4a_keysplit_table_slice,
+    dpcm_exact_encoded_len, rom_ptr_to_offset_at, scan_m4a_engine_with_base,
+    scan_m4a_sequence_len, scan_m4a_wavedata_chains, validate_m4a_keysplit_table_slice,
     validate_m4a_sequence_slice, validate_m4a_song_header_slice, validate_m4a_voicegroup_slice,
     M4aEngineScan, M4aSampleView,
 };
@@ -654,6 +654,7 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
     if status == AssetStatus::Opaque {
         if entry_id.starts_with("interior_padding_")
             || entry_id.starts_with("interior_fill_padding_")
+            || entry_id.starts_with("build_fill_padding_")
             || entry_id.starts_with("alignment_slack_")
         {
             return 15;
@@ -1440,6 +1441,11 @@ fn generate_asset_map_inner(
         accepted.insert(start, (end, cand));
     }
 
+    // 7c2. Sandwiched unaligned BIOS LZ77 (`0x10`) / BIOS RLE (`0x30`) and M4A sibling-track
+    // closure over unclaimed gaps touching or sandwiched between verified streams.
+    collect_sandwiched_m4a_sequences_in_gaps(rom, base_bus_addr, &mut accepted);
+    collect_sandwiched_bios_lz77_rle_in_gaps(rom, &mut accepted);
+
     // 7d. Monotonic 0x08xxxxxx Pointer-Table Typed Bank Slicer over unclaimed ROM gaps
     // (Wave D1, prio 48, runs strictly AFTER all specialized studio/codec/audio/PPU/offset-table scanners).
     if base_bus_addr == ROM_BUS_BASE {
@@ -1474,6 +1480,10 @@ fn generate_asset_map_inner(
     if base_bus_addr == ROM_BUS_BASE {
         collect_ptr_sibling_consensus_in_gaps(rom, &mut accepted);
     }
+
+    // 7i. Sandwiched Audio PCM8 Bridging (`256 B ..= 4 KiB` gaps directly sandwiched between
+    // two verified audio sample entries, prio 44).
+    collect_sandwiched_audio_pcm8_in_gaps(rom, &mut accepted);
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
     // 0xFF / 0x00 bank padding & inter-asset alignment slack over remaining unclaimed gaps (prio 40).
@@ -2148,10 +2158,69 @@ const DEBUG_FILL_PATTERNS: [[u8; 4]; 8] = [
     [0x0D, 0xF0, 0xAD, 0xBA],
 ];
 
+/// Minimum contiguous length for a repeating period-4..=32 printable-ASCII build-tool
+/// filler padding run (256 B, >= 8 exact repetitions).
+const ASCII_BUILD_FILL_MIN_BYTES: usize = 256;
+const ASCII_BUILD_FILL_MIN_PERIOD: usize = 4;
+const ASCII_BUILD_FILL_MAX_PERIOD: usize = 32;
+const ASCII_BUILD_FILL_MIN_REPS: usize = 8;
+
 enum InteriorPadKind {
     UniformByte(u8),
     InterAssetSlack(u8),
     DebugFill4([u8; 4]),
+    AsciiBuildFill { period: usize, preview: String },
+}
+
+#[inline]
+fn is_ascii_build_fill_byte(b: u8) -> bool {
+    (0x20..=0x7E).contains(&b) || b == 0x00
+}
+
+/// Check if `pat` (`4..=32` bytes) is a valid printable-ASCII (or ASCII + NUL) build-tool
+/// filler pattern: 100% printable ASCII or NUL, at least half printable ASCII, at least
+/// 3 distinct printable ASCII bytes, and minimal period `>= 4` (rejecting pure NUL,
+/// single-byte fills, and 2-byte `u16` tilemap/RGB555 repeats like `M0M0` or `TKTK`).
+fn is_valid_ascii_build_fill_pattern(pat: &[u8]) -> bool {
+    let mut printable = 0usize;
+    let mut seen = [false; 128];
+    let mut distinct_printable = 0usize;
+    for &b in pat {
+        if (0x20..=0x7E).contains(&b) {
+            printable += 1;
+            if !seen[b as usize] {
+                seen[b as usize] = true;
+                distinct_printable += 1;
+            }
+        } else if b != 0x00 {
+            return false;
+        }
+    }
+    if printable < pat.len().div_ceil(2) || distinct_printable < 3 {
+        return false;
+    }
+    // Reject patterns whose true minimal period is 1, 2, or 3 bytes (e.g. repeated u16 tilemaps).
+    for sub_p in 1..=3usize {
+        if pat.len().is_multiple_of(sub_p)
+            && pat.iter().enumerate().all(|(k, &b)| b == pat[k % sub_p])
+        {
+            return false;
+        }
+    }
+    true
+}
+
+/// Format a short printable preview of a build-tool filler pattern for padding evidence.
+fn format_build_fill_preview(pat: &[u8]) -> String {
+    let mut out = String::with_capacity(pat.len());
+    for &b in pat {
+        if (0x20..=0x7E).contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str("\\0");
+        }
+    }
+    out
 }
 
 /// Detect interior unclaimed mask-ROM padding and inter-asset alignment slack inside gaps
@@ -2269,6 +2338,58 @@ fn collect_interior_uniform_padding_in_gaps(
                 }
             }
 
+            // Period-4..=32 printable-ASCII (or ASCII + NUL) repeating build-tool filler
+            // (e.g. "budcat01", "PADDING ", "FREE    ") — >= 256 B and >= 8 exact repetitions.
+            if gap_len - i >= ASCII_BUILD_FILL_MIN_BYTES && is_ascii_build_fill_byte(b) {
+                let mut matched_end: Option<(usize, usize, String)> = None;
+                let max_p = ASCII_BUILD_FILL_MAX_PERIOD.min((gap_len - i) / ASCII_BUILD_FILL_MIN_REPS);
+                for period in ASCII_BUILD_FILL_MIN_PERIOD..=max_p {
+                    if slice[i..i + period] != slice[i + period..i + 2 * period] {
+                        continue;
+                    }
+                    let pat = &slice[i..i + period];
+                    if !is_valid_ascii_build_fill_pattern(pat) {
+                        continue;
+                    }
+                    let mut j = i + 2 * period;
+                    while j < gap_len && slice[j] == pat[(j - i) % period] {
+                        j += 1;
+                    }
+                    let run_len = j - i;
+                    if run_len >= ASCII_BUILD_FILL_MIN_BYTES
+                        && run_len >= period * ASCII_BUILD_FILL_MIN_REPS
+                    {
+                        matched_end = Some((j, period, format_build_fill_preview(pat)));
+                        break;
+                    }
+                }
+                if let Some((j, period, preview)) = matched_end {
+                    let mut start = gap_start + i;
+                    let mut end = gap_start + j;
+                    if i > 0 || !left_acc {
+                        start = (start + 3) & !3;
+                    }
+                    if j < gap_len || !right_acc {
+                        end &= !3;
+                    }
+                    if end > start
+                        && end - start >= ASCII_BUILD_FILL_MIN_BYTES
+                        && end - start >= period * ASCII_BUILD_FILL_MIN_REPS
+                        && !gba_rom::formats::contiguous_typed_banks::region_has_code_signature(
+                            &rom[start..end],
+                        )
+                    {
+                        new_extents.push((
+                            start,
+                            end,
+                            InteriorPadKind::AsciiBuildFill { period, preview },
+                        ));
+                    }
+                    i = j;
+                    continue;
+                }
+            }
+
             i += 1;
         }
     }
@@ -2289,6 +2410,12 @@ fn collect_interior_uniform_padding_in_gaps(
                 format!(
                     "repeating 4-byte linker fill padding 0x{:08X} ({size} bytes)",
                     u32::from_be_bytes(word)
+                ),
+            ),
+            InteriorPadKind::AsciiBuildFill { period, preview } => (
+                format!("build_fill_padding_{start:08x}"),
+                format!(
+                    "repeating period-{period} ASCII build-tool filler \"{preview}\" ({size} bytes)"
                 ),
             ),
         };
@@ -2340,6 +2467,465 @@ fn unclaimed_gaps(
         gaps.push((cursor, rom_len));
     }
     gaps
+}
+
+/// Recover unindexed sibling M4A tracks or `PATT` subroutines sitting in unclaimed gaps
+/// (`16 B ..= 16 KiB`) directly sandwiched between two verified M4A sequence/header entries.
+/// Every emitted span is verified end-to-end by [`validate_m4a_sequence_slice`].
+fn collect_sandwiched_m4a_sequences_in_gaps(
+    rom: &[u8],
+    base_bus_addr: u32,
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    const MIN_M4A_GAP_SEQ: usize = 16;
+    const MAX_M4A_GAP_BYTES: usize = 16 * 1024;
+
+    let is_m4a_seq_neighbor = |cand: &CandidateExtent| -> bool {
+        matches!(
+            cand.format_id.as_deref(),
+            Some("audio.m4a-sequence" | "audio.m4a-song-header")
+        )
+    };
+
+    let mut target_gaps: Vec<(usize, usize)> = Vec::new();
+    let mut prev_end = 0usize;
+    let mut prev_is_m4a = false;
+    for (&start, &(end, ref cand)) in accepted.iter() {
+        let cur_is_m4a = is_m4a_seq_neighbor(cand);
+        if prev_is_m4a && cur_is_m4a && start > prev_end {
+            let sz = start - prev_end;
+            if (MIN_M4A_GAP_SEQ..=MAX_M4A_GAP_BYTES).contains(&sz) {
+                target_gaps.push((prev_end, start));
+            }
+        }
+        if end >= prev_end {
+            prev_end = end;
+            prev_is_m4a = cur_is_m4a;
+        }
+    }
+
+    let mut new_seqs: Vec<(usize, usize)> = Vec::new();
+    for (gs, ge) in target_gaps {
+        let mut pos = gs;
+        while pos + MIN_M4A_GAP_SEQ <= ge {
+            // Skip up to 3 bytes of 0x00 alignment padding between adjacent tracks.
+            let mut pad = 0usize;
+            while pad < 3 && pos + pad < ge && rom[pos + pad] == 0x00 {
+                pad += 1;
+            }
+            let cand_pos = pos + pad;
+            if cand_pos + MIN_M4A_GAP_SEQ > ge || rom[cand_pos] < 0x80 {
+                break;
+            }
+            let Some(len) = scan_m4a_sequence_len(rom, cand_pos, base_bus_addr) else {
+                break;
+            };
+            let end = cand_pos + len;
+            if len < MIN_M4A_GAP_SEQ || end > ge {
+                break;
+            }
+            let slice = &rom[cand_pos..end];
+            if validate_m4a_sequence_slice(slice).is_err()
+                || gba_rom::formats::contiguous_typed_banks::region_has_code_signature(slice)
+            {
+                break;
+            }
+            new_seqs.push((cand_pos, len));
+            pos = end;
+        }
+    }
+
+    for (start, size) in new_seqs {
+        let end = start + size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 78,
+                        offset: start,
+                        size,
+                        id: format!("m4a_seq_gap_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some("audio.m4a-sequence".to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Zero-allocation structural dry-run validator for a BIOS LZ77 (`0x10`) stream inside a gap
+/// sandwiched between (or touching) verified `compress.bios-*` entries.
+///
+/// Unlike the blind linear scanner, this allows slightly expanding incompressible BIOS LZ77
+/// streams (`consumed <= dec_len + dec_len / 8 + 5`) inside strictly sandwiched BIOS banks.
+fn validate_sandwiched_lz77_dry_run(
+    slice: &[u8],
+    strictly_sandwiched: bool,
+    lead_pad: usize,
+) -> Option<(usize, usize)> {
+    if slice.len() < 12 || slice[0] != 0x10 {
+        return None;
+    }
+    let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
+    let min_dec = if strictly_sandwiched { 16 } else { 64 };
+    if !(min_dec..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) {
+        return None;
+    }
+    let max_consumed = if strictly_sandwiched {
+        dec_len.saturating_add(dec_len / 8).saturating_add(5)
+    } else {
+        dec_len
+    };
+
+    let mut out_len = 0usize;
+    let mut pos = 4usize;
+    let mut backrefs = 0usize;
+
+    while out_len < dec_len {
+        let flags = *slice.get(pos)?;
+        pos += 1;
+        if pos > max_consumed {
+            return None;
+        }
+        for bit in 0..8 {
+            if out_len >= dec_len {
+                break;
+            }
+            if (flags & (0x80 >> bit)) != 0 {
+                let b1 = *slice.get(pos)?;
+                let b2 = *slice.get(pos + 1)?;
+                pos += 2;
+                let length = usize::from(b1 >> 4) + 3;
+                let disp = ((usize::from(b1 & 0x0F) << 8) | usize::from(b2)) + 1;
+                if disp > out_len {
+                    return None;
+                }
+                out_len = out_len.checked_add(length)?;
+                if out_len > dec_len {
+                    return None;
+                }
+                backrefs += 1;
+            } else {
+                if pos >= slice.len() {
+                    return None;
+                }
+                pos += 1;
+                out_len += 1;
+            }
+        }
+    }
+
+    if pos > max_consumed {
+        return None;
+    }
+    let trail_pad = slice.len().saturating_sub(pos);
+    if strictly_sandwiched {
+        let ok = (pos >= 16 && backrefs >= 2)
+            || (pos >= 12 && backrefs >= 1 && (dec_len & 15) == 0 && trail_pad <= 3)
+            || (backrefs == 0
+                && dec_len >= 64
+                && (dec_len & 31) == 0
+                && lead_pad <= 3
+                && trail_pad <= 3);
+        if !ok {
+            return None;
+        }
+    } else if pos < 24 || backrefs < 5 || pos > dec_len {
+        return None;
+    }
+    Some((pos, dec_len))
+}
+
+/// Zero-allocation structural dry-run validator for a BIOS RLE (`0x30`) stream inside a gap
+/// sandwiched between (or touching) verified `compress.bios-*` entries.
+fn validate_sandwiched_rle_dry_run(
+    slice: &[u8],
+    strictly_sandwiched: bool,
+) -> Option<(usize, usize)> {
+    if slice.len() < 12 || slice[0] != 0x30 {
+        return None;
+    }
+    let dec_len = (slice[1] as usize) | ((slice[2] as usize) << 8) | ((slice[3] as usize) << 16);
+    let min_dec = if strictly_sandwiched { 32 } else { 64 };
+    if !(min_dec..=AUTO_SCAN_MAX_DECOMPRESSED).contains(&dec_len) || (dec_len & 1) != 0 {
+        return None;
+    }
+
+    let mut pos = 4usize;
+    let mut out_len = 0usize;
+    let mut rle_runs = 0usize;
+    let mut packets = 0usize;
+    let mut prev_short_lit = false;
+    let mut prev_short_rle: Option<u8> = None;
+
+    while out_len < dec_len {
+        let flag = *slice.get(pos)?;
+        pos += 1;
+        packets += 1;
+        if (flag & 0x80) != 0 {
+            let run_len = usize::from(flag & 0x7F) + 3;
+            let val = *slice.get(pos)?;
+            pos += 1;
+            if prev_short_rle == Some(val) {
+                return None;
+            }
+            out_len = out_len.checked_add(run_len)?;
+            if out_len > dec_len {
+                return None;
+            }
+            prev_short_lit = false;
+            prev_short_rle = if run_len < 130 { Some(val) } else { None };
+            rle_runs += 1;
+        } else {
+            let run_len = usize::from(flag & 0x7F) + 1;
+            if prev_short_lit {
+                return None;
+            }
+            let next_pos = pos.checked_add(run_len)?;
+            if next_pos > slice.len() {
+                return None;
+            }
+            pos = next_pos;
+            out_len = out_len.checked_add(run_len)?;
+            if out_len > dec_len {
+                return None;
+            }
+            prev_short_lit = run_len < 128;
+            prev_short_rle = None;
+        }
+    }
+
+    if strictly_sandwiched {
+        if pos < 12 || rle_runs < 2 || packets < 4 || pos > dec_len {
+            return None;
+        }
+    } else if pos < 24
+        || rle_runs < 4
+        || packets < 8
+        || pos.saturating_mul(100) > dec_len.saturating_mul(90)
+    {
+        return None;
+    }
+    Some((pos, dec_len))
+}
+
+/// Scan unclaimed gaps (`32 B ..= 64 KiB`) sandwiched between or touching verified
+/// `compress.bios-*` entries at 1-byte alignment for BIOS LZ77 (`0x10`) and BIOS RLE (`0x30`)
+/// streams with full decompression verification and anti-code firewall.
+fn collect_sandwiched_bios_lz77_rle_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    const MIN_BIOS_GAP: usize = 32;
+    const MAX_BIOS_GAP: usize = 64 * 1024;
+
+    let is_bios_entry = |cand: &CandidateExtent| -> bool {
+        cand.format_id
+            .as_deref()
+            .is_some_and(|f| f.starts_with("compress.bios-"))
+    };
+
+    let mut target_gaps: Vec<(usize, usize, bool)> = Vec::new();
+    let mut prev_end = HEADER_SIZE.min(rom.len());
+    let mut prev_is_bios = false;
+    for (&start, &(end, ref cand)) in accepted.iter() {
+        let cur_is_bios = is_bios_entry(cand);
+        if start > prev_end && (prev_is_bios || cur_is_bios) {
+            let sz = start - prev_end;
+            if (MIN_BIOS_GAP..=MAX_BIOS_GAP).contains(&sz) {
+                target_gaps.push((prev_end, start, prev_is_bios && cur_is_bios));
+            }
+        }
+        if end >= prev_end {
+            prev_end = end;
+            prev_is_bios = cur_is_bios;
+        }
+    }
+    if rom.len() > prev_end && prev_is_bios {
+        let sz = rom.len() - prev_end;
+        if (MIN_BIOS_GAP..=MAX_BIOS_GAP).contains(&sz) {
+            target_gaps.push((prev_end, rom.len(), false));
+        }
+    }
+
+    let mut new_streams: Vec<(usize, usize, &'static str, &'static str, u8)> = Vec::new();
+    for (gs, ge, strictly_sandwiched) in target_gaps {
+        let mut off = gs;
+        let mut last_end = gs;
+        while off + 12 <= ge {
+            let tag = rom[off];
+            if tag == 0x10 {
+                let lead_pad = off.saturating_sub(last_end);
+                if let Some((dry_consumed, dec_len)) =
+                    validate_sandwiched_lz77_dry_run(&rom[off..ge], strictly_sandwiched, lead_pad)
+                {
+                    let end = off + dry_consumed;
+                    if end <= ge
+                        && !gba_rom::formats::contiguous_typed_banks::region_has_code_signature(
+                            &rom[off..end],
+                        )
+                    {
+                        if let Ok(outcome) = decode_lz77(&rom[off..end], AUTO_SCAN_MAX_DECOMPRESSED)
+                        {
+                            if outcome.consumed == dry_consumed && outcome.bytes.len() == dec_len {
+                                new_streams.push((
+                                    off,
+                                    dry_consumed,
+                                    "compress.bios-lz77",
+                                    "sandwiched_lz77",
+                                    67,
+                                ));
+                                off = end;
+                                last_end = end;
+                                continue;
+                            }
+                        }
+                    }
+                }
+            } else if tag == 0x30 {
+                if let Some((dry_consumed, dec_len)) =
+                    validate_sandwiched_rle_dry_run(&rom[off..ge], strictly_sandwiched)
+                {
+                    let end = off + dry_consumed;
+                    if end <= ge
+                        && !gba_rom::formats::contiguous_typed_banks::region_has_code_signature(
+                            &rom[off..end],
+                        )
+                    {
+                        if let Ok(outcome) = decode_rle(&rom[off..end], AUTO_SCAN_MAX_DECOMPRESSED)
+                        {
+                            if outcome.consumed == dry_consumed && outcome.bytes.len() == dec_len {
+                                new_streams.push((
+                                    off,
+                                    dry_consumed,
+                                    "compress.bios-rle",
+                                    "sandwiched_rle",
+                                    66,
+                                ));
+                                off = end;
+                                last_end = end;
+                                continue;
+                            }
+                        }
+                    }
+                }
+            }
+            off += 1;
+        }
+    }
+
+    for (start, size, format_id, prefix, priority) in new_streams {
+        let end = start + size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority,
+                        offset: start,
+                        size,
+                        id: format!("{prefix}_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(format_id.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Bridge `256 B ..= 4 KiB` unclaimed gaps directly sandwiched between two verified `audio.*`
+/// waveform/sample entries when the gap passes smooth PCM8 waveform validation (`r1 >= 0.72`,
+/// balanced oscillation, non-padding, anti-code firewall).
+fn collect_sandwiched_audio_pcm8_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::contiguous_typed_banks::{
+        validate_sandwiched_pcm8_slice, MAX_SANDWICHED_PCM8_BYTES, MIN_SANDWICHED_PCM8_BYTES,
+    };
+
+    let is_audio_sample_entry = |cand: &CandidateExtent| -> bool {
+        let Some(fid) = cand.format_id.as_deref() else {
+            return false;
+        };
+        if !fid.starts_with("audio.") {
+            return false;
+        }
+        !matches!(
+            fid,
+            "audio.m4a-sequence"
+                | "audio.m4a-song-table"
+                | "audio.m4a-song-header"
+                | "audio.m4a-voicegroup"
+                | "audio.m4a-keysplit-table"
+                | "audio.m4a-wave-ram"
+        )
+    };
+
+    let mut target_gaps: Vec<(usize, usize)> = Vec::new();
+    let mut prev_end = 0usize;
+    let mut prev_is_audio = false;
+    for (&start, &(end, ref cand)) in accepted.iter() {
+        let cur_is_audio = is_audio_sample_entry(cand);
+        if prev_is_audio && cur_is_audio && start > prev_end {
+            let aligned_start = (prev_end + 3) & !3;
+            let aligned_end = start & !3;
+            if aligned_end > aligned_start {
+                let sz = aligned_end - aligned_start;
+                if (MIN_SANDWICHED_PCM8_BYTES..=MAX_SANDWICHED_PCM8_BYTES).contains(&sz) {
+                    target_gaps.push((aligned_start, aligned_end));
+                }
+            }
+        }
+        if end >= prev_end {
+            prev_end = end;
+            prev_is_audio = cur_is_audio;
+        }
+    }
+
+    let mut bridged: Vec<(usize, usize)> = Vec::new();
+    for (s, e) in target_gaps {
+        if validate_sandwiched_pcm8_slice(&rom[s..e], rom.len()).is_ok() {
+            bridged.push((s, e - s));
+        }
+    }
+
+    for (start, size) in bridged {
+        let end = start + size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 44,
+                        offset: start,
+                        size,
+                        id: format!("sandwiched_pcm8_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_AUDIO_PCM8_POOL.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
 }
 
 /// Scan unclaimed ROM gaps for standalone contiguous string banks
@@ -7175,7 +7761,17 @@ fn test_decode_entry(
                 gba_rom::formats::contiguous_typed_banks::validate_pcm8_pool_slice(
                     slice,
                     rom.len(),
-                )?;
+                )
+                .or_else(|e| {
+                    if entry.id.starts_with("sandwiched_pcm8_") {
+                        gba_rom::formats::contiguous_typed_banks::validate_sandwiched_pcm8_slice(
+                            slice,
+                            rom.len(),
+                        )
+                    } else {
+                        Err(e)
+                    }
+                })?;
             }
             FORMAT_ID_ROM_DATA_TABLE => {
                 gba_rom::formats::contiguous_typed_banks::validate_data_table_slice(
@@ -10298,5 +10894,145 @@ mod tests {
             subrom_entry_priority(AssetStatus::Identified, Some(FORMAT_ID_POINTER_TABLE), "p");
         let pal_p = subrom_entry_priority(AssetStatus::Identified, Some("gfx.gba-palette"), "pal");
         assert!(vram_p > text_p && text_p > ptr_p && ptr_p > pal_p);
+    }
+
+    #[test]
+    fn ascii_build_fill_accepts_budcat01_and_rejects_period2_u16() {
+        let mut rom = vec![0x5A; 0x3000];
+        // Valid period-8 ASCII build-tool filler ("budcat01" * 64 = 512 B) at 0x800
+        for i in 0..64 {
+            rom[0x800 + i * 8..0x800 + (i + 1) * 8].copy_from_slice(b"budcat01");
+        }
+        // Period-2 repeated u16 ("M0" * 256 = 512 B) at 0x1000 — must NOT be classified as build fill
+        for i in 0..256 {
+            rom[0x1000 + i * 2..0x1000 + (i + 1) * 2].copy_from_slice(b"M0");
+        }
+
+        let mut accepted: BTreeMap<usize, (usize, CandidateExtent)> = BTreeMap::new();
+        collect_interior_uniform_padding_in_gaps(&rom, &mut accepted);
+
+        let is_build_fill = |c: &CandidateExtent| {
+            c.id.starts_with("build_fill_padding_")
+                && c.status == AssetStatus::Opaque
+                && c.mapping.as_ref().and_then(|m| m.opaque_class) == Some(OpaqueClass::Padding)
+        };
+        assert!(
+            accepted
+                .get(&0x800)
+                .is_some_and(|(end, c)| *end == 0xA00 && is_build_fill(c)),
+            "expected 512 B budcat01 build-tool fill at 0x800..0xA00"
+        );
+        assert!(
+            !accepted.values().any(|(end, c)| {
+                c.offset <= 0x1000 && *end > 0x1000 && is_build_fill(c)
+            }),
+            "period-2 M0M0 repeat at 0x1000 must NOT be classified as build-tool filler"
+        );
+    }
+
+    #[test]
+    fn sandwiched_bios_lz77_and_pcm8_bridge_recover_and_verify() {
+        use gba_compress::encode_lz77;
+
+        let mut rom = vec![0x00; 0x4000];
+        // Build two flanking LZ77 streams + one unaligned sandwiched LZ77 stream at +1 offset
+        let payload_a: Vec<u8> = (0..128u8).map(|i| (i / 4) ^ 0x11).collect();
+        let payload_mid: Vec<u8> = (0..=255u8).map(|i| (i / 8).wrapping_mul(3)).collect();
+        let payload_b: Vec<u8> = (0..128u8).map(|i| (i / 4) ^ 0x22).collect();
+        let enc_a = encode_lz77(&payload_a).expect("encode_lz77 a");
+        let enc_mid = encode_lz77(&payload_mid).expect("encode_lz77 mid");
+        let enc_b = encode_lz77(&payload_b).expect("encode_lz77 b");
+
+        let off_a = 0x0400usize;
+        let off_mid = off_a + enc_a.len() + 1; // intentionally 1-byte unaligned!
+        let off_b = (off_mid + enc_mid.len() + 3) & !3;
+        rom[off_a..off_a + enc_a.len()].copy_from_slice(&enc_a);
+        rom[off_mid..off_mid + enc_mid.len()].copy_from_slice(&enc_mid);
+        rom[off_b..off_b + enc_b.len()].copy_from_slice(&enc_b);
+
+        let mut accepted: BTreeMap<usize, (usize, CandidateExtent)> = BTreeMap::new();
+        for &(off, sz, id) in &[
+            (off_a, enc_a.len(), "lz77_a"),
+            (off_b, enc_b.len(), "lz77_b"),
+        ] {
+            accepted.insert(
+                off,
+                (
+                    off + sz,
+                    CandidateExtent {
+                        priority: 70,
+                        offset: off,
+                        size: sz,
+                        id: id.to_string(),
+                        status: AssetStatus::Identified,
+                        format_id: Some("compress.bios-lz77".to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+        collect_sandwiched_bios_lz77_rle_in_gaps(&rom, &mut accepted);
+        assert!(
+            accepted.get(&off_mid).is_some_and(|(end, c)| {
+                *end == off_mid + enc_mid.len()
+                    && c.format_id.as_deref() == Some("compress.bios-lz77")
+            }),
+            "expected unaligned sandwiched BIOS LZ77 at 0x{off_mid:x}"
+        );
+
+        // Sandwiched smooth signed PCM8 (512 B sine wave) between two audio.m4a-wavedata entries
+        let pcm_off = 0x1400usize;
+        let pcm_len = 512usize;
+        for i in 0..pcm_len {
+            let phase = (i as f64) * 2.0 * std::f64::consts::PI / 32.0;
+            rom[pcm_off + i] = (phase.sin() * 90.0).round() as i8 as u8;
+        }
+        accepted.insert(
+            0x1000,
+            (
+                pcm_off,
+                CandidateExtent {
+                    priority: 80,
+                    offset: 0x1000,
+                    size: pcm_off - 0x1000,
+                    id: "wave_a".to_string(),
+                    status: AssetStatus::Identified,
+                    format_id: Some("audio.m4a-wavedata".to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                },
+            ),
+        );
+        accepted.insert(
+            pcm_off + pcm_len,
+            (
+                pcm_off + pcm_len + 0x200,
+                CandidateExtent {
+                    priority: 80,
+                    offset: pcm_off + pcm_len,
+                    size: 0x200,
+                    id: "wave_b".to_string(),
+                    status: AssetStatus::Identified,
+                    format_id: Some("audio.m4a-wavedata".to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                },
+            ),
+        );
+        collect_sandwiched_audio_pcm8_in_gaps(&rom, &mut accepted);
+        assert!(
+            accepted.get(&pcm_off).is_some_and(|(end, c)| {
+                *end == pcm_off + pcm_len
+                    && c.format_id.as_deref() == Some(FORMAT_ID_AUDIO_PCM8_POOL)
+            }),
+            "expected sandwiched PCM8 bridge at 0x{pcm_off:x}"
+        );
     }
 }
