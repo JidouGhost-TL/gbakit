@@ -392,6 +392,14 @@ Formats:
     Konami Mugenborg paletted LZ movie container with 12-byte header and per-frame 256-color BGR555 palette + compress.konami-mugenborg-lz bitmap frames (Mugenborg)
   - studio.vanguard-bg-pack [studio] (tier 3): parse, decode, reproduce
     Vanguard / Bandai self-contained 4bpp/8bpp background tilemap + raw/compress.vanguard-lzss tiles + BGR555 palette packs (SD Gundam G Generation Advance)
+  - compress.srw-affine [compress] (tier 3): parse, decode, reproduce
+    Banpresto Super Robot Taisen per-slot 8-bit-mask delta-compressed GBA affine matrix stream with 0xFFFF EOS sentinel (Super Robot Taisen OG2)
+  - studio.banpresto-srw-anim [studio] (tier 3): parse, decode, reproduce
+    Banpresto Super Robot Taisen battle animation bundles combining OAM frame payloads, monotonic 8-byte frame index tables, delta-compressed GBA affine matrix streams, and 16-byte trailing descriptors (Super Robot Taisen OG2)
+  - studio.asmik-majin-portrait [studio] (tier 3): parse, reproduce
+    Asmik Ace / Marvelous 3-pointer character portrait banks referencing 7-bit-indexed 8bpp portrait tile blocks and 128-color GBA RGB555 palettes (Tokyo Majin Gakuen: Fuju Houroku)
+  - studio.alphadream-dialogue [studio] (tier 3): parse, reproduce
+    AlphaDream multi-language interleaved ROM pointer-table dialogue banks with 0xFF 0x0A end-of-message sentinels (Mario & Luigi: Superstar Saga, Mario & Luigi Demo)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode

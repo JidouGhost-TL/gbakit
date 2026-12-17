@@ -24,7 +24,7 @@ use gba_compress::{
     decode_konami_mugenborg_lz,
     decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle,
-    decode_namco_dict13, decode_natsume_le, decode_nsp8, decode_vanguard_lzss,
+    decode_namco_dict13, decode_natsume_le, decode_nsp8, decode_srw_affine, decode_vanguard_lzss,
     decode_ff6_lzss, decode_shinen_lzsh, decode_shinen_lzss, decode_tose_mdtp, decode_will_pack,
     decode_artoon_be24_lzss, decode_zlib_notrailer,
     decode_helixe_bitmask_rle, decode_griptonite_lzrle, decode_raylight_pucrunch, decode_refpack,
@@ -45,8 +45,7 @@ use gba_compress::{
     SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT,
     VISUAL_IMPACT_RNC2_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
     MINDSEYE_LZ_MAX_OUTPUT, MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, NAMCO_DICT13_MAX_OUTPUT,
-    VANGUARD_LZSS_MAX_OUTPUT,
-    PUCRUNCH_MAX_OUTPUT,
+    PUCRUNCH_MAX_OUTPUT, SRW_AFFINE_MAX_OUTPUT, VANGUARD_LZSS_MAX_OUTPUT,
     GRIPTONITE_LZRLE_MAX_OUTPUT, RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     TOSE70_MAX_OUTPUT,
     RARE_HUFF_MAX_OUTPUT, RLE_EXCL_MAX_OUTPUT,
@@ -149,6 +148,7 @@ use gba_rom::{
     FORMAT_ID_CRAWFISH_FPS_SPRITE, FORMAT_ID_GRAPHICSTATE_COL_SPRITE, FORMAT_ID_NAMCO_DICT13,
     FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV, FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE,
     FORMAT_ID_VANGUARD_BG_PACK,
+    FORMAT_ID_BANPRESTO_SRW_ANIM, FORMAT_ID_ASMIK_MAJIN_PORTRAIT, FORMAT_ID_ALPHADREAM_DIALOGUE,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
     FORMAT_ID_SKYWORKS_VOXEL_TERRAIN, FORMAT_ID_REFPACK, FORMAT_ID_RAYLIGHT_PUCRUNCH,
     FORMAT_ID_JPEG_DQT_RAW, FORMAT_ID_GRIPTONITE_LZRLE, FORMAT_ID_VIDEO_VV_AF12_LZ77,
@@ -713,6 +713,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV
                 | FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE
                 | FORMAT_ID_VANGUARD_BG_PACK
+                | FORMAT_ID_BANPRESTO_SRW_ANIM
+                | FORMAT_ID_ASMIK_MAJIN_PORTRAIT
+                | FORMAT_ID_ALPHADREAM_DIALOGUE
                 | FORMAT_ID_REFPACK
                 | FORMAT_ID_RAYLIGHT_PUCRUNCH
                 | FORMAT_ID_GRIPTONITE_LZRLE
@@ -1132,6 +1135,9 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV
                     || ext.format_id == FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE
                     || ext.format_id == FORMAT_ID_VANGUARD_BG_PACK
+                    || ext.format_id == FORMAT_ID_BANPRESTO_SRW_ANIM
+                    || ext.format_id == FORMAT_ID_ASMIK_MAJIN_PORTRAIT
+                    || ext.format_id == FORMAT_ID_ALPHADREAM_DIALOGUE
                 {
                     89
                 } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
@@ -6682,6 +6688,9 @@ fn test_decode_entry(
             | FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV
             | FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE
             | FORMAT_ID_VANGUARD_BG_PACK
+            | FORMAT_ID_BANPRESTO_SRW_ANIM
+            | FORMAT_ID_ASMIK_MAJIN_PORTRAIT
+            | FORMAT_ID_ALPHADREAM_DIALOGUE
             | FORMAT_ID_BROWNIE_SJIS_SCRIPT
             | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
             | FORMAT_ID_REFPACK
@@ -7378,6 +7387,11 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "vanguard-lzss" | "vanguard_lzss" | "compress.vanguard-lzss" => {
             decode_vanguard_lzss(slice, VANGUARD_LZSS_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "srw-affine" | "srw_affine" | "compress.srw-affine" => {
+            decode_srw_affine(slice, SRW_AFFINE_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }

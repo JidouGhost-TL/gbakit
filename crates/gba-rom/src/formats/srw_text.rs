@@ -18,14 +18,29 @@ const SRW_E0_ENGINE_SIG: &[u8] = &[
     0x78, 0xFF, 0x28, 0x48, 0xD0, 0x19, 0x4E, 0x0C, 0x1C,
 ];
 
+/// 24-byte Thumb loop of Banpresto SRW OG2 (`B2RE`, `0x08004F4E`) `0xFF`-terminated
+/// `0xE0`-escaped English/glyph text measurement routine.
+const SRW_OG2_ENGINE_SIG: &[u8] = &[
+    0x28, 0x40, 0x00, 0x28, 0x09, 0xD1, 0x9E, 0x42, 0x00, 0xDA, 0x1E, 0x1C, 0x00, 0x23, 0x08,
+    0x78, 0xFF, 0x28, 0x02, 0xD0, 0x02, 0x1C, 0xFF, 0x2A,
+];
+
 const MAX_STRING_LEN: usize = 4096;
 const MIN_BANK_BYTES: usize = 64;
 
-/// Returns `true` if `rom` embeds the Banpresto SRW `0xE0` text engine.
+/// Returns `true` if `rom` embeds the Banpresto SRW OG1 (`AOGE`) `0xE0` text engine.
 #[must_use]
 pub fn has_srw_e0_engine(rom: &[u8]) -> bool {
     rom.windows(SRW_E0_ENGINE_SIG.len())
         .any(|w| w == SRW_E0_ENGINE_SIG)
+        || has_srw_og2_engine(rom)
+}
+
+/// Returns `true` if `rom` embeds the Banpresto SRW OG2 (`B2RE`) `0xE0` text engine.
+#[must_use]
+pub fn has_srw_og2_engine(rom: &[u8]) -> bool {
+    rom.windows(SRW_OG2_ENGINE_SIG.len())
+        .any(|w| w == SRW_OG2_ENGINE_SIG)
 }
 
 /// Decoded SRW `0xE0` text/script bank (`text.srw-e0`).
@@ -92,8 +107,24 @@ pub fn parse(slice: &[u8]) -> Result<SrwE0TextBank> {
     let mut string_count = 0usize;
     let mut glyph_count = 0usize;
     let mut total_e0 = 0usize;
+    let mut total_alpha = 0usize;
 
     while pos < slice.len() {
+        if let Some((len, g, a, e0)) = parse_one_og2_string(&slice[pos..]) {
+            if e0 == 0 && a * 10 < g * 6 && len < 4 {
+                break;
+            }
+            pos += len;
+            string_count += 1;
+            glyph_count += g;
+            total_e0 += e0;
+            total_alpha += a;
+            let aligned = align_up_4(pos).min(slice.len());
+            if aligned > pos && slice[pos..aligned].iter().all(|&b| b == 0x00 || b == 0xFF) {
+                pos = aligned;
+            }
+            continue;
+        }
         let Some((len, g, e0)) = parse_one_string(&slice[pos..]) else {
             break;
         };
@@ -106,7 +137,8 @@ pub fn parse(slice: &[u8]) -> Result<SrwE0TextBank> {
         total_e0 += e0;
     }
 
-    if string_count == 0 || total_e0 == 0 {
+    let is_valid_og2 = string_count >= 3 && total_alpha * 10 >= glyph_count * 6;
+    if string_count == 0 || (total_e0 == 0 && !is_valid_og2) {
         return Err(Error::InvalidField {
             what: "srw_e0_text_empty",
             value: 0,
@@ -119,13 +151,58 @@ pub fn parse(slice: &[u8]) -> Result<SrwE0TextBank> {
     })
 }
 
+/// Validate a single `0xFF`-terminated SRW OG2 (`B2RE`) English/glyph string at `slice[0..]`.
+/// Returns `(consumed_bytes_including_0xff, glyph_count, alpha_count, e0_pair_count)`.
+fn parse_one_og2_string(slice: &[u8]) -> Option<(usize, usize, usize, usize)> {
+    let limit = slice.len().min(MAX_STRING_LEN);
+    let mut i = 0usize;
+    let mut glyphs = 0usize;
+    let mut alpha = 0usize;
+    let mut e0_pairs = 0usize;
+
+    while i < limit {
+        let b = slice[i];
+        if b == 0xFF {
+            if glyphs < 2 {
+                return None;
+            }
+            return Some((i + 1, glyphs, alpha, e0_pairs));
+        }
+        if (0xE0..=0xEF).contains(&b) {
+            if i + 1 >= limit {
+                return None;
+            }
+            i += 2;
+            glyphs += 1;
+            e0_pairs += 1;
+        } else if b <= 0x7F || b == 0xFD || b == 0xFE {
+            if (0x21..=0x5A).contains(&b) || b == 0x00 {
+                alpha += 1;
+            }
+            i += 1;
+            glyphs += 1;
+        } else {
+            return None;
+        }
+    }
+    None
+}
+
 /// Scan a GBA ROM for verified Banpresto SRW `0xE0` encoded text/script banks.
 #[must_use]
 pub fn scan_srw_e0_text(rom: &[u8]) -> Vec<DetectedFormatExtent> {
-    if !has_srw_e0_engine(rom) || rom.len() < 0x1000 {
+    let is_og1 = rom
+        .windows(SRW_E0_ENGINE_SIG.len())
+        .any(|w| w == SRW_E0_ENGINE_SIG);
+    let is_og2 = !is_og1 && has_srw_og2_engine(rom);
+    if (!is_og1 && !is_og2) || rom.len() < 0x1000 {
         return Vec::new();
     }
     let rlen = rom.len();
+
+    if is_og2 {
+        return scan_srw_og2_text(rom);
+    }
 
     // Collect 4-byte-aligned ROM pointers whose target starts with a valid SRW `0xE0` string.
     let mut seeds = BTreeSet::new();
@@ -190,6 +267,83 @@ pub fn scan_srw_e0_text(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 offset: bank_start,
                 size,
                 subkind: "srw_e0_text_bank",
+            });
+            covered_end = covered_end.max(align_up_4(bank_end));
+        }
+    }
+
+    out
+}
+
+/// Scan a Banpresto SRW OG2 (`B2RE`) ROM for pointer-seeded `0xFF`-terminated English/glyph
+/// text banks (uses `0x21..=0x5A` shifted Latin letters + `0x00` space + `0xE0..=0xEF` pairs).
+fn scan_srw_og2_text(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    let rlen = rom.len();
+    let mut seeds = BTreeSet::new();
+    let mut off = 0usize;
+    while off + 4 <= rlen {
+        let ptr = u32::from_le_bytes([rom[off], rom[off + 1], rom[off + 2], rom[off + 3]]);
+        if ptr >= 0x0804_0000 && (ptr & 3) == 0 {
+            let target = (ptr - 0x0800_0000) as usize;
+            if target + 8 <= rlen {
+                if let Some((_, g, a, e0)) = parse_one_og2_string(&rom[target..]) {
+                    if g >= 4 && (a * 10 >= g * 7 || e0 * 3 >= g) {
+                        seeds.insert(target);
+                    }
+                }
+            }
+        }
+        off += 4;
+    }
+
+    if seeds.len() < 16 {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    let mut covered_end = 0usize;
+
+    for seed in seeds {
+        if seed < covered_end {
+            continue;
+        }
+        let mut cur = seed;
+        let bank_start = seed;
+        let mut bank_end = seed;
+        let mut strings = 0usize;
+        let mut total_g = 0usize;
+        let mut total_a = 0usize;
+        let mut total_e0 = 0usize;
+
+        while cur + 4 <= rlen {
+            let Some((len, g, a, e0)) = parse_one_og2_string(&rom[cur..]) else {
+                break;
+            };
+            if a * 10 < g * 6 && e0 * 4 < g {
+                break;
+            }
+            cur += len;
+            strings += 1;
+            total_g += g;
+            total_a += a;
+            total_e0 += e0;
+            bank_end = cur;
+            let aligned = align_up_4(cur).min(rlen);
+            if aligned > cur && rom[cur..aligned].iter().all(|&b| b == 0x00 || b == 0xFF) {
+                cur = aligned;
+            }
+        }
+
+        let size = bank_end.saturating_sub(bank_start);
+        if size >= MIN_BANK_BYTES
+            && strings >= 3
+            && (total_a * 10 >= total_g * 7 || total_e0 * 3 >= total_g)
+        {
+            out.push(DetectedFormatExtent {
+                format_id: FORMAT_ID_SRW_E0_TEXT,
+                offset: bank_start,
+                size,
+                subkind: "srw_og2_text_bank",
             });
             covered_end = covered_end.max(align_up_4(bank_end));
         }
