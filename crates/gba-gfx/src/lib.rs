@@ -1,7 +1,7 @@
 //! Game Boy Advance (AGB) PPU graphics primitives: BGR555 palettes, 8x8 4bpp/8bpp tiles,
 //! SCR tilemap entries, OAM sprites & affine matrices, text/bitmap renderers, and 1bpp/2bpp font glyphs.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 mod font;
 mod oam;

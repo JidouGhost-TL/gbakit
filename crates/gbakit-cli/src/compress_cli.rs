@@ -1,4 +1,4 @@
-//! Full 26-codec compression CLI (`gbakit compress list | decode | encode`)
+//! Compression CLI (`gbakit compress list | decode | encode`)
 //! plus 100% backward-compatible legacy `decode-*` subcommands.
 
 #![forbid(unsafe_code)]
@@ -93,7 +93,7 @@ pub struct CodecDescriptor {
     pub description: &'static str,
 }
 
-/// All 26 registered `compress.*` codecs supported by `gbakit compress`.
+/// All registered `compress.*` codecs supported by `gbakit compress`.
 pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
     CodecDescriptor {
         id: "compress.bios-lz77",
@@ -701,9 +701,9 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
 
 #[derive(Subcommand, Debug)]
 pub enum CompressCommands {
-    /// List all 26 supported compression codecs, capabilities, and short aliases
+    /// List all supported compression codecs, capabilities, and short aliases
     List,
-    /// Decode a compressed stream using any of the 26 supported codecs
+    /// Decode a compressed stream using any supported codec
     Decode {
         /// Codec ID or short alias (see `gbakit compress list`)
         #[arg(long = "codec")]
@@ -1258,7 +1258,7 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
             Ok(("compress.eurocom-edl", bytes, consumed))
         }
         other => Err(format!(
-            "unsupported compression codec {other:?} (run `gbakit compress list` to see all 26 supported codecs)"
+            "unsupported compression codec {other:?} (run `gbakit compress list` to see all supported codecs)"
         )),
     }
 }
@@ -1663,7 +1663,7 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
             "codec \"compress.eurocom-edl\" is decode-only (no encoder available)".into(),
         ),
         other => Err(format!(
-            "unsupported compression codec {other:?} (run `gbakit compress list` to see all 26 supported codecs)"
+            "unsupported compression codec {other:?} (run `gbakit compress list` to see all supported codecs)"
         )),
     }
 }

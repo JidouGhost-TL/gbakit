@@ -1541,7 +1541,7 @@ impl CapabilitiesManifest {
                 },
                 FormatCapability {
                     id: "compress.ns-lz",
-                    category: "compression",
+                    category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 3,
                     notes: "Epoch / Sunsoft ns\\xFF\\xFF 2-mode MSB-first bitstream LZSS (Thumb 0x08006DBC in Shanghai Advance & Angelic Layer)",
@@ -1555,7 +1555,7 @@ impl CapabilitiesManifest {
                 },
                 FormatCapability {
                     id: "compress.capcom-rmf-lz",
-                    category: "compression",
+                    category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
                     tier: 3,
                     notes: "Capcom Rockman & Forte / Mega Man & Bass MSB-first flag-byte LZ77 with 6-bit length and 10-bit distance (Thumb 0x08002880)",

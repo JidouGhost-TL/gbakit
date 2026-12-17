@@ -259,4 +259,16 @@ mod tests {
         // Flag 0x80 -> backref with len=3, dist=1 on empty output
         assert!(decode_capcom_rmf_lz_raw(&[0x80, 0x0C, 0x01], 4).is_err());
     }
+
+    #[test]
+    fn rejects_empty_and_truncated_inputs() {
+        assert!(decode_capcom_rmf_lz(&[], CAPCOM_RMF_LZ_MAX_OUTPUT).is_err());
+        assert!(decode_capcom_rmf_lz(&[0x04, 0x00, 0x00], CAPCOM_RMF_LZ_MAX_OUTPUT).is_err());
+        // Framed header claims 4 bytes, but payload is empty.
+        assert!(decode_capcom_rmf_lz(&[0x04, 0x00, 0x00, 0x00], CAPCOM_RMF_LZ_MAX_OUTPUT).is_err());
+        // Raw decode with empty input or truncated literal/backref payload.
+        assert!(decode_capcom_rmf_lz_raw(&[], 4).is_err());
+        assert!(decode_capcom_rmf_lz_raw(&[0x00, b'A', b'B'], 4).is_err());
+        assert!(decode_capcom_rmf_lz_raw(&[0x40, b'A', 0x0C], 4).is_err());
+    }
 }

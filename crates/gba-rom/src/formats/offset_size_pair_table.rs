@@ -297,6 +297,7 @@ struct AbsRomMatch {
     table_len: usize,
     payload_offset: usize,
     payload_len: usize,
+    entries: Vec<PairTableEntry>,
 }
 
 fn validate_abs_rom_at(
@@ -386,7 +387,108 @@ fn validate_abs_rom_at(
         table_len: tbl_len,
         payload_offset: pay_start,
         payload_len: pay_len,
+        entries,
     })
+}
+
+/// Compute the byte end offset (relative to the archive start) of entry `idx` for a self-contained
+/// `RelStart` or `RelEnd` table.
+fn self_contained_entry_end(mode: PairTableMode, entries: &[PairTableEntry], idx: usize) -> Option<(usize, usize)> {
+    let e = entries.get(idx)?;
+    match mode {
+        PairTableMode::RelStart { .. } => {
+            let pay_start = entries.first()?.offset as usize;
+            let end = (e.offset as usize).checked_add(e.size as usize)?;
+            let pay_span = end.checked_sub(pay_start)?;
+            Some((end, pay_span))
+        }
+        PairTableMode::RelEnd { has_count_prefix } => {
+            let base_off: usize = if has_count_prefix { 4 } else { 0 };
+            let tbl_end = base_off.checked_add(entries.len().checked_mul(8)?)?;
+            let pay_span = (e.offset as usize).checked_add(e.size as usize)?;
+            let end = tbl_end.checked_add(pay_span)?;
+            Some((end, pay_span))
+        }
+        PairTableMode::AbsRom | PairTableMode::AbsRomSizeFirst => None,
+    }
+}
+
+/// Trim a `studio.offset-size-pair-table` extent `(offset, size)` so that it ends at or before
+/// `limit_end` (`offset < limit_end < offset + size`), landing cleanly on the last complete entry
+/// boundary with at least [`MIN_ENTRIES`] entries and at least [`MIN_SCAN_PAYLOAD_SPAN`] payload
+/// bytes.
+///
+/// Returns `Some(trimmed_size)` when a valid prefix exists, or `None` otherwise.
+#[must_use]
+pub fn trim_to_limit(rom: &[u8], offset: usize, size: usize, limit_end: usize) -> Option<usize> {
+    let full_end = offset.checked_add(size)?;
+    if full_end > rom.len() || limit_end <= offset || limit_end >= full_end {
+        return None;
+    }
+    let max_size = limit_end - offset;
+    let slice = &rom[offset..full_end];
+
+    // 1. Self-contained RelStart or RelEnd archive.
+    if let Ok(parsed) = parse(slice) {
+        if parsed.consumed_end() == size {
+            let mut best: Option<usize> = None;
+            for k in MIN_ENTRIES..=parsed.entries.len() {
+                if let Some((end, pay_span)) =
+                    self_contained_entry_end(parsed.mode, &parsed.entries, k - 1)
+                {
+                    if end <= max_size && pay_span >= MIN_SCAN_PAYLOAD_SPAN {
+                        best = Some(end);
+                    } else if end > max_size {
+                        break;
+                    }
+                }
+            }
+            if best.is_some() {
+                return best;
+            }
+        }
+    }
+
+    // 2. AbsRom payload extent: locate referencing pair table and find largest prefix <= limit_end.
+    if size >= MIN_SCAN_PAYLOAD_SPAN && offset >= ROM_HEADER_END as usize {
+        if let Some(target_ptr) = ROM_BUS_BASE.checked_add(offset as u32) {
+            let needle = target_ptr.to_le_bytes();
+            let mut pos = 0usize;
+            while pos + 4 <= rom.len() {
+                if rom[pos..pos + 4] == needle {
+                    for (tbl_off, size_first) in [
+                        (Some(pos), false),
+                        (pos.checked_sub(4), true),
+                    ] {
+                        let Some(tbl_off) = tbl_off else { continue };
+                        if let Some(m) =
+                            validate_abs_rom_at(rom, tbl_off, size_first, MIN_SCAN_PAYLOAD_SPAN)
+                        {
+                            if m.payload_offset == offset && m.payload_len == size {
+                                let mut best: Option<usize> = None;
+                                for k in MIN_ENTRIES..=m.entries.len() {
+                                    let e = m.entries[k - 1];
+                                    let entry_end = (e.offset - ROM_BUS_BASE) as usize + e.size as usize;
+                                    let trimmed = entry_end.saturating_sub(offset);
+                                    if trimmed <= max_size && trimmed >= MIN_SCAN_PAYLOAD_SPAN {
+                                        best = Some(trimmed);
+                                    } else if trimmed > max_size {
+                                        break;
+                                    }
+                                }
+                                if best.is_some() {
+                                    return best;
+                                }
+                            }
+                        }
+                    }
+                }
+                pos += 4;
+            }
+        }
+    }
+
+    None
 }
 
 /// Parse and validate a self-contained `(offset, size)` pair-table archive (`RelStart` or `RelEnd`)
@@ -431,10 +533,28 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> 
         })?;
     let slice = &rom[offset..end];
 
-    // 1. Self-contained RelStart or RelEnd archive.
+    // 1. Self-contained RelStart or RelEnd archive (full extent or entry-aligned trimmed prefix).
     if let Ok(parsed) = parse(slice) {
         if parsed.consumed_end() == size {
             return Ok(());
+        }
+    }
+    if size >= MIN_SCAN_PAYLOAD_SPAN {
+        if let Ok(full) = parse(&rom[offset..]) {
+            if size < full.consumed_end() {
+                for k in MIN_ENTRIES..=full.entries.len() {
+                    if let Some((entry_end, pay_span)) =
+                        self_contained_entry_end(full.mode, &full.entries, k - 1)
+                    {
+                        if entry_end == size && pay_span >= MIN_SCAN_PAYLOAD_SPAN {
+                            return Ok(());
+                        }
+                        if entry_end > size {
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -458,7 +578,16 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> 
                     if let Some(m) =
                         validate_abs_rom_at(rom, pos, false, MIN_SCAN_PAYLOAD_SPAN)
                     {
-                        if m.payload_offset == offset && m.payload_len == size {
+                        if m.payload_offset == offset
+                            && (m.payload_len == size
+                                || m.entries.iter().enumerate().skip(MIN_ENTRIES - 1).any(
+                                    |(_, e)| {
+                                        let entry_end =
+                                            (e.offset - ROM_BUS_BASE) as usize + e.size as usize;
+                                        entry_end.saturating_sub(offset) == size
+                                    },
+                                ))
+                        {
                             return Ok(());
                         }
                     }
@@ -466,7 +595,16 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> 
                         if let Some(m) =
                             validate_abs_rom_at(rom, pos - 4, true, MIN_SCAN_PAYLOAD_SPAN)
                         {
-                            if m.payload_offset == offset && m.payload_len == size {
+                            if m.payload_offset == offset
+                                && (m.payload_len == size
+                                    || m.entries.iter().enumerate().skip(MIN_ENTRIES - 1).any(
+                                        |(_, e)| {
+                                            let entry_end = (e.offset - ROM_BUS_BASE) as usize
+                                                + e.size as usize;
+                                            entry_end.saturating_sub(offset) == size
+                                        },
+                                    ))
+                            {
                                 return Ok(());
                             }
                         }
@@ -731,5 +869,32 @@ mod tests {
         }
         rom.extend_from_slice(&code);
         assert!(scan_offset_size_pair_tables(&rom).is_empty());
+    }
+
+    #[test]
+    fn trim_to_limit_and_validate_prefix_rel_start() {
+        let n = 16usize;
+        let entry_sz = 1024usize;
+        let mut blob = Vec::new();
+        let mut cursor = n * 8;
+        for _ in 0..n {
+            blob.extend_from_slice(&(cursor as u32).to_le_bytes());
+            blob.extend_from_slice(&(entry_sz as u32).to_le_bytes());
+            cursor += entry_sz;
+        }
+        blob.extend_from_slice(&synthetic_payload_bytes(n * entry_sz, 77));
+
+        let mut rom = vec![0xFFu8; 0x200];
+        rom.extend_from_slice(&blob);
+        rom.extend_from_slice(&[0xFFu8; 0x200]);
+
+        // Higher-priority asset overlaps midway through entry 12 (0-indexed).
+        let overlap_start = 0x200 + n * 8 + 12 * entry_sz + 128;
+        let trimmed = trim_to_limit(&rom, 0x200, blob.len(), overlap_start)
+            .expect("should trim cleanly to entry 12 start");
+        assert_eq!(trimmed, n * 8 + 12 * entry_sz);
+        validate_in_rom(&rom, 0x200, trimmed).expect("trimmed prefix must validate in rom");
+        // Non-entry-aligned size must still fail validation.
+        assert!(validate_in_rom(&rom, 0x200, trimmed - 64).is_err());
     }
 }

@@ -253,6 +253,106 @@ pub fn scan_capcom_rmf_bank(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     hits
 }
 
+/// Validate a standalone `studio.capcom-rmf-bank` descriptor table slice without full ROM context.
+///
+/// For full ROM-aware verification (both descriptor tables and compressed LZ data banks with
+/// per-entry `compress.capcom-rmf-lz` decompression), use [`validate_in_rom`].
+pub fn validate_descriptor_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < ENTRY_SIZE * MIN_ENTRIES || !slice.len().is_multiple_of(ENTRY_SIZE) {
+        return Err(Error::InvalidField {
+            what: "capcom-rmf-bank descriptor table size",
+            value: slice.len() as u64,
+        });
+    }
+    let count = slice.len() / ENTRY_SIZE;
+    if count > MAX_ENTRIES {
+        return Err(Error::InvalidField {
+            what: "capcom-rmf-bank entry_count",
+            value: count as u64,
+        });
+    }
+    let rel0 = u32_at(slice, 0)? as usize;
+    let sz0 = usize::from(u16_at(slice, 4)?);
+    let fl0 = u16_at(slice, 6)?;
+    if rel0 != 0 || sz0 < 32 || fl0 != 0 {
+        return Err(Error::InvalidField {
+            what: "capcom-rmf-bank entry0",
+            value: rel0 as u64,
+        });
+    }
+    let mut forward_steps = 0usize;
+    let mut prev_rel = 0usize;
+    for idx in 0..count {
+        let eoff = idx * ENTRY_SIZE;
+        let rel = u32_at(slice, eoff)? as usize;
+        let sz = usize::from(u16_at(slice, eoff + 4)?);
+        let fl = u16_at(slice, eoff + 6)?;
+        if sz == 0 || fl != 0 || (rel & 3) != 0 {
+            return Err(Error::InvalidField {
+                what: "capcom-rmf-bank descriptor entry",
+                value: idx as u64,
+            });
+        }
+        if idx > 0 && rel > prev_rel {
+            forward_steps += 1;
+        }
+        prev_rel = rel;
+    }
+    if forward_steps < MIN_ENTRIES / 2 {
+        return Err(Error::InvalidField {
+            what: "capcom-rmf-bank forward_steps",
+            value: forward_steps as u64,
+        });
+    }
+    Ok(())
+}
+
+fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> {
+    let _end = offset
+        .checked_add(size)
+        .filter(|&e| e <= rom.len())
+        .ok_or(Error::Truncated {
+            offset,
+            needed: size,
+            available: rom.len().saturating_sub(offset),
+        })?;
+    if size < ENTRY_SIZE * MIN_ENTRIES || (offset & 3) != 0 {
+        return Err(Error::InvalidField {
+            what: "capcom-rmf-bank extent",
+            value: offset as u64,
+        });
+    }
+    for ext in scan_capcom_rmf_bank(rom) {
+        if ext.offset == offset && ext.size == size {
+            return Ok(());
+        }
+    }
+    Err(Error::InvalidField {
+        what: "capcom-rmf-bank validate_in_rom failed",
+        value: offset as u64,
+    })
+}
+
+/// Validate a `studio.capcom-rmf-bank` descriptor table or compressed LZ data bank extent inside
+/// `rom` (with bank-switched multi-cart sub-ROM fallback).
+pub fn validate_in_rom(rom: &[u8], offset: usize, size: usize) -> Result<()> {
+    if validate_in_rom_direct(rom, offset, size).is_ok() {
+        return Ok(());
+    }
+    for sub in crate::scan_multicart_subroms(rom) {
+        if offset >= sub.offset && offset.saturating_add(size) <= sub.offset + sub.length {
+            let sub_slice = &rom[sub.offset..sub.offset + sub.length];
+            if validate_in_rom_direct(sub_slice, offset - sub.offset, size).is_ok() {
+                return Ok(());
+            }
+        }
+    }
+    Err(Error::InvalidField {
+        what: "capcom-rmf-bank validate_in_rom failed",
+        value: offset as u64,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::align_up_4;
@@ -294,5 +394,13 @@ mod tests {
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[0].offset, tbl_off);
         assert_eq!(hits[1].offset, data_base);
+
+        // Both descriptor table and LZ data bank validate in ROM, while wrong extents fail.
+        validate_in_rom(&rom, hits[0].offset, hits[0].size).expect("validate table in rom");
+        validate_in_rom(&rom, hits[1].offset, hits[1].size).expect("validate data bank in rom");
+        validate_descriptor_table_slice(&rom[hits[0].offset..hits[0].offset + hits[0].size])
+            .expect("validate descriptor table slice");
+        assert!(validate_in_rom(&rom, hits[0].offset, hits[0].size + 8).is_err());
+        assert!(validate_in_rom(&rom, 0x1000, 256).is_err());
     }
 }

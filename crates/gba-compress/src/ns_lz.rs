@@ -60,7 +60,11 @@ pub fn decode_ns_lz_with_stats(
         .unwrap_or(max_output)
         .min(max_output)
         .min(NS_LZ_MAX_OUTPUT);
-    let mut out = Vec::with_capacity(exact_output.unwrap_or(input.len() * 2).min(cap));
+    let mut out = Vec::with_capacity(
+        exact_output
+            .unwrap_or_else(|| input.len().saturating_mul(2))
+            .min(cap),
+    );
     let mut pos = 0usize;
     let mut bit_buf = 0u8;
     let mut bit_cnt = 0u8;
@@ -331,5 +335,31 @@ mod tests {
         // Flag 0b0000_0000 -> short match (len=2, dist=1) with empty output buffer.
         let bad = [0x00, 0x00];
         assert!(decode_ns_lz(&bad, NS_LZ_MAX_OUTPUT).is_err());
+    }
+
+    #[test]
+    fn roundtrip_unframed_cli_decode_ns_lz() {
+        let mut src = Vec::new();
+        src.extend_from_slice(b"EPOCH_SUNSOFT_NS_LZ_UNFRAMED_CLI_ROUNDTRIP_");
+        for _ in 0..8 {
+            src.extend_from_slice(b"TILE0123456789AB");
+        }
+        src.extend_from_slice(&[0xCC; 32]);
+        let enc = encode_ns_lz(&src).expect("encode_ns_lz");
+        let dec = decode_ns_lz(&enc, NS_LZ_MAX_OUTPUT).expect("unframed decode_ns_lz");
+        assert_eq!(dec.bytes, src);
+        assert_eq!(dec.consumed, enc.len());
+    }
+
+    #[test]
+    fn rejects_empty_and_truncated_inputs() {
+        assert!(decode_ns_lz(&[], NS_LZ_MAX_OUTPUT).is_err());
+        assert!(decode_ns_lz_with_stats(&[], NS_LZ_MAX_OUTPUT, Some(1)).is_err());
+        // Flag bit 1 (literal) with no literal byte following.
+        assert!(decode_ns_lz(&[0x80], NS_LZ_MAX_OUTPUT).is_err());
+        // Flag bits 0,1 (long match) with only 1 of 2 parameter bytes.
+        assert!(decode_ns_lz(&[0x40, 0x00], NS_LZ_MAX_OUTPUT).is_err());
+        // Flag bits 0,0,0,0 (short match) with missing distance byte.
+        assert!(decode_ns_lz(&[0x00], NS_LZ_MAX_OUTPUT).is_err());
     }
 }

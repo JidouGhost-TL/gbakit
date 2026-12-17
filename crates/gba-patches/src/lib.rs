@@ -3,7 +3,7 @@
 //! All patches in this crate are micro-patches (14–55 bytes) reverse-engineered strictly
 //! from clean-room static analysis and verified live in headless mGBA.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use formatkit_core::Result;
 use formatkit_patch::ips::{ApplyOptions, Patch};

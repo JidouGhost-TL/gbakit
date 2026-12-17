@@ -1,4 +1,4 @@
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use std::env;
 use std::fs;
@@ -4283,7 +4283,7 @@ enum Commands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
-    /// List, decode, and encode GBA BIOS and studio compression streams (26 codecs)
+    /// List, decode, and encode GBA BIOS and studio compression streams (run `gbakit compress list` for all codecs)
     Compress {
         #[command(subcommand)]
         command: compress_cli::CompressCommands,
