@@ -18,7 +18,7 @@ use gbakit::compress::{
     decode_impa, decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz, decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle,
-    decode_namco_dict13, decode_natsume_le, decode_nsp8,
+    decode_namco_dict13, decode_natsume_le, decode_nsp8, decode_vanguard_lzss,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_raylight_pucrunch,
     decode_razorback_pucrunch, decode_refpack, decode_rle, decode_rle_excl,
     decode_rnc2, decode_sgga, decode_ff6_lzss, decode_shinen_lzsh, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
@@ -37,7 +37,7 @@ use gbakit::compress::{
     encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz, encode_konami_dict,
     encode_konami_lzff, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lh5_raw_framed, encode_lz11, encode_lz77, encode_lz77_vram,
     encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_lz, encode_mobius_lz12, encode_mobius_rle,
-    encode_namco_dict13, encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
+    encode_namco_dict13, encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff, encode_vanguard_lzss,
     encode_rare_huff50, encode_raylight_pucrunch, encode_razorback_pucrunch, encode_refpack,
     encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
     encode_sgga_raw, encode_ff6_lzss, encode_shinen_lzsh, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
@@ -54,6 +54,7 @@ use gbakit::compress::{
     IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
     MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, NAMCO_DICT13_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
+    VANGUARD_LZSS_MAX_OUTPUT,
     RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
     HELIXE_BITMASK_RLE_MAX_OUTPUT, SGGA_MAX_OUTPUT, FF6_LZSS_MAX_OUTPUT, SHINEN_LZSH_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
@@ -563,6 +564,13 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["namco-dict13", "namco_dict13", "dict13"],
         description: "Namco 13-bit MSB-first packed dictionary bitstream with 0x1FFF EOS (Mojipittan Advance)",
+    },
+    CodecDescriptor {
+        id: "compress.vanguard-lzss",
+        decode: true,
+        encode: true,
+        aliases: &["vanguard-lzss", "vanguard_lzss"],
+        description: "Vanguard / Bandai Okumura 4096-byte zero-initialized LZSS (init 0xFEE, SD Gundam G Generation Advance)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -1119,6 +1127,11 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 decode_namco_dict13(slice, NAMCO_DICT13_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.namco-dict13", out.bytes, out.consumed))
         }
+        "vanguard-lzss" | "vanguard_lzss" | "compress.vanguard-lzss" => {
+            let out =
+                decode_vanguard_lzss(slice, VANGUARD_LZSS_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.vanguard-lzss", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1470,6 +1483,10 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "namco-dict13" | "namco_dict13" | "dict13" | "compress.namco-dict13" => {
             let bytes = encode_namco_dict13(data).map_err(|e| e.to_string())?;
             Ok(("compress.namco-dict13", bytes))
+        }
+        "vanguard-lzss" | "vanguard_lzss" | "compress.vanguard-lzss" => {
+            let bytes = encode_vanguard_lzss(data).map_err(|e| e.to_string())?;
+            Ok(("compress.vanguard-lzss", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;

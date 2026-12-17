@@ -376,6 +376,14 @@ Formats:
     Graphic State column-span 8bpp sprite banks indexed by ROM pointer tables with 8-byte headers and single-span vertical columns (Dark Arena, Cruis'n Velocity)
   - compress.namco-dict13 [compress] (tier 3): parse, decode, reproduce
     Namco 13-bit MSB-first packed dictionary bitstream with 0x1FFF end-of-stream sentinel and monotonic pointer-table index (Kotoba no Puzzle: Mojipittan Advance)
+  - compress.vanguard-lzss [compress] (tier 3): parse, decode, reproduce
+    Vanguard / Bandai Okumura 4096-byte zero-initialized LZSS (init 0xFEE, Thumb 0x08001A84 in SD Gundam G Generation Advance)
+  - video.gba-framechain-fmv [video] (tier 3): parse, reproduce
+    Commercial GBA frame-chained FMV container with 16-byte header and BE24 length-prefixed I/P frames + 0x00000000 trailers (Totally Spies!, Spider-Man 2, 2-in-1 Spider-Man, Kim Possible 2 & 3, Ed Edd n Eddy, The Ant Bully)
+  - video.konami-mugenborg-movie [video] (tier 3): parse, decode, reproduce
+    Konami Mugenborg paletted LZ movie container with 12-byte header and per-frame 256-color BGR555 palette + compress.konami-mugenborg-lz bitmap frames (Mugenborg)
+  - studio.vanguard-bg-pack [studio] (tier 3): parse, decode, reproduce
+    Vanguard / Bandai self-contained 4bpp/8bpp background tilemap + raw/compress.vanguard-lzss tiles + BGR555 palette packs (SD Gundam G Generation Advance)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode

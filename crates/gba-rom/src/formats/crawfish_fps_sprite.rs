@@ -125,6 +125,9 @@ fn verify_columns(
         } else {
             span
         };
+        if expected_end < start || expected_end > span {
+            return false;
+        }
         if expected_end == start {
             // Shared/empty column offset; must start with 0xFF.
             if col_data[start] != 0xFF {
