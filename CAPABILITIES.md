@@ -418,11 +418,11 @@ Formats:
     Mind's Eye Productions OAM sprite tile banks packing headerless compress.mindseye-lz bitstreams indexed by 12-byte/8-byte animation tables (Sheep)
   - studio.amusement-vision-chunk [studio] (tier 3): parse, decode, reproduce
     Amusement Vision IFF-END tagged asset containers (BG0/BG1/BG10/CHRB/CHAR/PAL + END) with byte-exact Okumura LZSS MAPS tilemap verification (Shining Force: Resurrection of the Dark Dragon)
-  - compress.ns-lz [compression] (tier 3): parse, decode, reproduce
+  - compress.ns-lz [compress] (tier 3): parse, decode, reproduce
     Epoch / Sunsoft ns\xFF\xFF 2-mode MSB-first bitstream LZSS (Thumb 0x08006DBC in Shanghai Advance & Angelic Layer)
   - studio.ns-pack [studio] (tier 3): parse, decode, reproduce
     Epoch / Sunsoft 32-byte-headered ns\xFF\xFF named compressed asset packs wrapping compress.ns-lz (Shanghai Advance, Kidou Tenshi Angelic Layer)
-  - compress.capcom-rmf-lz [compression] (tier 3): parse, decode, reproduce
+  - compress.capcom-rmf-lz [compress] (tier 3): parse, decode, reproduce
     Capcom Rockman & Forte / Mega Man & Bass MSB-first flag-byte LZ77 with 6-bit length and 10-bit distance (Thumb 0x08002880)
   - studio.capcom-rmf-bank [studio] (tier 3): parse, decode
     Capcom Rockman & Forte / Mega Man & Bass 8-byte descriptor tables and contiguous 4B-aligned compress.capcom-rmf-lz banks

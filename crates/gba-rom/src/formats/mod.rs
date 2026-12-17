@@ -1916,11 +1916,7 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             check_roundtrip(format_id, &slice[..asset.consumed_len], &repacked)
         }
         FORMAT_ID_CAPCOM_RMF_BANK => {
-            if slice.len() < 128 {
-                Err("Capcom RMF bank slice too small".to_string())
-            } else {
-                Ok(())
-            }
+            capcom_rmf_bank::validate_descriptor_table_slice(slice).map_err(|e| e.to_string())
         }
         FORMAT_ID_WILL_SPRITE_PACK => {
             let asset = will_sprite_pack::parse_will_sprite_pack(slice).map_err(|e| e.to_string())?;

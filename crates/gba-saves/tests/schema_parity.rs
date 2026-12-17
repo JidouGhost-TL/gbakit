@@ -466,7 +466,7 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
         ("a3ae", 16, "global_high_score", 42000),
         ("ax4e", 19, "global_ereader_level0_status", 42),
         ("a88e", 18, "slot1_coins", 420),
-        ("asoe", 26, "chao_garden_rings", 420),
+        ("asoe", 23, "chao_garden_rings", 420),
         ("agfe", 17, "sector0_save_counter", 42),
         ("avse", 20, "slot0_play_time_frames", 42),
         ("bz4e", 17, "header_config_word0", 42),

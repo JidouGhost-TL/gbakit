@@ -1,8 +1,8 @@
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 use std::env;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn git_output(args: &[&str]) -> Option<String> {
@@ -43,11 +43,64 @@ fn parse_formatkit_version() -> String {
     "0.1.17".to_string()
 }
 
+fn resolve_git_dir(repo_root: &Path) -> Option<PathBuf> {
+    let dot_git = repo_root.join(".git");
+    if dot_git.is_dir() {
+        return Some(dot_git);
+    }
+    if dot_git.is_file() {
+        let contents = fs::read_to_string(&dot_git).ok()?;
+        let gitdir = contents.trim().strip_prefix("gitdir:")?.trim();
+        let path = Path::new(gitdir);
+        return Some(if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            repo_root.join(path)
+        });
+    }
+    None
+}
+
+fn emit_git_rerun_hints(repo_root: &Path) {
+    let Some(git_dir) = resolve_git_dir(repo_root) else {
+        return;
+    };
+    let head_path = git_dir.join("HEAD");
+    if !head_path.exists() {
+        return;
+    }
+    println!("cargo:rerun-if-changed={}", head_path.display());
+
+    if let Ok(head_contents) = fs::read_to_string(&head_path) {
+        if let Some(ref_rel) = head_contents.trim().strip_prefix("ref:") {
+            let ref_rel = ref_rel.trim();
+            // In a worktree, refs live in the common git dir (`commondir`) if not in `git_dir`.
+            let direct_ref = git_dir.join(ref_rel);
+            if direct_ref.exists() {
+                println!("cargo:rerun-if-changed={}", direct_ref.display());
+            } else if let Ok(common_rel) = fs::read_to_string(git_dir.join("commondir")) {
+                let common_dir = git_dir.join(common_rel.trim());
+                let common_ref = common_dir.join(ref_rel);
+                if common_ref.exists() {
+                    println!("cargo:rerun-if-changed={}", common_ref.display());
+                }
+                let packed_refs = common_dir.join("packed-refs");
+                if packed_refs.exists() {
+                    println!("cargo:rerun-if-changed={}", packed_refs.display());
+                }
+            } else {
+                let packed_refs = git_dir.join("packed-refs");
+                if packed_refs.exists() {
+                    println!("cargo:rerun-if-changed={}", packed_refs.display());
+                }
+            }
+        }
+    }
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=../../Cargo.toml");
-    if Path::new("../../.git/HEAD").exists() {
-        println!("cargo:rerun-if-changed=../../.git/HEAD");
-    }
+    emit_git_rerun_hints(Path::new("../.."));
 
     let git_commit = git_output(&["rev-parse", "--short=16", "HEAD"]).unwrap_or_default();
     let git_dirty = Command::new("git")

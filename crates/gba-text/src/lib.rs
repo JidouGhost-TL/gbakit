@@ -9,7 +9,7 @@
 //! - Camelot 255-tree context-sensitive bigram Huffman text decode/encode/replace (*Golden Sun*).
 //! - 1bpp and 2bpp bitmap/VWF font sheet PNG/PPM dump/replace and VWF width table tools.
 
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 
 pub mod camelot;
 pub mod charmap;

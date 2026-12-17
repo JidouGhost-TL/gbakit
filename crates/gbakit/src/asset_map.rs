@@ -12,10 +12,10 @@ use std::path::Path;
 
 use crate::schema_data::{decode_schema_json, verify_schema_data, FORMAT_ID_DATA_SCHEMA};
 use gba_compress::{
-    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_bpe_marvelous,
-    decode_bpe_namco,
-    decode_camelot_format0, decode_camelot_format1, decode_camelot_format1_raw,
-    decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
+    decode_a2m_lzss, decode_artoon_pack, decode_at4p, decode_av_chas, decode_banpresto_fc_lz,
+    decode_bpe_marvelous, decode_bpe_namco, decode_camelot_format0, decode_camelot_format1,
+    decode_camelot_format1_raw, decode_camelot_format2, decode_camelot_lz, decode_capcom_rmf_lz,
+    decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
     decode_eighting_lz,
     decode_exient_dpcm4, decode_ez00, decode_griptonite_huff, decode_griptonite_m3,
@@ -25,7 +25,8 @@ use gba_compress::{
     decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle, decode_metro3d_rle,
     decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle,
     decode_konami_kce_lz, decode_konami_kce_lz4, decode_namco_dict13, decode_natsume_le,
-    decode_nsp8, decode_pocket_aplib, decode_srw_affine, decode_vanguard_lzss,
+    decode_ns_lz, decode_nsp8, decode_pocket_aplib, decode_srw_affine, decode_tdk_be24_lz,
+    decode_vanguard_lzss,
     decode_ff6_lzss, decode_shinen_lzsh, decode_shinen_lzss, decode_tose_mdtp, decode_will_pack,
     decode_artoon_be24_lzss, decode_zlib_notrailer,
     decode_helixe_bitmask_rle, decode_griptonite_lzrle, decode_griptonite_lzrle_v1, decode_raylight_pucrunch, decode_refpack,
@@ -37,13 +38,14 @@ use gba_compress::{
     decode_vv_rle_tilemap,
     decode_webfoot_lz,
     decode_winkysoft_lz, decode_youkaidou_lzss, ARTOON_PACK_MAX_OUTPUT, AV_CHAS_MAX_OUTPUT,
-    BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
+    BANPRESTO_FC_LZ_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT, CAPCOM_RMF_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT, CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT,
     EIGHTING_4BPP_MAX_OUTPUT, EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, HUDSON80_MAX_OUTPUT,
     HUMANSOFT_LZ_MAX_OUTPUT, IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT,
     HELIXE_BITMASK_RLE_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT, KONAMI_MUGENBORG_LZ_MAX_OUTPUT,
-    LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, SHINEN_LZSS_MAX_OUTPUT,
-    SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TONKINHOUSE_LZ_MAX_OUTPUT,
+    LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MAGIC_RLE_EXCL, NS_LZ_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
+    SPD1_RLE_MAX_OUTPUT, TAKARA_DPCM_MAX_OUTPUT, TDK_BE24_LZ_MAX_OUTPUT,
+    TONKINHOUSE_LZ_MAX_OUTPUT,
     VISUAL_IMPACT_RNC2_MAX_OUTPUT, YOUKAIDOU_LZSS_MAX_OUTPUT,
     MINDSEYE_LZ_MAX_OUTPUT, MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, NAMCO_DICT13_MAX_OUTPUT,
     PUCRUNCH_MAX_OUTPUT, POCKET_APLIB_MAX_OUTPUT, SRW_AFFINE_MAX_OUTPUT, VANGUARD_LZSS_MAX_OUTPUT,
@@ -671,6 +673,105 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
     }
 }
 
+/// Unified priority table for studio formats shared across both depth-0
+/// `scan_all_studio_formats` emission and depth-1 `subrom_entry_priority`.
+///
+/// Returns `Some(prio)` for studio formats with an explicit tier (`90`, `89`, `88`, or `80`),
+/// and `None` for formats that fall through to the caller's default tier (`87` at depth-0).
+fn studio_format_priority(format_id: &str) -> Option<u8> {
+    match format_id {
+        FORMAT_ID_PIFF_RBHF
+        | FORMAT_ID_ROCKET_2N
+        | FORMAT_ID_MISTIC_BURP
+        | FORMAT_ID_MAGICPOCKETS_VFS
+        | FORMAT_ID_TORUS_DPAK
+        | FORMAT_ID_INDEPENDENT_ARTS_DAUP
+        | FORMAT_ID_VISUAL_IMPACT_VFS
+        | FORMAT_ID_VISUAL_IMPACT_VFS_V1
+        | FORMAT_ID_HALFBRICK_HBPAK
+        | FORMAT_ID_FIRE_EMBLEM_HUFF
+        | FORMAT_ID_CHUNSOFT_SIRO
+        | FORMAT_ID_WILL_SPRITE_PACK => Some(90),
+        FORMAT_ID_MASS_MEDIA_ADPCM
+        | FORMAT_ID_CAMELOT_M4A_DPCM
+        | FORMAT_ID_BACKBONE_INDEXED_TILEBANK
+        | FORMAT_ID_FLUID_TILEMAP_BANK
+        | FORMAT_ID_VIRTUCRAFT_SPRITE_BANK
+        | FORMAT_ID_MAJESCO_BOXING_BANK
+        | FORMAT_ID_METRO3D_ANIM_BANK
+        | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
+        | FORMAT_ID_VV_3D_ANIM_BANK
+        | FORMAT_ID_SCRABBLE_DICT
+        | FORMAT_ID_AV_SPRITE_BANK
+        | FORMAT_ID_HELIXE_3D_ANIM_BANK
+        | FORMAT_ID_HELIXE_BITMASK_TILEBANK
+        | FORMAT_ID_MARVELOUS_LZ_BANK
+        | FORMAT_ID_BROWNIE_U16_BANK
+        | FORMAT_ID_M4A_ELF_ADPCM4
+        | FORMAT_ID_BROWNIE_SJIS_SCRIPT
+        | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
+        | FORMAT_ID_VIDEO_VV_AF12_LZ77
+        | FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG
+        | FORMAT_ID_COMM10_LH5_TEXT_BANK
+        | FORMAT_ID_COMM10_HUFF_TEXT_BANK
+        | FORMAT_ID_SHINEN_LZSH
+        | FORMAT_ID_WILL_PACK
+        | FORMAT_ID_FF6_LZSS
+        | FORMAT_ID_TOSE_MDTP
+        | FORMAT_ID_FULLFAT_3D_MODEL
+        | FORMAT_ID_CRAWFISH_FPS_SPRITE
+        | FORMAT_ID_GRAPHICSTATE_COL_SPRITE
+        | FORMAT_ID_NAMCO_DICT13
+        | FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV
+        | FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE
+        | FORMAT_ID_VANGUARD_BG_PACK
+        | FORMAT_ID_MINDSEYE_SPRITE_BANK
+        | FORMAT_ID_KONAMI_KCE_PACK
+        | FORMAT_ID_AMUSEMENT_VISION_CHUNK
+        | FORMAT_ID_NS_PACK
+        | FORMAT_ID_CAPCOM_RMF_BANK
+        | FORMAT_ID_BANPRESTO_SRW_ANIM
+        | FORMAT_ID_ASMIK_MAJIN_PORTRAIT
+        | FORMAT_ID_ALPHADREAM_DIALOGUE
+        | FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST
+        | FORMAT_ID_POCKET_APLIB
+        | FORMAT_ID_CRAWFISH_ROW4_TILEBANK => Some(89),
+        FORMAT_ID_AUTODESK_FLIC
+        | FORMAT_ID_CULTURE_BRAIN_LZ_PACK
+        | FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
+        | FORMAT_ID_MASS_MEDIA_BOLT
+        | FORMAT_ID_EIGHTING_SPRITE_FRAME
+        | FORMAT_ID_KONAMI_MUGENBORG_GFX
+        | FORMAT_ID_MINDSEYE_LZ
+        | FORMAT_ID_GRIPTONITE_LZRLE
+        | FORMAT_ID_NINTENDO_BMG1
+        | FORMAT_ID_MOBIUS_LZ_TILESET
+        | FORMAT_ID_MOBIUS_SKEL_ANIM
+        | FORMAT_ID_ARTOON_BE24_LZSS
+        | FORMAT_ID_BPE
+        | FORMAT_ID_ZLIB_NOTRAILER
+        | FORMAT_ID_MTO_GTA_BANK
+        | FORMAT_ID_IN2GAMES_LZSS
+        | FORMAT_ID_SILICON_DREAMS_RLE
+        | FORMAT_ID_VISUAL_IMPACT_RNC2
+        | FORMAT_ID_SHINEN_LZSS
+        | FORMAT_ID_EIGHTING_LZ
+        | FORMAT_ID_STELLVIA_F2
+        | FORMAT_ID_SPD1_RLE
+        | FORMAT_ID_YOUKAIDOU_LZSS
+        | FORMAT_ID_TAKARA_DPCM
+        | FORMAT_ID_TONKINHOUSE_LZ
+        | FORMAT_ID_KONAMI_LZFF
+        | FORMAT_ID_TDK_BE24_LZ
+        | FORMAT_ID_BANPRESTO_FC_LZ
+        | FORMAT_ID_REFPACK
+        | FORMAT_ID_RAYLIGHT_PUCRUNCH
+        | FORMAT_ID_EIGHTING_KURURIN_LZ => Some(88),
+        FORMAT_ID_MOBIUS_SFX_PCM => Some(80),
+        _ => None,
+    }
+}
+
 /// Preserve the native scanner priority hierarchy when re-emitting recursive depth-1
 /// sub-ROM entries into the outer depth-0 overlap resolver so low-priority sub-ROM
 /// probes (e.g. 32-byte `gfx.gba-palette` at 60) never shadow higher-priority outer
@@ -686,88 +787,13 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
         }
         return 94;
     }
+    if let Some(fid) = format_id {
+        if let Some(p) = studio_format_priority(fid) {
+            return p;
+        }
+    }
     match format_id {
-        Some(
-            FORMAT_ID_PIFF_RBHF
-                | FORMAT_ID_ROCKET_2N
-                | FORMAT_ID_MISTIC_BURP
-                | FORMAT_ID_INDEPENDENT_ARTS_DAUP
-                | FORMAT_ID_VISUAL_IMPACT_VFS
-                | FORMAT_ID_VISUAL_IMPACT_VFS_V1
-                | FORMAT_ID_CHUNSOFT_SIRO,
-        ) => 90,
-        Some(
-            FORMAT_ID_BACKBONE_INDEXED_TILEBANK
-                | FORMAT_ID_FLUID_TILEMAP_BANK
-                | FORMAT_ID_VIRTUCRAFT_SPRITE_BANK
-                | FORMAT_ID_MAJESCO_BOXING_BANK
-                | FORMAT_ID_METRO3D_ANIM_BANK
-                | FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
-                | FORMAT_ID_VV_3D_ANIM_BANK
-                | FORMAT_ID_SCRABBLE_DICT
-                | FORMAT_ID_AV_SPRITE_BANK
-                | FORMAT_ID_HELIXE_3D_ANIM_BANK
-                | FORMAT_ID_HELIXE_BITMASK_TILEBANK
-                | FORMAT_ID_MARVELOUS_LZ_BANK
-                | FORMAT_ID_BROWNIE_U16_BANK
-                | FORMAT_ID_M4A_ELF_ADPCM4
-                | FORMAT_ID_BROWNIE_SJIS_SCRIPT
-                | FORMAT_ID_SKYWORKS_VOXEL_TERRAIN
-                | FORMAT_ID_VIDEO_VV_AF12_LZ77
-                | FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG
-                | FORMAT_ID_COMM10_LH5_TEXT_BANK
-                | FORMAT_ID_COMM10_HUFF_TEXT_BANK,
-        ) => 89,
-        Some(
-            FORMAT_ID_IN2GAMES_LZSS
-                | FORMAT_ID_SILICON_DREAMS_RLE
-                | FORMAT_ID_VISUAL_IMPACT_RNC2
-                | FORMAT_ID_SHINEN_LZSS
-                | FORMAT_ID_EIGHTING_LZ
-                | FORMAT_ID_STELLVIA_F2
-                | FORMAT_ID_SPD1_RLE
-                | FORMAT_ID_YOUKAIDOU_LZSS
-                | FORMAT_ID_TAKARA_DPCM
-                | FORMAT_ID_TONKINHOUSE_LZ
-                | FORMAT_ID_KONAMI_LZFF
-                | FORMAT_ID_TDK_BE24_LZ
-                | FORMAT_ID_BANPRESTO_FC_LZ
-                | FORMAT_ID_SHINEN_LZSH
-                | FORMAT_ID_WILL_PACK
-                | FORMAT_ID_FF6_LZSS
-                | FORMAT_ID_TOSE_MDTP
-                | FORMAT_ID_ARTOON_BE24_LZSS
-                | FORMAT_ID_BPE
-                | FORMAT_ID_ZLIB_NOTRAILER
-                | FORMAT_ID_FIRE_EMBLEM_HUFF
-                | FORMAT_ID_NINTENDO_BMG1
-                | FORMAT_ID_FULLFAT_3D_MODEL
-                | FORMAT_ID_MOBIUS_SKEL_ANIM
-                | FORMAT_ID_CRAWFISH_FPS_SPRITE
-                | FORMAT_ID_GRAPHICSTATE_COL_SPRITE
-                | FORMAT_ID_NAMCO_DICT13
-                | FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV
-                | FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE
-                | FORMAT_ID_VANGUARD_BG_PACK
-                | FORMAT_ID_BANPRESTO_SRW_ANIM
-                | FORMAT_ID_ASMIK_MAJIN_PORTRAIT
-                | FORMAT_ID_ALPHADREAM_DIALOGUE
-                | FORMAT_ID_MINDSEYE_SPRITE_BANK
-                | FORMAT_ID_KONAMI_KCE_PACK
-                | FORMAT_ID_AMUSEMENT_VISION_CHUNK
-                | FORMAT_ID_NS_PACK
-                | FORMAT_ID_CAPCOM_RMF_BANK
-                | FORMAT_ID_WILL_SPRITE_PACK
-                | FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST
-                | FORMAT_ID_POCKET_APLIB
-                | FORMAT_ID_CRAWFISH_ROW4_TILEBANK
-                | FORMAT_ID_REFPACK
-                | FORMAT_ID_RAYLIGHT_PUCRUNCH
-                | FORMAT_ID_GRIPTONITE_LZRLE
-                | FORMAT_ID_EIGHTING_KURURIN_LZ,
-        ) => 88,
         Some(FORMAT_ID_JPEG_DQT_RAW | FORMAT_ID_COMM10_KANJI_FONT | FORMAT_ID_MOBIUS_LZ) => 87,
-        Some(FORMAT_ID_MTO_GTA_BANK) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
         Some("rom.multiboot") => 89,
@@ -775,7 +801,17 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
         Some(FORMAT_ID_AUDIO_PCM8_POOL) => 44,
         Some(f) if f.starts_with("audio.") => 80,
         Some(f) if f.starts_with("compress.") => 70,
-        Some("gfx.gba-palette") => 53,
+        Some("gfx.gba-palette") => {
+            if entry_id.starts_with("sw_")
+                || entry_id.starts_with("ptr_sw_")
+                || entry_id.starts_with("sw_pal_")
+                || entry_id.starts_with("pal_tail_")
+            {
+                41
+            } else {
+                53
+            }
+        }
         Some(f) if f.starts_with("gfx.gba-vram-") => 64,
         Some(FORMAT_ID_TEXT_ASCII_TABLE | FORMAT_ID_TEXT_SJIS_TABLE) => 56,
         Some(FORMAT_ID_POINTER_TABLE) => 54,
@@ -793,6 +829,10 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 || entry_id.starts_with("grid2d_")
                 || entry_id.starts_with("uniform_tm_")
                 || entry_id.starts_with("solid_tiles")
+                || entry_id.starts_with("sw_")
+                || entry_id.starts_with("ptr_sw_")
+                || entry_id.starts_with("sw_pal_")
+                || entry_id.starts_with("pal_tail_")
             {
                 41
             } else if entry_id.starts_with("ptr_")
@@ -1153,74 +1193,7 @@ fn generate_asset_map_inner(
                     }
                 }
                 free_space.retain(|fs| fs.size > 0);
-                let priority = if ext.format_id == FORMAT_ID_PIFF_RBHF
-                    || ext.format_id == FORMAT_ID_ROCKET_2N
-                    || ext.format_id == FORMAT_ID_MISTIC_BURP
-                    || ext.format_id == FORMAT_ID_MAGICPOCKETS_VFS
-                    || ext.format_id == FORMAT_ID_TORUS_DPAK
-                    || ext.format_id == FORMAT_ID_INDEPENDENT_ARTS_DAUP
-                    || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS
-                    || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS_V1
-                    || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
-                    || ext.format_id == FORMAT_ID_FIRE_EMBLEM_HUFF
-                    || ext.format_id == FORMAT_ID_CHUNSOFT_SIRO
-                {
-                    90
-                } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM
-                    || ext.format_id == FORMAT_ID_CAMELOT_M4A_DPCM
-                    || ext.format_id == FORMAT_ID_VIRTUCRAFT_SPRITE_BANK
-                    || ext.format_id == FORMAT_ID_MAJESCO_BOXING_BANK
-                    || ext.format_id == FORMAT_ID_METRO3D_ANIM_BANK
-                    || ext.format_id == FORMAT_ID_MOBIUS_RLE_SPRITE_BANK
-                    || ext.format_id == FORMAT_ID_VIDEO_VV_AF12_LZ77
-                    || ext.format_id == FORMAT_ID_AUDIO_GRIPTONITE_MOD_SONG
-                    || ext.format_id == FORMAT_ID_SHINEN_LZSH
-                    || ext.format_id == FORMAT_ID_WILL_PACK
-                    || ext.format_id == FORMAT_ID_FF6_LZSS
-                    || ext.format_id == FORMAT_ID_TOSE_MDTP
-                    || ext.format_id == FORMAT_ID_FULLFAT_3D_MODEL
-                    || ext.format_id == FORMAT_ID_CRAWFISH_FPS_SPRITE
-                    || ext.format_id == FORMAT_ID_GRAPHICSTATE_COL_SPRITE
-                    || ext.format_id == FORMAT_ID_NAMCO_DICT13
-                    || ext.format_id == FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV
-                    || ext.format_id == FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE
-                    || ext.format_id == FORMAT_ID_VANGUARD_BG_PACK
-                    || ext.format_id == FORMAT_ID_MINDSEYE_SPRITE_BANK
-                    || ext.format_id == FORMAT_ID_KONAMI_KCE_PACK
-                    || ext.format_id == FORMAT_ID_AMUSEMENT_VISION_CHUNK
-                    || ext.format_id == FORMAT_ID_NS_PACK
-                    || ext.format_id == FORMAT_ID_CAPCOM_RMF_BANK
-                    || ext.format_id == FORMAT_ID_WILL_SPRITE_PACK
-                    || ext.format_id == FORMAT_ID_BANPRESTO_SRW_ANIM
-                    || ext.format_id == FORMAT_ID_ASMIK_MAJIN_PORTRAIT
-                    || ext.format_id == FORMAT_ID_ALPHADREAM_DIALOGUE
-                    || ext.format_id == FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST
-                    || ext.format_id == FORMAT_ID_POCKET_APLIB
-                    || ext.format_id == FORMAT_ID_CRAWFISH_ROW4_TILEBANK
-                {
-                    89
-                } else if ext.format_id == FORMAT_ID_AUTODESK_FLIC
-                    || ext.format_id == FORMAT_ID_CULTURE_BRAIN_LZ_PACK
-                    || ext.format_id == FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
-                    || ext.format_id == FORMAT_ID_MASS_MEDIA_BOLT
-                    || ext.format_id == FORMAT_ID_EIGHTING_SPRITE_FRAME
-                    || ext.format_id == FORMAT_ID_KONAMI_MUGENBORG_GFX
-                    || ext.format_id == FORMAT_ID_MINDSEYE_LZ
-                    || ext.format_id == FORMAT_ID_GRIPTONITE_LZRLE
-                    || ext.format_id == FORMAT_ID_NINTENDO_BMG1
-                    || ext.format_id == FORMAT_ID_MOBIUS_LZ_TILESET
-                    || ext.format_id == FORMAT_ID_MOBIUS_SKEL_ANIM
-                    || ext.format_id == FORMAT_ID_ARTOON_BE24_LZSS
-                    || ext.format_id == FORMAT_ID_BPE
-                    || ext.format_id == FORMAT_ID_ZLIB_NOTRAILER
-                    || ext.format_id == FORMAT_ID_MTO_GTA_BANK
-                {
-                    88
-                } else if ext.format_id == FORMAT_ID_MOBIUS_SFX_PCM {
-                    80
-                } else {
-                    87
-                };
+                let priority = studio_format_priority(ext.format_id).unwrap_or(87);
                 candidates.push(CandidateExtent {
                     priority,
                     offset: ext.offset,
@@ -1460,14 +1433,53 @@ fn generate_asset_map_inner(
 
     // BTreeMap keyed by start offset -> (end offset, CandidateExtent)
     let mut accepted: BTreeMap<usize, (usize, CandidateExtent)> = BTreeMap::new();
-    for cand in candidates {
+    for mut cand in candidates {
         let start = cand.offset;
-        let end = match start.checked_add(cand.size) {
+        let mut end = match start.checked_add(cand.size) {
             Some(e) if e <= rom.len() && cand.size > 0 => e,
             _ => continue,
         };
         if overlaps_existing(&accepted, start, end) {
-            continue;
+            // If a `studio.offset-size-pair-table` overlaps a higher-priority accepted extent
+            // strictly after `start` (e.g. a `studio.will-sprite-pack` starting inside its tail
+            // as in AKGE), trim cleanly to the last complete entry ending at or before that
+            // higher-priority extent instead of dropping the entire valid prefix.
+            if cand.format_id.as_deref() == Some(FORMAT_ID_OFFSET_SIZE_PAIR_TABLE) {
+                let start_covered = accepted
+                    .range(..=start)
+                    .next_back()
+                    .is_some_and(|(_, (prev_end, _))| *prev_end > start);
+                if !start_covered {
+                    if let Some((&next_start, _)) = accepted.range(start..end).next() {
+                        if let Some(trimmed_size) =
+                            gba_rom::formats::offset_size_pair_table::trim_to_limit(
+                                rom,
+                                start,
+                                cand.size,
+                                next_start,
+                            )
+                        {
+                            let trimmed_end = start + trimmed_size;
+                            if trimmed_end <= next_start
+                                && !overlaps_existing(&accepted, start, trimmed_end)
+                            {
+                                cand.size = trimmed_size;
+                                end = trimmed_end;
+                            } else {
+                                continue;
+                            }
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        continue;
+                    }
+                } else {
+                    continue;
+                }
+            } else {
+                continue;
+            }
         }
         accepted.insert(start, (end, cand));
     }
@@ -1491,6 +1503,16 @@ fn generate_asset_map_inner(
         collect_seq_len_prefixed_banks_in_gaps(rom, &mut accepted);
     }
 
+    let (cached_sorted_rom_ptr_targets, cached_rom_ptr_target_bitset) =
+        if depth == 0 || base_bus_addr == ROM_BUS_BASE {
+            (
+                gba_rom::formats::unaligned_scripts_and_text::collect_sorted_rom_ptr_targets(rom),
+                gba_rom::formats::unaligned_scripts_and_text::collect_rom_ptr_target_bitset(rom),
+            )
+        } else {
+            (Vec::new(), Vec::new())
+        };
+
     // 7e. Standalone contiguous string banks, PCM8 wave pools, and unclaimed fixed-stride
     // record tables over remaining unclaimed ROM gaps (Wave D3, prio 42..46).
     // Also runs at depth == 1 for bank-switched (`base_bus_addr == ROM_BUS_BASE`) multi-cart
@@ -1506,7 +1528,7 @@ fn generate_asset_map_inner(
         collect_low_entropy_struct_in_gaps(rom, &mut accepted);
         // 7g2. Context-aware sandwiched & palette-anchored raw graphics / tilemap / font
         // extender (Goal-95 Wave V1 Lever 1, prio 41 — strictly after I2 and before padding).
-        collect_sandwiched_gfx_in_gaps(rom, &mut accepted);
+        collect_sandwiched_gfx_in_gaps(rom, &cached_sorted_rom_ptr_targets, &mut accepted);
     }
 
     // 7h. Post-7g Pointer-Table Sibling Consensus over remaining unclaimed ROM gaps
@@ -1517,7 +1539,7 @@ fn generate_asset_map_inner(
     // 7h2. Post-consensus sandwiched/adjacent graphics pass so newly discovered
     // sibling-consensus graphics/palettes also bridge their immediate neighbors.
     if depth == 0 || base_bus_addr == ROM_BUS_BASE {
-        collect_sandwiched_gfx_in_gaps(rom, &mut accepted);
+        collect_sandwiched_gfx_in_gaps(rom, &cached_sorted_rom_ptr_targets, &mut accepted);
         // 7h3. Post-7h2 validated b1a/b1b solid-color tiles, uniform screenblocks,
         // padded 256-color RGB555 palette tails, and uniform 4-byte pointer/data tables.
         collect_b1_gfx_and_table_runs_in_gaps(rom, base_bus_addr, &probe_targets, &mut accepted);
@@ -1531,7 +1553,12 @@ fn generate_asset_map_inner(
     // unaligned pointer-bearing script/bytecode banks, and same-type sandwiched
     // `rom.data-table` / `text.gba-string-bank` bridging (prio 41..42 — strictly before padding).
     if depth == 0 || base_bus_addr == ROM_BUS_BASE {
-        collect_unaligned_scripts_and_text_in_gaps(rom, &mut accepted);
+        collect_unaligned_scripts_and_text_in_gaps(
+            rom,
+            &cached_sorted_rom_ptr_targets,
+            &cached_rom_ptr_target_bitset,
+            &mut accepted,
+        );
     }
 
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
@@ -4320,6 +4347,7 @@ fn collect_b1_gfx_and_table_runs_in_gaps(
 /// adjacent palettes/tilemaps/tiles.
 fn collect_sandwiched_gfx_in_gaps(
     rom: &[u8],
+    sorted_targets: &[usize],
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::sandwiched_gfx::{
@@ -4327,7 +4355,6 @@ fn collect_sandwiched_gfx_in_gaps(
         MAX_EDGE_ANCHORED_GAP_BYTES, MAX_SAME_TYPE_BRIDGE_BYTES, MIN_SANDWICHED_GAP_BYTES,
         MIN_SANDWICHED_SCAN_OFFSET,
     };
-    use gba_rom::formats::unaligned_scripts_and_text::collect_sorted_rom_ptr_targets;
 
     let min_bus = ROM_BUS_BASE + MIN_SANDWICHED_SCAN_OFFSET as u32;
     let max_bus = ROM_BUS_BASE + rom.len().min(gba_rom::MAX_ROM_SIZE) as u32;
@@ -4436,38 +4463,35 @@ fn collect_sandwiched_gfx_in_gaps(
     // Wave X2: Interior pointer-sliced raw graphics / tilemaps / palettes / bitmaps (`32 B ..= 8 KiB`)
     // across all remaining unclaimed gaps using sorted 4-byte-aligned `0x08/0x09xxxxxx` pointer targets.
     let ptr_gfx_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_GAP_BYTES);
-    if !ptr_gfx_gaps.is_empty() {
-        let sorted_targets = collect_sorted_rom_ptr_targets(rom);
-        if !sorted_targets.is_empty() {
-            let mut ptr_recovered = Vec::new();
-            for (gs, ge) in ptr_gfx_gaps {
-                for ext in scan_ptr_sliced_gfx_gap(rom, gs, ge, &sorted_targets) {
-                    ptr_recovered.push(ext);
-                }
+    if !ptr_gfx_gaps.is_empty() && !sorted_targets.is_empty() {
+        let mut ptr_recovered = Vec::new();
+        for (gs, ge) in ptr_gfx_gaps {
+            for ext in scan_ptr_sliced_gfx_gap(rom, gs, ge, sorted_targets) {
+                ptr_recovered.push(ext);
             }
-            for ext in ptr_recovered {
-                let start = ext.offset;
-                let end = start + ext.size;
-                if end <= rom.len() && !overlaps_existing(accepted, start, end) {
-                    accepted.insert(
-                        start,
-                        (
-                            end,
-                            CandidateExtent {
-                                priority: 41,
-                                offset: start,
-                                size: ext.size,
-                                id: format!("ptr_{}_{start:08x}", ext.kind.id_prefix()),
-                                status: AssetStatus::Identified,
-                                format_id: Some(ext.kind.format_id().to_string()),
-                                reserved_capacity: None,
-                                references: Vec::new(),
-                                mapping: None,
-                                verified: Some(true),
-                            },
-                        ),
-                    );
-                }
+        }
+        for ext in ptr_recovered {
+            let start = ext.offset;
+            let end = start + ext.size;
+            if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                accepted.insert(
+                    start,
+                    (
+                        end,
+                        CandidateExtent {
+                            priority: 41,
+                            offset: start,
+                            size: ext.size,
+                            id: format!("ptr_{}_{start:08x}", ext.kind.id_prefix()),
+                            status: AssetStatus::Identified,
+                            format_id: Some(ext.kind.format_id().to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        },
+                    ),
+                );
             }
         }
     }
@@ -4481,11 +4505,12 @@ fn collect_sandwiched_gfx_in_gaps(
 ///    (`text.gba-string-bank`, prio 41).
 fn collect_unaligned_scripts_and_text_in_gaps(
     rom: &[u8],
+    sorted_targets: &[usize],
+    ptr_bitset: &[u64],
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::unaligned_scripts_and_text::{
-        collect_rom_ptr_target_bitset, collect_sorted_rom_ptr_targets, extend_data_table_edge,
-        extend_text_edge, is_rom_ptr_target, scan_b4_tables_in_large_gap,
+        extend_data_table_edge, extend_text_edge, is_rom_ptr_target, scan_b4_tables_in_large_gap,
         scan_pointer_indexed_custom_tbl_text, scan_ptr_sliced_tables_and_text_in_gap,
         scan_unaligned_ptr_scripts_in_range, validate_adjacent_data_table_gap,
         validate_adjacent_text_gap, validate_b4_small_int_table_gap,
@@ -4743,7 +4768,6 @@ fn collect_unaligned_scripts_and_text_in_gaps(
     // plus sliding 512 B window `b4` scan in `> 8 KiB` gaps).
     let b4_gaps = unclaimed_gaps(rom.len(), accepted, MIN_B4_SMALL_INT_TABLE_BYTES);
     if !b4_gaps.is_empty() {
-        let ptr_bitset = collect_rom_ptr_target_bitset(rom);
         let is_table_anchor = |ext: &CandidateExtent| -> bool {
             matches!(
                 ext.format_id.as_deref(),
@@ -4759,7 +4783,7 @@ fn collect_unaligned_scripts_and_text_in_gaps(
                 continue;
             }
             let s = (gs.saturating_add(3)) & !3;
-            let ptr_anchored = is_rom_ptr_target(&ptr_bitset, s);
+            let ptr_anchored = is_rom_ptr_target(ptr_bitset, s);
             let adj_anchor = if ptr_anchored {
                 true
             } else {
@@ -4819,48 +4843,45 @@ fn collect_unaligned_scripts_and_text_in_gaps(
     // small-int/LUT, 0xFF-mask, pointer-bearing structs) & `text.gba-string-bank` (ASCII/Latin-1/
     // UTF-16LE/Shift-JIS) sub-spans (`64 B ..= 8 KiB`) across remaining unclaimed gaps.
     let ptr_slice_gaps = unclaimed_gaps(rom.len(), accepted, MIN_B4_SMALL_INT_TABLE_BYTES);
-    if !ptr_slice_gaps.is_empty() {
-        let sorted_targets = collect_sorted_rom_ptr_targets(rom);
-        if !sorted_targets.is_empty() {
-            let mut sliced_hits: Vec<(usize, usize, bool)> = Vec::new();
-            for (gs, ge) in ptr_slice_gaps {
-                for hit in scan_ptr_sliced_tables_and_text_in_gap(rom, gs, ge, &sorted_targets) {
-                    sliced_hits.push(hit);
-                }
+    if !ptr_slice_gaps.is_empty() && !sorted_targets.is_empty() {
+        let mut sliced_hits: Vec<(usize, usize, bool)> = Vec::new();
+        for (gs, ge) in ptr_slice_gaps {
+            for hit in scan_ptr_sliced_tables_and_text_in_gap(rom, gs, ge, sorted_targets) {
+                sliced_hits.push(hit);
             }
-            for (start, len, is_text) in sliced_hits {
-                let end = start + len;
-                if end <= rom.len() && !overlaps_existing(accepted, start, end) {
-                    let (id, fmt) = if is_text {
-                        (
-                            format!("ptr_slice_text_{start:08x}"),
-                            FORMAT_ID_TEXT_STRING_BANK,
-                        )
-                    } else {
-                        (
-                            format!("ptr_slice_table_{start:08x}"),
-                            FORMAT_ID_ROM_DATA_TABLE,
-                        )
-                    };
-                    accepted.insert(
-                        start,
-                        (
-                            end,
-                            CandidateExtent {
-                                priority: 41,
-                                offset: start,
-                                size: len,
-                                id,
-                                status: AssetStatus::Identified,
-                                format_id: Some(fmt.to_string()),
-                                reserved_capacity: None,
-                                references: Vec::new(),
-                                mapping: None,
-                                verified: Some(true),
-                            },
-                        ),
-                    );
-                }
+        }
+        for (start, len, is_text) in sliced_hits {
+            let end = start + len;
+            if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                let (id, fmt) = if is_text {
+                    (
+                        format!("ptr_slice_text_{start:08x}"),
+                        FORMAT_ID_TEXT_STRING_BANK,
+                    )
+                } else {
+                    (
+                        format!("ptr_slice_table_{start:08x}"),
+                        FORMAT_ID_ROM_DATA_TABLE,
+                    )
+                };
+                accepted.insert(
+                    start,
+                    (
+                        end,
+                        CandidateExtent {
+                            priority: 41,
+                            offset: start,
+                            size: len,
+                            id,
+                            status: AssetStatus::Identified,
+                            format_id: Some(fmt.to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        },
+                    ),
+                );
             }
         }
     }
@@ -8661,7 +8682,6 @@ fn test_decode_entry(
             | FORMAT_ID_KONAMI_KCE_PACK
             | FORMAT_ID_AMUSEMENT_VISION_CHUNK
             | FORMAT_ID_NS_PACK
-            | FORMAT_ID_CAPCOM_RMF_BANK
             | FORMAT_ID_WILL_SPRITE_PACK
             | FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST
             | FORMAT_ID_POCKET_APLIB
@@ -8740,6 +8760,10 @@ fn test_decode_entry(
             | FORMAT_ID_MASS_MEDIA_ADPCM
             | FORMAT_ID_MASS_MEDIA_BOLT => {
                 validate_studio_format_slice(fmt, slice)?;
+            }
+            FORMAT_ID_CAPCOM_RMF_BANK => {
+                gba_rom::formats::capcom_rmf_bank::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => {
                 gba_rom::formats::offset_size_pair_table::validate_in_rom(rom, off, slice.len())
@@ -9526,6 +9550,24 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         }
         "konami-lzff" | "konami_lzff" | "compress.konami-lzff" => {
             decode_konami_lzff(slice, KONAMI_LZFF_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "tdk-be24-lz" | "tdk_be24_lz" | "compress.tdk-be24-lz" => {
+            decode_tdk_be24_lz(slice, TDK_BE24_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
+            decode_banpresto_fc_lz(slice, BANPRESTO_FC_LZ_MAX_OUTPUT)
+                .map(|o| o.bytes)
+                .map_err(|e| e.to_string())
+        }
+        "ns-lz" | "ns_lz" | "compress.ns-lz" => decode_ns_lz(slice, NS_LZ_MAX_OUTPUT)
+            .map(|o| o.bytes)
+            .map_err(|e| e.to_string()),
+        "capcom-rmf-lz" | "capcom_rmf_lz" | "rmf-lz" | "compress.capcom-rmf-lz" => {
+            decode_capcom_rmf_lz(slice, CAPCOM_RMF_LZ_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
@@ -11936,6 +11978,10 @@ mod tests {
             FORMAT_ID_ZLIB,
             FORMAT_ID_RFX_RAR20,
             FORMAT_ID_EUROCOM_EDL,
+            FORMAT_ID_TDK_BE24_LZ,
+            FORMAT_ID_BANPRESTO_FC_LZ,
+            "compress.ns-lz",
+            "compress.capcom-rmf-lz",
         ];
 
         for fmt_id in all_compress_ids {
@@ -12000,6 +12046,31 @@ mod tests {
         edl_bytes.extend_from_slice(&sample);
         assert_eq!(
             decode_compressed_slice(FORMAT_ID_EUROCOM_EDL, &edl_bytes).expect("decode eurocom-edl"),
+            sample
+        );
+
+        let ns_bytes = gba_compress::encode_ns_lz(&sample).expect("encode ns-lz");
+        assert_eq!(
+            decode_compressed_slice("compress.ns-lz", &ns_bytes).expect("decode ns-lz"),
+            sample
+        );
+        let rmf_bytes = gba_compress::encode_capcom_rmf_lz(&sample).expect("encode capcom-rmf-lz");
+        assert_eq!(
+            decode_compressed_slice("compress.capcom-rmf-lz", &rmf_bytes)
+                .expect("decode capcom-rmf-lz"),
+            sample
+        );
+        let tdk_bytes = gba_compress::encode_tdk_be24_lz(&sample).expect("encode tdk-be24-lz");
+        assert_eq!(
+            decode_compressed_slice("compress.tdk-be24-lz", &tdk_bytes)
+                .expect("decode tdk-be24-lz"),
+            sample
+        );
+        let bfc_bytes =
+            gba_compress::encode_banpresto_fc_lz(&sample).expect("encode banpresto-fc-lz");
+        assert_eq!(
+            decode_compressed_slice("compress.banpresto-fc-lz", &bfc_bytes)
+                .expect("decode banpresto-fc-lz"),
             sample
         );
     }
@@ -12193,6 +12264,60 @@ mod tests {
             subrom_entry_priority(AssetStatus::Identified, Some(FORMAT_ID_POINTER_TABLE), "p");
         let pal_p = subrom_entry_priority(AssetStatus::Identified, Some("gfx.gba-palette"), "pal");
         assert!(vram_p > text_p && text_p > ptr_p && ptr_p > pal_p);
+
+        // Unified studio priorities: `studio.will-sprite-pack` (90) beats `compress.will-pack` (89).
+        assert_eq!(studio_format_priority(FORMAT_ID_WILL_SPRITE_PACK), Some(90));
+        assert_eq!(studio_format_priority(FORMAT_ID_WILL_PACK), Some(89));
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_WILL_SPRITE_PACK),
+                "sprite_pack_4sec_00100000"
+            ),
+            90
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_WILL_PACK),
+                "will_pack_00100000"
+            ),
+            89
+        );
+
+        // Depth-1 sandwiched/palette-tail heuristics must stay at prio 41 (never promoted to 58/53/47).
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_GFX_TILES_4BPP),
+                "sw_tiles4_00100000"
+            ),
+            41
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_GFX_TILES_4BPP),
+                "ptr_sw_tiles4_00100000"
+            ),
+            41
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some("gfx.gba-palette"),
+                "sw_pal_00100000"
+            ),
+            41
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some("gfx.gba-palette"),
+                "pal_tail_00100000"
+            ),
+            41
+        );
     }
 
     #[test]
