@@ -93,6 +93,7 @@ pub mod fire_emblem_huff;
 pub mod flightplan_arc;
 pub mod fluid_tilemap;
 pub mod fullfat_audio;
+pub mod gba_framechain_fmv;
 pub mod gba_video_containers;
 pub mod gif_embed;
 pub mod graphicstate_col_sprite;
@@ -127,6 +128,7 @@ pub mod konami_kce_lz2bit_table;
 pub mod konami_kce_vfs;
 pub mod konami_kceo_f0;
 pub mod konami_lzff;
+pub mod konami_mugenborg_movie;
 pub mod m4a_elf_adpcm4;
 pub mod namco_dict13;
 pub mod nintendo_bmg1;
@@ -206,6 +208,7 @@ pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
+pub mod vanguard_bg_pack;
 pub mod vanguard_pack;
 pub mod vd_dev_vc;
 pub mod virtucraft_sprite;
@@ -629,6 +632,15 @@ pub const FORMAT_ID_GRAPHICSTATE_COL_SPRITE: &str = "gfx.graphicstate-col-sprite
 
 /// Canonical format ID for Namco 13-bit MSB-first packed dictionary pools (`compress.namco-dict13`).
 pub const FORMAT_ID_NAMCO_DICT13: &str = "compress.namco-dict13";
+
+/// Canonical format ID for commercial GBA frame-chained FMV video containers (`video.gba-framechain-fmv`).
+pub const FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV: &str = "video.gba-framechain-fmv";
+
+/// Canonical format ID for Konami Mugenborg paletted LZ movie containers (`video.konami-mugenborg-movie`).
+pub const FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE: &str = "video.konami-mugenborg-movie";
+
+/// Canonical format ID for Vanguard / Bandai self-contained background tilemap + tiles + palette packs (`studio.vanguard-bg-pack`).
+pub const FORMAT_ID_VANGUARD_BG_PACK: &str = "studio.vanguard-bg-pack";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1201,6 +1213,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(crawfish_fps_sprite::scan_crawfish_fps_sprite(rom));
     found.extend(graphicstate_col_sprite::scan_graphicstate_col_sprite(rom));
     found.extend(namco_dict13::scan_namco_dict13(rom));
+    // Wave T2 (Top Remaining b2 Multi-ROM Studio Codecs: GBA Framechain FMV, Konami Mugenborg Movie, Vanguard BG Pack)
+    found.extend(gba_framechain_fmv::scan_gba_framechain_fmv(rom));
+    found.extend(konami_mugenborg_movie::scan_konami_mugenborg_movies(rom));
+    found.extend(vanguard_bg_pack::scan_vanguard_bg_packs(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1796,6 +1812,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_CRAWFISH_FPS_SPRITE => crawfish_fps_sprite::validate(slice),
         FORMAT_ID_GRAPHICSTATE_COL_SPRITE => graphicstate_col_sprite::validate(slice),
         FORMAT_ID_NAMCO_DICT13 => namco_dict13::validate(slice),
+        FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV => {
+            let asset = gba_framechain_fmv::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE => {
+            let asset = konami_mugenborg_movie::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VANGUARD_BG_PACK => {
+            let asset = vanguard_bg_pack::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+        }
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

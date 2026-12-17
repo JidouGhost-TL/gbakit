@@ -89,6 +89,7 @@ pub mod tonkinhouse_lz;
 pub mod tose70;
 pub mod tose_mdtp;
 pub mod treasure_lz;
+pub mod vanguard_lzss;
 pub mod visual_impact_rnc2;
 pub mod vv_rle;
 pub mod webfoot_lz;
@@ -117,6 +118,10 @@ pub use zlib_notrailer::{
     decode_zlib_notrailer, decode_zlib_notrailer_with_stats, encode_zlib_notrailer,
     is_valid_zlib_notrailer_header, ZlibNoTrailerStats, ZLIB_NOTRAILER_HEADER_LEN,
     ZLIB_NOTRAILER_MAX_COMPRESSED, ZLIB_NOTRAILER_MAX_OUTPUT,
+};
+pub use vanguard_lzss::{
+    decode_vanguard_lzss, decode_vanguard_lzss_with_stats, encode_vanguard_lzss,
+    VanguardLzssStats, VANGUARD_LZSS_INIT_POS, VANGUARD_LZSS_MAX_OUTPUT, VANGUARD_LZSS_RING_SIZE,
 };
 pub use at4p::{
     decode_at4p, detect_at4p, encode_at4p, encode_at4p_raw, parse_at4p_header, At4pHeader,
