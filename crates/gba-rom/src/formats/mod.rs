@@ -217,6 +217,9 @@ pub mod mindseye_sprite_bank;
 pub mod ns_pack;
 pub mod capcom_rmf_bank;
 pub mod will_sprite_pack;
+pub mod abs_ptr_bank;
+pub mod rel_offset_bank_align2;
+pub mod strided_dir_archive;
 pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
@@ -682,6 +685,15 @@ pub const FORMAT_ID_CAPCOM_RMF_BANK: &str = "studio.capcom-rmf-bank";
 
 /// Canonical format ID for Will / AI / Banpresto 4-section `compress.will-pack` sprite packs (`studio.will-sprite-pack`).
 pub const FORMAT_ID_WILL_SPRITE_PACK: &str = "studio.will-sprite-pack";
+
+/// Canonical format ID for strided `(offset, size)` / `(ptr, size)` VFS directory archives (`studio.strided-dir-archive`).
+pub const FORMAT_ID_STRIDED_DIR_ARCHIVE: &str = "studio.strided-dir-archive";
+
+/// Canonical format ID for self-anchored 4-byte-aligned absolute ROM-pointer archive banks (`studio.abs-ptr-bank`).
+pub const FORMAT_ID_ABS_PTR_BANK: &str = "studio.abs-ptr-bank";
+
+/// Canonical format ID for 2-byte-aligned and small-count self-sized relative-offset archives (`studio.rel-offset-bank-align2`).
+pub const FORMAT_ID_REL_OFFSET_BANK_ALIGN2: &str = "studio.rel-offset-bank-align2";
 
 /// Canonical format ID for Griptonite Games meta-first pointer-paired sprite packs (`studio.griptonite-sprite-metafirst`).
 pub const FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST: &str = "studio.griptonite-sprite-metafirst";
@@ -1283,6 +1295,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(griptonite_sprite_metafirst::scan_griptonite_sprite_metafirst(rom));
     found.extend(pocket_aplib::scan_pocket_aplib(rom));
     found.extend(crawfish_row4_tilebank::scan_crawfish_row4_tilebank(rom));
+    // Wave Y3 (Honest Clean-Room Multi-ROM Studio Containers: Strided Dir Archive, Abs-Ptr Bank, Align2/Small Rel-Offset Bank)
+    found.extend(strided_dir_archive::scan_strided_dir_archives(rom));
+    found.extend(abs_ptr_bank::scan_abs_ptr_banks(rom));
+    found.extend(rel_offset_bank_align2::scan_rel_offset_banks_align2(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1933,6 +1949,21 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             } else {
                 Ok(())
             }
+        }
+        FORMAT_ID_STRIDED_DIR_ARCHIVE => {
+            let arch = strided_dir_archive::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = arch.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..arch.consumed_end()], &repacked)
+        }
+        FORMAT_ID_ABS_PTR_BANK => {
+            let bank = abs_ptr_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_REL_OFFSET_BANK_ALIGN2 => {
+            let bank = rel_offset_bank_align2::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
         FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST => griptonite_sprite_metafirst::validate(slice),
         FORMAT_ID_POCKET_APLIB => pocket_aplib::validate(slice),

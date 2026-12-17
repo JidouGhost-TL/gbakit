@@ -1575,6 +1575,27 @@ impl CapabilitiesManifest {
                     notes: "Will / AI / Banpresto (comm-010) 4-section sprite and animation packs wrapping verified compress.will-pack Header32 frames (10 retail ROMs incl. Legend of Dynamic, Pukupuku 1-3, Mesia, Pluster World 1-2, Mech Platoon)",
                 },
                 FormatCapability {
+                    id: "studio.strided-dir-archive",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Contiguous strided (offset, size) / (ptr, size) VFS directory archives (strides 8..=32 bytes, exact offset[i]+align(size[i])==offset[i+1] packing)",
+                },
+                FormatCapability {
+                    id: "studio.abs-ptr-bank",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "Self-anchored 4-byte-aligned absolute GBA ROM-pointer contiguous archive banks (ptrs[0]==base+4*k, anti-switch-table and anti-LUT guarded)",
+                },
+                FormatCapability {
+                    id: "studio.rel-offset-bank-align2",
+                    category: "studio",
+                    capabilities: vec!["parse", "decode", "reproduce"],
+                    tier: 3,
+                    notes: "2-byte-aligned and small-count (8..19) self-sized relative-offset archives with anti-LUT and anti-16-bit-tilemap guards",
+                },
+                FormatCapability {
                     id: "compress.banpresto-fc-lz",
                     category: "compress",
                     capabilities: vec!["parse", "decode", "reproduce"],
