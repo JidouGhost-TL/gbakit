@@ -59,6 +59,7 @@ pub mod konami_lz2bit;
 pub mod banpresto_fc_lz;
 pub mod konami_lzff;
 pub mod tdk_be24_lz;
+pub mod konami_kce_lz;
 pub mod konami_mugenborg_lz;
 pub mod lha_lh5;
 pub mod majesco_nibble_rle;
@@ -259,6 +260,12 @@ pub use konami_lz2bit::{
     decode_konami_lz2bit, encode_konami_lz2bit, validate_konami_lz2bit, KONAMI_LZ2BIT_ARM_SIG,
     KONAMI_LZ2BIT_MAX_OUTPUT, KONAMI_LZ2BIT_THUMB_SIG,
 };
+pub use konami_kce_lz::{
+    decode_konami_kce_lz, decode_konami_kce_lz4, decode_konami_kce_lz4_with_stats,
+    decode_konami_kce_lz_with_stats, encode_konami_kce_lz, encode_konami_kce_lz4,
+    KonamiKceLzStats, KONAMI_KCE_LZ4_MAX_OUTPUT, KONAMI_KCE_LZ_INIT_POS,
+    KONAMI_KCE_LZ_MAX_OUTPUT, KONAMI_KCE_LZ_RING_SIZE,
+};
 pub use konami_mugenborg_lz::{
     decode_konami_mugenborg_lz, decode_konami_mugenborg_lz_with_stats, encode_konami_mugenborg_lz,
     KonamiMugenborgLzStats, KONAMI_MUGENBORG_LZ_MAX_OUTPUT,
@@ -278,7 +285,8 @@ pub use metro3d_rle::{
     METRO3D_RLE_MAX_OUTPUT,
 };
 pub use mindseye_lz::{
-    decode_mindseye_lz, decode_mindseye_lz_with_stats, encode_mindseye_lz, MindseyeLzStats,
+    decode_mindseye_lz, decode_mindseye_lz_raw, decode_mindseye_lz_raw_with_stats,
+    decode_mindseye_lz_with_stats, encode_mindseye_lz, MindseyeLzStats,
     MINDSEYE_LZ_HEADER_LEN, MINDSEYE_LZ_MAX_OUTPUT,
 };
 pub use mobius_lz::{

@@ -48,6 +48,30 @@ pub struct MindseyeLzStats {
     pub matches: usize,
 }
 
+/// Decompress one headerless Mind's Eye LZ stream of known `out_len` starting at `input[0]`
+/// and return decode stats.
+///
+/// Used by Mind's Eye Productions sprite banks (`studio.mindseye-sprite-bank`), where each
+/// OAM sprite tile blob omits the 4-byte length prefix and derives `out_len` from the GBA
+/// OAM shape/size table.
+pub fn decode_mindseye_lz_raw_with_stats(
+    input: &[u8],
+    out_len: usize,
+) -> Result<(DecodeOutcome, MindseyeLzStats)> {
+    if out_len == 0 || out_len > MINDSEYE_LZ_MAX_OUTPUT {
+        return Err(Error::InvalidField {
+            what: "Mind's Eye LZ out_len",
+            value: out_len as u64,
+        });
+    }
+    decode_mindseye_lz_body(input, 0, out_len)
+}
+
+/// Decompress one headerless Mind's Eye LZ stream of known `out_len` starting at `input[0]`.
+pub fn decode_mindseye_lz_raw(input: &[u8], out_len: usize) -> Result<DecodeOutcome> {
+    decode_mindseye_lz_raw_with_stats(input, out_len).map(|(o, _)| o)
+}
+
 /// Decompress one Mind's Eye LZ stream starting at `input[0]` and return decode stats.
 pub fn decode_mindseye_lz_with_stats(
     input: &[u8],
@@ -67,8 +91,15 @@ pub fn decode_mindseye_lz_with_stats(
             value: out_len as u64,
         });
     }
+    decode_mindseye_lz_body(input, MINDSEYE_LZ_HEADER_LEN, out_len)
+}
 
-    let mut pos = MINDSEYE_LZ_HEADER_LEN;
+fn decode_mindseye_lz_body(
+    input: &[u8],
+    start_pos: usize,
+    out_len: usize,
+) -> Result<(DecodeOutcome, MindseyeLzStats)> {
+    let mut pos = start_pos;
     let mut bit_buf = 0u8;
     let mut bits_left = 0u8;
     let mut out = Vec::with_capacity(out_len.min(64 * 1024));

@@ -207,6 +207,9 @@ pub mod tantalus_sprite_bank;
 pub mod tose70;
 pub mod torus_dpak;
 pub mod torus_southpaw;
+pub mod amusement_vision_chunk;
+pub mod konami_kce_pack;
+pub mod mindseye_sprite_bank;
 pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
@@ -653,6 +656,15 @@ pub const FORMAT_ID_ASMIK_MAJIN_PORTRAIT: &str = "studio.asmik-majin-portrait";
 
 /// Canonical format ID for AlphaDream multi-language interleaved dialogue banks (`studio.alphadream-dialogue`).
 pub const FORMAT_ID_ALPHADREAM_DIALOGUE: &str = "studio.alphadream-dialogue";
+
+/// Canonical format ID for Mind's Eye Productions headerless `compress.mindseye-lz` OAM sprite tile banks (`studio.mindseye-sprite-bank`).
+pub const FORMAT_ID_MINDSEYE_SPRITE_BANK: &str = "studio.mindseye-sprite-bank";
+
+/// Canonical format ID for Konami KCE self-describing multi-stage compressed asset packs (`studio.konami-kce-pack`).
+pub const FORMAT_ID_KONAMI_KCE_PACK: &str = "studio.konami-kce-pack";
+
+/// Canonical format ID for Amusement Vision IFF-`END ` tagged asset containers (`studio.amusement-vision-chunk`).
+pub const FORMAT_ID_AMUSEMENT_VISION_CHUNK: &str = "studio.amusement-vision-chunk";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1233,6 +1245,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(banpresto_srw_anim::scan_banpresto_srw_anim(rom));
     found.extend(asmik_majin_portrait::scan_asmik_majin_portrait(rom));
     found.extend(alphadream_dialogue::scan_alphadream_dialogue(rom));
+    // Wave U2 (Top Remaining b2 Multi-ROM Studio Codecs: Mind's Eye Sprite Bank, Konami KCE Pack, Amusement Vision Chunks)
+    found.extend(mindseye_sprite_bank::scan_mindseye_sprite_banks(rom));
+    found.extend(konami_kce_pack::scan_konami_kce_packs(rom));
+    found.extend(amusement_vision_chunk::scan_amusement_vision_chunks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1846,6 +1862,20 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_BANPRESTO_SRW_ANIM => banpresto_srw_anim::validate(slice),
         FORMAT_ID_ASMIK_MAJIN_PORTRAIT => asmik_majin_portrait::validate(slice),
         FORMAT_ID_ALPHADREAM_DIALOGUE => alphadream_dialogue::validate(slice),
+        FORMAT_ID_MINDSEYE_SPRITE_BANK => {
+            if slice.len() < 4096 {
+                Err("Mind's Eye sprite bank slice too small".to_string())
+            } else {
+                Ok(())
+            }
+        }
+        FORMAT_ID_KONAMI_KCE_PACK => konami_kce_pack::validate(slice),
+        FORMAT_ID_AMUSEMENT_VISION_CHUNK => {
+            let asset = amusement_vision_chunk::parse_amusement_vision_container(slice)
+                .map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..asset.consumed_len], &repacked)
+        }
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),
