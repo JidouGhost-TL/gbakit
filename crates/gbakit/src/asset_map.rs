@@ -158,7 +158,8 @@ use gba_rom::{
     HEADER_SIZE, ROM_BUS_BASE,
 };
 use gba_sound::m4a::{
-    collect_m4a_song_extents, dpcm_encoded_len, dpcm_exact_encoded_len, rom_ptr_to_offset_at,
+    collect_m4a_song_extents, collect_m4a_wavedata_anchored_extents, dpcm_encoded_len,
+    dpcm_exact_encoded_len, rom_ptr_to_offset_at,
     scan_m4a_engine_with_base, scan_m4a_wavedata_chains, validate_m4a_keysplit_table_slice,
     validate_m4a_sequence_slice, validate_m4a_song_header_slice, validate_m4a_voicegroup_slice,
     M4aEngineScan, M4aSampleView,
@@ -205,8 +206,12 @@ const MAX_CODE_REFS_PER_ENTRY: usize = 8;
 /// Maximum decompressed size accepted when auto-probing isolated BIOS compressed streams.
 const AUTO_SCAN_MAX_DECOMPRESSED: usize = 256 * 1024;
 
-/// Maximum number of isolated pointer-probed graphics/compressed entries emitted during auto-generation.
-const MAX_AUTO_PROBED_ENTRIES: usize = 4096;
+/// Maximum number of isolated pointer-probed BIOS compressed entries emitted during auto-generation.
+const MAX_AUTO_PROBED_BIOS: usize = 16_384;
+
+/// Maximum number of isolated pointer-probed palettes emitted during auto-generation
+/// (kept bounded so heuristic 32-byte palette probes do not fragment large raw tile banks).
+const MAX_AUTO_PROBED_PALETTES: usize = 4096;
 
 /// Minimum contiguous valid ROM pointers required to form a candidate BIOS compression table.
 const PTR_TABLE_MIN_ENTRIES: usize = 4;
@@ -658,7 +663,8 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_MISTIC_BURP
                 | FORMAT_ID_INDEPENDENT_ARTS_DAUP
                 | FORMAT_ID_VISUAL_IMPACT_VFS
-                | FORMAT_ID_VISUAL_IMPACT_VFS_V1,
+                | FORMAT_ID_VISUAL_IMPACT_VFS_V1
+                | FORMAT_ID_CHUNSOFT_SIRO,
         ) => 90,
         Some(
             FORMAT_ID_BACKBONE_INDEXED_TILEBANK
@@ -722,15 +728,16 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_EIGHTING_KURURIN_LZ,
         ) => 88,
         Some(FORMAT_ID_JPEG_DQT_RAW | FORMAT_ID_COMM10_KANJI_FONT | FORMAT_ID_MOBIUS_LZ) => 87,
+        Some(FORMAT_ID_MTO_GTA_BANK) => 88,
         Some(f) if f.starts_with("archive.") => 88,
         Some(f) if f.starts_with("studio.") => 87,
-        Some("rom.multiboot") => 86,
+        Some("rom.multiboot") => 89,
         Some(f) if f.starts_with("video.") => 85,
         Some(FORMAT_ID_AUDIO_PCM8_POOL) => 44,
         Some(f) if f.starts_with("audio.") => 80,
         Some(f) if f.starts_with("compress.") => 70,
-        Some("gfx.gba-palette") => 60,
-        Some(f) if f.starts_with("gfx.gba-vram-") => 58,
+        Some("gfx.gba-palette") => 53,
+        Some(f) if f.starts_with("gfx.gba-vram-") => 64,
         Some(FORMAT_ID_TEXT_ASCII_TABLE | FORMAT_ID_TEXT_SJIS_TABLE) => 56,
         Some(FORMAT_ID_POINTER_TABLE) => 54,
         Some(FORMAT_ID_TEXT_STRING_BANK) => 46,
@@ -1084,7 +1091,8 @@ fn generate_asset_map_inner(
                 // into trailing ROM zero-padding, advance the trailing padding start past `ext_end`
                 // so the container is not discarded by priority-95 trailing padding.
                 for cand in &mut candidates {
-                    if cand.id.starts_with("trailing_padding_")
+                    if (cand.id.starts_with("trailing_padding_")
+                        || cand.id.contains("_trailing_padding_"))
                         && ext.offset < cand.offset
                         && ext_end > cand.offset
                         && ext_end <= cand.offset + cand.size
@@ -1094,7 +1102,9 @@ fn generate_asset_map_inner(
                         let trim = ext_end - cand.offset;
                         cand.offset = ext_end;
                         cand.size -= trim;
-                        cand.id = format!("trailing_padding_{ext_end:08x}");
+                        if let Some(prefix) = cand.id.split("trailing_padding_").next() {
+                            cand.id = format!("{prefix}trailing_padding_{ext_end:08x}");
+                        }
                         for fs in &mut free_space {
                             if fs.offset == old_off && fs.size == old_sz {
                                 fs.offset = cand.offset as u64;
@@ -1114,6 +1124,7 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_VISUAL_IMPACT_VFS_V1
                     || ext.format_id == FORMAT_ID_HALFBRICK_HBPAK
                     || ext.format_id == FORMAT_ID_FIRE_EMBLEM_HUFF
+                    || ext.format_id == FORMAT_ID_CHUNSOFT_SIRO
                 {
                     90
                 } else if ext.format_id == FORMAT_ID_MASS_MEDIA_ADPCM
@@ -1154,8 +1165,11 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_ARTOON_BE24_LZSS
                     || ext.format_id == FORMAT_ID_BPE
                     || ext.format_id == FORMAT_ID_ZLIB_NOTRAILER
+                    || ext.format_id == FORMAT_ID_MTO_GTA_BANK
                 {
                     88
+                } else if ext.format_id == FORMAT_ID_MOBIUS_SFX_PCM {
+                    80
                 } else {
                     87
                 };
@@ -1183,7 +1197,7 @@ fn generate_asset_map_inner(
         if !subrom_offsets.contains(&mb.offset) && mb.length > 0 && mb.offset + mb.length <= rom.len()
         {
             candidates.push(CandidateExtent {
-                priority: 86,
+                priority: 89,
                 offset: mb.offset,
                 size: mb.length,
                 id: format!("multiboot_{:08x}", mb.offset),
@@ -1235,7 +1249,44 @@ fn generate_asset_map_inner(
     }
 
     // 6. Audio engine sound tables & sample pools (all 21 engines)
+    let audio_start_idx = candidates.len();
     collect_audio_candidates(rom, base_bus_addr, &mut candidates);
+    // If a verified audio sample/pool ends with zero-padding that blends into trailing ROM
+    // padding, advance the trailing padding start past `ext_end` so the sample is not discarded.
+    if audio_start_idx < candidates.len() {
+        let mut trim_ranges: Vec<(usize, usize)> = Vec::new();
+        for cand in &candidates[audio_start_idx..] {
+            if cand.size > 0 {
+                trim_ranges.push((cand.offset, cand.offset.saturating_add(cand.size)));
+            }
+        }
+        for (ext_off, ext_end) in trim_ranges {
+            for cand in &mut candidates[..audio_start_idx] {
+                if (cand.id.starts_with("trailing_padding_")
+                    || cand.id.contains("_trailing_padding_"))
+                    && ext_off < cand.offset
+                    && ext_end > cand.offset
+                    && ext_end <= cand.offset + cand.size
+                {
+                    let old_off = cand.offset as u64;
+                    let old_sz = cand.size as u64;
+                    let trim = ext_end - cand.offset;
+                    cand.offset = ext_end;
+                    cand.size -= trim;
+                    if let Some(prefix) = cand.id.split("trailing_padding_").next() {
+                        cand.id = format!("{prefix}trailing_padding_{ext_end:08x}");
+                    }
+                    for fs in &mut free_space {
+                        if fs.offset == old_off && fs.size == old_sz {
+                            fs.offset = cand.offset as u64;
+                            fs.size = cand.size as u64;
+                        }
+                    }
+                }
+            }
+        }
+        free_space.retain(|fs| fs.size > 0);
+    }
 
     // 6b. Pointer-table-guided BIOS LZ77/Huffman/RLE scanner over unclaimed ROM regions
     let mut ptr_table_emitted: HashSet<usize> = HashSet::new();
@@ -3021,20 +3072,28 @@ fn emit_m4a_scan_candidates(
     emit_m4a_wavedata_pointers(rom, base_bus_addr, &scan.sample_pointers, out);
 
     let graph = collect_m4a_song_extents(rom, base_bus_addr, scan);
-    for (off, sz) in graph.song_headers {
-        push_audio_sample(out, rom.len(), off, sz, "m4a_song_hdr", "audio.m4a-song-header");
+    emit_m4a_graph_extents(rom.len(), &graph, out);
+}
+
+fn emit_m4a_graph_extents(
+    rom_len: usize,
+    graph: &gba_sound::M4aSongGraphExtents,
+    out: &mut Vec<CandidateExtent>,
+) {
+    for &(off, sz) in &graph.song_headers {
+        push_audio_sample(out, rom_len, off, sz, "m4a_song_hdr", "audio.m4a-song-header");
     }
-    for (off, sz) in graph.sequences {
-        push_audio_sample(out, rom.len(), off, sz, "m4a_seq", "audio.m4a-sequence");
+    for &(off, sz) in &graph.sequences {
+        push_audio_sample(out, rom_len, off, sz, "m4a_seq", "audio.m4a-sequence");
     }
-    for (off, sz) in graph.voicegroups {
-        push_audio_sample(out, rom.len(), off, sz, "m4a_vg", "audio.m4a-voicegroup");
+    for &(off, sz) in &graph.voicegroups {
+        push_audio_sample(out, rom_len, off, sz, "m4a_vg", "audio.m4a-voicegroup");
     }
-    for (off, sz) in graph.keysplit_tables {
-        push_audio_sample(out, rom.len(), off, sz, "m4a_ks", "audio.m4a-keysplit-table");
+    for &(off, sz) in &graph.keysplit_tables {
+        push_audio_sample(out, rom_len, off, sz, "m4a_ks", "audio.m4a-keysplit-table");
     }
-    for (off, sz) in graph.wave_ram_buffers {
-        push_audio_sample(out, rom.len(), off, sz, "m4a_wave", "audio.m4a-wave-ram");
+    for &(off, sz) in &graph.wave_ram_buffers {
+        push_audio_sample(out, rom_len, off, sz, "m4a_wave", "audio.m4a-wave-ram");
     }
 }
 
@@ -3271,20 +3330,33 @@ fn collect_digital_eclipse_pcm_candidates(
 
 fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<CandidateExtent>) {
     if base_bus_addr != ROM_BUS_BASE {
-        if let Some(scan) = scan_m4a_engine_with_base(rom, base_bus_addr) {
+        let has_static_m4a = if let Some(scan) = scan_m4a_engine_with_base(rom, base_bus_addr) {
+            let has_songs = scan.song_count > 0;
             emit_m4a_scan_candidates(rom, base_bus_addr, &scan, out);
-        }
+            has_songs
+        } else {
+            false
+        };
         let chain_ptrs = scan_m4a_wavedata_chains(rom, base_bus_addr);
         if !chain_ptrs.is_empty() {
             emit_m4a_wavedata_pointers(rom, base_bus_addr, &chain_ptrs, out);
+            if !has_static_m4a {
+                let graph =
+                    collect_m4a_wavedata_anchored_extents(rom, base_bus_addr, &chain_ptrs);
+                emit_m4a_graph_extents(rom.len(), &graph, out);
+            }
         }
         collect_digital_eclipse_pcm_candidates(rom, base_bus_addr, out);
         return;
     }
 
+    let mut has_m4a_song_table = false;
     for engine in detect_sound_engines(rom) {
         match engine {
             DetectedSoundEngine::M4a(scan) => {
+                if scan.song_count > 0 {
+                    has_m4a_song_table = true;
+                }
                 emit_m4a_scan_candidates(rom, ROM_BUS_BASE, &scan, out);
             }
         DetectedSoundEngine::Gax(_) => {
@@ -3885,6 +3957,10 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
     let chain_ptrs = scan_m4a_wavedata_chains(rom, ROM_BUS_BASE);
     if !chain_ptrs.is_empty() {
         emit_m4a_wavedata_pointers(rom, ROM_BUS_BASE, &chain_ptrs, out);
+        if !has_m4a_song_table {
+            let graph = collect_m4a_wavedata_anchored_extents(rom, ROM_BUS_BASE, &chain_ptrs);
+            emit_m4a_graph_extents(rom.len(), &graph, out);
+        }
     }
     collect_digital_eclipse_pcm_candidates(rom, ROM_BUS_BASE, out);
 
@@ -4307,20 +4383,20 @@ fn collect_probed_gfx_and_compress_candidates(
     let mut pal_probed = 0usize;
 
     for &off in probe_targets {
-        if bios_probed >= MAX_AUTO_PROBED_ENTRIES && pal_probed >= MAX_AUTO_PROBED_ENTRIES {
+        if bios_probed >= MAX_AUTO_PROBED_BIOS && pal_probed >= MAX_AUTO_PROBED_PALETTES {
             break;
         }
         if off < HEADER_SIZE || off + 8 > rom.len() || already_emitted.contains(&off) {
             continue;
         }
-        if bios_probed < MAX_AUTO_PROBED_ENTRIES && is_plausible_bios_header(rom, off) {
+        if bios_probed < MAX_AUTO_PROBED_BIOS && is_plausible_bios_header(rom, off) {
             if let Some(cand) = probe_bios_stream_at(rom, off) {
                 out.push(cand);
                 bios_probed += 1;
                 continue;
             }
         }
-        if pal_probed < MAX_AUTO_PROBED_ENTRIES && !offset_in_sorted_spans(off, ptr_text_spans) {
+        if pal_probed < MAX_AUTO_PROBED_PALETTES && !offset_in_sorted_spans(off, ptr_text_spans) {
             if let Some(cand) = probe_palette_at(rom, off) {
                 out.push(cand);
                 pal_probed += 1;
@@ -4330,9 +4406,9 @@ fn collect_probed_gfx_and_compress_candidates(
 
     // For small ROMs (<= 256 KiB, e.g., synthetic fixtures or tiny homebrew without pointer tables),
     // also do a quick 4-byte-aligned linear pass for BIOS LZ77/RLE/Huffman streams.
-    if rom.len() <= 256 * 1024 && bios_probed < MAX_AUTO_PROBED_ENTRIES {
+    if rom.len() <= 256 * 1024 && bios_probed < MAX_AUTO_PROBED_BIOS {
         let mut off = HEADER_SIZE;
-        while off + 8 <= rom.len() && bios_probed < MAX_AUTO_PROBED_ENTRIES {
+        while off + 8 <= rom.len() && bios_probed < MAX_AUTO_PROBED_BIOS {
             if already_emitted.contains(&off) {
                 off += 4;
                 continue;
@@ -4845,9 +4921,9 @@ fn collect_ppu_transfer_candidates(rom: &[u8], out: &mut Vec<CandidateExtent>) {
     for ext in scan_ppu_transfers(rom) {
         let (priority, fmt_id, prefix) = match ext.target {
             PpuTargetKind::Palette => (64u8, "gfx.gba-palette", "ppu_pal"),
-            PpuTargetKind::BgVram => (58u8, "gfx.gba-vram-bg", "ppu_bg_vram"),
-            PpuTargetKind::ObjVram => (58u8, "gfx.gba-vram-obj", "ppu_obj_vram"),
-            PpuTargetKind::AudioFifo => (60u8, "audio.pcm8-raw", "dma_fifo_pcm8"),
+            PpuTargetKind::BgVram => (64u8, "gfx.gba-vram-bg", "ppu_bg_vram"),
+            PpuTargetKind::ObjVram => (64u8, "gfx.gba-vram-obj", "ppu_obj_vram"),
+            PpuTargetKind::AudioFifo => (64u8, "audio.pcm8-raw", "dma_fifo_pcm8"),
         };
         out.push(CandidateExtent {
             priority,
@@ -5046,16 +5122,19 @@ fn collect_sorted_ptr_spans_in_gaps(
                 extra_anchors.push(end);
                 existing_typed.push((start, end, SortedPtrSpanKind::Tilemap));
             }
-            Some("gfx.gba-tiles-4bpp") => {
+            Some("gfx.gba-tiles-4bpp") | Some("gfx.gba-vram-bg") | Some("gfx.gba-vram-obj") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::Tiles4bpp));
             }
             Some("gfx.gba-tiles-8bpp") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::Tiles8bpp));
             }
-            Some("text.gba-string-pool") => {
+            Some("text.gba-string-pool")
+            | Some("text.gba-string-bank")
+            | Some("text.ascii-table")
+            | Some("text.sjis-table") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::StringPool));
             }
-            Some("audio.gba-pcm8") => {
+            Some("audio.gba-pcm8") | Some("audio.gba-pcm8-pool") | Some("audio.pcm8-raw") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::Pcm8));
             }
             _ => {}
@@ -5172,10 +5251,13 @@ fn collect_ptr_sibling_consensus_in_gaps(
             Some("gfx.gba-tiles-8bpp") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::Tiles8bpp));
             }
-            Some("text.gba-string-pool") | Some("text.gba-string-bank") => {
+            Some("text.gba-string-pool")
+            | Some("text.gba-string-bank")
+            | Some("text.ascii-table")
+            | Some("text.sjis-table") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::StringPool));
             }
-            Some("audio.gba-pcm8") | Some("audio.gba-pcm8-pool") => {
+            Some("audio.gba-pcm8") | Some("audio.gba-pcm8-pool") | Some("audio.pcm8-raw") => {
                 existing_typed.push((start, end, SortedPtrSpanKind::Pcm8));
             }
             _ => {}
@@ -5215,7 +5297,7 @@ fn probe_palette_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
     // Check 256-color (512B) then 16-color (32B) BGR555 palette with bit 15 clear and good color variety
     if off + 512 <= rom.len() && is_plausible_bgr555_palette(&rom[off..off + 512], 32) {
         return Some(CandidateExtent {
-            priority: 62,
+            priority: 53,
             offset: off,
             size: 512,
             id: format!("pal256_{off:08x}"),
@@ -5229,7 +5311,7 @@ fn probe_palette_at(rom: &[u8], off: usize) -> Option<CandidateExtent> {
     }
     if off + 32 <= rom.len() && is_plausible_bgr555_palette(&rom[off..off + 32], 6) {
         return Some(CandidateExtent {
-            priority: 60,
+            priority: 52,
             offset: off,
             size: 32,
             id: format!("pal16_{off:08x}"),
@@ -10146,5 +10228,33 @@ mod tests {
                 "{label} at 0x{reject_off:x} must NOT be classified as padding"
             );
         }
+    }
+
+    #[test]
+    fn priority_hierarchy_prevents_low_confidence_shadowing() {
+        // Magic-headered Chunsoft SIR0/AT4P container (90) beats AlphaDream dialogue (88/89).
+        assert_eq!(
+            subrom_entry_priority(AssetStatus::Identified, Some(FORMAT_ID_CHUNSOFT_SIRO), "siro"),
+            90
+        );
+        // Verified 156-byte Nintendo logo MultiBoot ROM (89) beats generic studio heuristics (87).
+        assert_eq!(
+            subrom_entry_priority(AssetStatus::Identified, Some("rom.multiboot"), "mb"),
+            89
+        );
+        // Specialized MTO GTA bank (88) beats generic rel-offset-bank (87).
+        assert_eq!(
+            subrom_entry_priority(AssetStatus::Identified, Some(FORMAT_ID_MTO_GTA_BANK), "mto"),
+            88
+        );
+        // Statically verified PPU VRAM transfers (64) beat heuristic palette probes (53),
+        // verified pointer-guided text tables (56), and verified Wait State 0 pointer tables (54).
+        let vram_p = subrom_entry_priority(AssetStatus::Identified, Some("gfx.gba-vram-bg"), "v");
+        let text_p =
+            subrom_entry_priority(AssetStatus::Identified, Some(FORMAT_ID_TEXT_ASCII_TABLE), "t");
+        let ptr_p =
+            subrom_entry_priority(AssetStatus::Identified, Some(FORMAT_ID_POINTER_TABLE), "p");
+        let pal_p = subrom_entry_priority(AssetStatus::Identified, Some("gfx.gba-palette"), "pal");
+        assert!(vram_p > text_p && text_p > ptr_p && ptr_p > pal_p);
     }
 }

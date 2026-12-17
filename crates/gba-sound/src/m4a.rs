@@ -2668,6 +2668,13 @@ pub fn collect_m4a_song_extents(
     let mut out = M4aSongGraphExtents::default();
     let n = rom.len();
     if scan.song_count == 0 || scan.song_table_offset >= n {
+        if !scan.sample_pointers.is_empty() {
+            return collect_m4a_wavedata_anchored_extents(
+                rom,
+                base_bus_addr,
+                &scan.sample_pointers,
+            );
+        }
         return out;
     }
 
@@ -2873,6 +2880,276 @@ pub fn collect_m4a_song_extents(
                     }
                 }
                 // PSG Square1 / Square2 / Noise
+                _ => {}
+            }
+            valid_entries = idx + 1;
+        }
+        if valid_entries > 0 {
+            out.voicegroups.push((voff, valid_entries * VOICE_ENTRY_SIZE));
+        }
+    }
+
+    out.song_headers.sort_unstable();
+    out.sequences.sort_unstable();
+    out.voicegroups.sort_unstable();
+    out.keysplit_tables.sort_unstable();
+    out.wave_ram_buffers.sort_unstable();
+    out
+}
+
+/// Backward WaveData-anchored M4A song-graph recovery for ROMs that contain verified M4A
+/// `WaveData` sample chains (`scan_m4a_wavedata_chains`) without a standard static `gSongTable`
+/// (e.g. dynamic `MPlayStart` dispatchers or custom song tables).
+///
+/// Walks strictly backward from verified `sample_pointers`:
+/// 1. Locates 12-byte DirectSound `VoiceGroup` entries referencing `sample_pointers`.
+/// 2. Clusters nearby voicegroup entries and builds candidate 4-byte-aligned voicegroup starts.
+/// 3. Locates 4-byte-aligned M4A `SongHeader`s pointing to those voicegroups whose tracks parse
+///    cleanly via [`scan_m4a_sequence_extent`] (`0xB1` FINE-terminated).
+/// 4. Traverses all reachable tracks, `PATT` subroutines, voicegroups, keysplit tables, and
+///    16-byte PSG wave RAM buffers.
+pub fn collect_m4a_wavedata_anchored_extents(
+    rom: &[u8],
+    base_bus_addr: u32,
+    sample_pointers: &[u32],
+) -> M4aSongGraphExtents {
+    let mut out = M4aSongGraphExtents::default();
+    let n = rom.len();
+    if sample_pointers.is_empty() || n < M4A_MIN_DATA_OFFSET + 16 {
+        return out;
+    }
+
+    let mut wave_set: HashSet<u32> = HashSet::with_capacity(sample_pointers.len());
+    let mut stop_offsets: HashSet<usize> = HashSet::with_capacity(sample_pointers.len());
+    for &sp in sample_pointers {
+        if let Some(off) = rom_ptr_to_offset_at(sp, base_bus_addr, n) {
+            wave_set.insert(sp);
+            stop_offsets.insert(off);
+        }
+    }
+    if wave_set.is_empty() {
+        return out;
+    }
+
+    // 1. Locate 12-byte DirectSound voicegroup entries referencing verified WaveData pointers.
+    let mut vg_hits: Vec<usize> = Vec::new();
+    let mut off = (M4A_MIN_DATA_OFFSET + 3) & !3;
+    while off + VOICE_ENTRY_SIZE <= n {
+        let data_ptr =
+            u32::from_le_bytes([rom[off + 4], rom[off + 5], rom[off + 6], rom[off + 7]]);
+        if wave_set.contains(&data_ptr)
+            && matches!(
+                rom[off],
+                0x00 | 0x08 | 0x10 | 0x18 | 0x20 | 0x28 | 0x30 | 0x38
+            )
+            && rom[off + 1] <= 127
+        {
+            vg_hits.push(off);
+        }
+        off += 4;
+    }
+    if vg_hits.is_empty() {
+        return out;
+    }
+
+    // 2. Cluster nearby voicegroup hits and enumerate candidate 4-byte-aligned voicegroup starts.
+    let mut clusters: Vec<(usize, usize)> = Vec::new();
+    for h in vg_hits {
+        if let Some(last) = clusters.last_mut() {
+            if h.saturating_sub(last.1) <= VOICE_ENTRY_SIZE * 16 {
+                last.1 = h + VOICE_ENTRY_SIZE;
+                continue;
+            }
+        }
+        clusters.push((h, h + VOICE_ENTRY_SIZE));
+    }
+
+    let mut candidate_vg_ptrs: HashSet<u32> = HashSet::new();
+    for &(c0, _c1) in &clusters {
+        for k in 0..128usize {
+            let Some(start) = c0.checked_sub(k * VOICE_ENTRY_SIZE) else {
+                break;
+            };
+            if start < M4A_MIN_DATA_OFFSET {
+                break;
+            }
+            if let Ok(start_u32) = u32::try_from(start) {
+                if let Some(bus_ptr) = base_bus_addr.checked_add(start_u32) {
+                    candidate_vg_ptrs.insert(bus_ptr);
+                }
+            }
+        }
+    }
+    if candidate_vg_ptrs.is_empty() {
+        return out;
+    }
+
+    // 3. Scan for 4-byte-aligned SongHeaders pointing to candidate voicegroups whose tracks
+    //    parse cleanly via `scan_m4a_sequence_extent`.
+    let mut seen_hdr: HashSet<usize> = HashSet::new();
+    let mut seen_trk: HashSet<usize> = HashSet::new();
+    let mut vg_worklist: Vec<usize> = Vec::new();
+    let mut seen_vg_queued: HashSet<usize> = HashSet::new();
+    let mut track_worklist: Vec<usize> = Vec::new();
+
+    let mut sh_off = (M4A_MIN_DATA_OFFSET + 3) & !3;
+    while sh_off + 12 <= n {
+        let tptr = u32::from_le_bytes([
+            rom[sh_off + 4],
+            rom[sh_off + 5],
+            rom[sh_off + 6],
+            rom[sh_off + 7],
+        ]);
+        if candidate_vg_ptrs.contains(&tptr) {
+            let trk_cnt = rom[sh_off] as usize;
+            let blk_cnt = rom[sh_off + 1];
+            let hsz = 8 + trk_cnt * 4;
+            if (1..=16).contains(&trk_cnt)
+                && blk_cnt <= 4
+                && sh_off + hsz <= n
+                && !seen_hdr.contains(&sh_off)
+            {
+                if let Some(vg_off) = rom_ptr_to_offset_at(tptr, base_bus_addr, n) {
+                    let mut trk_offs = Vec::with_capacity(trk_cnt);
+                    let mut all_tracks_ok = true;
+                    let mut any_track_valid_seq = false;
+                    for t in 0..trk_cnt {
+                        let p = u32::from_le_bytes([
+                            rom[sh_off + 8 + t * 4],
+                            rom[sh_off + 9 + t * 4],
+                            rom[sh_off + 10 + t * 4],
+                            rom[sh_off + 11 + t * 4],
+                        ]);
+                        if let Some(toff) = rom_ptr_to_offset_at(p, base_bus_addr, n) {
+                            if toff >= M4A_MIN_DATA_OFFSET && rom[toff] >= 0x80 {
+                                if !any_track_valid_seq
+                                    && scan_m4a_sequence_extent(rom, toff, base_bus_addr).is_some()
+                                {
+                                    any_track_valid_seq = true;
+                                }
+                                trk_offs.push(toff);
+                                continue;
+                            }
+                        }
+                        all_tracks_ok = false;
+                        break;
+                    }
+                    if all_tracks_ok && any_track_valid_seq && seen_hdr.insert(sh_off) {
+                        stop_offsets.insert(sh_off);
+                        out.song_headers.push((sh_off, hsz));
+                        if seen_vg_queued.insert(vg_off) {
+                            vg_worklist.push(vg_off);
+                            stop_offsets.insert(vg_off);
+                        }
+                        for toff in trk_offs {
+                            stop_offsets.insert(toff);
+                            track_worklist.push(toff);
+                        }
+                        sh_off += hsz;
+                        continue;
+                    }
+                }
+            }
+        }
+        sh_off += 4;
+    }
+
+    if out.song_headers.is_empty() {
+        return out;
+    }
+
+    // 4. Traverse all sequence tracks and PATT subroutines.
+    while let Some(cur) = track_worklist.pop() {
+        if !seen_trk.insert(cur) {
+            continue;
+        }
+        if let Some((end, patts)) = scan_m4a_sequence_extent(rom, cur, base_bus_addr) {
+            if end > cur {
+                out.sequences.push((cur, end - cur));
+            }
+            for po in patts {
+                if !seen_trk.contains(&po) {
+                    track_worklist.push(po);
+                }
+            }
+        }
+    }
+
+    // 5. Traverse all root and child voicegroups, plus Keysplit tables and PSG Wave RAM buffers.
+    let mut visited_vg = HashSet::new();
+    let mut seen_ks = HashSet::new();
+    let mut seen_wave = HashSet::new();
+
+    while let Some(voff) = vg_worklist.pop() {
+        if !visited_vg.insert(voff) {
+            continue;
+        }
+        let mut valid_entries = 0usize;
+        for idx in 0..128usize {
+            let eo = voff + idx * VOICE_ENTRY_SIZE;
+            if eo + VOICE_ENTRY_SIZE > n {
+                break;
+            }
+            if idx > 0 && stop_offsets.contains(&eo) {
+                break;
+            }
+            let vtype = rom[eo];
+            if !is_valid_m4a_voice_type(vtype) {
+                break;
+            }
+            let data_ptr = u32::from_le_bytes([rom[eo + 4], rom[eo + 5], rom[eo + 6], rom[eo + 7]]);
+            match vtype {
+                0x00 | 0x08 | 0x10 | 0x18 | 0x20 | 0x28 | 0x30 | 0x38 => {
+                    if data_ptr != 0
+                        && rom_ptr_to_offset_at(data_ptr, base_bus_addr, n).is_none()
+                    {
+                        break;
+                    }
+                }
+                0x03 | 0x0B => {
+                    if data_ptr != 0 {
+                        let Some(woff) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, n) else {
+                            break;
+                        };
+                        if woff >= M4A_MIN_DATA_OFFSET
+                            && woff + 16 <= n
+                            && seen_wave.insert(woff)
+                        {
+                            out.wave_ram_buffers.push((woff, 16));
+                        }
+                    }
+                }
+                0x40 => {
+                    let ks_ptr =
+                        u32::from_le_bytes([rom[eo + 8], rom[eo + 9], rom[eo + 10], rom[eo + 11]]);
+                    let Some(child_off) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, n) else {
+                        break;
+                    };
+                    let Some(ks_off) = rom_ptr_to_offset_at(ks_ptr, base_bus_addr, n) else {
+                        break;
+                    };
+                    if child_off >= M4A_MIN_DATA_OFFSET && seen_vg_queued.insert(child_off) {
+                        vg_worklist.push(child_off);
+                        stop_offsets.insert(child_off);
+                    }
+                    if ks_off >= M4A_MIN_DATA_OFFSET
+                        && ks_off + 128 <= n
+                        && rom[ks_off..ks_off + 128].iter().all(|&b| b < 128)
+                        && seen_ks.insert(ks_off)
+                    {
+                        out.keysplit_tables.push((ks_off, 128));
+                        stop_offsets.insert(ks_off);
+                    }
+                }
+                0x80 => {
+                    let Some(child_off) = rom_ptr_to_offset_at(data_ptr, base_bus_addr, n) else {
+                        break;
+                    };
+                    if child_off >= M4A_MIN_DATA_OFFSET && seen_vg_queued.insert(child_off) {
+                        vg_worklist.push(child_off);
+                        stop_offsets.insert(child_off);
+                    }
+                }
                 _ => {}
             }
             valid_entries = idx + 1;
@@ -3297,5 +3574,48 @@ mod m4a_variant_tests {
         assert!(validate_m4a_sequence_slice(&rom[patt_off..patt_off + 5]).is_ok());
         assert!(validate_m4a_voicegroup_slice(&rom[vg_off..vg_off + 36]).is_ok());
         assert!(validate_m4a_keysplit_table_slice(&rom[ks_off..ks_off + 128]).is_ok());
+    }
+
+    #[test]
+    fn wavedata_anchored_fallback_recovers_song_graph_without_song_table() {
+        let mut rom = vec![0u8; 0x3000];
+        let wave_off = 0x1000usize;
+        rom[wave_off + 4..wave_off + 8].copy_from_slice(&16_777_216u32.to_le_bytes());
+        rom[wave_off + 12..wave_off + 16].copy_from_slice(&32u32.to_le_bytes());
+
+        // Voicegroup at 0x0A00: entry 0 = DirectSound referencing wave_off
+        let vg_off = 0x0A00usize;
+        rom[vg_off] = 0x00;
+        rom[vg_off + 1] = 60;
+        rom[vg_off + 4..vg_off + 8].copy_from_slice(&offset_to_rom_ptr(wave_off).to_le_bytes());
+        rom[vg_off + 12] = 0xFF;
+
+        // Track at 0x0900: Tempo(120), Wait(24), FINE
+        let trk_off = 0x0900usize;
+        rom[trk_off..trk_off + 4].copy_from_slice(&[0xBB, 60, 0x98, 0xB1]);
+
+        // SongHeader at 0x0800 (1 track), with NO gSongTable anywhere in the ROM
+        let sh_off = 0x0800usize;
+        rom[sh_off] = 1;
+        rom[sh_off + 4..sh_off + 8].copy_from_slice(&offset_to_rom_ptr(vg_off).to_le_bytes());
+        rom[sh_off + 8..sh_off + 12].copy_from_slice(&offset_to_rom_ptr(trk_off).to_le_bytes());
+
+        let scan = M4aEngineScan {
+            song_table_offset: 0,
+            song_table_address: 0,
+            song_count: 0,
+            playable_song_count: 0,
+            max_tracks: 0,
+            voicegroup_count: 0,
+            directsound_sample_count: 1,
+            voicegroups: Vec::new(),
+            sample_pointers: vec![offset_to_rom_ptr(wave_off)],
+            mixer_variant: None,
+        };
+
+        let graph = collect_m4a_song_extents(&rom, ROM_BUS_START, &scan);
+        assert_eq!(graph.song_headers, vec![(sh_off, 12)]);
+        assert_eq!(graph.sequences, vec![(trk_off, 4)]);
+        assert_eq!(graph.voicegroups, vec![(vg_off, 12)]);
     }
 }
