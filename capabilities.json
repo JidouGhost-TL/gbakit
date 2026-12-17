@@ -2321,6 +2321,28 @@
       "notes": "2-byte-aligned and small-count (8..19) self-sized relative-offset archives with anti-LUT and anti-16-bit-tilemap guards"
     },
     {
+      "id": "studio.vv-headered-bank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Vicarious Visions / Cosmigo headered offset-table containers (+0x00 table_off, +0x08 version==1, self-sized u32 offset table at +table_off)"
+    },
+    {
+      "id": "studio.detached-ptr-bank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Detached & strided (4..=32B) absolute GBA ROM-pointer contiguous archive banks (>=512 KiB, pointer-boundary sub-banked, per-window ARM/Thumb code firewall, anti-switch-table & anti-LUT guarded)"
+    },
+    {
       "id": "compress.banpresto-fc-lz",
       "category": "compress",
       "capabilities": [

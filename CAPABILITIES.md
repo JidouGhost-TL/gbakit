@@ -434,6 +434,10 @@ Formats:
     Self-anchored 4-byte-aligned absolute GBA ROM-pointer contiguous archive banks (ptrs[0]==base+4*k, anti-switch-table and anti-LUT guarded)
   - studio.rel-offset-bank-align2 [studio] (tier 3): parse, decode, reproduce
     2-byte-aligned and small-count (8..19) self-sized relative-offset archives with anti-LUT and anti-16-bit-tilemap guards
+  - studio.vv-headered-bank [studio] (tier 3): parse, decode, reproduce
+    Vicarious Visions / Cosmigo headered offset-table containers (+0x00 table_off, +0x08 version==1, self-sized u32 offset table at +table_off)
+  - studio.detached-ptr-bank [studio] (tier 3): parse, decode, reproduce
+    Detached & strided (4..=32B) absolute GBA ROM-pointer contiguous archive banks (>=512 KiB, pointer-boundary sub-banked, per-window ARM/Thumb code firewall, anti-switch-table & anti-LUT guarded)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
