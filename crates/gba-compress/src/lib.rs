@@ -82,6 +82,7 @@ pub mod shinen_lzsh;
 pub mod shinen_lzss;
 pub mod silicon_dreams_rle;
 pub mod spd1_rle;
+pub mod srw_affine;
 pub mod stellvia_f2;
 pub mod sting_lz16;
 pub mod takara_dpcm;
@@ -112,6 +113,10 @@ pub use artoon_pack::{
     decode_artoon_pack, decode_artoon_pack_with_stats, detect_artoon_pack, encode_artoon_pack,
     parse_artoon_pack_header, ArtoonPackHeader, ArtoonPackMode, ArtoonPackStats,
     ARTOON_PACK_HEADER_LEN, ARTOON_PACK_MAX_OUTPUT, MAGIC_ARTOON_MODE3, MAGIC_ARTOON_MODE4,
+};
+pub use srw_affine::{
+    decode_srw_affine, decode_srw_affine_with_stats, encode_srw_affine, SrwAffineStats,
+    SRW_AFFINE_EOS, SRW_AFFINE_MAX_OUTPUT, SRW_AFFINE_RECORD_LEN, SRW_AFFINE_SLOTS,
 };
 pub use zlib_notrailer::{
     decode_zlib_notrailer, decode_zlib_notrailer_with_stats, encode_zlib_notrailer,

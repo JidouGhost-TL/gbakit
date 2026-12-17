@@ -27,17 +27,20 @@
 use serde::{Deserialize, Serialize};
 
 pub mod a2m_archive;
+pub mod alphadream_dialogue;
 pub mod alphadream_lz;
 pub mod alphadream_ufb2;
 pub mod anim_fram;
 pub mod anp_engine;
 pub mod art_sprite_frame_bank;
 pub mod artoon_be24_lzss;
+pub mod asmik_majin_portrait;
 pub mod artoon_pack;
 pub mod autodesk_flic;
 pub mod av_sprite_bank;
 pub mod backbone_tilebank;
 pub mod bandai_mmm;
+pub mod banpresto_srw_anim;
 pub mod banpresto_srw_bank;
 pub mod barking_lizards_vfs;
 pub mod bpe_archives;
@@ -630,6 +633,15 @@ pub const FORMAT_ID_GRAPHICSTATE_COL_SPRITE: &str = "gfx.graphicstate-col-sprite
 /// Canonical format ID for Namco 13-bit MSB-first packed dictionary pools (`compress.namco-dict13`).
 pub const FORMAT_ID_NAMCO_DICT13: &str = "compress.namco-dict13";
 
+/// Canonical format ID for Banpresto Super Robot Taisen battle animation bundles (`studio.banpresto-srw-anim`).
+pub const FORMAT_ID_BANPRESTO_SRW_ANIM: &str = "studio.banpresto-srw-anim";
+
+/// Canonical format ID for Asmik Ace / Marvelous *Tokyo Majin Gakuen* 7-bit-indexed portrait & 128-color palette banks (`studio.asmik-majin-portrait`).
+pub const FORMAT_ID_ASMIK_MAJIN_PORTRAIT: &str = "studio.asmik-majin-portrait";
+
+/// Canonical format ID for AlphaDream multi-language interleaved dialogue banks (`studio.alphadream-dialogue`).
+pub const FORMAT_ID_ALPHADREAM_DIALOGUE: &str = "studio.alphadream-dialogue";
+
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
 
@@ -1201,6 +1213,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(crawfish_fps_sprite::scan_crawfish_fps_sprite(rom));
     found.extend(graphicstate_col_sprite::scan_graphicstate_col_sprite(rom));
     found.extend(namco_dict13::scan_namco_dict13(rom));
+    // Wave T3 (Flagship & Multi-ROM Studio Containers: Banpresto SRW Anim, Asmik Majin Portraits, AlphaDream Dialogue)
+    found.extend(banpresto_srw_anim::scan_banpresto_srw_anim(rom));
+    found.extend(asmik_majin_portrait::scan_asmik_majin_portrait(rom));
+    found.extend(alphadream_dialogue::scan_alphadream_dialogue(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1796,6 +1812,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         FORMAT_ID_CRAWFISH_FPS_SPRITE => crawfish_fps_sprite::validate(slice),
         FORMAT_ID_GRAPHICSTATE_COL_SPRITE => graphicstate_col_sprite::validate(slice),
         FORMAT_ID_NAMCO_DICT13 => namco_dict13::validate(slice),
+        FORMAT_ID_BANPRESTO_SRW_ANIM => banpresto_srw_anim::validate(slice),
+        FORMAT_ID_ASMIK_MAJIN_PORTRAIT => asmik_majin_portrait::validate(slice),
+        FORMAT_ID_ALPHADREAM_DIALOGUE => alphadream_dialogue::validate(slice),
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),
