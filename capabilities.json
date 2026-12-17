@@ -2235,6 +2235,59 @@
       "notes": "Amusement Vision IFF-END tagged asset containers (BG0/BG1/BG10/CHRB/CHAR/PAL + END) with byte-exact Okumura LZSS MAPS tilemap verification (Shining Force: Resurrection of the Dark Dragon)"
     },
     {
+      "id": "compress.ns-lz",
+      "category": "compression",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Epoch / Sunsoft ns\\xFF\\xFF 2-mode MSB-first bitstream LZSS (Thumb 0x08006DBC in Shanghai Advance & Angelic Layer)"
+    },
+    {
+      "id": "studio.ns-pack",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Epoch / Sunsoft 32-byte-headered ns\\xFF\\xFF named compressed asset packs wrapping compress.ns-lz (Shanghai Advance, Kidou Tenshi Angelic Layer)"
+    },
+    {
+      "id": "compress.capcom-rmf-lz",
+      "category": "compression",
+      "capabilities": [
+        "parse",
+        "decode",
+        "reproduce"
+      ],
+      "tier": 3,
+      "notes": "Capcom Rockman & Forte / Mega Man & Bass MSB-first flag-byte LZ77 with 6-bit length and 10-bit distance (Thumb 0x08002880)"
+    },
+    {
+      "id": "studio.capcom-rmf-bank",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Capcom Rockman & Forte / Mega Man & Bass 8-byte descriptor tables and contiguous 4B-aligned compress.capcom-rmf-lz banks"
+    },
+    {
+      "id": "studio.will-sprite-pack",
+      "category": "studio",
+      "capabilities": [
+        "parse",
+        "decode"
+      ],
+      "tier": 3,
+      "notes": "Will / AI / Banpresto (comm-010) 4-section sprite and animation packs wrapping verified compress.will-pack Header32 frames (10 retail ROMs incl. Legend of Dynamic, Pukupuku 1-3, Mesia, Pluster World 1-2, Mech Platoon)"
+    },
+    {
       "id": "compress.banpresto-fc-lz",
       "category": "compress",
       "capabilities": [

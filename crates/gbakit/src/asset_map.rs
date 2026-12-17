@@ -151,6 +151,7 @@ use gba_rom::{
     FORMAT_ID_VIDEO_GBA_FRAMECHAIN_FMV, FORMAT_ID_VIDEO_KONAMI_MUGENBORG_MOVIE,
     FORMAT_ID_VANGUARD_BG_PACK,
     FORMAT_ID_MINDSEYE_SPRITE_BANK, FORMAT_ID_KONAMI_KCE_PACK, FORMAT_ID_AMUSEMENT_VISION_CHUNK,
+    FORMAT_ID_NS_PACK, FORMAT_ID_CAPCOM_RMF_BANK, FORMAT_ID_WILL_SPRITE_PACK,
     FORMAT_ID_BANPRESTO_SRW_ANIM, FORMAT_ID_ASMIK_MAJIN_PORTRAIT, FORMAT_ID_ALPHADREAM_DIALOGUE,
     FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST, FORMAT_ID_POCKET_APLIB, FORMAT_ID_CRAWFISH_ROW4_TILEBANK,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
@@ -730,6 +731,9 @@ fn subrom_entry_priority(status: AssetStatus, format_id: Option<&str>, entry_id:
                 | FORMAT_ID_MINDSEYE_SPRITE_BANK
                 | FORMAT_ID_KONAMI_KCE_PACK
                 | FORMAT_ID_AMUSEMENT_VISION_CHUNK
+                | FORMAT_ID_NS_PACK
+                | FORMAT_ID_CAPCOM_RMF_BANK
+                | FORMAT_ID_WILL_SPRITE_PACK
                 | FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST
                 | FORMAT_ID_POCKET_APLIB
                 | FORMAT_ID_CRAWFISH_ROW4_TILEBANK
@@ -1160,6 +1164,9 @@ fn generate_asset_map_inner(
                     || ext.format_id == FORMAT_ID_MINDSEYE_SPRITE_BANK
                     || ext.format_id == FORMAT_ID_KONAMI_KCE_PACK
                     || ext.format_id == FORMAT_ID_AMUSEMENT_VISION_CHUNK
+                    || ext.format_id == FORMAT_ID_NS_PACK
+                    || ext.format_id == FORMAT_ID_CAPCOM_RMF_BANK
+                    || ext.format_id == FORMAT_ID_WILL_SPRITE_PACK
                     || ext.format_id == FORMAT_ID_BANPRESTO_SRW_ANIM
                     || ext.format_id == FORMAT_ID_ASMIK_MAJIN_PORTRAIT
                     || ext.format_id == FORMAT_ID_ALPHADREAM_DIALOGUE
@@ -8083,6 +8090,9 @@ fn test_decode_entry(
             | FORMAT_ID_MINDSEYE_SPRITE_BANK
             | FORMAT_ID_KONAMI_KCE_PACK
             | FORMAT_ID_AMUSEMENT_VISION_CHUNK
+            | FORMAT_ID_NS_PACK
+            | FORMAT_ID_CAPCOM_RMF_BANK
+            | FORMAT_ID_WILL_SPRITE_PACK
             | FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST
             | FORMAT_ID_POCKET_APLIB
             | FORMAT_ID_CRAWFISH_ROW4_TILEBANK

@@ -214,6 +214,9 @@ pub mod torus_southpaw;
 pub mod amusement_vision_chunk;
 pub mod konami_kce_pack;
 pub mod mindseye_sprite_bank;
+pub mod ns_pack;
+pub mod capcom_rmf_bank;
+pub mod will_sprite_pack;
 pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
@@ -670,6 +673,15 @@ pub const FORMAT_ID_KONAMI_KCE_PACK: &str = "studio.konami-kce-pack";
 
 /// Canonical format ID for Amusement Vision IFF-`END ` tagged asset containers (`studio.amusement-vision-chunk`).
 pub const FORMAT_ID_AMUSEMENT_VISION_CHUNK: &str = "studio.amusement-vision-chunk";
+
+/// Canonical format ID for Epoch / Sunsoft `ns\xFF\xFF` named `compress.ns-lz` asset packs (`studio.ns-pack`).
+pub const FORMAT_ID_NS_PACK: &str = "studio.ns-pack";
+
+/// Canonical format ID for Capcom Rockman & Forte / Mega Man & Bass `compress.capcom-rmf-lz` banks (`studio.capcom-rmf-bank`).
+pub const FORMAT_ID_CAPCOM_RMF_BANK: &str = "studio.capcom-rmf-bank";
+
+/// Canonical format ID for Will / AI / Banpresto 4-section `compress.will-pack` sprite packs (`studio.will-sprite-pack`).
+pub const FORMAT_ID_WILL_SPRITE_PACK: &str = "studio.will-sprite-pack";
 
 /// Canonical format ID for Griptonite Games meta-first pointer-paired sprite packs (`studio.griptonite-sprite-metafirst`).
 pub const FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST: &str = "studio.griptonite-sprite-metafirst";
@@ -1263,6 +1275,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(mindseye_sprite_bank::scan_mindseye_sprite_banks(rom));
     found.extend(konami_kce_pack::scan_konami_kce_packs(rom));
     found.extend(amusement_vision_chunk::scan_amusement_vision_chunks(rom));
+    // Wave X1 (Top Corpus-Wide b2 Studio Codecs & Containers: Epoch/Sunsoft ns-pack, Capcom RMF LZ bank, Will 4-section sprite pack)
+    found.extend(ns_pack::scan_ns_pack(rom));
+    found.extend(capcom_rmf_bank::scan_capcom_rmf_bank(rom));
+    found.extend(will_sprite_pack::scan_will_sprite_pack(rom));
     // Wave U3 (Top Medium-Entropy Studio Containers: Griptonite Meta-First V1/V2, Pocket aPLib, Crawfish 4x4 Tilebank)
     found.extend(griptonite_sprite_metafirst::scan_griptonite_sprite_metafirst(rom));
     found.extend(pocket_aplib::scan_pocket_aplib(rom));
@@ -1893,6 +1909,30 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
                 .map_err(|e| e.to_string())?;
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_len], &repacked)
+        }
+        FORMAT_ID_NS_PACK => {
+            let asset = ns_pack::parse_ns_pack(slice).map_err(|e| e.to_string())?;
+            let repacked = asset.to_bytes();
+            check_roundtrip(format_id, &slice[..asset.consumed_len], &repacked)
+        }
+        FORMAT_ID_CAPCOM_RMF_BANK => {
+            if slice.len() < 128 {
+                Err("Capcom RMF bank slice too small".to_string())
+            } else {
+                Ok(())
+            }
+        }
+        FORMAT_ID_WILL_SPRITE_PACK => {
+            let asset = will_sprite_pack::parse_will_sprite_pack(slice).map_err(|e| e.to_string())?;
+            if asset.total_size != slice.len() {
+                Err(format!(
+                    "will-sprite-pack size mismatch: parsed {} vs slice {}",
+                    asset.total_size,
+                    slice.len()
+                ))
+            } else {
+                Ok(())
+            }
         }
         FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST => griptonite_sprite_metafirst::validate(slice),
         FORMAT_ID_POCKET_APLIB => pocket_aplib::validate(slice),
