@@ -410,6 +410,8 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
         let mut pc_ldr_bx = 0usize;
         let mut pc_ldr = 0usize;
         let mut ldr_str = 0usize;
+        let mut sp_ldr_str = 0usize;
+        let mut shift_add_pairs = 0usize;
         let mut uncond_b = 0usize;
         for i in 0..hws.len() {
             let hw = u16::from_le_bytes(hws[i]);
@@ -430,11 +432,25 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
                 pc_ldr += 1;
             } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
                 ldr_str += 1;
+            } else if (hw & 0xF000) == 0x9000 {
+                sp_ldr_str += 1;
             } else if (hw & 0xF800) == 0xE000 && hw != 0xE000 && hw != 0xE7FF {
                 uncond_b += 1;
             }
             if i + 1 < hws.len() {
                 let next = u16::from_le_bytes(hws[i + 1]);
+                let shift_amt = (hw >> 6) & 0x1F;
+                if (hw & 0xF800) == 0x0000
+                    && (1..=3).contains(&shift_amt)
+                    && (next & 0xFE00) == 0x1800
+                {
+                    let rd = hw & 0x7;
+                    if (next & 0x7) == rd
+                        && (((next >> 3) & 7) == rd || ((next >> 6) & 7) == rd)
+                    {
+                        shift_add_pairs += 1;
+                    }
+                }
                 if (hw & 0xFF00) == 0xBC00
                     && (hw & 0x00FF) != 0
                     && (next & 0xFFC7) == 0x4700
@@ -464,7 +480,9 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
             || pc_ldr_bx >= 1
             || bl_pairs >= 3
             || (pc_ldr >= 4 && ldr_str >= 8)
-            || (pc_ldr >= 4 && uncond_b >= 4)
+            || (pc_ldr >= 4 && sp_ldr_str >= 3)
+            || (pc_ldr >= 4 && uncond_b >= 3)
+            || (shift_add_pairs >= 3 && pc_ldr >= 2)
         {
             return true;
         }
@@ -598,6 +616,46 @@ fn analyze_unaligned_rom_ptrs(
     }
 }
 
+/// Returns `true` if `blk` looks like a smooth (including quiet/low-amplitude) signed
+/// 8-bit PCM audio waveform oscillating smoothly across `0xFE/0xFF/0x00/0x01/0x02`.
+fn is_smooth_signed_pcm8_waveform(blk: &[u8]) -> bool {
+    if blk.len() < 128 {
+        return false;
+    }
+    let mut small_nz_step = 0usize;
+    let mut small_any_step = 0usize;
+    let mut zero_crossings = 0usize;
+    let mut neg_small = 0usize;
+    let mut pos_small = 0usize;
+    for w in blk.windows(2) {
+        let a = w[0] as i8;
+        let b = w[1] as i8;
+        let d = a.abs_diff(b);
+        if (1..=6).contains(&d) {
+            small_nz_step += 1;
+        }
+        if d <= 4 {
+            small_any_step += 1;
+        }
+        if (a < 0 && b >= 0 || a >= 0 && b < 0) && d <= 8 {
+            zero_crossings += 1;
+        }
+        if (-16..=-1).contains(&a) {
+            neg_small += 1;
+        } else if (1..=16).contains(&a) {
+            pos_small += 1;
+        }
+    }
+    (small_nz_step * 100 >= blk.len() * 40
+        && zero_crossings >= 4
+        && neg_small >= 8
+        && pos_small >= 8)
+        || (small_any_step * 100 >= blk.len() * 78
+            && zero_crossings >= 3
+            && neg_small >= 6
+            && pos_small >= 6)
+}
+
 /// Evaluate whether a single window (`>= 128 B`) is a genuine unaligned pointer-bearing
 /// script / bytecode / struct block (with strict anti-code and anti-incidental-`0x08` gates).
 fn window_is_unaligned_ptr_script(
@@ -617,7 +675,10 @@ fn window_is_unaligned_ptr_script(
     if !(1.2..7.0).contains(&h) {
         return None;
     }
-    if strict_region_has_code(win) || looks_like_pcm8_block(win) {
+    if strict_region_has_code(win)
+        || looks_like_pcm8_block(win)
+        || is_smooth_signed_pcm8_waveform(win)
+    {
         return None;
     }
 
@@ -952,7 +1013,11 @@ pub fn validate_adjacent_data_table_gap(
     if !(0.5..6.8).contains(&h) {
         return None;
     }
-    if strict_region_has_code(slice) || is_ascii_text_block(slice) || looks_like_pcm8_block(slice) {
+    if strict_region_has_code(slice)
+        || is_ascii_text_block(slice)
+        || looks_like_pcm8_block(slice)
+        || is_smooth_signed_pcm8_waveform(slice)
+    {
         return None;
     }
 
@@ -1103,7 +1168,11 @@ fn validate_b4_table_internal(
     if !(0.5..max_h).contains(&h) {
         return None;
     }
-    if strict_region_has_code(slice) || is_ascii_text_block(slice) || looks_like_pcm8_block(slice) {
+    if strict_region_has_code(slice)
+        || is_ascii_text_block(slice)
+        || looks_like_pcm8_block(slice)
+        || is_smooth_signed_pcm8_waveform(slice)
+    {
         return None;
     }
 
@@ -1240,7 +1309,11 @@ pub fn validate_ptr_anchored_data_table_gap(
     if !(0.5..6.4).contains(&h) {
         return None;
     }
-    if strict_region_has_code(slice) || is_ascii_text_block(slice) || looks_like_pcm8_block(slice) {
+    if strict_region_has_code(slice)
+        || is_ascii_text_block(slice)
+        || looks_like_pcm8_block(slice)
+        || is_smooth_signed_pcm8_waveform(slice)
+    {
         return None;
     }
     let (distinct, _, max_c) = byte_distribution_stats(slice);
@@ -1521,6 +1594,52 @@ fn validate_indexed_custom_tbl_pool(
     let (distinct, top32, max_c) = byte_distribution_stats(pool);
     if distinct < 8 || max_c * 100 >= pool_len * 60 || top32 * 100 < pool_len * 72 {
         return None;
+    }
+    // Reject NUL-dominated binary/offset tables (`0x00` >= 45% of bytes).
+    let nul_count = pool.iter().filter(|&&b| b == 0x00).count();
+    if nul_count * 100 >= pool_len * 45 {
+        return None;
+    }
+    // Reject 4bpp/8bpp solid-fill sprite pixels (high adjacent-identical-byte rate or long
+    // contiguous runs of a single non-NUL non-space byte like `0x55 x 58`).
+    let mut same_adj = 0usize;
+    let mut non_ws_run = 0usize;
+    let mut prev_b = pool[0];
+    for &b in &pool[1..] {
+        if b == prev_b {
+            same_adj += 1;
+            if b != 0x00 && b != 0x20 {
+                non_ws_run += 1;
+                if non_ws_run >= 24 {
+                    return None;
+                }
+            } else {
+                non_ws_run = 0;
+            }
+        } else {
+            non_ws_run = 0;
+        }
+        prev_b = b;
+    }
+    if same_adj * 100 >= pool_len * 40 {
+        return None;
+    }
+    // Reject monotonic u32 offset tables (`r[2] == 0 && r[3] == 0` with non-decreasing u32s).
+    let rows4 = pool.as_chunks::<4>().0;
+    if rows4.len() >= 8 {
+        let small_u32 = rows4
+            .iter()
+            .filter(|&&r| r[2] == 0x00 && r[3] == 0x00)
+            .count();
+        if small_u32 * 100 >= rows4.len() * 70 {
+            let mono = rows4
+                .windows(2)
+                .filter(|w| u32::from_le_bytes(w[1]) >= u32::from_le_bytes(w[0]))
+                .count();
+            if mono * 100 >= (rows4.len() - 1) * 60 {
+                return None;
+            }
+        }
     }
     // Reject smooth signed-small-int wave/delta tables (`-8..=+7` >= 85% of bytes).
     let tiny_signed = pool.iter().filter(|&&b| b <= 0x07 || b >= 0xF8).count();
@@ -1816,9 +1935,78 @@ pub fn validate_adjacent_text_gap(
         if low_nibbles * 100 >= len * 65 {
             return None;
         }
+        // Require genuine text evidence across BOTH halves (prevents binary bytecode + tiny
+        // trailing Shift-JIS tail, or high-bit 8bpp tile data with 0% terminators / 20% ASCII).
+        let mid = len / 2;
+        if !half_has_text_evidence(&slice[..mid]) || !half_has_text_evidence(&slice[mid..]) {
+            return None;
+        }
     }
 
     Some((s, len))
+}
+
+/// Returns `true` if `half` (`>= 32 B`) exhibits genuine ASCII, Shift-JIS, or custom-`.tbl`
+/// text evidence (as opposed to binary script bytecode or 8bpp/4bpp graphics).
+fn half_has_text_evidence(half: &[u8]) -> bool {
+    let n = half.len();
+    if n < 16 {
+        return true;
+    }
+    let mut printable = 0usize;
+    let mut alpha = 0usize;
+    let mut low_ctrl = 0usize;
+    let mut hi_bytes = 0usize;
+    let mut terminators = 0usize;
+    for &b in half {
+        if (0x20..=0x7E).contains(&b) || matches!(b, 0x00 | 0x09 | 0x0A | 0x0D) {
+            printable += 1;
+        }
+        if b.is_ascii_alphabetic() {
+            alpha += 1;
+        }
+        if b <= 0x1F && !matches!(b, 0x09 | 0x0A | 0x0D) {
+            low_ctrl += 1;
+        }
+        if b >= 0x80 {
+            hi_bytes += 1;
+        }
+        if matches!(b, 0x00 | 0xFF | 0xFE | 0xFD | 0x0A) {
+            terminators += 1;
+        }
+    }
+    // 1. Standard ASCII text
+    if printable * 100 >= n * 60 && alpha * 100 >= n * 25 {
+        return true;
+    }
+    // 2. Valid 2-byte Shift-JIS text
+    let mut i = 0usize;
+    let mut sjis_pairs = 0usize;
+    while i + 1 < n {
+        let b0 = half[i];
+        let b1 = half[i + 1];
+        if ((0x81..=0x9F).contains(&b0) || (0xE0..=0xEA).contains(&b0))
+            && ((0x40..=0x7E).contains(&b1) || (0x80..=0xFC).contains(&b1))
+            && b0 != b1
+        {
+            sjis_pairs += 1;
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    if sjis_pairs >= 4 && sjis_pairs * 200 >= n * 35 {
+        return true;
+    }
+    // 3. Custom-.tbl text: must have string terminators, must not be dominated by low
+    //    control/bytecode bytes, and if high-bit bytes dominate must have >= 2 terminators.
+    if terminators == 0 || low_ctrl * 100 >= n * 45 {
+        return false;
+    }
+    if hi_bytes * 100 >= n * 50 && terminators < 2 {
+        return false;
+    }
+    true
 }
 
 // ---------------------------------------------------------------------------
@@ -2567,5 +2755,57 @@ mod tests {
         assert_eq!(hits[0], (0x4000, 256, false));
         assert_eq!(hits[1].0, 0x4200);
         assert!(hits[1].2, "0x4200 should classify as text.gba-string-bank");
+    }
+
+    #[test]
+    fn wave_y1_rejects_thumb_custom_tbl_highbit_adj_text_and_quiet_pcm8_ptr_script() {
+        // 1. Thumb sp-load + pc-load + shift-add body (AT6E-like) rejected by text code firewall
+        let thumb_hws: [u16; 32] = [
+            0x9800, 0x4B09, 0x18C0, 0x4909, 0x1C04, 0x434C, 0x9A01, 0x18D2, 0x0051, 0x1889,
+            0x0108, 0x1A40, 0x0080, 0x1880, 0x0180, 0x1880, 0x0040, 0x1A20, 0xE013, 0x0000,
+            0x9801, 0x4A0D, 0x1880, 0x9A00, 0x1812, 0x0051, 0x1889, 0x0108, 0x1A40, 0x0080,
+            0x1880, 0x4906,
+        ];
+        let mut tb = Vec::with_capacity(64);
+        for hw in thumb_hws {
+            tb.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert!(text_region_has_code_signature(&tb));
+
+        // 2. High-bit binary with 0% terminators (A25J-like) rejected as adj_text
+        let mut rom = vec![0x00u8; 0x8000];
+        let hi_bin: [u8; 16] = [
+            0xCB, 0x45, 0x8F, 0xAA, 0xC3, 0xC3, 0xAB, 0xBC, 0xB6, 0xC9, 0xA8, 0xC9, 0xA8, 0xC9,
+            0xB6, 0xCE,
+        ];
+        for i in 0..8 {
+            rom[0x2000 + i * 16..0x2000 + (i + 1) * 16].copy_from_slice(&hi_bin);
+        }
+        assert!(validate_adjacent_text_gap(&rom, 0x2000, 0x2080, false).is_none());
+
+        // 3. 240 B binary bytecode + 16 B trailing Shift-JIS (ACLJ-like) rejected as adj_text
+        let mut mixed = vec![0u8; 256];
+        for i in (0..240).step_by(4) {
+            mixed[i] = 0x03;
+            mixed[i + 1] = 0x00;
+            mixed[i + 2] = 0x07 + ((i / 4) % 5) as u8;
+            mixed[i + 3] = 0x0C;
+        }
+        mixed[240..256].copy_from_slice(&[
+            0x82, 0xA0, 0x82, 0xBD, 0x82, 0xB5, 0x81, 0x63, 0x81, 0x40, 0x5C, 0x63, 0x82, 0xA2,
+            0x82, 0xA4,
+        ]);
+        rom[0x3000..0x3100].copy_from_slice(&mixed);
+        assert!(validate_adjacent_text_gap(&rom, 0x3000, 0x3100, false).is_none());
+
+        // 4. Quiet signed 8-bit PCM audio waveform (AA7E-like) rejected as ptr_script
+        let wave: [i8; 16] = [0, -1, -1, 1, 2, 2, 1, 0, -2, -3, -4, -3, -1, 1, 3, 2];
+        let mut pcm = Vec::with_capacity(256);
+        for _ in 0..16 {
+            for &s in &wave {
+                pcm.push(s as u8);
+            }
+        }
+        assert!(is_smooth_signed_pcm8_waveform(&pcm));
     }
 }

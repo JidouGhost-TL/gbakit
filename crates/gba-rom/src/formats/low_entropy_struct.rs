@@ -2554,15 +2554,15 @@ fn is_valid_uniform_tilemap_entry(w: u16, standalone: bool) -> bool {
     {
         return false;
     }
+    // GBA screenblock u16: bits 0..9 = tile (0..1023), bit 10 = H-flip, bit 11 = V-flip,
+    // bits 12..15 = palette bank (0..15). Reject flip bits combined with non-zero palette bank
+    // (`hi > 0x0F && (hi & 0x0C) != 0`), which catches bright RGB555 color fills like `0x7FE0`.
+    if hi > 0x0F && (hi & 0x0C) != 0 {
+        return false;
+    }
     if standalone {
         // Reject two-character printable ASCII repeating fills (e.g. "  ", "AB")
         if (0x20..=0x7E).contains(&lo) && (0x20..=0x7E).contains(&hi) {
-            return false;
-        }
-        // GBA screenblock u16: bits 0..9 = tile (0..1023), bit 10 = H-flip, bit 11 = V-flip,
-        // bits 12..15 = palette bank (0..15). For standalone runs, allow palette bank 0..15
-        // when flip bits are clear (`(hi & 0x0C) == 0`), or palette bank 0 (`hi <= 0x0F`).
-        if hi > 0x0F && (hi & 0x0C) != 0 {
             return false;
         }
     }
@@ -2698,6 +2698,7 @@ pub fn scan_uniform_tilemaps_with_ptrs_in_range(
 
         if (((near_adj || ptr_anchored) && run_len >= MIN_UNIFORM_TILEMAP_BYTES)
             || standalone_screenblock)
+            && (run_len.is_multiple_of(32) || run_len.is_multiple_of(60))
             && total_entries > 0
             && match_count * 100 >= total_entries * 92
             && !le_region_has_code_signature(&rom[run_start..run_end])
@@ -2780,16 +2781,15 @@ pub fn scan_solid_color_tile_blocks_in_range(
         }
         let raw_len = run_end - pos;
         if raw_len >= MIN_SOLID_TILE_BYTES {
-            let near_start = pos <= start.saturating_add(64);
-            let near_end = run_end.saturating_add(64) >= end;
+            let near_start = pos <= start.saturating_add(32);
+            let near_end = run_end.saturating_add(32) >= end;
             let sandwiched_4bpp = adj_start_4bpp && adj_end_4bpp;
-            let sandwiched_8bpp = adj_start_8bpp && adj_end_8bpp && raw_len >= 512;
             let nibble_same = (b & 0x0F) == (b >> 4);
             let is_4bpp = nibble_same
                 && ((near_start && adj_start_4bpp) || (near_end && adj_end_4bpp) || sandwiched_4bpp);
             let is_8bpp = b != 0x80
                 && (b != 0x20 || (adj_start_8bpp && adj_end_8bpp))
-                && ((near_start && adj_start_8bpp) || (near_end && adj_end_8bpp) || sandwiched_8bpp);
+                && ((near_start && adj_start_8bpp) || (near_end && adj_end_8bpp));
 
             if let Some((kind, align)) = if is_4bpp {
                 Some((SolidTileKind::Tiles4bpp, 32usize))
@@ -2800,7 +2800,12 @@ pub fn scan_solid_color_tile_blocks_in_range(
             } {
                 let emit_start = (pos.saturating_add(3)) & !3;
                 let emit_len = (run_end.saturating_sub(emit_start) / align) * align;
-                if emit_len >= MIN_SOLID_TILE_BYTES {
+                let emit_end = emit_start + emit_len;
+                let emitted_touches_8bpp = (emit_start <= start.saturating_add(16) && adj_start_8bpp)
+                    || (emit_end.saturating_add(16) >= end && adj_end_8bpp);
+                if emit_len >= MIN_SOLID_TILE_BYTES
+                    && (kind != SolidTileKind::Tiles8bpp || emitted_touches_8bpp)
+                {
                     out.push(SolidColorTileBlock {
                         offset: emit_start,
                         size: emit_len,
@@ -2865,17 +2870,9 @@ pub fn scan_pointer_anchored_solid_tiles_in_range(
                         kind: SolidTileKind::Tiles4bpp,
                     });
                 }
-            } else if b != 0x80 && avail >= 512 {
-                let emit_len = (avail / 64) * 64;
-                if emit_len >= 512 {
-                    out.push(SolidColorTileBlock {
-                        offset: emit_start,
-                        size: emit_len,
-                        fill_byte: b,
-                        kind: SolidTileKind::Tiles8bpp,
-                    });
-                }
             }
+            // Note: solid_tiles8 requires direct `gfx.*` tile/VRAM adjacency (handled by
+            // `scan_solid_color_tile_blocks_in_range`), never isolated pointer-anchored runs.
         }
         pos = run_end;
     }
@@ -2968,7 +2965,7 @@ pub fn scan_uniform_4byte_runs_in_range(
         }
         let run_len = run_end - pos;
         if run_len >= MIN_UNIFORM_4B_BYTES && !le_region_has_code_signature(&rom[pos..run_end]) {
-            let is_rom_ptr = allow_ptr_tables && w >= min_bus && w < max_bus && (w & 1) == 0;
+            let is_rom_ptr = allow_ptr_tables && w >= min_bus && w < max_bus;
             if is_rom_ptr {
                 out.push(Uniform4ByteRun {
                     offset: pos,
@@ -3778,6 +3775,49 @@ mod tests {
                 &rom_sil, off_sil, off_sil + 512, true, true, true, true
             )
             .is_empty()
+        );
+    }
+
+    #[test]
+    fn wave_y1_uniform_odd_rom_ptr_and_rgb555_tm_and_isolated_solid_tiles8() {
+        // 1. Repeated valid odd Thumb ROM pointer (`0x08018629`, AA2E-like) emits PointerTable
+        let mut ptr_blob = Vec::with_capacity(416);
+        for _ in 0..104 {
+            ptr_blob.extend_from_slice(&0x0800_1201u32.to_le_bytes());
+        }
+        let (rom_p, off_p) = wrap_in_rom(&ptr_blob);
+        let empty_ptrs = HashSet::new();
+        let runs = scan_uniform_4byte_runs_in_range(
+            &rom_p,
+            off_p,
+            off_p + ptr_blob.len(),
+            true,
+            false,
+            false,
+            &empty_ptrs,
+        );
+        assert_eq!(runs.len(), 1);
+        assert_eq!(runs[0].kind, Uniform4ByteRunKind::PointerTable);
+
+        // 2. Odd-length 316 B `0x7FE0` RGB555 fill (AA7E-like) rejected as uniform_tm
+        let mut rgb555 = Vec::with_capacity(316);
+        for _ in 0..158 {
+            rgb555.extend_from_slice(&0x7FE0u16.to_le_bytes());
+        }
+        let (rom_r, off_r) = wrap_in_rom(&rgb555);
+        assert!(
+            scan_uniform_tilemaps_in_range(&rom_r, off_r, off_r + rgb555.len(), true, false)
+                .is_empty()
+        );
+
+        // 3. Isolated pointer-anchored solid `0x03` (FNMJ-like) must NOT emit solid_tiles8
+        let solid03 = vec![0x03u8; 832];
+        let (rom_s, off_s) = wrap_in_rom(&solid03);
+        let mut ptrs = HashSet::new();
+        ptrs.insert(off_s);
+        assert!(
+            scan_pointer_anchored_solid_tiles_in_range(&rom_s, off_s, off_s + solid03.len(), &ptrs)
+                .is_empty()
         );
     }
 }
