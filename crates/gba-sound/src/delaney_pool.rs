@@ -226,6 +226,159 @@ pub fn compile_delaney_soundfont(
     )
 }
 
+/// Verified Michael Delaney / Allister Brimble sound-graph extents recovered from a GBA ROM.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct DelaneyGraphExtents {
+    /// `(rom_offset, byte_len)` for the 16-byte sample descriptor table.
+    pub sample_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for the 60-byte song descriptor table.
+    pub song_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for the 32-bit pattern pointer table.
+    pub pattern_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, 16)` for deduplicated 16-byte PSG Channel 3 Wave RAM buffers.
+    pub wave_rams: Vec<(usize, usize)>,
+}
+
+/// Validate that `slice` is a Delaney 16-byte sample descriptor table.
+pub fn validate_delaney_sample_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 16 || !slice.len().is_multiple_of(16) {
+        return Err(Error::InvalidField {
+            what: "delaney_sample_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    let mut valid_entries = 0usize;
+    for rec in slice.as_chunks::<16>().0 {
+        let start = u32::from_le_bytes([rec[0], rec[1], rec[2], rec[3]]);
+        let end = u32::from_le_bytes([rec[4], rec[5], rec[6], rec[7]]);
+        if (0x0800_0000..0x0A00_0000).contains(&start) && end > start && end <= 0x0A00_0000 {
+            valid_entries += 1;
+        }
+    }
+    if valid_entries == 0 {
+        return Err(Error::InvalidField {
+            what: "delaney_sample_table_empty",
+            value: 0,
+        });
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is a Delaney 60-byte (`0x3C`) song descriptor table.
+pub fn validate_delaney_song_table_slice(slice: &[u8]) -> Result<()> {
+    let stride = delaney_gba::parser::SONG_ENTRY_SIZE;
+    if slice.len() < stride || !slice.len().is_multiple_of(stride) {
+        return Err(Error::InvalidField {
+            what: "delaney_song_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    for rec in slice.chunks_exact(stride) {
+        let tempo = u16::from_le_bytes([rec[0], rec[1]]);
+        let mask = u16::from_le_bytes([rec[2], rec[3]]);
+        if tempo == 0 || tempo > 64 || mask == 0 || (mask & !0x0FFF) != 0 {
+            return Err(Error::InvalidField {
+                what: "delaney_song_table_entry",
+                value: u64::from(mask),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is a Delaney 32-bit pattern pointer table.
+pub fn validate_delaney_pattern_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.is_empty() || !slice.len().is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "delaney_pattern_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    for chunk in slice.as_chunks::<4>().0 {
+        let ptr = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        if !(0x0800_0000..0x0A00_0000).contains(&ptr) {
+            return Err(Error::InvalidField {
+                what: "delaney_pattern_table_entry",
+                value: u64::from(ptr),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Scan a verified Michael Delaney / Allister Brimble ROM for its sample descriptor table,
+/// song descriptor table, pattern pointer table, and PSG Ch3 wave RAM buffers.
+pub fn scan_delaney_graph_extents(rom: &[u8]) -> DelaneyGraphExtents {
+    let mut out = DelaneyGraphExtents::default();
+    let Ok(bank) = delaney_gba::parse(rom) else {
+        return out;
+    };
+
+    let rlen = rom.len();
+    let rom_end_bus = GBA_ROM_BASE.saturating_add(rlen as u32);
+
+    // Sample descriptor table (16 bytes per slot up to max table index)
+    if let Some(max_idx) = bank.samples.iter().map(|s| s.descriptor.index as usize).max() {
+        if let Some(st_off) = bank.driver.sample_table_addr.checked_sub(GBA_ROM_BASE) {
+            let st_off = st_off as usize;
+            let st_len = (max_idx + 1).saturating_mul(16);
+            if st_off.saturating_add(st_len) <= rlen {
+                out.sample_tables.push((st_off, st_len));
+            }
+        }
+    }
+
+    // Song descriptor table (60 bytes per song)
+    if !bank.songs.is_empty() {
+        if let Some(song_addr) = bank.driver.song_table_addr {
+            if let Some(song_off) = song_addr.checked_sub(GBA_ROM_BASE) {
+                let song_off = song_off as usize;
+                let song_len = bank.songs.len().saturating_mul(delaney_gba::parser::SONG_ENTRY_SIZE);
+                if song_off.saturating_add(song_len) <= rlen {
+                    out.song_tables.push((song_off, song_len));
+                }
+            }
+        }
+    }
+
+    // Pattern pointer table (contiguous valid GBA ROM pointers)
+    if let Some(pat_addr) = bank.driver.pattern_table_addr {
+        if let Some(pat_off) = pat_addr.checked_sub(GBA_ROM_BASE) {
+            let pat_off = pat_off as usize;
+            let mut count = 0usize;
+            while count < 1024 {
+                let cur = pat_off.saturating_add(count * 4);
+                if cur + 4 > rlen {
+                    break;
+                }
+                let ptr = u32::from_le_bytes([rom[cur], rom[cur + 1], rom[cur + 2], rom[cur + 3]]);
+                if ptr < GBA_ROM_BASE || ptr >= rom_end_bus {
+                    break;
+                }
+                count += 1;
+            }
+            if count > 0 {
+                out.pattern_tables.push((pat_off, count * 4));
+            }
+        }
+    }
+
+    // PSG Channel 3 16-byte Wave RAM buffers
+    let mut seen_wave = std::collections::HashSet::new();
+    for s in &bank.songs {
+        if ((s.channel_mask >> 2) & 1) != 0 {
+            if let Some(w_off) = s.wave_ram_ptr.checked_sub(GBA_ROM_BASE) {
+                let w_off = w_off as usize;
+                if w_off.saturating_add(16) <= rlen && seen_wave.insert(w_off) {
+                    out.wave_rams.push((w_off, 16));
+                }
+            }
+        }
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -315,5 +468,16 @@ mod tests {
         assert!(!detect_delaney_engine(&[]));
         assert!(scan_delaney_soundpool(&[0xFFu8; 512]).is_empty());
         assert!(export_delaney_samples_wav16(&[0u8; 512]).is_err());
+    }
+
+    #[test]
+    fn scans_and_validates_delaney_graph_extents() {
+        let rom = build_synthetic_rom(0x0080_F9C4);
+        let graph = scan_delaney_graph_extents(&rom);
+        assert_eq!(graph.sample_tables, vec![(0x3000, 48)]);
+        assert_eq!(graph.song_tables, vec![(0x2C00, 60)]);
+        validate_delaney_sample_table_slice(&rom[0x3000..0x3030]).unwrap();
+        validate_delaney_song_table_slice(&rom[0x2C00..0x2C3C]).unwrap();
+        assert!(validate_delaney_song_table_slice(&[0u8; 60]).is_err());
     }
 }

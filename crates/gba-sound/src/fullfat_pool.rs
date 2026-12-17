@@ -251,6 +251,160 @@ pub fn compile_fullfat_soundfont(
     )
 }
 
+/// Verified Full Fat Mono DirectSound sound-graph extents recovered from a GBA ROM.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct FullFatGraphExtents {
+    /// `(rom_offset, 512)` for the 128-entry 16.16 MIDI frequency table.
+    pub freq_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each `SoundBank` header + song table + sample pointer table.
+    pub bank_headers: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each bytecode-verified Full Fat music sequence.
+    pub sequences: Vec<(usize, usize)>,
+}
+
+/// Validate that `slice` is a 512-byte 128-entry strictly ascending 16.16 MIDI frequency table.
+pub fn validate_fullfat_freq_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() != 512 {
+        return Err(Error::InvalidField {
+            what: "fullfat_freq_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    let mut prev = 0u32;
+    for (i, chunk) in slice.as_chunks::<4>().0.iter().enumerate() {
+        let v = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        if i > 0 && v <= prev {
+            return Err(Error::InvalidField {
+                what: "fullfat_freq_table_order",
+                value: i as u64,
+            });
+        }
+        prev = v;
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is a Full Fat `SoundBank` header + song table + sample pointer table.
+pub fn validate_fullfat_bank_header_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 16 || !slice.len().is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "fullfat_bank_header_len",
+            value: slice.len() as u64,
+        });
+    }
+    let song_count = u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]) as usize;
+    let sample_count = u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]) as usize;
+    let expected = 16usize
+        .saturating_add(song_count.saturating_mul(8))
+        .saturating_add(sample_count.saturating_mul(4));
+    if slice.len() != expected || sample_count == 0 {
+        return Err(Error::InvalidField {
+            what: "fullfat_bank_header_size",
+            value: slice.len() as u64,
+        });
+    }
+    Ok(())
+}
+
+/// Validate that `slice` decodes cleanly via [`fullfat_audio::SeqIter`] to `EndTrack` or `Loop`
+/// consuming the entire slice.
+pub fn validate_fullfat_sequence_slice(slice: &[u8]) -> Result<()> {
+    if slice.is_empty() {
+        return Err(Error::InvalidField {
+            what: "fullfat_sequence_empty",
+            value: 0,
+        });
+    }
+    let mut iter = fullfat_audio::SeqIter::new(slice);
+    let mut terminated = false;
+    for ev in &mut iter {
+        match ev {
+            fullfat_audio::SeqEvent::EndTrack | fullfat_audio::SeqEvent::Loop => {
+                terminated = true;
+                break;
+            }
+            fullfat_audio::SeqEvent::UnknownStatus(b) => {
+                return Err(Error::InvalidField {
+                    what: "fullfat_sequence_unknown_opcode",
+                    value: u64::from(b),
+                });
+            }
+            _ => {}
+        }
+    }
+    if !terminated || iter.is_truncated() || iter.position() != slice.len() {
+        return Err(Error::InvalidField {
+            what: "fullfat_sequence_unterminated",
+            value: iter.position() as u64,
+        });
+    }
+    Ok(())
+}
+
+/// Scan a verified Full Fat Mono DirectSound ROM for its 512-byte frequency table,
+/// `SoundBank` header/pointer tables, and bytecode-verified music sequences.
+pub fn scan_fullfat_graph_extents(rom: &[u8]) -> FullFatGraphExtents {
+    let mut out = FullFatGraphExtents::default();
+    let Ok(audio) = fullfat_audio::parse(rom) else {
+        return out;
+    };
+
+    let rlen = rom.len();
+    let freq_off = audio.freq_table_offset() as usize;
+    if freq_off.saturating_add(512) <= rlen
+        && validate_fullfat_freq_table_slice(&rom[freq_off..freq_off + 512]).is_ok()
+    {
+        out.freq_tables.push((freq_off, 512));
+    }
+
+    let mut seen_seq = std::collections::HashSet::new();
+    const MAX_SEQ_BYTES: usize = 256 * 1024;
+
+    for (bank_idx, bank) in audio.banks().iter().enumerate() {
+        let bank_off = bank.rom_offset as usize;
+        let hdr_len = 16usize
+            .saturating_add((bank.song_count as usize).saturating_mul(8))
+            .saturating_add((bank.sample_count as usize).saturating_mul(4));
+        if bank_off.saturating_add(hdr_len) <= rlen
+            && validate_fullfat_bank_header_slice(&rom[bank_off..bank_off + hdr_len]).is_ok()
+        {
+            out.bank_headers.push((bank_off, hdr_len));
+        }
+
+        for s_idx in 0..(bank.song_count as usize) {
+            let Some(song) = audio.bank_song(bank_idx, s_idx) else {
+                continue;
+            };
+            let start = song.start_offset as usize;
+            if start >= rlen || !seen_seq.insert(start) {
+                continue;
+            }
+            let max_end = start.saturating_add(MAX_SEQ_BYTES).min(rlen);
+            let mut iter = fullfat_audio::SeqIter::new(&rom[start..max_end]);
+            let mut ok = false;
+            for ev in &mut iter {
+                match ev {
+                    fullfat_audio::SeqEvent::EndTrack | fullfat_audio::SeqEvent::Loop => {
+                        ok = true;
+                        break;
+                    }
+                    fullfat_audio::SeqEvent::UnknownStatus(_) => {
+                        ok = false;
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+            let len = iter.position();
+            if ok && !iter.is_truncated() && len > 0 && len <= MAX_SEQ_BYTES {
+                out.sequences.push((start, len));
+            }
+        }
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -335,5 +489,42 @@ mod tests {
     fn rejects_empty_and_malformed() {
         assert_eq!(detect_fullfat_engine(&[]), None);
         assert!(scan_fullfat_soundpool(&[0u8; 512]).is_empty());
+    }
+
+    #[test]
+    fn scans_and_validates_fullfat_graph_extents() {
+        let mut rom = build_synthetic_rom(true);
+        // Populate a valid strictly ascending 128-entry 16.16 frequency table at 0x400
+        let last_pre = u32::from_le_bytes([
+            rom[0x400 + FREQ_TABLE_PREFIX.len() - 4],
+            rom[0x400 + FREQ_TABLE_PREFIX.len() - 3],
+            rom[0x400 + FREQ_TABLE_PREFIX.len() - 2],
+            rom[0x400 + FREQ_TABLE_PREFIX.len() - 1],
+        ]);
+        let start_idx = FREQ_TABLE_PREFIX.len() / 4;
+        for i in start_idx..128usize {
+            let v = if i == 69 {
+                28_835_840u32
+            } else if i < 69 {
+                last_pre.saturating_add(((i - start_idx + 1) as u32) * 0x40)
+            } else {
+                28_835_840u32.saturating_add(((i - 69) as u32) * 0x40)
+            };
+            rom[0x400 + i * 4..0x404 + i * 4].copy_from_slice(&v.to_le_bytes());
+        }
+        // Write a valid Full Fat sequence at song_off: ProgramChange(0, 1), NoteOn(0, 60, 100), EndTrack
+        let song_off = scan_fullfat_engine(&rom).unwrap().songs[0].start_offset;
+        rom[song_off..song_off + 6].copy_from_slice(&[0xC0, 0x01, 0x90, 0x3C, 0x64, 0xB3]);
+
+        let graph = scan_fullfat_graph_extents(&rom);
+        assert_eq!(graph.freq_tables, vec![(0x400, 512)]);
+        assert_eq!(graph.bank_headers.len(), 1);
+        assert_eq!(graph.sequences, vec![(song_off, 6)]);
+
+        validate_fullfat_freq_table_slice(&rom[0x400..0x600]).unwrap();
+        let (bh_off, bh_len) = graph.bank_headers[0];
+        validate_fullfat_bank_header_slice(&rom[bh_off..bh_off + bh_len]).unwrap();
+        validate_fullfat_sequence_slice(&rom[song_off..song_off + 6]).unwrap();
+        assert!(validate_fullfat_sequence_slice(&[0xC0, 0x01]).is_err());
     }
 }

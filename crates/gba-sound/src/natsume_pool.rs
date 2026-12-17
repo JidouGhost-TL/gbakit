@@ -264,6 +264,188 @@ pub fn compile_natsume_soundfont(
     )
 }
 
+/// Verified Natsume Hybrid PSG+PCM sound-graph extents recovered from a GBA ROM.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct NatsumeGraphExtents {
+    /// `(rom_offset, byte_len)` for BGM and SFX song pointer tables (`count * 4` bytes).
+    pub song_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for melodic/drum sample pointer tables and drum-kit metadata.
+    pub sample_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for deduplicated BGM/SFX song headers (`4 + track_count * 4` bytes).
+    pub song_headers: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for verified track bytecode sequences terminated by `0xFF`.
+    pub sequences: Vec<(usize, usize)>,
+}
+
+/// Validate that `slice` is a valid Natsume 4-byte GBA ROM pointer table.
+pub fn validate_natsume_ptr_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.is_empty() || !slice.len().is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "natsume_ptr_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    for chunk in slice.as_chunks::<4>().0 {
+        let ptr = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        if !(0x0800_0000..0x0A00_0000).contains(&ptr) {
+            return Err(Error::InvalidField {
+                what: "natsume_ptr_table_entry",
+                value: u64::from(ptr),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is a valid Natsume song header (`channel_mask: u16, tempo: u16, track_ptrs`).
+pub fn validate_natsume_song_header_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 8 || !slice.len().is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "natsume_song_header_len",
+            value: slice.len() as u64,
+        });
+    }
+    let channel_mask = u16::from_le_bytes([slice[0], slice[1]]);
+    if channel_mask == 0 || (channel_mask & 0xF000) != 0 {
+        return Err(Error::InvalidField {
+            what: "natsume_song_header_mask",
+            value: u64::from(channel_mask),
+        });
+    }
+    let track_count = channel_mask.count_ones() as usize;
+    if slice.len() != 4 + track_count * 4 {
+        return Err(Error::InvalidField {
+            what: "natsume_song_header_size",
+            value: slice.len() as u64,
+        });
+    }
+    for i in 0..track_count {
+        let p = 4 + i * 4;
+        let ptr = u32::from_le_bytes([slice[p], slice[p + 1], slice[p + 2], slice[p + 3]]);
+        if !(0x0800_0000..0x0A00_0000).contains(&ptr) {
+            return Err(Error::InvalidField {
+                what: "natsume_song_header_track_ptr",
+                value: u64::from(ptr),
+            });
+        }
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is a non-empty Natsume track bytecode sequence terminated by `0xFF`.
+pub fn validate_natsume_sequence_slice(slice: &[u8]) -> Result<()> {
+    if slice.is_empty() || *slice.last().unwrap_or(&0) != 0xFF {
+        return Err(Error::InvalidField {
+            what: "natsume_sequence_terminator",
+            value: slice.len() as u64,
+        });
+    }
+    Ok(())
+}
+
+/// Scan a verified Natsume Hybrid PSG+PCM ROM for song/sample pointer tables, song headers,
+/// and `0xFF`-terminated track bytecode sequences.
+pub fn scan_natsume_graph_extents(rom: &[u8]) -> NatsumeGraphExtents {
+    let mut out = NatsumeGraphExtents::default();
+    let Ok(audio) = natsume_audio::parse(rom) else {
+        return out;
+    };
+
+    let mut boundaries: Vec<usize> = Vec::new();
+    let rlen = rom.len();
+
+    // Pointer tables
+    for tbl in [audio.bgm_table, audio.sfx_table] {
+        if tbl.count > 0 {
+            let sz = tbl.count.saturating_mul(4);
+            if tbl.rom_offset.saturating_add(sz) <= rlen {
+                out.song_tables.push((tbl.rom_offset, sz));
+                boundaries.push(tbl.rom_offset);
+            }
+        }
+    }
+    for tbl in [audio.melodic_table, audio.drum_table] {
+        if tbl.count > 0 {
+            let sz = tbl.count.saturating_mul(4);
+            if tbl.rom_offset.saturating_add(sz) <= rlen {
+                out.sample_tables.push((tbl.rom_offset, sz));
+                boundaries.push(tbl.rom_offset);
+            }
+        }
+    }
+    if let Some(di) = audio.drum_info {
+        if di.rom_offset + 8 <= rlen {
+            boundaries.push(di.rom_offset);
+        }
+        if !di.pan_table.is_empty() && di.pan_table_offset + di.pan_table.len() <= rlen {
+            boundaries.push(di.pan_table_offset);
+        }
+    }
+    for s in audio.melodic_samples().chain(audio.drum_samples()) {
+        boundaries.push(s.rom_offset);
+    }
+
+    // Song headers and track start offsets
+    let mut seen_songs = HashSet::new();
+    let mut track_starts: Vec<usize> = Vec::new();
+    for song in audio.bgm_songs().chain(audio.sfx_songs()) {
+        let hdr_sz = 4usize.saturating_add(usize::from(song.track_count).saturating_mul(4));
+        if seen_songs.insert(song.rom_offset) && song.rom_offset + hdr_sz <= rlen {
+            out.song_headers.push((song.rom_offset, hdr_sz));
+            boundaries.push(song.rom_offset);
+        }
+        for i in 0..usize::from(song.track_count) {
+            if let Some(toff) = song.track_offset(i) {
+                if toff < rlen {
+                    track_starts.push(toff);
+                    boundaries.push(toff);
+                }
+            }
+        }
+    }
+
+    boundaries.sort_unstable();
+    boundaries.dedup();
+    track_starts.sort_unstable();
+    track_starts.dedup();
+
+    const MAX_TRACK_BYTES: usize = 16_384;
+    for &toff in &track_starts {
+        // Find the nearest structural boundary strictly after `toff`.
+        let next_idx = boundaries.partition_point(|&b| b <= toff);
+        let next_bound = boundaries
+            .get(next_idx)
+            .copied()
+            .unwrap_or(rlen)
+            .min(toff.saturating_add(MAX_TRACK_BYTES))
+            .min(rlen);
+        if next_bound <= toff {
+            continue;
+        }
+
+        // Prefer an exact packed end right before `next_bound` (allowing up to 3 trailing 0x00 pad bytes).
+        let mut end = next_bound;
+        let mut pad = 0usize;
+        while end > toff + 1 && pad < 3 && rom[end - 1] == 0x00 {
+            end -= 1;
+            pad += 1;
+        }
+        let seq_len = if end > toff && rom[end - 1] == 0xFF {
+            end - toff
+        } else if let Some(rel_ff) = rom[toff..next_bound].iter().position(|&b| b == 0xFF) {
+            rel_ff + 1
+        } else {
+            continue;
+        };
+
+        if seq_len > 0 && seq_len <= MAX_TRACK_BYTES {
+            out.sequences.push((toff, seq_len));
+        }
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -399,5 +581,28 @@ mod tests {
         assert_eq!(detect_natsume_with_revision(&[]), None);
         assert!(scan_natsume_soundpool(&[0u8; 512]).is_empty());
         assert!(export_natsume_samples_wav16(&[0u8; 512]).is_err());
+    }
+
+    #[test]
+    fn scans_and_validates_natsume_graph_extents() {
+        let mut rom = build_synthetic_rom(false);
+        // Write a valid 0xFF-terminated sequence at 0x0AC0
+        rom[0x0AC0..0x0AC6].copy_from_slice(&[0xE3, 0x63, 0xDF, 0x3C, 0x42, 0xFF]);
+        let graph = scan_natsume_graph_extents(&rom);
+        assert_eq!(graph.song_tables.len(), 2);
+        assert_eq!(graph.sample_tables.len(), 2);
+        assert_eq!(graph.song_headers.len(), 2);
+        assert_eq!(graph.sequences, vec![(0x0AC0, 6)]);
+
+        for &(off, sz) in &graph.song_tables {
+            validate_natsume_ptr_table_slice(&rom[off..off + sz]).unwrap();
+        }
+        for &(off, sz) in &graph.song_headers {
+            validate_natsume_song_header_slice(&rom[off..off + sz]).unwrap();
+        }
+        for &(off, sz) in &graph.sequences {
+            validate_natsume_sequence_slice(&rom[off..off + sz]).unwrap();
+        }
+        assert!(validate_natsume_sequence_slice(&[0xE3, 0x63]).is_err());
     }
 }
