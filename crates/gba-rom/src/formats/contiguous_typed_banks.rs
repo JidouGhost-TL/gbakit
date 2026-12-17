@@ -110,10 +110,16 @@ pub fn window_has_code_signature(slice: &[u8]) -> bool {
     let total_words = words.len();
     if total_words >= 4 {
         let mut al_cond = 0usize;
+        let mut lane_e = [0usize; 4];
         let mut arm_prologues = 0usize;
         let mut arm_epilogues = 0usize;
         let mut arm_bx_lr = 0usize;
         for &w_bytes in words {
+            for lane in 0..4 {
+                if (w_bytes[lane] & 0xF0) == 0xE0 {
+                    lane_e[lane] += 1;
+                }
+            }
             let w = u32::from_le_bytes(w_bytes);
             if (w & 0xF000_0000) == 0xE000_0000 {
                 al_cond += 1;
@@ -131,10 +137,14 @@ pub fn window_has_code_signature(slice: &[u8]) -> bool {
                 arm_bx_lr += 1;
             }
         }
+        // Require byte-lane-3 asymmetry for bare AL-condition density so Palette-14 (0xE0xx)
+        // tilemaps and 0xE0..0xEF 8bpp/4bpp tilesets are never falsely rejected as ARM32 code.
+        let avg_other = (lane_e[0] + lane_e[1] + lane_e[2]) / 3;
+        let al_asymmetric = lane_e[3] >= avg_other * 2 + 4 && lane_e[3] > lane_e[1] + 2;
         // Any ARM function prologue/epilogue pair or BX lr alongside AL-condition words
         if (arm_prologues >= 1 && (arm_epilogues >= 1 || arm_bx_lr >= 1 || al_cond * 100 >= total_words * 25))
             || (arm_prologues + arm_epilogues + arm_bx_lr >= 2)
-            || (total_words >= 16 && al_cond * 100 >= total_words * 45)
+            || (total_words >= 16 && al_cond * 100 >= total_words * 45 && al_asymmetric)
         {
             return true;
         }

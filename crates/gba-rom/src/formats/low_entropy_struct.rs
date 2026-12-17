@@ -194,8 +194,14 @@ pub(crate) fn le_block_has_code_signature(blk: &[u8]) -> bool {
             && !(wb[0] >= 0xE0 && wb[1] >= 0xE0 && wb[2] >= 0xE0)
     };
     let mut al_cond = 0usize;
+    let mut lane_e = [0usize; 4];
     let mut arm_bx_any = 0usize;
     for &wb in words {
+        for lane in 0..4 {
+            if (wb[lane] & 0xF0) == 0xE0 {
+                lane_e[lane] += 1;
+            }
+        }
         let w = u32::from_le_bytes(wb);
         if is_arm_al_word(wb) {
             al_cond += 1;
@@ -213,10 +219,12 @@ pub(crate) fn le_block_has_code_signature(blk: &[u8]) -> bool {
             arm_bx_any += 1;
         }
     }
-    if arm_bx_any >= 2 || (words.len() >= 16 && al_cond * 100 >= words.len() * 32) {
+    let avg_other = (lane_e[0] + lane_e[1] + lane_e[2]) / 3;
+    let al_asymmetric = lane_e[3] >= avg_other * 2 + 4 && lane_e[3] > lane_e[1] + 2;
+    if arm_bx_any >= 2 || (words.len() >= 16 && al_cond * 100 >= words.len() * 32 && al_asymmetric) {
         return true;
     }
-    if words.len() >= 32 {
+    if words.len() >= 32 && al_asymmetric {
         let mut sub_start = 0usize;
         while sub_start + 32 <= words.len() {
             let sub_al = words[sub_start..sub_start + 32]
