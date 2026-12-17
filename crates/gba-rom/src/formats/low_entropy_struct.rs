@@ -2575,11 +2575,34 @@ pub fn scan_uniform_tilemaps_in_range(
     adjacent_start: bool,
     adjacent_end: bool,
 ) -> Vec<UniformTilemapRun> {
+    scan_uniform_tilemaps_with_ptrs_in_range(
+        rom,
+        range_start,
+        range_end,
+        adjacent_start,
+        adjacent_end,
+        None,
+    )
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for validated uniform /
+/// repeating 16-bit GBA BG screenblock tilemap runs (`gfx.gba-tilemap`), additionally
+/// accepting `>= 256 B` non-ASCII `hi <= 0x0F` runs when directly pointer-anchored.
+#[must_use]
+pub fn scan_uniform_tilemaps_with_ptrs_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+    adjacent_start: bool,
+    adjacent_end: bool,
+    ptr_targets: Option<&HashSet<usize>>,
+) -> Vec<UniformTilemapRun> {
     let effective_len = rom.len().min(MAX_ROM_SIZE);
     let end = range_end.min(effective_len);
     let start = range_start.max(MIN_LE_SCAN_OFFSET);
     let mut pos = (start.saturating_add(1)) & !1;
-    let min_req = if adjacent_start || adjacent_end {
+    let has_ptrs = ptr_targets.is_some_and(|p| !p.is_empty());
+    let min_req = if adjacent_start || adjacent_end || has_ptrs {
         MIN_UNIFORM_TILEMAP_BYTES
     } else {
         1024
@@ -2657,12 +2680,16 @@ pub fn scan_uniform_tilemaps_in_range(
         }
 
         let run_len = run_end - run_start;
-        let near_adj = (adjacent_start && run_start <= start.saturating_add(32))
-            || (adjacent_end && run_end.saturating_add(32) >= end);
+        let near_adj = (adjacent_start && run_start <= start.saturating_add(64))
+            || (adjacent_end && run_end.saturating_add(64) >= end);
+        let ptr_anchored = ptr_targets.is_some_and(|pt| pt.contains(&run_start))
+            && (pat >> 8) <= 0x0F
+            && is_valid_uniform_tilemap_entry(pat, true);
         let standalone_screenblock = run_len >= 1024
             && is_valid_uniform_tilemap_entry(pat, true);
 
-        if ((near_adj && run_len >= MIN_UNIFORM_TILEMAP_BYTES) || standalone_screenblock)
+        if (((near_adj || ptr_anchored) && run_len >= MIN_UNIFORM_TILEMAP_BYTES)
+            || standalone_screenblock)
             && total_entries > 0
             && match_count * 100 >= total_entries * 92
             && !le_region_has_code_signature(&rom[run_start..run_end])
@@ -2745,12 +2772,16 @@ pub fn scan_solid_color_tile_blocks_in_range(
         }
         let raw_len = run_end - pos;
         if raw_len >= MIN_SOLID_TILE_BYTES {
-            let near_start = pos <= start.saturating_add(32);
-            let near_end = run_end.saturating_add(32) >= end;
+            let near_start = pos <= start.saturating_add(64);
+            let near_end = run_end.saturating_add(64) >= end;
+            let sandwiched_4bpp = adj_start_4bpp && adj_end_4bpp;
+            let sandwiched_8bpp = adj_start_8bpp && adj_end_8bpp && raw_len >= 512;
             let nibble_same = (b & 0x0F) == (b >> 4);
-            let is_4bpp = nibble_same && ((near_start && adj_start_4bpp) || (near_end && adj_end_4bpp));
-            let is_8bpp =
-                b != 0x80 && ((near_start && adj_start_8bpp) || (near_end && adj_end_8bpp));
+            let is_4bpp = nibble_same
+                && ((near_start && adj_start_4bpp) || (near_end && adj_end_4bpp) || sandwiched_4bpp);
+            let is_8bpp = b != 0x80
+                && (b != 0x20 || (adj_start_8bpp && adj_end_8bpp))
+                && ((near_start && adj_start_8bpp) || (near_end && adj_end_8bpp) || sandwiched_8bpp);
 
             if let Some((kind, align)) = if is_4bpp {
                 Some((SolidTileKind::Tiles4bpp, 32usize))
@@ -2775,6 +2806,229 @@ pub fn scan_solid_color_tile_blocks_in_range(
     }
 
     out
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for pointer-anchored
+/// solid-color non-`00`/`FF` 4bpp (`>= 256 B`, multiple of 32 B, same-nibble byte)
+/// and 8bpp (`>= 512 B`, multiple of 64 B, `b != 0x80`) tile blocks.
+#[must_use]
+pub fn scan_pointer_anchored_solid_tiles_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+    ptr_targets: &HashSet<usize>,
+) -> Vec<SolidColorTileBlock> {
+    if ptr_targets.is_empty() {
+        return Vec::new();
+    }
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let end = range_end.min(effective_len);
+    let start = range_start.max(MIN_LE_SCAN_OFFSET);
+    if start >= end || end - start < MIN_SOLID_TILE_BYTES {
+        return Vec::new();
+    }
+
+    let mut out = Vec::new();
+    let mut pos = start;
+    while pos + MIN_SOLID_TILE_BYTES <= end {
+        let b = rom[pos];
+        if b == 0x00 || b == 0xFF {
+            pos += 1;
+            continue;
+        }
+        let mut run_end = pos + 1;
+        while run_end < end && rom[run_end] == b {
+            run_end += 1;
+        }
+        let emit_start = (pos.saturating_add(3)) & !3;
+        let is_anchored = ptr_targets.contains(&pos)
+            || ptr_targets.contains(&emit_start)
+            || (pos >= 4 && ptr_targets.contains(&(pos & !3)));
+        if is_anchored && run_end > emit_start {
+            let nibble_same = (b & 0x0F) == (b >> 4);
+            let avail = run_end - emit_start;
+            if nibble_same && avail >= MIN_SOLID_TILE_BYTES {
+                let emit_len = (avail / 32) * 32;
+                if emit_len >= MIN_SOLID_TILE_BYTES {
+                    out.push(SolidColorTileBlock {
+                        offset: emit_start,
+                        size: emit_len,
+                        fill_byte: b,
+                        kind: SolidTileKind::Tiles4bpp,
+                    });
+                }
+            } else if b != 0x80 && avail >= 512 {
+                let emit_len = (avail / 64) * 64;
+                if emit_len >= 512 {
+                    out.push(SolidColorTileBlock {
+                        offset: emit_start,
+                        size: emit_len,
+                        fill_byte: b,
+                        kind: SolidTileKind::Tiles8bpp,
+                    });
+                }
+            }
+        }
+        pos = run_end;
+    }
+
+    out
+}
+
+/// Kind of validated uniform 4-byte repeating table run (`b1b`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Uniform4ByteRunKind {
+    /// Uniform `0x08xxxxxx` Wait State 0 ROM pointer table (`rom.pointer-table`).
+    PointerTable,
+    /// Uniform 32-bit fixed-stride record / sentinel table (`rom.data-table`).
+    DataTable,
+}
+
+/// A discovered validated uniform 4-byte repeating table run (`b1b`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Uniform4ByteRun {
+    /// ROM file offset (4-byte aligned).
+    pub offset: usize,
+    /// Exact byte length (`>= 256`, multiple of 4).
+    pub size: usize,
+    /// Repeating 32-bit LE word.
+    pub word: u32,
+    /// Classified table kind.
+    pub kind: Uniform4ByteRunKind,
+}
+
+/// Scan an unclaimed byte range `[range_start, range_end)` for validated uniform
+/// 4-byte repeating `rom.pointer-table` (`0x08xxxxxx` valid ROM pointers, `>= 256 B`)
+/// and uniform 4-byte `rom.data-table` runs (`>= 256 B` when adjacent `<= 64 B` to a
+/// table/gfx neighbor or pointer-anchored, or `>= 1024 B` standalone).
+#[must_use]
+pub fn scan_uniform_4byte_runs_in_range(
+    rom: &[u8],
+    range_start: usize,
+    range_end: usize,
+    allow_ptr_tables: bool,
+    adj_start_table_or_gfx: bool,
+    adj_end_table_or_gfx: bool,
+    ptr_targets: &HashSet<usize>,
+) -> Vec<Uniform4ByteRun> {
+    const MIN_UNIFORM_4B_BYTES: usize = 256;
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let end = range_end.min(effective_len) & !3;
+    let start = (range_start.max(MIN_LE_SCAN_OFFSET).saturating_add(3)) & !3;
+    if start >= end || end - start < MIN_UNIFORM_4B_BYTES {
+        return Vec::new();
+    }
+
+    let min_bus = ROM_BUS_BASE + HEADER_SIZE as u32;
+    let max_bus = ROM_BUS_BASE + effective_len as u32;
+    let mut out = Vec::new();
+    let mut pos = start;
+
+    while pos + MIN_UNIFORM_4B_BYTES <= end {
+        let b = [rom[pos], rom[pos + 1], rom[pos + 2], rom[pos + 3]];
+        // Skip constant-byte runs (handled by padding / solid-color tile scanners)
+        if b[0] == b[1] && b[1] == b[2] && b[2] == b[3] {
+            pos += 4;
+            continue;
+        }
+        let w = u32::from_le_bytes(b);
+        // Reject common debug/linker fill sentinels and ARM unconditional instructions (`0xE*`)
+        if matches!(
+            w,
+            0xDEAD_BEEF
+                | 0xCAFE_BABE
+                | 0xBAAD_F00D
+                | 0x55AA_55AA
+                | 0xAA55_AA55
+                | 0xFEED_FACE
+                | 0xCDCD_CDCD
+                | 0xDDDD_DDDD
+        ) || (b[3] >> 4) == 0xE
+        {
+            pos += 4;
+            continue;
+        }
+
+        let mut run_end = pos + 4;
+        while run_end + 4 <= end
+            && rom[run_end] == b[0]
+            && rom[run_end + 1] == b[1]
+            && rom[run_end + 2] == b[2]
+            && rom[run_end + 3] == b[3]
+        {
+            run_end += 4;
+        }
+        let run_len = run_end - pos;
+        if run_len >= MIN_UNIFORM_4B_BYTES && !le_region_has_code_signature(&rom[pos..run_end]) {
+            let is_rom_ptr = allow_ptr_tables && w >= min_bus && w < max_bus && (w & 1) == 0;
+            if is_rom_ptr {
+                out.push(Uniform4ByteRun {
+                    offset: pos,
+                    size: run_len,
+                    word: w,
+                    kind: Uniform4ByteRunKind::PointerTable,
+                });
+            } else {
+                let is_two_same_u16 = (w & 0xFFFF) == (w >> 16);
+                let is_ascii4 = b.iter().all(|&c| (0x20..=0x7E).contains(&c));
+                let near_adj = (adj_start_table_or_gfx && pos <= start.saturating_add(64))
+                    || (adj_end_table_or_gfx && run_end.saturating_add(64) >= end);
+                let sandwiched_adj = adj_start_table_or_gfx && adj_end_table_or_gfx;
+                let is_anchored = ptr_targets.contains(&pos);
+                let u16_ok = if is_two_same_u16 {
+                    let h = (w & 0xFFFF) as u16;
+                    !matches!(
+                        h,
+                        0x0000 | 0xFFFF | 0x46C0 | 0xBF00 | 0xDEAD | 0xBEEF | 0xCAFE | 0xBABE
+                            | 0x55AA | 0xAA55 | 0x0FF0 | 0xF00F | 0xFEFF | 0xFFFE
+                    ) && (near_adj || sandwiched_adj)
+                        && run_len >= 512
+                } else {
+                    near_adj || sandwiched_adj || is_anchored || run_len >= 1024
+                };
+                if !is_ascii4 && u16_ok {
+                    out.push(Uniform4ByteRun {
+                        offset: pos,
+                        size: run_len,
+                        word: w,
+                        kind: Uniform4ByteRunKind::DataTable,
+                    });
+                }
+            }
+        }
+        pos = run_end;
+    }
+
+    out
+}
+
+/// Validate a uniform 4-byte repeating `rom.data-table` slice (`uniform_tbl4_*`):
+/// `>= 256 B`, 4-byte aligned, repeating single non-constant-byte 4-byte word,
+/// non-ASCII, non-ARM-unconditional, and passing anti-code firewall.
+pub fn validate_uniform_4byte_table_slice(slice: &[u8]) -> Result<(), String> {
+    if slice.len() < 256 || !slice.len().is_multiple_of(4) {
+        return Err(format!(
+            "uniform_tbl4 slice {} bytes is not a >= 256-byte 4-byte-aligned table",
+            slice.len()
+        ));
+    }
+    let b = [slice[0], slice[1], slice[2], slice[3]];
+    if b[0] == b[1] && b[1] == b[2] && b[2] == b[3] {
+        return Err("uniform_tbl4 slice is constant-byte padding".to_string());
+    }
+    if b.iter().all(|&c| (0x20..=0x7E).contains(&c)) {
+        return Err("uniform_tbl4 slice is printable ASCII".to_string());
+    }
+    if (b[3] >> 4) == 0xE {
+        return Err("uniform_tbl4 slice resembles ARM unconditional instruction".to_string());
+    }
+    if !slice.as_chunks::<4>().0.iter().all(|&c| c == b) {
+        return Err("uniform_tbl4 slice is not a uniform 4-byte repeating table".to_string());
+    }
+    if le_region_has_code_signature(slice) {
+        return Err("uniform_tbl4 slice contains code signature".to_string());
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------

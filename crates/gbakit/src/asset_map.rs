@@ -627,6 +627,30 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
     let abs_lo = abs_base.saturating_add(HEADER_SIZE as u32);
     let abs_hi = abs_base.saturating_add(window_w_u32);
 
+    // Sample the boot/engine code & literal pool region (first 64 KiB after header) first:
+    // random compressed/tile data deeper in a 1 MiB window can otherwise bias `rel` vs `abs`
+    // (e.g. BL5P LEGO_KNIGHTS, BI4E, BW8P, BW9P, B44P).
+    let code_end = sub_slice.len().min(64 * 1024);
+    if code_end > HEADER_SIZE {
+        let mut rel_64k = 0usize;
+        let mut abs_64k = 0usize;
+        for chunk in sub_slice[HEADER_SIZE..code_end].as_chunks::<4>().0 {
+            let word = u32::from_le_bytes(*chunk);
+            if (rel_lo..rel_hi).contains(&word) {
+                rel_64k += 1;
+            } else if (abs_lo..abs_hi).contains(&word) {
+                abs_64k += 1;
+            }
+        }
+        if rel_64k >= 16 || abs_64k >= 16 {
+            return if abs_64k > rel_64k && (abs_64k >= rel_64k.saturating_mul(2) || rel_64k < 8) {
+                abs_base
+            } else {
+                ROM_BUS_BASE
+            };
+        }
+    }
+
     let sample_len = sub_slice.len().min(1024 * 1024);
     let mut rel_count = 0usize;
     let mut abs_count = 0usize;
@@ -1487,11 +1511,14 @@ fn generate_asset_map_inner(
     // sibling-consensus graphics/palettes also bridge their immediate neighbors.
     if depth == 0 || base_bus_addr == ROM_BUS_BASE {
         collect_sandwiched_gfx_in_gaps(rom, &mut accepted);
+        // 7h3. Post-7h2 validated b1a/b1b solid-color tiles, uniform screenblocks,
+        // padded 256-color RGB555 palette tails, and uniform 4-byte pointer/data tables.
+        collect_b1_gfx_and_table_runs_in_gaps(rom, base_bus_addr, &probe_targets, &mut accepted);
     }
 
-    // 7i. Sandwiched Audio PCM8 Bridging (`256 B ..= 4 KiB` gaps directly sandwiched between
-    // two verified audio sample entries, prio 44 — runs before V2 scripts/text and padding).
-    collect_sandwiched_audio_pcm8_in_gaps(rom, &mut accepted);
+    // 7i. Sandwiched, adjacent, and pointer-anchored Audio PCM8 Bridging (`128 B ..= 64 KiB`,
+    // prio 44 — runs before V2 scripts/text and padding).
+    collect_sandwiched_audio_pcm8_in_gaps_with_ptrs(rom, base_bus_addr, &probe_targets, &mut accepted);
 
     // 7j. Goal-95 Wave V2 (Lever 2 + Lever 4): Pointer-indexed custom `.tbl` text pools,
     // unaligned pointer-bearing script/bytecode banks, and same-type sandwiched
@@ -3025,13 +3052,23 @@ fn collect_sandwiched_bios_lz77_rle_in_gaps(
 /// `audio.*` waveform/sample entries (`sandwiched_pcm8_*`) OR touching a verified `audio.*`
 /// entry on at least one side (`adjacent_pcm8_*`, stricter `r1 >= 0.78` + per-block anti-code
 /// firewall), including 256-byte outward edge growth into larger gaps.
+#[cfg(test)]
 fn collect_sandwiched_audio_pcm8_in_gaps(
     rom: &[u8],
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
+    collect_sandwiched_audio_pcm8_in_gaps_with_ptrs(rom, ROM_BUS_BASE, &[], accepted);
+}
+
+fn collect_sandwiched_audio_pcm8_in_gaps_with_ptrs(
+    rom: &[u8],
+    base_bus_addr: u32,
+    probe_targets: &[usize],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
     use gba_rom::formats::contiguous_typed_banks::{
-        validate_adjacent_pcm8_slice, validate_sandwiched_pcm8_slice, MAX_SANDWICHED_PCM8_BYTES,
-        MIN_SANDWICHED_PCM8_BYTES,
+        validate_adjacent_pcm8_slice, validate_sandwiched_pcm8_slice, Pcm8Encoding,
+        MAX_SANDWICHED_PCM8_BYTES, MIN_SANDWICHED_PCM8_BYTES,
     };
     const EDGE_STEP: usize = 256;
 
@@ -3059,116 +3096,270 @@ fn collect_sandwiched_audio_pcm8_in_gaps(
             .is_some_and(|fid| fid.starts_with("audio."))
     };
 
-    // (aligned_start, aligned_end, left_is_audio, right_is_audio, strictly_sample_sandwiched)
-    let mut target_gaps: Vec<(usize, usize, bool, bool, bool)> = Vec::new();
-    let mut prev_end = HEADER_SIZE.min(rom.len());
-    let mut prev_is_audio = false;
-    let mut prev_is_sample = false;
-    for (&start, &(end, ref cand)) in accepted.iter() {
-        let cur_is_audio = is_audio_any_entry(cand);
-        let cur_is_sample = is_audio_sample_entry(cand);
-        if (prev_is_audio || cur_is_audio) && start > prev_end {
-            let aligned_start = (prev_end + 3) & !3;
-            let aligned_end = start & !3;
-            if aligned_end > aligned_start && aligned_end - aligned_start >= MIN_SANDWICHED_PCM8_BYTES
-            {
-                target_gaps.push((
-                    aligned_start,
-                    aligned_end,
-                    prev_is_audio,
-                    cur_is_audio,
-                    prev_is_sample && cur_is_sample,
-                ));
+    // Up to 2 convergence rounds so newly bridged audio segments can extend across
+    // multi-sample banks (up to `MAX_SANDWICHED_PCM8_BYTES` = 64 KiB per segment).
+    for _round in 0..2 {
+        // (aligned_start, aligned_end, left_is_audio, right_is_audio, strictly_sample_sandwiched)
+        let mut target_gaps: Vec<(usize, usize, bool, bool, bool)> = Vec::new();
+        let mut prev_end = HEADER_SIZE.min(rom.len());
+        let mut prev_is_audio = false;
+        let mut prev_is_sample = false;
+        for (&start, &(end, ref cand)) in accepted.iter() {
+            let cur_is_audio = is_audio_any_entry(cand);
+            let cur_is_sample = is_audio_sample_entry(cand);
+            if (prev_is_audio || cur_is_audio) && start > prev_end {
+                let aligned_start = (prev_end + 3) & !3;
+                let aligned_end = start & !3;
+                if aligned_end > aligned_start
+                    && aligned_end - aligned_start >= MIN_SANDWICHED_PCM8_BYTES
+                {
+                    target_gaps.push((
+                        aligned_start,
+                        aligned_end,
+                        prev_is_audio,
+                        cur_is_audio,
+                        prev_is_sample && cur_is_sample,
+                    ));
+                }
+            }
+            if end >= prev_end {
+                prev_end = end;
+                prev_is_audio = cur_is_audio;
+                prev_is_sample = cur_is_sample;
             }
         }
-        if end >= prev_end {
-            prev_end = end;
-            prev_is_audio = cur_is_audio;
-            prev_is_sample = cur_is_sample;
+        if rom.len() > prev_end && prev_is_audio {
+            let aligned_start = (prev_end + 3) & !3;
+            let aligned_end = rom.len() & !3;
+            if aligned_end > aligned_start
+                && aligned_end - aligned_start >= MIN_SANDWICHED_PCM8_BYTES
+            {
+                target_gaps.push((aligned_start, aligned_end, true, false, false));
+            }
         }
-    }
-    if rom.len() > prev_end && prev_is_audio {
-        let aligned_start = (prev_end + 3) & !3;
-        let aligned_end = rom.len() & !3;
-        if aligned_end > aligned_start && aligned_end - aligned_start >= MIN_SANDWICHED_PCM8_BYTES {
-            target_gaps.push((aligned_start, aligned_end, true, false, false));
-        }
-    }
 
-    // (start, size, is_sandwiched)
-    let mut bridged: Vec<(usize, usize, bool)> = Vec::new();
-    for (s, e, left_audio, right_audio, strictly_sample_sandwiched) in target_gaps {
-        let sz = e - s;
-        if strictly_sample_sandwiched && sz <= MAX_SANDWICHED_PCM8_BYTES {
-            if validate_sandwiched_pcm8_slice(&rom[s..e], rom.len()).is_ok() {
-                bridged.push((s, sz, true));
+        // (start, size, is_sandwiched)
+        let mut bridged: Vec<(usize, usize, bool)> = Vec::new();
+        for (s, e, left_audio, right_audio, strictly_sample_sandwiched) in target_gaps {
+            let sz = e - s;
+            if strictly_sample_sandwiched && sz <= MAX_SANDWICHED_PCM8_BYTES {
+                if validate_sandwiched_pcm8_slice(&rom[s..e], rom.len()).is_ok() {
+                    bridged.push((s, sz, true));
+                    continue;
+                }
+            } else if sz <= MAX_SANDWICHED_PCM8_BYTES
+                && validate_adjacent_pcm8_slice(&rom[s..e], rom.len()).is_ok()
+            {
+                bridged.push((s, sz, false));
                 continue;
             }
-        } else if sz <= MAX_SANDWICHED_PCM8_BYTES
-            && validate_adjacent_pcm8_slice(&rom[s..e], rom.len()).is_ok()
-        {
-            bridged.push((s, sz, false));
-            continue;
+
+            // For larger or partially-audio gaps (>= 512 B), grow outward in 256 B chunks from
+            // the touching `audio.*` edge(s) while each chunk passes PCM8 validation.
+            if sz >= EDGE_STEP * 2 {
+                let mut left_claimed_end = s;
+                if left_audio {
+                    let limit = e.min(s + MAX_SANDWICHED_PCM8_BYTES);
+                    let mut cur = s;
+                    while cur + EDGE_STEP <= limit {
+                        let chunk = &rom[cur..cur + EDGE_STEP];
+                        let ok = if strictly_sample_sandwiched {
+                            validate_sandwiched_pcm8_slice(chunk, rom.len()).is_ok()
+                        } else {
+                            validate_adjacent_pcm8_slice(chunk, rom.len()).is_ok()
+                        };
+                        if ok {
+                            cur += EDGE_STEP;
+                        } else {
+                            break;
+                        }
+                    }
+                    if cur > s {
+                        let whole_ok = if strictly_sample_sandwiched {
+                            validate_sandwiched_pcm8_slice(&rom[s..cur], rom.len()).is_ok()
+                        } else {
+                            validate_adjacent_pcm8_slice(&rom[s..cur], rom.len()).is_ok()
+                        };
+                        if whole_ok {
+                            bridged.push((s, cur - s, strictly_sample_sandwiched));
+                            left_claimed_end = cur;
+                        }
+                    }
+                }
+                if right_audio && e.saturating_sub(left_claimed_end) >= EDGE_STEP {
+                    let limit = left_claimed_end.max(e.saturating_sub(MAX_SANDWICHED_PCM8_BYTES));
+                    let mut cur = e;
+                    while cur >= limit + EDGE_STEP {
+                        let chunk = &rom[cur - EDGE_STEP..cur];
+                        let ok = if strictly_sample_sandwiched {
+                            validate_sandwiched_pcm8_slice(chunk, rom.len()).is_ok()
+                        } else {
+                            validate_adjacent_pcm8_slice(chunk, rom.len()).is_ok()
+                        };
+                        if ok {
+                            cur -= EDGE_STEP;
+                        } else {
+                            break;
+                        }
+                    }
+                    if cur < e {
+                        let whole_ok = if strictly_sample_sandwiched {
+                            validate_sandwiched_pcm8_slice(&rom[cur..e], rom.len()).is_ok()
+                        } else {
+                            validate_adjacent_pcm8_slice(&rom[cur..e], rom.len()).is_ok()
+                        };
+                        if whole_ok {
+                            bridged.push((cur, e - cur, strictly_sample_sandwiched));
+                        }
+                    }
+                }
+            }
         }
 
-        // For larger or partially-audio gaps (>= 512 B), grow outward in 256 B chunks from
-        // the touching `audio.*` edge(s) while each chunk passes strict adjacent PCM8 validation.
-        if sz >= EDGE_STEP * 2 {
-            let mut left_claimed_end = s;
-            if left_audio {
-                let limit = e.min(s + MAX_SANDWICHED_PCM8_BYTES);
-                let mut cur = s;
-                while cur + EDGE_STEP <= limit
-                    && validate_adjacent_pcm8_slice(&rom[cur..cur + EDGE_STEP], rom.len()).is_ok()
+        let mut inserted_any = false;
+        for (start, size, is_sandwiched) in bridged {
+            let end = start + size;
+            if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                let id = if is_sandwiched {
+                    format!("sandwiched_pcm8_{start:08x}")
+                } else {
+                    format!("adjacent_pcm8_{start:08x}")
+                };
+                accepted.insert(
+                    start,
+                    (
+                        end,
+                        CandidateExtent {
+                            priority: 44,
+                            offset: start,
+                            size,
+                            id,
+                            status: AssetStatus::Identified,
+                            format_id: Some(FORMAT_ID_AUDIO_PCM8_POOL.to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        },
+                    ),
+                );
+                inserted_any = true;
+            }
+        }
+        if !inserted_any {
+            break;
+        }
+    }
+
+    // Pointer-anchored signed PCM8 waveform recovery (`>= 512 B`, 4-byte aligned):
+    // recovers isolated ROM-pointer-referenced signed PCM8 SFX/voice samples that do not
+    // touch an already-detected `audio.*` entry, while rejecting 16-bit LE tables, leading
+    // zero padding, and 8bpp graphics neighbors.
+    let chunk_is_clean_ptr_pcm8 = |blk: &[u8]| -> bool {
+        if validate_adjacent_pcm8_slice(blk, rom.len()) != Ok(Pcm8Encoding::Signed) {
+            return false;
+        }
+        // Reject sparse / zero-padded blocks (> 25% zeros or > 60% zeros in first 32 B)
+        let zeros = blk.iter().filter(|&&b| b == 0).count();
+        if zeros * 4 > blk.len() {
+            return false;
+        }
+        let head_zeros = blk[..blk.len().min(32)].iter().filter(|&&b| b == 0).count();
+        if head_zeros >= 20 {
+            return false;
+        }
+        // Reject 16-bit LE tables where odd (high) bytes are heavily concentrated in 0x00..=0x07
+        let mut even_small = 0usize;
+        let mut odd_small = 0usize;
+        for pair in blk.as_chunks::<2>().0 {
+            if pair[0] <= 0x07 {
+                even_small += 1;
+            }
+            if pair[1] <= 0x07 {
+                odd_small += 1;
+            }
+        }
+        let pairs = blk.len() / 2;
+        if odd_small * 100 >= pairs * 40 && odd_small > even_small.saturating_mul(2) {
+            return false;
+        }
+        true
+    };
+    if base_bus_addr == ROM_BUS_BASE && !probe_targets.is_empty() {
+        let mut ptr_bridged: Vec<(usize, usize)> = Vec::new();
+        let gaps = unclaimed_gaps(rom.len(), accepted, EDGE_STEP * 2);
+        for (gs, ge) in gaps {
+            // Skip gaps directly sandwiched between graphics entries to avoid 8bpp gradient FPs.
+            let prev_is_gfx = accepted
+                .range(..=gs)
+                .next_back()
+                .is_some_and(|(_, (_, ext))| {
+                    ext.format_id
+                        .as_deref()
+                        .is_some_and(|f| f.starts_with("gfx."))
+                });
+            let next_is_gfx = accepted
+                .range(ge..)
+                .next()
+                .is_some_and(|(_, (_, ext))| {
+                    ext.format_id
+                        .as_deref()
+                        .is_some_and(|f| f.starts_with("gfx."))
+                });
+            if prev_is_gfx && next_is_gfx {
+                continue;
+            }
+            let lo = probe_targets.partition_point(|&pt| pt < gs);
+            let mut cursor = gs;
+            for &pt in &probe_targets[lo..] {
+                if pt + EDGE_STEP * 2 > ge {
+                    break;
+                }
+                if pt < cursor || (pt & 3) != 0 || pt < 0x1000 {
+                    continue;
+                }
+                if !chunk_is_clean_ptr_pcm8(&rom[pt..pt + EDGE_STEP])
+                    || !chunk_is_clean_ptr_pcm8(&rom[pt + EDGE_STEP..pt + EDGE_STEP * 2])
+                {
+                    continue;
+                }
+                let limit = ge.min(pt + MAX_SANDWICHED_PCM8_BYTES);
+                let mut cur = pt + EDGE_STEP * 2;
+                while cur + EDGE_STEP <= limit && chunk_is_clean_ptr_pcm8(&rom[cur..cur + EDGE_STEP])
                 {
                     cur += EDGE_STEP;
                 }
-                if cur > s && validate_adjacent_pcm8_slice(&rom[s..cur], rom.len()).is_ok() {
-                    bridged.push((s, cur - s, false));
-                    left_claimed_end = cur;
-                }
-            }
-            if right_audio && e.saturating_sub(left_claimed_end) >= EDGE_STEP {
-                let limit = left_claimed_end.max(e.saturating_sub(MAX_SANDWICHED_PCM8_BYTES));
-                let mut cur = e;
-                while cur >= limit + EDGE_STEP
-                    && validate_adjacent_pcm8_slice(&rom[cur - EDGE_STEP..cur], rom.len()).is_ok()
+                if cur - pt >= EDGE_STEP * 2
+                    && validate_adjacent_pcm8_slice(&rom[pt..cur], rom.len())
+                        == Ok(Pcm8Encoding::Signed)
                 {
-                    cur -= EDGE_STEP;
-                }
-                if cur < e && validate_adjacent_pcm8_slice(&rom[cur..e], rom.len()).is_ok() {
-                    bridged.push((cur, e - cur, false));
+                    ptr_bridged.push((pt, cur - pt));
+                    cursor = cur;
                 }
             }
         }
-    }
-
-    for (start, size, is_sandwiched) in bridged {
-        let end = start + size;
-        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
-            let id = if is_sandwiched {
-                format!("sandwiched_pcm8_{start:08x}")
-            } else {
-                format!("adjacent_pcm8_{start:08x}")
-            };
-            accepted.insert(
-                start,
-                (
-                    end,
-                    CandidateExtent {
-                        priority: 44,
-                        offset: start,
-                        size,
-                        id,
-                        status: AssetStatus::Identified,
-                        format_id: Some(FORMAT_ID_AUDIO_PCM8_POOL.to_string()),
-                        reserved_capacity: None,
-                        references: Vec::new(),
-                        mapping: None,
-                        verified: Some(true),
-                    },
-                ),
-            );
+        for (start, size) in ptr_bridged {
+            let end = start + size;
+            if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                accepted.insert(
+                    start,
+                    (
+                        end,
+                        CandidateExtent {
+                            priority: 44,
+                            offset: start,
+                            size,
+                            id: format!("adjacent_pcm8_{start:08x}"),
+                            status: AssetStatus::Identified,
+                            format_id: Some(FORMAT_ID_AUDIO_PCM8_POOL.to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        },
+                    ),
+                );
+            }
         }
     }
 }
@@ -3815,6 +4006,293 @@ fn collect_low_entropy_struct_in_gaps(
                         priority: 41,
                         offset: start,
                         size: blk.size,
+                        id: format!("{id_prefix}_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(fmt_id.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Goal-95 Wave X3: Post-`7h2` validated `b1a`/`b1b` pass over remaining unclaimed gaps:
+/// 1. Padded 256-color RGB555 palette tails (`>= 256 B` immediately following a `32..=480 B` `gfx.gba-palette`)
+/// 2. Adjacency-validated (`<= 64 B` to any `gfx.*`) & pointer-anchored uniform 16-bit screenblocks (`gfx.gba-tilemap`)
+/// 3. Adjacency-validated (`<= 64 B` to `gfx.*`) & pointer-anchored solid-color 4bpp/8bpp tile blocks (`b1a`)
+/// 4. Uniform 4-byte repeating `rom.pointer-table` (`0x08xxxxxx`) and `rom.data-table` runs (`b1b`).
+fn collect_b1_gfx_and_table_runs_in_gaps(
+    rom: &[u8],
+    base_bus_addr: u32,
+    probe_targets: &[usize],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::low_entropy_struct::{
+        scan_pointer_anchored_solid_tiles_in_range, scan_solid_color_tile_blocks_in_range,
+        scan_uniform_4byte_runs_in_range, scan_uniform_tilemaps_with_ptrs_in_range, SolidTileKind,
+        Uniform4ByteRunKind, MIN_SOLID_TILE_BYTES, MIN_UNIFORM_TILEMAP_BYTES,
+    };
+
+    let ptr_set: HashSet<usize> = if base_bus_addr == ROM_BUS_BASE {
+        probe_targets.iter().copied().collect()
+    } else {
+        HashSet::new()
+    };
+
+    let is_any_gfx = |ext: &CandidateExtent| -> bool {
+        ext.format_id
+            .as_deref()
+            .is_some_and(|f| f.starts_with("gfx."))
+    };
+    let is_tbl_or_gfx = |ext: &CandidateExtent| -> bool {
+        matches!(
+            ext.format_id.as_deref(),
+            Some(FORMAT_ID_ROM_DATA_TABLE | FORMAT_ID_POINTER_TABLE)
+        ) || is_any_gfx(ext)
+    };
+
+    // 1. Padded 256-color RGB555 palette tails (`32..=480 B` palette + constant RGB555 tail up to 512 B).
+    let pal_gaps = unclaimed_gaps(rom.len(), accepted, 256);
+    let mut pal_tails: Vec<(usize, usize)> = Vec::new();
+    for (gs, ge) in pal_gaps {
+        if gs < 0x1000 || (gs & 1) != 0 {
+            continue;
+        }
+        let Some((_, &(prev_end, ref prev_ext))) = accepted.range(..=gs).next_back() else {
+            continue;
+        };
+        if prev_end != gs || prev_ext.format_id.as_deref() != Some("gfx.gba-palette") {
+            continue;
+        }
+        if prev_ext.size < 32 || prev_ext.size > 480 || !prev_ext.size.is_multiple_of(32) {
+            continue;
+        }
+        let max_tail = (512 - prev_ext.size).min(ge - gs);
+        if max_tail < 256 || gs + 2 > ge {
+            continue;
+        }
+        let w = u16::from_le_bytes([rom[gs], rom[gs + 1]]);
+        let lo = (w & 0xFF) as u8;
+        let hi = (w >> 8) as u8;
+        // Valid non-black, non-constant-byte RGB555 color (bit 15 clear; includes 0x7FFF white)
+        if (w & 0x8000) != 0 || w == 0x0000 || lo == hi {
+            continue;
+        }
+        let mut run = 2usize;
+        while run + 2 <= max_tail && rom[gs + run] == lo && rom[gs + run + 1] == hi {
+            run += 2;
+        }
+        let emit_len = (run / 32) * 32;
+        if emit_len >= 256 {
+            pal_tails.push((gs, emit_len));
+        }
+    }
+    for (start, size) in pal_tails {
+        let end = start + size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size,
+                        id: format!("pal_tail_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some("gfx.gba-palette".to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // 2. Expanded uniform 16-bit screenblocks (`<= 64 B` to any `gfx.*` or pointer-anchored).
+    let utm_gaps = unclaimed_gaps(rom.len(), accepted, MIN_UNIFORM_TILEMAP_BYTES);
+    let mut utm_extents = Vec::new();
+    for (gs, ge) in utm_gaps {
+        let adj_start = accepted
+            .range(..=gs)
+            .next_back()
+            .is_some_and(|(_, (prev_end, ext))| {
+                *prev_end <= gs && gs - *prev_end <= 64 && is_any_gfx(ext)
+            });
+        let adj_end = accepted
+            .range(ge..)
+            .next()
+            .is_some_and(|(&next_start, (_, ext))| {
+                next_start >= ge && next_start - ge <= 64 && is_any_gfx(ext)
+            });
+        for utm in scan_uniform_tilemaps_with_ptrs_in_range(
+            rom,
+            gs,
+            ge,
+            adj_start,
+            adj_end,
+            Some(&ptr_set),
+        ) {
+            utm_extents.push(utm);
+        }
+    }
+    for utm in utm_extents {
+        let start = utm.offset;
+        let end = start + utm.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: utm.size,
+                        id: format!("uniform_tm_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_GFX_TILEMAP.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // 3. Expanded solid-color non-`00`/`FF` 4bpp/8bpp tile blocks (`<= 64 B` to `gfx.*` or pointer-anchored).
+    let solid_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SOLID_TILE_BYTES);
+    let mut solid_extents = Vec::new();
+    for (gs, ge) in solid_gaps {
+        let prev_fmt = accepted
+            .range(..=gs)
+            .next_back()
+            .filter(|(_, (prev_end, _))| *prev_end <= gs && gs - *prev_end <= 64)
+            .and_then(|(_, (_, ext))| ext.format_id.as_deref());
+        let next_fmt = accepted
+            .range(ge..)
+            .next()
+            .filter(|(&next_start, _)| next_start >= ge && next_start - ge <= 64)
+            .and_then(|(_, (_, ext))| ext.format_id.as_deref());
+        let is_4bpp_ctx = |f: Option<&str>| {
+            matches!(
+                f,
+                Some(
+                    FORMAT_ID_GFX_TILES_4BPP
+                        | "gfx.gba-vram-bg"
+                        | "gfx.gba-vram-obj"
+                        | FORMAT_ID_GFX_TILEMAP
+                        | "gfx.gba-palette"
+                )
+            )
+        };
+        let is_8bpp_ctx = |f: Option<&str>| {
+            matches!(
+                f,
+                Some(
+                    FORMAT_ID_GFX_TILES_8BPP
+                        | "gfx.gba-vram-bg"
+                        | "gfx.gba-vram-obj"
+                        | FORMAT_ID_GFX_TILEMAP
+                        | "gfx.gba-palette"
+                )
+            )
+        };
+        for blk in scan_solid_color_tile_blocks_in_range(
+            rom,
+            gs,
+            ge,
+            is_4bpp_ctx(prev_fmt),
+            is_4bpp_ctx(next_fmt),
+            is_8bpp_ctx(prev_fmt),
+            is_8bpp_ctx(next_fmt),
+        ) {
+            solid_extents.push(blk);
+        }
+        for blk in scan_pointer_anchored_solid_tiles_in_range(rom, gs, ge, &ptr_set) {
+            solid_extents.push(blk);
+        }
+    }
+    for blk in solid_extents {
+        let start = blk.offset;
+        let end = start + blk.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            let (id_prefix, fmt_id) = match blk.kind {
+                SolidTileKind::Tiles4bpp => ("solid_tiles4", FORMAT_ID_GFX_TILES_4BPP),
+                SolidTileKind::Tiles8bpp => ("solid_tiles8", FORMAT_ID_GFX_TILES_8BPP),
+            };
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: blk.size,
+                        id: format!("{id_prefix}_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(fmt_id.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // 4. Uniform 4-byte repeating `rom.pointer-table` and `rom.data-table` runs (`b1b`).
+    let u4_gaps = unclaimed_gaps(rom.len(), accepted, 256);
+    let mut u4_extents = Vec::new();
+    for (gs, ge) in u4_gaps {
+        let adj_start = accepted
+            .range(..=gs)
+            .next_back()
+            .is_some_and(|(_, (prev_end, ext))| {
+                *prev_end <= gs && gs - *prev_end <= 64 && is_tbl_or_gfx(ext)
+            });
+        let adj_end = accepted
+            .range(ge..)
+            .next()
+            .is_some_and(|(&next_start, (_, ext))| {
+                next_start >= ge && next_start - ge <= 64 && is_tbl_or_gfx(ext)
+            });
+        for run in scan_uniform_4byte_runs_in_range(
+            rom,
+            gs,
+            ge,
+            base_bus_addr == ROM_BUS_BASE,
+            adj_start,
+            adj_end,
+            &ptr_set,
+        ) {
+            u4_extents.push(run);
+        }
+    }
+    for run in u4_extents {
+        let start = run.offset;
+        let end = start + run.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            let (id_prefix, fmt_id, prio) = match run.kind {
+                Uniform4ByteRunKind::PointerTable => ("uniform_ptr_tbl", FORMAT_ID_POINTER_TABLE, 41),
+                Uniform4ByteRunKind::DataTable => ("uniform_tbl4", FORMAT_ID_ROM_DATA_TABLE, 41),
+            };
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: prio,
+                        offset: start,
+                        size: run.size,
                         id: format!("{id_prefix}_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(fmt_id.to_string()),
@@ -8489,7 +8967,16 @@ fn test_decode_entry(
                     rom.len(),
                 )
                 .map(|_| ())
-                .or_else(|_| gba_rom::formats::ptr_typed_bank::validate_data_table_slice(slice))?;
+                .or_else(|_| gba_rom::formats::ptr_typed_bank::validate_data_table_slice(slice))
+                .or_else(|e| {
+                    if entry.id.contains("uniform_tbl4_") {
+                        gba_rom::formats::low_entropy_struct::validate_uniform_4byte_table_slice(
+                            slice,
+                        )
+                    } else {
+                        Err(e)
+                    }
+                })?;
             }
             _ => {}
         }
@@ -11993,6 +12480,101 @@ mod tests {
         assert!(
             !is_valid_ascii_build_fill_pattern(&striped_tile),
             "4bpp same-nibble striped tile must be rejected as ASCII build-tool filler"
+        );
+    }
+
+    #[test]
+    fn detect_subrom_base_bus_addr_prefers_64k_code_window_over_deep_noise() {
+        let sub_off = 0x0080_0000usize;
+        let mut sub = vec![0u8; 256 * 1024];
+        // Boot/code region (first 64 KiB) has 40 relative 0x0800xxxx pointers (bank-switched)
+        for i in 0..40usize {
+            let addr = ROM_BUS_BASE + 0x1000 + (i as u32) * 16;
+            let off = HEADER_SIZE + i * 4;
+            sub[off..off + 4].copy_from_slice(&addr.to_le_bytes());
+        }
+        // Deeper data region (64..256 KiB) has 200 noisy words in the abs range 0x0880xxxx
+        for i in 0..200usize {
+            let addr = ROM_BUS_BASE + (sub_off as u32) + 0x1000 + (i as u32) * 16;
+            let off = 0x1_0000 + i * 4;
+            sub[off..off + 4].copy_from_slice(&addr.to_le_bytes());
+        }
+        assert_eq!(detect_subrom_base_bus_addr(&sub, sub_off), ROM_BUS_BASE);
+    }
+
+    #[test]
+    fn wave_x3_b1_pal_tail_uniform_ptr_and_tbl4_roundtrip_verify() {
+        let mut rom = vec![0u8; 0x8000];
+        // 32-byte palette at 0x2000 followed by 480-byte RGB555 green (0x03E0) tail
+        for i in 0..16usize {
+            let c = (i as u16) * 0x0421;
+            rom[0x2000 + i * 2..0x2000 + i * 2 + 2].copy_from_slice(&c.to_le_bytes());
+        }
+        for i in 0..240usize {
+            rom[0x2020 + i * 2..0x2020 + i * 2 + 2].copy_from_slice(&0x03E0u16.to_le_bytes());
+        }
+        // 256-byte uniform 0x08xxxxxx pointer table at 0x3000
+        let ptr_word = ROM_BUS_BASE + 0x1234;
+        for i in 0..64usize {
+            rom[0x3000 + i * 4..0x3000 + i * 4 + 4].copy_from_slice(&ptr_word.to_le_bytes());
+        }
+        // 1024-byte uniform 4-byte signed-int table (-8 = 0xFFFFFFF8) at 0x4000
+        for i in 0..256usize {
+            rom[0x4000 + i * 4..0x4000 + i * 4 + 4].copy_from_slice(&0xFFFF_FFF8u32.to_le_bytes());
+        }
+        // 256-byte pointer-anchored 4bpp solid-color tiles (0x33) at 0x5000
+        rom[0x5000..0x5100].fill(0x33);
+
+        let mut accepted: BTreeMap<usize, (usize, CandidateExtent)> = BTreeMap::new();
+        accepted.insert(
+            0x2000,
+            (
+                0x2020,
+                CandidateExtent {
+                    priority: 53,
+                    offset: 0x2000,
+                    size: 32,
+                    id: "pal_00002000".to_string(),
+                    status: AssetStatus::Identified,
+                    format_id: Some("gfx.gba-palette".to_string()),
+                    reserved_capacity: None,
+                    references: Vec::new(),
+                    mapping: None,
+                    verified: Some(true),
+                },
+            ),
+        );
+        collect_b1_gfx_and_table_runs_in_gaps(&rom, ROM_BUS_BASE, &[0x5000], &mut accepted);
+
+        assert!(
+            accepted.get(&0x2020).is_some_and(|(e, c)| *e == 0x2200
+                && c.id.starts_with("pal_tail_")
+                && c.format_id.as_deref() == Some("gfx.gba-palette")),
+            "expected 480 B pal_tail at 0x2020"
+        );
+        assert!(
+            accepted.get(&0x3000).is_some_and(|(e, c)| *e == 0x3100
+                && c.id.starts_with("uniform_ptr_tbl_")
+                && c.format_id.as_deref() == Some(FORMAT_ID_POINTER_TABLE)),
+            "expected 256 B uniform_ptr_tbl at 0x3000"
+        );
+        assert!(
+            accepted.get(&0x4000).is_some_and(|(e, c)| *e == 0x4400
+                && c.id.starts_with("uniform_tbl4_")
+                && c.format_id.as_deref() == Some(FORMAT_ID_ROM_DATA_TABLE)),
+            "expected 1024 B uniform_tbl4 at 0x4000"
+        );
+        assert!(
+            accepted.get(&0x5000).is_some_and(|(e, c)| *e == 0x5100
+                && c.id.starts_with("solid_tiles4_")
+                && c.format_id.as_deref() == Some(FORMAT_ID_GFX_TILES_4BPP)),
+            "expected 256 B pointer-anchored solid_tiles4 at 0x5000"
+        );
+        assert!(
+            gba_rom::formats::low_entropy_struct::validate_uniform_4byte_table_slice(
+                &rom[0x4000..0x4400]
+            )
+            .is_ok()
         );
     }
 }
