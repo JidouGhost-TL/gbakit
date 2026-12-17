@@ -351,7 +351,9 @@ fn block_has_code_signature(blk: &[u8]) -> bool {
     let mut mov_cmp_imm = 0usize;
     let mut alu_op = 0usize;
     let mut hi_reg_op = 0usize;
+    let mut add_sp = 0usize;
     let mut shift_imm = 0usize;
+    let mut shift_add_pairs = 0usize;
     let mut core_thumb = 0usize;
     let mut same_hw = 0usize;
     let mut prev_hw: Option<u16> = None;
@@ -401,9 +403,14 @@ fn block_has_code_signature(blk: &[u8]) -> bool {
             core_thumb += 1;
         } else if (hw & 0xFC00) == 0x4400 {
             hi_reg_op += 1;
+            if (hw & 0xFFF8) == 0x4468 {
+                add_sp += 1;
+            }
             core_thumb += 1;
         } else if (hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0 {
             shift_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x3000 || (hw & 0xF000) == 0x5000 || (hw & 0xF000) == 0x9000 {
             core_thumb += 1;
         } else if (hw & 0xF000) == 0xD000 && (hw & 0x0F00) < 0x0E00 {
             cond_br += 1;
@@ -415,6 +422,14 @@ fn block_has_code_signature(blk: &[u8]) -> bool {
 
         if i + 1 < hws.len() {
             let next = u16::from_le_bytes(hws[i + 1]);
+            // Thumb address/multiply-by-const idiom: `LSL rD, rS, #1..#3; ADD rD, rD/rM, rM/rD`
+            let shift_amt = (hw >> 6) & 0x1F;
+            if (hw & 0xF800) == 0x0000 && (1..=3).contains(&shift_amt) && (next & 0xFE00) == 0x1800 {
+                let rd = hw & 0x7;
+                if (next & 0x7) == rd && (((next >> 3) & 0x7) == rd || ((next >> 6) & 0x7) == rd) {
+                    shift_add_pairs += 1;
+                }
+            }
             // Thumb interworking epilogue: POP {r0..r3}; BX r0..r3
             if matches!(
                 (hw, next),
@@ -453,6 +468,12 @@ fn block_has_code_signature(blk: &[u8]) -> bool {
         || (bx_lr >= 2 && has_thumb_body)
         || (bl_pairs >= 2 && has_thumb_body)
         || (bx_lr >= 1 && pc_ldr >= 2 && core_thumb * 100 >= hws.len() * 30)
+        || (bx_lr >= 1 && cond_br + uncond_br >= 3 && core_thumb * 100 >= hws.len() * 30)
+        || (add_sp >= 2 && pc_ldr >= 2 && ldr_str_imm >= 2)
+        || (shift_add_pairs >= 2
+            && ldr_str_imm >= 3
+            && same_hw * 100 < hws.len() * 15
+            && core_thumb * 100 >= hws.len() * 70)
     {
         return true;
     }
@@ -1015,6 +1036,45 @@ enum Strictness {
     SingleAnchored,
 }
 
+/// Returns `true` if `slice` contains a 6-byte-stride RLE/control stream
+/// (e.g. `01 80 xx yy 01 00 ...`) where stride-6 periodicity strongly beats
+/// 4bpp/8bpp tile row strides (4 and 8).
+fn has_periodic_6byte_rle_stream(slice: &[u8]) -> bool {
+    if slice.len() < 32 {
+        return false;
+    }
+    let mut total_wins = 0usize;
+    let mut p6_wins = 0usize;
+    let mut pos = 0usize;
+    while pos + 32 <= slice.len() {
+        total_wins += 1;
+        let w = &slice[pos..pos + 32];
+        let p6 = w.windows(7).filter(|x| x[0] == x[6]).count();
+        if p6 * 100 >= (w.len() - 6) * 62 {
+            let p4 = w.windows(5).filter(|x| x[0] == x[4]).count();
+            let p8 = w.windows(9).filter(|x| x[0] == x[8]).count();
+            let distinct_w: HashSet<u8> = w.iter().copied().collect();
+            if distinct_w.len() >= 4 && p6 > p4 + 4 && p6 > p8 + 4 {
+                p6_wins += 1;
+                // Immediate reject on explicit 6-byte-spaced RLE control pairs (`01 80` / `01 00`)
+                // within small-to-medium candidates (never a fluke diagonal in a large 20 KiB bank).
+                let ctrl6 = (0..w.len() - 7)
+                    .filter(|&i| {
+                        (w[i] == 0x01 && (w[i + 1] == 0x80 || w[i + 1] == 0x00))
+                            && w[i] == w[i + 6]
+                            && w[i + 1] == w[i + 7]
+                    })
+                    .count();
+                if ctrl6 >= 3 && slice.len() <= 2048 {
+                    return true;
+                }
+            }
+        }
+        pos += 8;
+    }
+    total_wins > 0 && p6_wins * 100 >= total_wins * 25
+}
+
 fn validate_4bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictness) -> bool {
     if slice.len() < 64 || !slice.len().is_multiple_of(32) {
         return false;
@@ -1050,6 +1110,9 @@ fn validate_4bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
             .filter(|w| w[0] == w[2] && w[0] != w[1])
             .count();
         if p2_alt * 100 >= (slice.len() - 2) * 50 {
+            return false;
+        }
+        if has_periodic_6byte_rle_stream(slice) {
             return false;
         }
     }
@@ -1170,6 +1233,9 @@ fn validate_8bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
             if distinct_in_12.len() >= 3 {
                 return false;
             }
+        }
+        if has_periodic_6byte_rle_stream(slice) {
+            return false;
         }
     }
     let s = compute_8bpp_stats(slice);
@@ -1296,6 +1362,9 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
     let mut small_both = 0usize;
     let mut neg_wrap = 0usize;
     let mut hi_small = 0usize;
+    let mut pow2_or_tile0 = 0usize;
+    let mut lo0_hi_nz = 0usize;
+    let mut hi0_lo_nz = 0usize;
     let mut distinct: HashSet<u16> = HashSet::new();
     let mut prev_w: Option<u16> = None;
 
@@ -1315,6 +1384,14 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
             ffff_count += 1;
         } else if !is_triv {
             non_trivial += 1;
+            if w.is_power_of_two() || (w & 0x03FF) == 0 {
+                pow2_or_tile0 += 1;
+            }
+            if pair[0] == 0x00 && pair[1] >= 0x10 {
+                lo0_hi_nz += 1;
+            } else if pair[1] == 0x00 && pair[0] >= 0x10 {
+                hi0_lo_nz += 1;
+            }
             if distinct.len() < 128 {
                 distinct.insert(w);
             }
@@ -1354,6 +1431,19 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
         || neg_wrap * 100 >= count * 20
         || non_trivial < 4
         || distinct.len() < min_distinct_tm
+    {
+        return false;
+    }
+    // Reject bitmask/offset tables (e.g. `00040000 00080000 ... 40004000 80008000`) where
+    // >= 85% of non-trivial u16s are single-bit powers-of-two or tile-0 flip/pal flags only.
+    if non_trivial >= 8 && pow2_or_tile0 * 100 >= non_trivial * 85 {
+        return false;
+    }
+    // Reject sparse mixed-phase/odd-aligned byte streams (both `[0x00, X]` and `[X, 0x00]`
+    // with `X >= 0x10` occurring frequently, which never happens in aligned u16 tilemaps).
+    if non_trivial >= 12
+        && lo0_hi_nz * 100 >= non_trivial * 20
+        && hi0_lo_nz * 100 >= non_trivial * 20
     {
         return false;
     }
@@ -1604,7 +1694,7 @@ fn validate_palette_candidate(
         return false;
     }
     // Reject periodic unrolled-code / table patterns inside palette candidates
-    for &period in &[4usize, 6, 8, 10, 12, 16] {
+    for &period in &[4usize, 6, 8, 10, 12, 14, 16] {
         if slice.len() >= period * 3 {
             let matches = slice
                 .windows(period + 1)
@@ -3056,5 +3146,77 @@ mod tests {
         assert_eq!(hits[0].kind, SandwichedGfxKind::Tiles4bpp);
         assert_eq!(hits[1].offset, 0x3100);
         assert_eq!(hits[1].kind, SandwichedGfxKind::Tilemap);
+    }
+
+    #[test]
+    fn wave_y1_rejects_prologue_free_thumb_and_rle_bitmask_odd_tm_fps() {
+        // 1. 32 B prologue-free Thumb shift-add + ldr/str body (AXPE-like)
+        let thumb_32: [u16; 16] = [
+            0x685C, 0x40E7, 0x6AC4, 0x433C, 0x62C4, 0x690E, 0x1C35, 0x4647, 0x403D, 0x00AD,
+            0x18AD, 0x0934, 0x403C, 0x00A4, 0x18A4, 0x6824,
+        ];
+        let mut b32 = Vec::with_capacity(32);
+        for hw in thumb_32 {
+            b32.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert!(region_has_strict_code_signature(&b32));
+
+        // 2. 64 B unrolled Thumb loop without branches (AUGE-like)
+        let thumb_64: [u16; 32] = [
+            0x7811, 0x0088, 0x1840, 0x0080, 0x18C0, 0x7A79, 0x7041, 0x7811, 0x0088, 0x1840,
+            0x0080, 0x18C0, 0x6879, 0x7301, 0x7811, 0x0088, 0x1840, 0x0080, 0x18C0, 0x7AB9,
+            0x7341, 0x7811, 0x0088, 0x1840, 0x0080, 0x3310, 0x18C0, 0x68F9, 0x6001, 0x4904,
+            0x2001, 0x7008,
+        ];
+        let mut b64 = Vec::with_capacity(64);
+        for hw in thumb_64 {
+            b64.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert!(region_has_strict_code_signature(&b64));
+
+        // 3. 6-byte RLE/control stream (`01 80 xx yy 01 00 ...`, AWCE-like) rejected as 4bpp
+        let mut rle6 = Vec::with_capacity(256);
+        for i in 0..42u8 {
+            rle6.extend_from_slice(&[0x01, 0x80, i.wrapping_mul(3), 0x55, 0x01, 0x00]);
+        }
+        rle6.resize(256, 0x55);
+        assert!(!validate_4bpp_candidate(
+            &rle6,
+            0x10_0000,
+            Strictness::SingleAnchored
+        ));
+
+        // 4. Power-of-2 bitmask/offset table (BBYE-like) rejected as tilemap
+        let bitmask_u16: [u16; 40] = [
+            0x0400, 0x0000, 0x0400, 0x0000, 0x0800, 0x0000, 0x0800, 0x0000, 0x0C00, 0x0000,
+            0x0C00, 0x0000, 0x0C00, 0x0000, 0x0C00, 0x0000, 0x0000, 0x0000, 0x0008, 0x0008,
+            0x0000, 0x0000, 0x0010, 0x0008, 0x0000, 0x0000, 0x0010, 0x0010, 0x0000, 0x0000,
+            0x0020, 0x0020, 0x0000, 0x0000, 0x0040, 0x0040, 0x0000, 0x0000, 0x0080, 0x0080,
+        ];
+        let mut bm = Vec::with_capacity(80);
+        for w in bitmask_u16 {
+            bm.extend_from_slice(&w.to_le_bytes());
+        }
+        assert!(!validate_tilemap_candidate(
+            &bm,
+            0x10_0000,
+            Strictness::SameTypeSandwiched
+        ));
+
+        // 5. Sparse mixed-phase odd-aligned byte stream (BFWP-like) rejected as tilemap
+        let mut odd_stream = Vec::with_capacity(256);
+        for i in 0..32u8 {
+            let v = 0x84u8.wrapping_add(i & 7);
+            if i % 2 == 0 {
+                odd_stream.extend_from_slice(&[0x00, 0x00, v, 0x00, 0xB1, 0x00, 0x00, 0x00]);
+            } else {
+                odd_stream.extend_from_slice(&[0x00, 0x00, 0x00, v, 0x00, 0xB1, 0x00, 0xC0]);
+            }
+        }
+        assert!(!validate_tilemap_candidate(
+            &odd_stream,
+            0x10_0000,
+            Strictness::SameTypeSandwiched
+        ));
     }
 }
