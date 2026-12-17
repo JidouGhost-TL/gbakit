@@ -246,7 +246,7 @@ pub fn region_has_code_signature(slice: &[u8]) -> bool {
 /// Strict ARM32/Thumb16 code detector tailored for `rom.data-table` (rejects
 /// Thumb switch tables, PC-relative literal-load blocks, and any function
 /// prologue/epilogue or BL cluster across the entire table).
-fn table_has_code_signature(slice: &[u8]) -> bool {
+pub(crate) fn table_has_code_signature(slice: &[u8]) -> bool {
     if region_has_code_signature(slice) {
         return true;
     }
@@ -1392,7 +1392,11 @@ fn validate_string_bank_internal(slice: &[u8]) -> Result<(StringBankEncoding, us
 
 /// Validate a `text.gba-string-bank` slice for `gbakit map verify`.
 pub fn validate_string_bank_slice(slice: &[u8]) -> Result<(), String> {
-    validate_string_bank_internal(slice).map(|_| ())
+    validate_string_bank_internal(slice)
+        .map(|_| ())
+        .or_else(|_| {
+            crate::formats::unaligned_scripts_and_text::validate_custom_tbl_text_slice(slice)
+        })
 }
 
 /// Scan an unclaimed sub-range `[sub_start, sub_end)` for continuous ASCII/Latin-1

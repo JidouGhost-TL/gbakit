@@ -1475,6 +1475,13 @@ fn generate_asset_map_inner(
         collect_ptr_sibling_consensus_in_gaps(rom, &mut accepted);
     }
 
+    // 7i. Goal-95 Wave V2 (Lever 2 + Lever 4): Pointer-indexed custom `.tbl` text pools,
+    // unaligned pointer-bearing script/bytecode banks, and same-type sandwiched
+    // `rom.data-table` / `text.gba-string-bank` bridging (prio 41..42).
+    if depth == 0 || base_bus_addr == ROM_BUS_BASE {
+        collect_unaligned_scripts_and_text_in_gaps(rom, &mut accepted);
+    }
+
     // 8. Alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding and interior uniform
     // 0xFF / 0x00 bank padding & inter-asset alignment slack over remaining unclaimed gaps (prio 40).
     collect_alternating_noisy_padding_in_gaps(rom, &mut accepted, &mut free_space);
@@ -2987,6 +2994,224 @@ fn collect_low_entropy_struct_in_gaps(
                         id: format!("{id_prefix}_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(fmt_id.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Goal-95 Wave V2 (Lever 2 + Lever 4):
+/// 1. Pointer-indexed custom `.tbl` text pools (`text.gba-string-bank`, prio 42).
+/// 2. Unaligned pointer-bearing script/bytecode/struct banks (`rom.data-table`, prio 42).
+/// 3. Same-type sandwiched `rom.data-table` gap bridging (`rom.data-table`, prio 41).
+/// 4. Same-type sandwiched `text.gba-string-bank`/`text.gba-string-pool` gap bridging
+///    (`text.gba-string-bank`, prio 41).
+fn collect_unaligned_scripts_and_text_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::unaligned_scripts_and_text::{
+        scan_pointer_indexed_custom_tbl_text, scan_unaligned_ptr_scripts_in_range,
+        validate_custom_tbl_text_slice, validate_sandwiched_data_table_gap,
+        validate_sandwiched_text_gap, MIN_CUSTOM_TBL_TEXT_BYTES, MIN_SANDWICHED_DATA_TABLE_BYTES,
+        MIN_SANDWICHED_TEXT_BYTES, MIN_UNALIGNED_PTR_SCRIPT_BYTES,
+    };
+
+    // Pass 1: Pointer/offset-indexed custom `.tbl` text pools (`text.gba-string-bank`, prio 42).
+    let custom_pools = scan_pointer_indexed_custom_tbl_text(rom);
+    if !custom_pools.is_empty() {
+        let gaps = unclaimed_gaps(rom.len(), accepted, MIN_CUSTOM_TBL_TEXT_BYTES);
+        let mut to_insert: Vec<(usize, usize)> = Vec::new();
+        for pool in custom_pools {
+            let ps = pool.offset;
+            let pe = pool.offset + pool.size;
+            if pe > rom.len() {
+                continue;
+            }
+            if !overlaps_existing(accepted, ps, pe) {
+                to_insert.push((ps, pe));
+            } else {
+                // Clip to unclaimed gaps so we never overlap higher-priority assets while still
+                // recovering the unclaimed portion of a pointer-indexed dialogue bank.
+                for &(gs, ge) in &gaps {
+                    if ge <= ps {
+                        continue;
+                    }
+                    if gs >= pe {
+                        break;
+                    }
+                    let cs = gs.max(ps);
+                    let ce = ge.min(pe);
+                    if ce > cs
+                        && ce - cs >= MIN_CUSTOM_TBL_TEXT_BYTES
+                        && validate_custom_tbl_text_slice(&rom[cs..ce]).is_ok()
+                    {
+                        to_insert.push((cs, ce));
+                    }
+                }
+            }
+        }
+        for (start, end) in to_insert {
+            if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                accepted.insert(
+                    start,
+                    (
+                        end,
+                        CandidateExtent {
+                            priority: 42,
+                            offset: start,
+                            size: end - start,
+                            id: format!("custom_tbl_text_{start:08x}"),
+                            status: AssetStatus::Identified,
+                            format_id: Some(FORMAT_ID_TEXT_STRING_BANK.to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        },
+                    ),
+                );
+            }
+        }
+    }
+
+    // Pass 2: Unaligned pointer-bearing script / bytecode / struct banks (`rom.data-table`, prio 42).
+    let script_gaps = unclaimed_gaps(rom.len(), accepted, MIN_UNALIGNED_PTR_SCRIPT_BYTES);
+    let mut script_extents = Vec::new();
+    for (gs, ge) in script_gaps {
+        for bank in scan_unaligned_ptr_scripts_in_range(rom, gs, ge) {
+            script_extents.push(bank);
+        }
+    }
+    for bank in script_extents {
+        let start = bank.offset;
+        let end = start + bank.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 42,
+                        offset: start,
+                        size: bank.size,
+                        id: format!("ptr_script_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 3: Same-type sandwiched `rom.data-table` gap bridging (64 B ..= 4 KiB, prio 41).
+    let sw_dt_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_DATA_TABLE_BYTES);
+    let mut sw_dt_extents: Vec<(usize, usize)> = Vec::new();
+    for (gs, ge) in sw_dt_gaps {
+        if ge - gs > 4096 + 8 {
+            continue;
+        }
+        let prev_is_dt = accepted
+            .range(..=gs)
+            .next_back()
+            .is_some_and(|(_, (prev_end, ext))| {
+                *prev_end <= gs
+                    && gs - *prev_end <= 16
+                    && ext.format_id.as_deref() == Some(FORMAT_ID_ROM_DATA_TABLE)
+            });
+        let next_is_dt = accepted
+            .range(ge..)
+            .next()
+            .is_some_and(|(&next_start, (_, ext))| {
+                next_start >= ge
+                    && next_start - ge <= 16
+                    && ext.format_id.as_deref() == Some(FORMAT_ID_ROM_DATA_TABLE)
+            });
+        if prev_is_dt && next_is_dt {
+            if let Some((s, len)) = validate_sandwiched_data_table_gap(rom, gs, ge) {
+                sw_dt_extents.push((s, len));
+            }
+        }
+    }
+    for (start, len) in sw_dt_extents {
+        let end = start + len;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: len,
+                        id: format!("sw_table_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+
+    // Pass 4: Same-type sandwiched `text.gba-string-bank` / `text.gba-string-pool` gap bridging
+    // (64 B ..= 4 KiB, prio 41).
+    let is_text_bank = |ext: &CandidateExtent| -> bool {
+        matches!(
+            ext.format_id.as_deref(),
+            Some(FORMAT_ID_TEXT_STRING_BANK | FORMAT_ID_TEXT_STRING_POOL)
+        )
+    };
+    let sw_txt_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_TEXT_BYTES);
+    let mut sw_txt_extents: Vec<(usize, usize)> = Vec::new();
+    for (gs, ge) in sw_txt_gaps {
+        if ge - gs > 4096 {
+            continue;
+        }
+        let prev_is_txt = accepted
+            .range(..=gs)
+            .next_back()
+            .is_some_and(|(_, (prev_end, ext))| {
+                *prev_end <= gs && gs - *prev_end <= 16 && is_text_bank(ext)
+            });
+        let next_is_txt = accepted
+            .range(ge..)
+            .next()
+            .is_some_and(|(&next_start, (_, ext))| {
+                next_start >= ge && next_start - ge <= 16 && is_text_bank(ext)
+            });
+        if prev_is_txt && next_is_txt {
+            if let Some((s, len)) = validate_sandwiched_text_gap(rom, gs, ge) {
+                sw_txt_extents.push((s, len));
+            }
+        }
+    }
+    for (start, len) in sw_txt_extents {
+        let end = start + len;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: len,
+                        id: format!("sw_text_{start:08x}"),
+                        status: AssetStatus::Identified,
+                        format_id: Some(FORMAT_ID_TEXT_STRING_BANK.to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,

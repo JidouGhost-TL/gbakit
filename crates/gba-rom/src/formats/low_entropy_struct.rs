@@ -175,7 +175,7 @@ fn shannon_entropy(bytes: &[u8]) -> f64 {
 /// Guarantees `0 B` overlap with `wave-b2-code-v2` functions by rejecting any
 /// ARM prologue/epilogue/BX, high AL-condition word density, Thumb `PUSH {lr}` /
 /// `POP {pc}`, `BX lr`, Thumb BL pairs, or Thumb PC-relative load + `BX` veneers.
-fn le_block_has_code_signature(blk: &[u8]) -> bool {
+pub(crate) fn le_block_has_code_signature(blk: &[u8]) -> bool {
     if window_has_code_signature(blk) {
         return true;
     }
@@ -355,7 +355,7 @@ fn le_block_has_code_signature(blk: &[u8]) -> bool {
 }
 
 /// Sliding-window strict code check over an entire candidate region.
-fn le_region_has_code_signature(slice: &[u8]) -> bool {
+pub(crate) fn le_region_has_code_signature(slice: &[u8]) -> bool {
     if region_has_code_signature(slice) {
         return true;
     }
@@ -379,7 +379,7 @@ fn le_region_has_code_signature(slice: &[u8]) -> bool {
 
 /// Returns `true` if `blk` is mostly printable ASCII text (with odd-byte diversity
 /// so 16-bit tilemaps with palette bank `0x20`..`0x70` are not rejected as text).
-fn is_ascii_text_block(blk: &[u8]) -> bool {
+pub(crate) fn is_ascii_text_block(blk: &[u8]) -> bool {
     if blk.len() < 16 {
         return false;
     }
@@ -451,7 +451,7 @@ fn is_utf16le_ascii_text(blk: &[u8]) -> bool {
 
 /// Returns `true` if `blk` is pure constant, `>= 98%` a single byte, `>= 75%` `0xFF`,
 /// or contains a contiguous `>= 128 B` run of `0xFF` (erased flash / noisy padding).
-fn is_pure_padding_block(blk: &[u8]) -> bool {
+pub(crate) fn is_pure_padding_block(blk: &[u8]) -> bool {
     if blk.is_empty() {
         return true;
     }
@@ -478,7 +478,7 @@ fn is_pure_padding_block(blk: &[u8]) -> bool {
 
 /// Returns `true` if `blk` is a simple repeating 1, 2, or 4-byte fill pattern (`>= 95%` match
 /// with low distinct byte cardinality `<= 8`, so vertically-flat 4bpp tilesets are never rejected).
-fn is_repeating_fill_pattern(blk: &[u8]) -> bool {
+pub(crate) fn is_repeating_fill_pattern(blk: &[u8]) -> bool {
     if blk.len() < 16 {
         return true;
     }
@@ -536,7 +536,7 @@ fn has_large_interior_pad_run(slice: &[u8], max_run: usize) -> bool {
 
 /// Returns `true` if `blk` contains a significant density of Wait State 0 (`0x08xxxxxx`/`0x09xxxxxx`) ROM pointers
 /// at either 4-byte or 2-byte alignment.
-fn has_rom_pointer_cluster(blk: &[u8], effective_rom_len: usize) -> bool {
+pub(crate) fn has_rom_pointer_cluster(blk: &[u8], effective_rom_len: usize) -> bool {
     if blk.len() < 64 {
         return false;
     }
@@ -563,7 +563,7 @@ fn has_rom_pointer_cluster(blk: &[u8], effective_rom_len: usize) -> bool {
 }
 
 /// Returns `true` if `blk` looks like a smooth signed or unsigned 8-bit PCM audio waveform.
-fn looks_like_pcm8_block(blk: &[u8]) -> bool {
+pub(crate) fn looks_like_pcm8_block(blk: &[u8]) -> bool {
     let n = blk.len();
     if n < 256 {
         return false;
