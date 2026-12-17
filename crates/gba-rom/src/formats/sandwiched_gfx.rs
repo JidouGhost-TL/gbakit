@@ -41,11 +41,18 @@ pub const MIN_SANDWICHED_GAP_BYTES: usize = 32;
 /// Maximum gap size for same-type sandwiched graphics bridging (64 KiB).
 pub const MAX_SAME_TYPE_BRIDGE_BYTES: usize = 64 * 1024;
 
-/// Maximum gap size for palette-sandwiched / palette-adjacent graphics probing (32 KiB).
+/// Maximum gap size for double-sided mixed/palette sandwiched graphics probing (32 KiB).
 pub const MAX_PALETTE_SANDWICH_BYTES: usize = 32 * 1024;
 
-/// Maximum gap size for single-neighbor graphics extension (16 KiB).
+/// Maximum gap size for single-neighbor same-type graphics extension (16 KiB).
 pub const MAX_SINGLE_NEIGHBOR_BYTES: usize = 16 * 1024;
+
+/// Maximum gap size for single-neighbor cross-type graphics extension (8 KiB).
+pub const MAX_SINGLE_CROSS_TYPE_BYTES: usize = 8 * 1024;
+
+/// Maximum gap size eligible for bounded edge-anchored contiguous growth (`<= 8 KiB` from the
+/// graphics-adjacent edge only, never scanning the interior of large dark gaps).
+pub const MAX_EDGE_ANCHORED_GAP_BYTES: usize = 256 * 1024;
 
 /// Canonical format kinds emitted by the sandwiched graphics extender.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,6 +104,16 @@ impl SandwichedGfxKind {
     }
 }
 
+/// Returns `true` if `fmt` is any canonical verified GBA graphics/palette/VRAM format
+/// that can anchor an adjacent graphics gap.
+pub fn is_gfx_neighbor_format(fmt: &str) -> bool {
+    SandwichedGfxKind::from_format_id(fmt).is_some()
+        || matches!(
+            fmt,
+            "gfx.gba-vram-bg" | "gfx.gba-vram-obj" | "gfx.gba-tiles-palettes"
+        )
+}
+
 /// A verified graphics extent recovered inside an unclaimed gap.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SandwichedGfxExtent {
@@ -143,16 +160,25 @@ fn is_padding_or_fill(blk: &[u8], allow_solid_nonzero: bool) -> bool {
     }
     let zeros = blk.iter().filter(|&&b| b == 0x00).count();
     let ffs = blk.iter().filter(|&&b| b == 0xFF).count();
-    if zeros * 100 >= blk.len() * 96 || ffs * 100 >= blk.len() * 96 {
+    let pad_pct = if allow_solid_nonzero { 98 } else { 96 };
+    if zeros * 100 >= blk.len() * pad_pct || ffs * 100 >= blk.len() * pad_pct {
         return true;
     }
     let first = blk[0];
     if blk.iter().all(|&b| b == first) {
         return !allow_solid_nonzero;
     }
+    // Count distinct bytes to distinguish real build-tool fills (e.g. 0xDEADBEEF, "budcat01")
+    // from genuine striped 4bpp tiles (period-4 rows) or tilemaps with repeated BG tiles (period-2).
+    let mut seen = [false; 256];
+    let mut distinct_bytes = 0usize;
+    for &b in blk {
+        if !seen[b as usize] {
+            seen[b as usize] = true;
+            distinct_bytes += 1;
+        }
+    }
     // Reject repeating 2B/4B/8B/16B multi-byte build-tool fills (e.g. "budcat01", 0xDEADBEEF)
-    // Only reject when the repeating period itself has >= 2 distinct bytes (so solid-color
-    // non-zero tile interiors with tiny sprite edges are not rejected when sandwiched).
     if blk.len() >= 32 {
         for &period in &[2usize, 4, 8, 16] {
             if blk.len() >= period * 4 {
@@ -161,18 +187,68 @@ fn is_padding_or_fill(blk: &[u8], allow_solid_nonzero: bool) -> bool {
                 if chunk_uniform && allow_solid_nonzero {
                     continue;
                 }
+                // For period 2 (tilemap entry size) and period 4 (4bpp tile row size),
+                // only treat as build-tool fill when the vocabulary is truly tiny.
+                if period == 2 && distinct_bytes > 4 {
+                    continue;
+                }
+                if period == 4 && distinct_bytes > 6 {
+                    continue;
+                }
                 let matches = blk
                     .windows(period + 1)
                     .filter(|w| w[0] == w[period])
                     .count();
                 let denom = blk.len() - period;
-                if matches * 100 >= denom * 92 {
+                let thresh = if period <= 4 { 96 } else { 92 };
+                if matches * 100 >= denom * thresh {
                     return true;
                 }
             }
         }
     }
     false
+}
+
+/// Returns `true` if `blk` looks like a smooth signed 8-bit PCM audio waveform
+/// (oscillating smoothly across 0xFE/0xFF/0x00/0x01/0x02), so audio waves are never
+/// misclassified as 8bpp tiles or tilemaps.
+fn is_smooth_pcm8_waveform(blk: &[u8]) -> bool {
+    if blk.len() < 128 {
+        return false;
+    }
+    let mut small_nz_step = 0usize;
+    let mut small_any_step = 0usize;
+    let mut zero_crossings = 0usize;
+    let mut neg_small = 0usize;
+    let mut pos_small = 0usize;
+    for w in blk.windows(2) {
+        let a = w[0] as i8;
+        let b = w[1] as i8;
+        let d = a.abs_diff(b);
+        if (1..=6).contains(&d) {
+            small_nz_step += 1;
+        }
+        if d <= 4 {
+            small_any_step += 1;
+        }
+        if (a < 0 && b >= 0 || a >= 0 && b < 0) && d <= 8 {
+            zero_crossings += 1;
+        }
+        if (-16..=-1).contains(&a) {
+            neg_small += 1;
+        } else if (1..=16).contains(&a) {
+            pos_small += 1;
+        }
+    }
+    (small_nz_step * 100 >= blk.len() * 40
+        && zero_crossings >= 4
+        && neg_small >= 8
+        && pos_small >= 8)
+        || (small_any_step * 100 >= blk.len() * 78
+            && zero_crossings >= 3
+            && neg_small >= 6
+            && pos_small >= 6)
 }
 
 /// Strict ARM32 & Thumb16 anti-code firewall for a single block (`<= 512 B`).
@@ -928,6 +1004,7 @@ fn validate_4bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
     if is_padding_or_fill(slice, allow_solid)
         || region_has_strict_code_signature(slice)
         || is_text_like(slice)
+        || is_smooth_pcm8_waveform(slice)
         || has_rom_pointer_cluster(slice, effective_rom_len)
     {
         return false;
@@ -959,10 +1036,25 @@ fn validate_4bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
     }
 
     let s = compute_4bpp_stats(slice);
+    // Reject 0xFF-heavy sparse bitmasks / LZ-flag tables (GBA 4bpp transparent background is 0x00, not 0xFF)
+    let ff_count = slice.iter().filter(|&&b| b == 0xFF).count();
+    let max_ff_pct = if mode == Strictness::SameTypeSandwiched { 65 } else { 50 };
+    if ff_count * 100 >= slice.len() * max_ff_pct {
+        return false;
+    }
     // Reject 4-byte struct tables where 1..=3 non-zero column bytes (e.g. 0xF8, 0xFF) are
     // constant across >= 85% of all 4-byte rows while the remaining column varies.
+    // Reject 32-bit signed/unsigned integer/fixed-point tables where bytes 2..3 of >= 80%
+    // of 4-byte words are both 0x00 or both 0xFF while bytes 0..1 vary.
     let rows4 = slice.as_chunks::<4>().0;
     if rows4.len() >= 16 && s.distinct_bytes >= 8 {
+        let sign_ext_u32 = rows4
+            .iter()
+            .filter(|&&r| (r[2] == 0x00 && r[3] == 0x00) || (r[2] == 0xFF && r[3] == 0xFF))
+            .count();
+        if sign_ext_u32 * 100 >= rows4.len() * 80 {
+            return false;
+        }
         let mut const_nz_cols = 0usize;
         for col in 0..4 {
             let mut counts = [0usize; 256];
@@ -989,7 +1081,8 @@ fn validate_4bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
     if s.total_tiles < 2 || s.non_empty_tiles == 0 || (!allow_solid && s.distinct_bytes < 3) {
         return false;
     }
-    if slice.len() >= 256 && s.non_empty_tiles * 10 < s.total_tiles {
+    let min_non_empty_div = if mode == Strictness::SameTypeSandwiched { 20 } else { 10 };
+    if slice.len() >= 256 && (s.non_empty_tiles < 2 || s.non_empty_tiles * min_non_empty_div < s.total_tiles) {
         return false;
     }
     // Reject 4-byte struct tables where stride-4 columns match (0xFF/0x00) but horizontal
@@ -1009,11 +1102,11 @@ fn validate_4bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
             exact_ok || dither_ok
         }
         Strictness::PaletteAnchored => {
-            if s.entropy >= 6.65 || s.mean_unique_nibbles > 11.5 {
+            if s.entropy >= 6.85 || s.mean_unique_nibbles > 13.0 {
                 return false;
             }
-            let h_ok = s.horiz_nib_match_nz >= 0.26 || s.horiz_nib_near_nz >= 0.38;
-            let v_ok = s.vert_nib_match_nz >= 0.22 || s.vert_nib_near_nz >= 0.32;
+            let h_ok = s.horiz_nib_match_nz >= 0.25 || s.horiz_nib_near_nz >= 0.36;
+            let v_ok = s.vert_nib_match_nz >= 0.20 || s.vert_nib_near_nz >= 0.30;
             let not_8bpp = s.horiz_nib_match_nz + 0.04 >= s.horiz_byte_nz
                 || s.vert_byte_s4_nz >= s.vert_byte_s8_nz;
             h_ok && v_ok && not_8bpp
@@ -1045,6 +1138,7 @@ fn validate_8bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
     if is_padding_or_fill(slice, mode == Strictness::SameTypeSandwiched)
         || region_has_strict_code_signature(slice)
         || is_text_like(slice)
+        || is_smooth_pcm8_waveform(slice)
         || has_rom_pointer_cluster(slice, effective_rom_len)
     {
         return false;
@@ -1060,7 +1154,52 @@ fn validate_8bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
         }
     }
     let s = compute_8bpp_stats(slice);
+    // Reject 0xFF-heavy sparse bitmasks / alpha tables (GBA 8bpp transparent background is 0x00, not 0xFF)
+    let ff_count = slice.iter().filter(|&&b| b == 0xFF).count();
+    let max_ff_pct = if mode == Strictness::SameTypeSandwiched { 65 } else { 50 };
+    if ff_count * 100 >= slice.len() * max_ff_pct {
+        return false;
+    }
+    // Reject 32-bit signed/unsigned integer tables (bytes 2..3 are 0000 or FFFF >= 80%)
+    let rows4 = slice.as_chunks::<4>().0;
+    if rows4.len() >= 16 && s.distinct_bytes >= 8 {
+        let sign_ext_u32 = rows4
+            .iter()
+            .filter(|&&r| (r[2] == 0x00 && r[3] == 0x00) || (r[2] == 0xFF && r[3] == 0xFF))
+            .count();
+        if sign_ext_u32 * 100 >= rows4.len() * 80 {
+            return false;
+        }
+    }
+    // Reject 16-bit offset/VRAM tables (e.g. 0005 4005 8005 c005 0006 4006...) where odd bytes
+    // repeat across >= 60% of adjacent non-zero u16s while even bytes almost never repeat (< 15%).
+    let pairs2 = slice.as_chunks::<2>().0;
+    if pairs2.len() >= 32 {
+        let mut nz_pairs = 0usize;
+        let mut odd_same = 0usize;
+        let mut even_same = 0usize;
+        for w in pairs2.windows(2) {
+            if w[0] == [0, 0] && w[1] == [0, 0] {
+                continue;
+            }
+            nz_pairs += 1;
+            if w[0][1] == w[1][1] {
+                odd_same += 1;
+            }
+            if w[0][0] == w[1][0] {
+                even_same += 1;
+            }
+        }
+        if nz_pairs >= 16 && odd_same * 100 >= nz_pairs * 60 && even_same * 100 < nz_pairs * 15 {
+            return false;
+        }
+    }
     if mode != Strictness::SameTypeSandwiched && s.distinct_bytes < 3 {
+        return false;
+    }
+    // Reject 16-bit offset/VRAM tables (e.g. 0008 4008 8008 c008) that have stride-8 vertical
+    // column matches on odd bytes but near-zero horizontal pixel coherence.
+    if s.horiz_match_nz < 0.12 && s.horiz_near_nz < 0.22 {
         return false;
     }
     match mode {
@@ -1071,25 +1210,29 @@ fn validate_8bpp_candidate(slice: &[u8], effective_rom_len: usize, mode: Strictn
             if slice.len() == 64 && s.entropy > 6.0 {
                 return false;
             }
-            let exact_ok = s.horiz_match_nz >= 0.18 || s.vert_s8_match_nz >= 0.16;
-            let near_ok = s.horiz_near_nz >= 0.28 && s.vert_s8_near_nz >= 0.24;
-            exact_ok || near_ok || s.vert_s240_match_nz >= 0.26
+            let exact_ok = (s.horiz_match_nz >= 0.18 || s.vert_s8_match_nz >= 0.16)
+                && s.horiz_match_nz >= 0.12;
+            let near_ok = s.horiz_near_nz >= 0.26 && s.vert_s8_near_nz >= 0.24;
+            let textured_ok = s.horiz_near_nz >= 0.22 && s.vert_s8_near_nz >= 0.36;
+            exact_ok || near_ok || textured_ok || s.vert_s240_match_nz >= 0.26
         }
         Strictness::PaletteAnchored => {
-            if s.entropy >= 6.45 || s.entropy < 0.6 {
+            if s.entropy >= 6.85 || s.entropy < 0.6 {
                 return false;
             }
-            let tiled_ok = (s.horiz_match_nz >= 0.26 && s.vert_s8_match_nz >= 0.20)
-                || (s.horiz_near_nz >= 0.38 && s.vert_s8_near_nz >= 0.30);
-            let mode4_ok = s.horiz_match_nz >= 0.28 && s.vert_s240_match_nz >= 0.26;
+            let tiled_ok = (s.horiz_match_nz >= 0.24 && s.vert_s8_match_nz >= 0.18)
+                || (s.horiz_near_nz >= 0.34 && s.vert_s8_near_nz >= 0.26)
+                || (s.horiz_near_nz >= 0.22 && s.vert_s8_near_nz >= 0.36);
+            let mode4_ok = s.horiz_match_nz >= 0.26 && s.vert_s240_match_nz >= 0.26;
             tiled_ok || mode4_ok
         }
         Strictness::SingleAnchored => {
-            if s.entropy >= 6.25 || s.entropy < 0.7 {
+            if s.entropy >= 6.75 || s.entropy < 0.7 {
                 return false;
             }
-            let tiled_ok = s.horiz_match_nz >= 0.32 && s.vert_s8_match_nz >= 0.24;
-            let mode4_ok = s.horiz_match_nz >= 0.32 && s.vert_s240_match_nz >= 0.30;
+            let tiled_ok = (s.horiz_match_nz >= 0.28 && s.vert_s8_match_nz >= 0.22)
+                || (s.horiz_near_nz >= 0.26 && s.vert_s8_near_nz >= 0.42);
+            let mode4_ok = s.horiz_match_nz >= 0.30 && s.vert_s240_match_nz >= 0.28;
             tiled_ok || mode4_ok
         }
     }
@@ -1102,6 +1245,7 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
     if is_padding_or_fill(slice, false)
         || region_has_strict_code_signature(slice)
         || is_text_like(slice)
+        || is_smooth_pcm8_waveform(slice)
         || has_rom_pointer_cluster(slice, effective_rom_len)
     {
         return false;
@@ -1124,6 +1268,7 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
 
     let mut pal_counts = [0usize; 16];
     let mut flip_count = 0usize;
+    let mut bgr555_hi_flip = 0usize;
     let mut ffff_count = 0usize;
     let mut non_trivial = 0usize;
     let mut nt_pairs = 0usize;
@@ -1155,8 +1300,11 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
                 distinct.insert(w);
             }
         }
-        if (w & 0x0C00) != 0 {
+        if !is_triv && (w & 0x0C00) != 0 {
             flip_count += 1;
+            if (w & 0x8000) == 0 && (w >> 12) >= 4 {
+                bgr555_hi_flip += 1;
+            }
         }
         pal_counts[(w >> 12) as usize] += 1;
 
@@ -1177,11 +1325,16 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
     }
 
     // Reject 8-bit small-index pairs (0x00..0x0F in both bytes) and signed audio/LUT wrap
+    let min_distinct_tm = if mode == Strictness::SameTypeSandwiched && non_trivial * 100 >= count * 50 {
+        2
+    } else {
+        3
+    };
     if small_both * 100 >= count * 85
         || ffff_count * 100 >= count * 8
         || neg_wrap * 100 >= count * 20
         || non_trivial < 4
-        || distinct.len() < 3
+        || distinct.len() < min_distinct_tm
     {
         return false;
     }
@@ -1206,21 +1359,27 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
         }
     }
 
-    // Reject linear arithmetic-progression / fixed-point LUTs (e.g. 0, 6, 12, 18, 25, 31...)
-    let mut step_lut = 0usize;
+    // Reject linear arithmetic-progression / fixed-point LUTs (both ascending like 0, 6, 12, 18
+    // and descending like 0x014D, 0x014B, 0x0149, 0x0147...)
+    let mut step_lut_pos = 0usize;
+    let mut step_lut_neg = 0usize;
     let mut nz_step_tot = 0usize;
     for pair2 in entries.windows(2) {
         let a = u16::from_le_bytes(pair2[0]);
         let b = u16::from_le_bytes(pair2[1]);
         if a != 0 || b != 0 {
             nz_step_tot += 1;
-            let d = b.wrapping_sub(a);
+            let d = b.wrapping_sub(a) as i16;
             if (3..=16).contains(&d) {
-                step_lut += 1;
+                step_lut_pos += 1;
+            } else if (-16..=-2).contains(&d) {
+                step_lut_neg += 1;
             }
         }
     }
-    if nz_step_tot >= 12 && step_lut * 100 >= nz_step_tot * 40 {
+    if nz_step_tot >= 12
+        && (step_lut_pos * 100 >= nz_step_tot * 40 || step_lut_neg * 100 >= nz_step_tot * 40)
+    {
         return false;
     }
 
@@ -1266,18 +1425,43 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
         }
     }
 
+    // Check column-major / tilesheet-stride-16/32 coherence (e.g. rotated/vertical BG strips
+    // where adjacent tilemap entries step by +-1, +-16, or +-32 within the same palette bank)
+    let mut col_stride_tot = 0usize;
+    let mut col_stride_coh = 0usize;
+    for pair2 in entries.windows(2) {
+        let a = u16::from_le_bytes(pair2[0]);
+        let b = u16::from_le_bytes(pair2[1]);
+        if !((a == 0x0000 || a == 0xFFFF) && (b == 0x0000 || b == 0xFFFF)) {
+            col_stride_tot += 1;
+            let d = (a & 0x03FF).abs_diff(b & 0x03FF);
+            if (a >> 12) == (b >> 12)
+                && (d <= 2 || (15..=17).contains(&d) || (30..=34).contains(&d))
+            {
+                col_stride_coh += 1;
+            }
+        }
+    }
+    let col_stride_ok = col_stride_tot >= 12 && col_stride_coh * 100 >= col_stride_tot * 58;
+
+    // Reject BGR555 palettes masquerading as tilemaps (bright 15-bit colors 0x4xxx..0x7xxx
+    // frequently set bits 10..11, mimicking H+V flip flags on high palette banks).
+    if non_trivial >= 16 && bgr555_hi_flip * 100 >= non_trivial * 35 {
+        return false;
+    }
+
     match mode {
         Strictness::SameTypeSandwiched => {
-            if flip_count * 100 > count * 55 || top4 * 100 < count * 68 {
+            if flip_count * 100 > non_trivial * 65 || top4 * 100 < count * 68 {
                 return false;
             }
             let horiz_ok = nt_pairs >= 8 && coh_pairs4 * 100 >= nt_pairs * 24;
             let mt_ok = mt_tot >= 8 && mt_coh * 100 >= mt_tot * 45;
             let compact_vocab = distinct.len() * 2 <= count;
-            horiz_ok || mt_ok || vert_ok || compact_vocab
+            horiz_ok || mt_ok || vert_ok || col_stride_ok || compact_vocab
         }
         Strictness::PaletteAnchored => {
-            if flip_count * 100 > count * 45
+            if flip_count * 100 > non_trivial * 55
                 || top3 * 100 < count * 75
                 || distinct.len() < 4
                 || non_trivial * 100 < count * 15
@@ -1286,10 +1470,10 @@ fn validate_tilemap_candidate(slice: &[u8], effective_rom_len: usize, mode: Stri
             }
             let horiz_ok = nt_pairs >= 12 && coh_pairs2 * 100 >= nt_pairs * 36;
             let mt_ok = mt_tot >= 12 && mt_coh * 100 >= mt_tot * 56;
-            horiz_ok || mt_ok || vert_ok
+            horiz_ok || mt_ok || vert_ok || col_stride_ok
         }
         Strictness::SingleAnchored => {
-            if flip_count * 100 > count * 40
+            if flip_count * 100 > non_trivial * 50
                 || distinct.len() < 4
                 || non_trivial * 100 < count * 20
             {
@@ -1325,6 +1509,7 @@ fn validate_palette_candidate(
     if is_padding_or_fill(slice, false)
         || region_has_strict_code_signature(slice)
         || is_text_like(slice)
+        || is_smooth_pcm8_waveform(slice)
         || has_rom_pointer_cluster(slice, effective_rom_len)
     {
         return false;
@@ -1417,6 +1602,7 @@ fn validate_font_1bpp_candidate(slice: &[u8], effective_rom_len: usize) -> bool 
     if is_padding_or_fill(slice, false)
         || region_has_strict_code_signature(slice)
         || is_text_like(slice)
+        || is_smooth_pcm8_waveform(slice)
         || has_rom_pointer_cluster(slice, effective_rom_len)
     {
         return false;
@@ -1432,16 +1618,30 @@ fn validate_font_1bpp_candidate(slice: &[u8], effective_rom_len: usize) -> bool 
             return false;
         }
     }
-    // Require a consistent blank baseline/top row across 8-byte glyphs (>= 60% zero on one row mod 8)
+    // Require a consistent blank baseline/top row across 8-byte glyphs (1..=2 blank rows mod 8,
+    // rejecting 8-byte struct/offset tables that have 3..6 zero rows mod 8 or >= 45% empty glyphs).
     let num_glyphs = slice.len() / 8;
+    let empty_glyphs = slice
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .filter(|g| g.iter().all(|&b| b == 0))
+        .count();
+    if empty_glyphs * 100 >= num_glyphs * 45 {
+        return false;
+    }
     let mut max_blank_row = 0usize;
+    let mut heavy_blank_rows = 0usize;
     for r in 0..8 {
         let zeros = (0..num_glyphs).filter(|&g| slice[g * 8 + r] == 0).count();
         if zeros > max_blank_row {
             max_blank_row = zeros;
         }
+        if zeros * 100 >= num_glyphs * 75 {
+            heavy_blank_rows += 1;
+        }
     }
-    max_blank_row * 100 >= num_glyphs * 60
+    max_blank_row * 100 >= num_glyphs * 60 && heavy_blank_rows <= 2
 }
 
 /// Strict 15-bit RGB555 bitmap validator (`>= 256 B`, even, passes `validate_bitmap_rgb555_slice`).
@@ -1452,6 +1652,7 @@ fn validate_bitmap_rgb555_candidate(slice: &[u8], effective_rom_len: usize) -> b
     if is_padding_or_fill(slice, false)
         || region_has_strict_code_signature(slice)
         || is_text_like(slice)
+        || is_smooth_pcm8_waveform(slice)
         || has_rom_pointer_cluster(slice, effective_rom_len)
     {
         return false;
@@ -1462,22 +1663,44 @@ fn validate_bitmap_rgb555_candidate(slice: &[u8], effective_rom_len: usize) -> b
     let pixels = slice.as_chunks::<2>().0;
     let mut b_nonzero = 0usize;
     let mut smooth_pairs = 0usize;
+    let mut small_ramp_steps = 0usize;
+    let mut r_mask = 0u32;
+    let mut g_mask = 0u32;
+    let mut b_mask = 0u32;
     for i in 0..pixels.len() {
         let p = u16::from_le_bytes(pixels[i]);
-        if ((p >> 10) & 0x1F) != 0 {
+        let r = p & 0x1F;
+        let g = (p >> 5) & 0x1F;
+        let b = (p >> 10) & 0x1F;
+        r_mask |= 1u32 << r;
+        g_mask |= 1u32 << g;
+        b_mask |= 1u32 << b;
+        if b != 0 {
             b_nonzero += 1;
         }
         if i > 0 {
             let prev = u16::from_le_bytes(pixels[i - 1]);
-            let dr = (p & 0x1F).abs_diff(prev & 0x1F);
-            let dg = ((p >> 5) & 0x1F).abs_diff((prev >> 5) & 0x1F);
-            let db = ((p >> 10) & 0x1F).abs_diff((prev >> 10) & 0x1F);
+            let raw_diff = p.abs_diff(prev);
+            if (1..=4).contains(&raw_diff) {
+                small_ramp_steps += 1;
+            }
+            let dr = r.abs_diff(prev & 0x1F);
+            let dg = g.abs_diff((prev >> 5) & 0x1F);
+            let db = b.abs_diff((prev >> 10) & 0x1F);
             if dr + dg + db <= 8 {
                 smooth_pairs += 1;
             }
         }
     }
-    b_nonzero * 100 >= pixels.len() * 20 && smooth_pairs * 100 >= pixels.len() * 58
+    // Reject monotonic/smooth 16-bit trig/reciprocal/curve LUTs masquerading as RGB555 bitmaps
+    if small_ramp_steps * 100 >= pixels.len() * 50 {
+        return false;
+    }
+    r_mask.count_ones() >= 6
+        && g_mask.count_ones() >= 6
+        && b_mask.count_ones() >= 6
+        && b_nonzero * 100 >= pixels.len() * 35
+        && smooth_pairs * 100 >= pixels.len() * 58
 }
 
 // ---------------------------------------------------------------------------
@@ -1507,6 +1730,8 @@ pub fn probe_sandwiched_gfx_gap(
     let effective_rom_len = rom.len().min(MAX_ROM_SIZE);
     let prev_kind = prev_fmt.and_then(SandwichedGfxKind::from_format_id);
     let next_kind = next_fmt.and_then(SandwichedGfxKind::from_format_id);
+    let prev_is_gfx = prev_fmt.is_some_and(is_gfx_neighbor_format);
+    let next_is_gfx = next_fmt.is_some_and(is_gfx_neighbor_format);
 
     // -----------------------------------------------------------------------
     // Pillar 1: Same-Type Sandwiched Graphics Bridging (64 B ..= 32 KiB)
@@ -1591,19 +1816,16 @@ pub fn probe_sandwiched_gfx_gap(
     }
 
     // -----------------------------------------------------------------------
-    // Pillar 2: Palette-Sandwiched & Palette-Adjacent Graphics Recovery
+    // Pillar 2: Double-Sided Graphics Sandwiches (Palette / Mixed / Fallback, <= 32 KiB)
     // -----------------------------------------------------------------------
-    let is_pal_sandwiched = matches!(
-        (prev_kind, next_kind),
-        (Some(SandwichedGfxKind::Palette), Some(_)) | (Some(_), Some(SandwichedGfxKind::Palette))
-    );
-    if is_pal_sandwiched && gap_len <= MAX_PALETTE_SANDWICH_BYTES {
-        // 2a. BGR555 palette (32/64/128/256/512 B when sandwiched between palettes)
-        let both_pal = prev_kind == Some(SandwichedGfxKind::Palette)
-            && next_kind == Some(SandwichedGfxKind::Palette);
+    let is_double_gfx = prev_is_gfx && next_is_gfx;
+    if is_double_gfx && gap_len <= MAX_PALETTE_SANDWICH_BYTES {
+        // 2a. BGR555 palette (32/64/128/256/512 B when touching a palette neighbor)
+        let has_pal = prev_kind == Some(SandwichedGfxKind::Palette)
+            || next_kind == Some(SandwichedGfxKind::Palette);
         if gap_len <= 544 {
             if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 32, 8) {
-                if validate_palette_candidate(&rom[s..e], effective_rom_len, both_pal) {
+                if validate_palette_candidate(&rom[s..e], effective_rom_len, has_pal) {
                     return Some(SandwichedGfxExtent {
                         offset: s,
                         size: e - s,
@@ -1654,14 +1876,18 @@ pub fn probe_sandwiched_gfx_gap(
                 });
             }
         }
-        // 2e. 1bpp font (>= 256 B)
-        if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 8, 8) {
-            if validate_font_1bpp_candidate(&rom[s..e], effective_rom_len) {
-                return Some(SandwichedGfxExtent {
-                    offset: s,
-                    size: e - s,
-                    kind: SandwichedGfxKind::Font1bpp,
-                });
+        // 2e. 1bpp font (>= 256 B, only when directly adjacent to a verified 1bpp font)
+        if prev_kind == Some(SandwichedGfxKind::Font1bpp)
+            || next_kind == Some(SandwichedGfxKind::Font1bpp)
+        {
+            if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 8, 8) {
+                if validate_font_1bpp_candidate(&rom[s..e], effective_rom_len) {
+                    return Some(SandwichedGfxExtent {
+                        offset: s,
+                        size: e - s,
+                        kind: SandwichedGfxKind::Font1bpp,
+                    });
+                }
             }
         }
         // 2f. RGB555 bitmap (>= 256 B)
@@ -1677,14 +1903,14 @@ pub fn probe_sandwiched_gfx_gap(
     }
 
     // -----------------------------------------------------------------------
-    // Pillar 3: Small (32..255 B) & Single-Neighbor / Pointer-Anchored Graphics
+    // Pillar 3: Small (32..255 B) & Single-Sided Adjacent / Pointer-Anchored Graphics
     // -----------------------------------------------------------------------
-    let has_gfx_neighbor = prev_kind.is_some() || next_kind.is_some();
+    let has_gfx_neighbor = prev_is_gfx || next_is_gfx;
     if !has_gfx_neighbor && !ptr_targeted {
         return None;
     }
 
-    // 3a. Small (64..255 B) sparse 4bpp tiles & u16 tilemaps (b4 90+ MiB pool)
+    // 3a. Small (64..255 B) sparse 4bpp/8bpp tiles & u16 tilemaps (b4 96+ MiB pool)
     if (64..=255).contains(&gap_len) {
         if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 2, 2) {
             if validate_tilemap_candidate(
@@ -1712,12 +1938,33 @@ pub fn probe_sandwiched_gfx_gap(
                 });
             }
         }
+        if gap_len >= 128 {
+            if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 64, 8) {
+                if validate_8bpp_candidate(
+                    &rom[s..e],
+                    effective_rom_len,
+                    Strictness::SingleAnchored,
+                ) {
+                    return Some(SandwichedGfxExtent {
+                        offset: s,
+                        size: e - s,
+                        kind: SandwichedGfxKind::Tiles8bpp,
+                    });
+                }
+            }
+        }
     }
 
-    // 3b. Neighbor-anchored exact BGR555 palette (32 B or 512 B only, anchored by a graphics neighbor)
-    if has_gfx_neighbor && (gap_len <= 40 || (512..=528).contains(&gap_len)) {
+    // 3b. Neighbor-anchored BGR555 palette (32 B or 512 B, or 64/128/256 B if palette-adjacent)
+    let adj_pal = prev_kind == Some(SandwichedGfxKind::Palette)
+        || next_kind == Some(SandwichedGfxKind::Palette);
+    if has_gfx_neighbor
+        && (gap_len <= 40
+            || (512..=528).contains(&gap_len)
+            || (adj_pal && gap_len <= 272))
+    {
         if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 32, 4) {
-            if validate_palette_candidate(&rom[s..e], effective_rom_len, false) {
+            if validate_palette_candidate(&rom[s..e], effective_rom_len, adj_pal) {
                 return Some(SandwichedGfxExtent {
                     offset: s,
                     size: e - s,
@@ -1731,15 +1978,19 @@ pub fn probe_sandwiched_gfx_gap(
         return None;
     }
 
-    // 3c. Single-neighbor graphics extension (256 B ..= 8 KiB) when directly adjacent
-    // to a verified tiles/tilemap asset of the matching type
-    if has_gfx_neighbor && gap_len <= MAX_SINGLE_NEIGHBOR_BYTES {
+    // 3c. Single-neighbor same-type graphics extension (256 B ..= 16 KiB) &
+    //     3d. Single-sided cross-type / ROM-pointer-anchored graphics (256 B ..= 8 KiB)
+    if (has_gfx_neighbor || ptr_targeted) && gap_len <= MAX_SINGLE_NEIGHBOR_BYTES {
         let adj_4bpp = prev_kind == Some(SandwichedGfxKind::Tiles4bpp)
             || next_kind == Some(SandwichedGfxKind::Tiles4bpp);
         let adj_8bpp = prev_kind == Some(SandwichedGfxKind::Tiles8bpp)
             || next_kind == Some(SandwichedGfxKind::Tiles8bpp);
         let adj_tm = prev_kind == Some(SandwichedGfxKind::Tilemap)
             || next_kind == Some(SandwichedGfxKind::Tilemap);
+        let adj_font1 = prev_kind == Some(SandwichedGfxKind::Font1bpp)
+            || next_kind == Some(SandwichedGfxKind::Font1bpp);
+        let adj_rgb555 = prev_kind == Some(SandwichedGfxKind::BitmapRgb555)
+            || next_kind == Some(SandwichedGfxKind::BitmapRgb555);
 
         if adj_tm {
             if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 2, 2) {
@@ -1786,6 +2037,228 @@ pub fn probe_sandwiched_gfx_gap(
                 }
             }
         }
+        if adj_font1 {
+            if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 8, 8) {
+                if validate_font_1bpp_candidate(&rom[s..e], effective_rom_len) {
+                    return Some(SandwichedGfxExtent {
+                        offset: s,
+                        size: e - s,
+                        kind: SandwichedGfxKind::Font1bpp,
+                    });
+                }
+            }
+        }
+        if adj_rgb555 {
+            if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 2, 2) {
+                if validate_bitmap_rgb555_candidate(&rom[s..e], effective_rom_len) {
+                    return Some(SandwichedGfxExtent {
+                        offset: s,
+                        size: e - s,
+                        kind: SandwichedGfxKind::BitmapRgb555,
+                    });
+                }
+            }
+        }
+
+        // 3d. Single-sided cross-type adjacent graphics (256 B ..= 8 KiB) touching ANY
+        // verified graphics/palette/VRAM neighbor on at least one side
+        if gap_len <= MAX_SINGLE_CROSS_TYPE_BYTES {
+            if !adj_tm {
+                if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 2, 2) {
+                    if validate_tilemap_candidate(
+                        &rom[s..e],
+                        effective_rom_len,
+                        Strictness::SingleAnchored,
+                    ) {
+                        return Some(SandwichedGfxExtent {
+                            offset: s,
+                            size: e - s,
+                            kind: SandwichedGfxKind::Tilemap,
+                        });
+                    }
+                }
+            }
+            if !adj_4bpp {
+                if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 32, 16) {
+                    if validate_4bpp_candidate(
+                        &rom[s..e],
+                        effective_rom_len,
+                        Strictness::SingleAnchored,
+                    ) {
+                        return Some(SandwichedGfxExtent {
+                            offset: s,
+                            size: e - s,
+                            kind: SandwichedGfxKind::Tiles4bpp,
+                        });
+                    }
+                }
+            }
+            if !adj_8bpp {
+                if let Some((s, e)) = align_gap_slice(rom, gap_start, gap_end, 64, 16) {
+                    if validate_8bpp_candidate(
+                        &rom[s..e],
+                        effective_rom_len,
+                        Strictness::SingleAnchored,
+                    ) {
+                        return Some(SandwichedGfxExtent {
+                            offset: s,
+                            size: e - s,
+                            kind: SandwichedGfxKind::Tiles8bpp,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    None
+}
+
+fn validate_block_kind(
+    slice: &[u8],
+    kind: SandwichedGfxKind,
+    effective_rom_len: usize,
+    mode: Strictness,
+) -> bool {
+    match kind {
+        SandwichedGfxKind::Tiles4bpp => validate_4bpp_candidate(slice, effective_rom_len, mode),
+        SandwichedGfxKind::Tiles8bpp => validate_8bpp_candidate(slice, effective_rom_len, mode),
+        SandwichedGfxKind::Tilemap => validate_tilemap_candidate(slice, effective_rom_len, mode),
+        SandwichedGfxKind::Font1bpp => validate_font_1bpp_candidate(slice, effective_rom_len),
+        SandwichedGfxKind::BitmapRgb555 => {
+            validate_bitmap_rgb555_candidate(slice, effective_rom_len)
+        }
+        SandwichedGfxKind::Palette => validate_palette_candidate(slice, effective_rom_len, false),
+    }
+}
+
+/// Bounded edge-anchored contiguous growth (`<= 8 KiB`) from a verified graphics neighbor
+/// into a large gap (`> 16 KiB ..= 256 KiB`), stopping immediately at the first non-graphics
+/// 256-byte block so interior unrelated data is never touched.
+fn grow_edge_anchored(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    from_start: bool,
+    neighbor_kind: Option<SandwichedGfxKind>,
+    effective_rom_len: usize,
+) -> Option<SandwichedGfxExtent> {
+    const BLK: usize = 256;
+    const MAX_GROW: usize = MAX_SINGLE_CROSS_TYPE_BYTES;
+
+    let mut kinds: Vec<(SandwichedGfxKind, usize)> = Vec::new();
+    if let Some(nk) = neighbor_kind {
+        match nk {
+            SandwichedGfxKind::Tilemap => kinds.push((SandwichedGfxKind::Tilemap, 4)),
+            SandwichedGfxKind::Tiles4bpp => kinds.push((SandwichedGfxKind::Tiles4bpp, 32)),
+            SandwichedGfxKind::Tiles8bpp => kinds.push((SandwichedGfxKind::Tiles8bpp, 64)),
+            _ => {}
+        }
+    }
+    for &pair in &[
+        (SandwichedGfxKind::Tilemap, 4usize),
+        (SandwichedGfxKind::Tiles4bpp, 32usize),
+        (SandwichedGfxKind::Tiles8bpp, 64usize),
+    ] {
+        if !kinds.iter().any(|&(k, _)| k == pair.0) {
+            kinds.push(pair);
+        }
+    }
+
+    if from_start {
+        // Skip at most 32 B of 0x00/0xFF alignment slack at gap_start
+        let mut s = (gap_start + 3) & !3;
+        while s + 4 <= gap_end && s - gap_start < 32 {
+            let w = &rom[s..s + 4];
+            if w.iter().all(|&b| b == 0x00) || w.iter().all(|&b| b == 0xFF) {
+                s += 4;
+            } else {
+                break;
+            }
+        }
+        let limit = (s + MAX_GROW).min(gap_end);
+        if limit < s + BLK {
+            return None;
+        }
+        for (kind, _stride) in kinds {
+            if validate_block_kind(
+                &rom[s..s + BLK],
+                kind,
+                effective_rom_len,
+                Strictness::SingleAnchored,
+            ) {
+                let mut e = s + BLK;
+                while e + BLK <= limit
+                    && validate_block_kind(
+                        &rom[e..e + BLK],
+                        kind,
+                        effective_rom_len,
+                        Strictness::SingleAnchored,
+                    )
+                {
+                    e += BLK;
+                }
+                if validate_block_kind(
+                    &rom[s..e],
+                    kind,
+                    effective_rom_len,
+                    Strictness::SingleAnchored,
+                ) {
+                    return Some(SandwichedGfxExtent {
+                        offset: s,
+                        size: e - s,
+                        kind,
+                    });
+                }
+            }
+        }
+    } else {
+        // Grow backward from gap_end (skipping at most 32 B of 0x00/0xFF alignment slack)
+        let mut e = gap_end & !3;
+        while e >= gap_start + 4 && gap_end - e < 32 {
+            let w = &rom[e - 4..e];
+            if w.iter().all(|&b| b == 0x00) || w.iter().all(|&b| b == 0xFF) {
+                e -= 4;
+            } else {
+                break;
+            }
+        }
+        let limit = e.saturating_sub(MAX_GROW).max(gap_start);
+        if e < limit + BLK {
+            return None;
+        }
+        for (kind, _stride) in kinds {
+            if validate_block_kind(
+                &rom[e - BLK..e],
+                kind,
+                effective_rom_len,
+                Strictness::SingleAnchored,
+            ) {
+                let mut s = e - BLK;
+                while s >= limit + BLK
+                    && validate_block_kind(
+                        &rom[s - BLK..s],
+                        kind,
+                        effective_rom_len,
+                        Strictness::SingleAnchored,
+                    )
+                {
+                    s -= BLK;
+                }
+                if validate_block_kind(
+                    &rom[s..e],
+                    kind,
+                    effective_rom_len,
+                    Strictness::SingleAnchored,
+                ) {
+                    return Some(SandwichedGfxExtent {
+                        offset: s,
+                        size: e - s,
+                        kind,
+                    });
+                }
+            }
+        }
     }
 
     None
@@ -1794,9 +2267,11 @@ pub fn probe_sandwiched_gfx_gap(
 /// Scan an unclaimed ROM gap `[gap_start, gap_end)` for one or more verified graphics extents.
 ///
 /// First attempts whole-gap recovery via [`probe_sandwiched_gfx_gap`]. If the gap is
-/// `>= 512 B` and has a graphics neighbor context but fails whole-gap validation (e.g., due
-/// to an interior header, palette, or padding break), scans in 256-byte aligned blocks to
-/// recover maximal verified sub-runs without claiming any non-graphics separator bytes.
+/// `>= 320 B` and has a graphics neighbor context but fails whole-gap validation (e.g., due
+/// to an interior header, palette, or padding break, or a multi-asset tiles+tilemap bank),
+/// scans in 256-byte aligned blocks to recover maximal verified sub-runs without claiming
+/// any non-graphics separator bytes. For large gaps (`> 16 KiB ..= 256 KiB`) touching a
+/// verified graphics neighbor, performs bounded edge-anchored contiguous growth (`<= 8 KiB`).
 pub fn scan_sandwiched_gfx_gap(
     rom: &[u8],
     gap_start: usize,
@@ -1815,13 +2290,15 @@ pub fn scan_sandwiched_gfx_gap(
         return Vec::new();
     }
     let gap_len = gap_end - gap_start;
-    if !(512..=MAX_SAME_TYPE_BRIDGE_BYTES).contains(&gap_len) {
+    if !(320..=MAX_EDGE_ANCHORED_GAP_BYTES).contains(&gap_len) {
         return Vec::new();
     }
 
     let prev_kind = prev_fmt.and_then(SandwichedGfxKind::from_format_id);
     let next_kind = next_fmt.and_then(SandwichedGfxKind::from_format_id);
-    if prev_kind.is_none() && next_kind.is_none() {
+    let prev_is_gfx = prev_fmt.is_some_and(is_gfx_neighbor_format);
+    let next_is_gfx = next_fmt.is_some_and(is_gfx_neighbor_format);
+    if !prev_is_gfx && !next_is_gfx {
         return Vec::new();
     }
 
@@ -1829,10 +2306,49 @@ pub fn scan_sandwiched_gfx_gap(
     let is_same = prev_kind.is_some()
         && prev_kind == next_kind
         && prev_kind != Some(SandwichedGfxKind::Palette);
-    let is_pal_sandwich = matches!(
-        (prev_kind, next_kind),
-        (Some(SandwichedGfxKind::Palette), Some(_)) | (Some(_), Some(SandwichedGfxKind::Palette))
-    );
+    let is_double_gfx = prev_is_gfx && next_is_gfx;
+
+    // For large gaps outside full sub-slicing bounds, perform bounded edge-anchored contiguous
+    // growth (<= 8 KiB) strictly touching the verified graphics neighbor edge(s).
+    let max_subslice = if is_same {
+        MAX_SAME_TYPE_BRIDGE_BYTES
+    } else if is_double_gfx {
+        MAX_PALETTE_SANDWICH_BYTES
+    } else {
+        MAX_SINGLE_NEIGHBOR_BYTES
+    };
+    if gap_len > max_subslice {
+        let mut out = Vec::new();
+        if prev_is_gfx {
+            if let Some(ext) = grow_edge_anchored(
+                rom,
+                gap_start,
+                gap_end,
+                true,
+                prev_kind,
+                effective_rom_len,
+            ) {
+                out.push(ext);
+            }
+        }
+        if next_is_gfx {
+            let eff_start = out.last().map_or(gap_start, |e| e.offset + e.size);
+            if gap_end > eff_start + 256 {
+                if let Some(ext) = grow_edge_anchored(
+                    rom,
+                    eff_start,
+                    gap_end,
+                    false,
+                    next_kind,
+                    effective_rom_len,
+                ) {
+                    out.push(ext);
+                }
+            }
+        }
+        out.sort_by_key(|e| e.offset);
+        return out;
+    }
 
     // Determine which candidate (kind, stride, strictness) probes to run on sub-blocks
     let mut probes: Vec<(SandwichedGfxKind, usize, Strictness)> = Vec::new();
@@ -1849,11 +2365,24 @@ pub fn scan_sandwiched_gfx_gap(
             }
             _ => {}
         }
-    } else if is_pal_sandwich && gap_len <= MAX_PALETTE_SANDWICH_BYTES {
-        probes.push((SandwichedGfxKind::Tilemap, 4, Strictness::SingleAnchored));
-        probes.push((SandwichedGfxKind::Tiles4bpp, 32, Strictness::SingleAnchored));
-        probes.push((SandwichedGfxKind::Tiles8bpp, 64, Strictness::SingleAnchored));
+        // Also allow cross-type sub-slicing inside <= 32 KiB double-sided gaps (e.g. tiles between tilemaps)
+        if gap_len <= MAX_PALETTE_SANDWICH_BYTES {
+            for &pair in &[
+                (SandwichedGfxKind::Tilemap, 4usize),
+                (SandwichedGfxKind::Tiles4bpp, 32usize),
+                (SandwichedGfxKind::Tiles8bpp, 64usize),
+            ] {
+                if !probes.iter().any(|&(k, _, _)| k == pair.0) {
+                    probes.push((pair.0, pair.1, Strictness::PaletteAnchored));
+                }
+            }
+        }
+    } else if is_double_gfx && gap_len <= MAX_PALETTE_SANDWICH_BYTES {
+        probes.push((SandwichedGfxKind::Tilemap, 4, Strictness::PaletteAnchored));
+        probes.push((SandwichedGfxKind::Tiles4bpp, 32, Strictness::PaletteAnchored));
+        probes.push((SandwichedGfxKind::Tiles8bpp, 64, Strictness::PaletteAnchored));
     } else if gap_len <= MAX_SINGLE_NEIGHBOR_BYTES {
+        // Single-sided: prioritize matching neighbor type first
         if prev_kind == Some(SandwichedGfxKind::Tilemap)
             || next_kind == Some(SandwichedGfxKind::Tilemap)
         {
@@ -1868,6 +2397,18 @@ pub fn scan_sandwiched_gfx_gap(
             || next_kind == Some(SandwichedGfxKind::Tiles8bpp)
         {
             probes.push((SandwichedGfxKind::Tiles8bpp, 64, Strictness::SingleAnchored));
+        }
+        // Single-sided cross-type sub-slicing up to 8 KiB (including single Palette / VRAM neighbors)
+        if gap_len <= MAX_SINGLE_CROSS_TYPE_BYTES {
+            for &pair in &[
+                (SandwichedGfxKind::Tilemap, 4usize),
+                (SandwichedGfxKind::Tiles4bpp, 32usize),
+                (SandwichedGfxKind::Tiles8bpp, 64usize),
+            ] {
+                if !probes.iter().any(|&(k, _, _)| k == pair.0) {
+                    probes.push((pair.0, pair.1, Strictness::SingleAnchored));
+                }
+            }
         }
     }
 
@@ -1887,19 +2428,7 @@ pub fn scan_sandwiched_gfx_gap(
                 pos = (ce + 3) & !3;
                 continue;
             }
-            let ok = match kind {
-                SandwichedGfxKind::Tiles4bpp => {
-                    validate_4bpp_candidate(&rom[pos..pos + BLK], effective_rom_len, mode)
-                }
-                SandwichedGfxKind::Tiles8bpp => {
-                    validate_8bpp_candidate(&rom[pos..pos + BLK], effective_rom_len, mode)
-                }
-                SandwichedGfxKind::Tilemap => {
-                    validate_tilemap_candidate(&rom[pos..pos + BLK], effective_rom_len, mode)
-                }
-                _ => false,
-            };
-            if ok {
+            if validate_block_kind(&rom[pos..pos + BLK], kind, effective_rom_len, mode) {
                 let run_start = pos;
                 let mut run_end = pos + BLK;
                 while run_end + BLK <= gap_end {
@@ -1909,25 +2438,8 @@ pub fn scan_sandwiched_gfx_gap(
                     {
                         break;
                     }
-                    let next_ok = match kind {
-                        SandwichedGfxKind::Tiles4bpp => validate_4bpp_candidate(
-                            &rom[run_end..run_end + BLK],
-                            effective_rom_len,
-                            mode,
-                        ),
-                        SandwichedGfxKind::Tiles8bpp => validate_8bpp_candidate(
-                            &rom[run_end..run_end + BLK],
-                            effective_rom_len,
-                            mode,
-                        ),
-                        SandwichedGfxKind::Tilemap => validate_tilemap_candidate(
-                            &rom[run_end..run_end + BLK],
-                            effective_rom_len,
-                            mode,
-                        ),
-                        _ => false,
-                    };
-                    if next_ok {
+                    if validate_block_kind(&rom[run_end..run_end + BLK], kind, effective_rom_len, mode)
+                    {
                         run_end += BLK;
                     } else {
                         break;
@@ -1939,42 +2451,11 @@ pub fn scan_sandwiched_gfx_gap(
                     && !claimed
                         .iter()
                         .any(|&(cs, ce)| run_end < ce && run_end + rem > cs)
+                    && validate_block_kind(&rom[run_end..run_end + rem], kind, effective_rom_len, mode)
                 {
-                    let tail_ok = match kind {
-                        SandwichedGfxKind::Tiles4bpp => validate_4bpp_candidate(
-                            &rom[run_end..run_end + rem],
-                            effective_rom_len,
-                            mode,
-                        ),
-                        SandwichedGfxKind::Tiles8bpp => validate_8bpp_candidate(
-                            &rom[run_end..run_end + rem],
-                            effective_rom_len,
-                            mode,
-                        ),
-                        SandwichedGfxKind::Tilemap => validate_tilemap_candidate(
-                            &rom[run_end..run_end + rem],
-                            effective_rom_len,
-                            mode,
-                        ),
-                        _ => false,
-                    };
-                    if tail_ok {
-                        run_end += rem;
-                    }
+                    run_end += rem;
                 }
-                let final_ok = match kind {
-                    SandwichedGfxKind::Tiles4bpp => {
-                        validate_4bpp_candidate(&rom[run_start..run_end], effective_rom_len, mode)
-                    }
-                    SandwichedGfxKind::Tiles8bpp => {
-                        validate_8bpp_candidate(&rom[run_start..run_end], effective_rom_len, mode)
-                    }
-                    SandwichedGfxKind::Tilemap => {
-                        validate_tilemap_candidate(&rom[run_start..run_end], effective_rom_len, mode)
-                    }
-                    _ => false,
-                };
-                if final_ok {
+                if validate_block_kind(&rom[run_start..run_end], kind, effective_rom_len, mode) {
                     claimed.push((run_start, run_end));
                     out.push(SandwichedGfxExtent {
                         offset: run_start,
@@ -1987,6 +2468,46 @@ pub fn scan_sandwiched_gfx_gap(
             }
             pos += 128;
         }
+    }
+
+    // Recover embedded 32 B / 512 B BGR555 palettes sitting in remaining sub-gaps between
+    // newly recovered graphics runs inside multi-asset banks.
+    if !out.is_empty() && is_double_gfx && gap_len <= MAX_PALETTE_SANDWICH_BYTES {
+        out.sort_by_key(|e| e.offset);
+        let mut pal_extras: Vec<SandwichedGfxExtent> = Vec::new();
+        let mut cur = gap_start;
+        for ext in &out {
+            if ext.offset > cur {
+                let sg_len = ext.offset - cur;
+                if sg_len <= 40 || (512..=528).contains(&sg_len) {
+                    if let Some((s, e)) = align_gap_slice(rom, cur, ext.offset, 32, 4) {
+                        if validate_palette_candidate(&rom[s..e], effective_rom_len, false) {
+                            pal_extras.push(SandwichedGfxExtent {
+                                offset: s,
+                                size: e - s,
+                                kind: SandwichedGfxKind::Palette,
+                            });
+                        }
+                    }
+                }
+            }
+            cur = ext.offset + ext.size;
+        }
+        if gap_end > cur {
+            let sg_len = gap_end - cur;
+            if sg_len <= 40 || (512..=528).contains(&sg_len) {
+                if let Some((s, e)) = align_gap_slice(rom, cur, gap_end, 32, 4) {
+                    if validate_palette_candidate(&rom[s..e], effective_rom_len, false) {
+                        pal_extras.push(SandwichedGfxExtent {
+                            offset: s,
+                            size: e - s,
+                            kind: SandwichedGfxKind::Palette,
+                        });
+                    }
+                }
+            }
+        }
+        out.extend(pal_extras);
     }
 
     out.sort_by_key(|e| e.offset);
@@ -2225,5 +2746,121 @@ mod tests {
             true,
         )
         .is_none());
+    }
+
+    #[test]
+    fn wave_w1_recovers_single_sided_palette_and_mixed_double_sandwiches() {
+        // 1. Single-sided palette-adjacent 4bpp tiles (256 B, touching gfx.gba-palette on one side only)
+        let tiles = make_synthetic_4bpp_tiles(8); // 256 B
+        let rom = make_rom_with_gap(0x2000, &tiles);
+        let ext = probe_sandwiched_gfx_gap(
+            &rom,
+            0x2000,
+            0x2000 + tiles.len(),
+            Some("gfx.gba-palette"),
+            None,
+            false,
+        )
+        .expect("should recover single-sided palette-adjacent 4bpp tiles");
+        assert_eq!(ext.kind, SandwichedGfxKind::Tiles4bpp);
+        assert_eq!(ext.size, 256);
+
+        // 2. Cross-type double-sided sandwich: 4bpp tiles sitting between two tilemaps
+        let ext2 = probe_sandwiched_gfx_gap(
+            &rom,
+            0x2000,
+            0x2000 + tiles.len(),
+            Some("gfx.gba-tilemap"),
+            Some("gfx.gba-tilemap"),
+            false,
+        )
+        .expect("should recover 4bpp tiles sandwiched between two tilemaps");
+        assert_eq!(ext2.kind, SandwichedGfxKind::Tiles4bpp);
+        assert_eq!(ext2.size, 256);
+
+        // 3. VRAM-neighbor single-sided tilemap
+        let tm = make_synthetic_tilemap(128); // 256 B
+        let rom_tm = make_rom_with_gap(0x2000, &tm);
+        let ext3 = probe_sandwiched_gfx_gap(
+            &rom_tm,
+            0x2000,
+            0x2000 + tm.len(),
+            Some("gfx.gba-vram-bg"),
+            None,
+            false,
+        )
+        .expect("should recover tilemap adjacent to gfx.gba-vram-bg");
+        assert_eq!(ext3.kind, SandwichedGfxKind::Tilemap);
+        assert_eq!(ext3.size, 256);
+    }
+
+    #[test]
+    fn wave_w1_rejects_ff_masks_pcm8_offset_tables_and_descending_luts() {
+        // 1. 0xFF-heavy sparse mask table (88% 0xFF)
+        let mut ff_mask = vec![0xFFu8; 256];
+        for i in (0..256).step_by(11) {
+            ff_mask[i] = 0xFE - ((i % 5) as u8);
+        }
+        let rom_ff = make_rom_with_gap(0x2000, &ff_mask);
+        assert!(scan_sandwiched_gfx_gap(
+            &rom_ff,
+            0x2000,
+            0x2000 + ff_mask.len(),
+            Some("gfx.gba-tiles-8bpp"),
+            Some("gfx.gba-tiles-8bpp"),
+            true,
+        )
+        .is_empty());
+
+        // 2. Smooth signed PCM8 audio waveform
+        let mut pcm = Vec::with_capacity(256);
+        let wave: [i8; 16] = [-2, -2, -1, 0, 1, 2, 3, 2, 1, 0, -1, -2, -3, -2, -1, 0];
+        for _ in 0..16 {
+            for &s in &wave {
+                pcm.push(s as u8);
+            }
+        }
+        let rom_pcm = make_rom_with_gap(0x2000, &pcm);
+        assert!(scan_sandwiched_gfx_gap(
+            &rom_pcm,
+            0x2000,
+            0x2000 + pcm.len(),
+            Some("gfx.gba-tiles-8bpp"),
+            Some("gfx.gba-tiles-8bpp"),
+            true,
+        )
+        .is_empty());
+
+        // 3. 16-bit stride-0x40 offset table (0005 4005 8005 c005 ...)
+        let mut off_tbl = Vec::with_capacity(256);
+        for i in 0u16..128 {
+            off_tbl.extend_from_slice(&(0x0500u16.wrapping_add(i * 0x40)).to_le_bytes());
+        }
+        let rom_off = make_rom_with_gap(0x2000, &off_tbl);
+        assert!(scan_sandwiched_gfx_gap(
+            &rom_off,
+            0x2000,
+            0x2000 + off_tbl.len(),
+            Some("gfx.gba-tiles-8bpp"),
+            None,
+            true,
+        )
+        .is_empty());
+
+        // 4. Descending 16-bit trig/curve LUT (0x014D, 0x014B, 0x0149, ...)
+        let mut desc_lut = Vec::with_capacity(256);
+        for i in 0u16..128 {
+            desc_lut.extend_from_slice(&(0x024Du16.saturating_sub(i * 2)).to_le_bytes());
+        }
+        let rom_lut = make_rom_with_gap(0x2000, &desc_lut);
+        assert!(scan_sandwiched_gfx_gap(
+            &rom_lut,
+            0x2000,
+            0x2000 + desc_lut.len(),
+            Some("gfx.gba-tilemap"),
+            None,
+            true,
+        )
+        .is_empty());
     }
 }
