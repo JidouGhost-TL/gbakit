@@ -27,20 +27,27 @@ const MIN_V2_SCAN_OFFSET: usize = 0x1000;
 /// Minimum byte length for an unaligned pointer-bearing script/bytecode bank (`128 B`).
 pub const MIN_UNALIGNED_PTR_SCRIPT_BYTES: usize = 128;
 
-/// Minimum byte length for a sandwiched `rom.data-table` gap (`64 B`).
+/// Minimum byte length for a sandwiched or adjacent `rom.data-table` gap (`64 B`).
 pub const MIN_SANDWICHED_DATA_TABLE_BYTES: usize = 64;
-/// Maximum byte length for a sandwiched `rom.data-table` gap (`4 KiB`).
-pub const MAX_SANDWICHED_DATA_TABLE_BYTES: usize = 4096;
+/// Maximum byte length for a sandwiched or adjacent `rom.data-table` gap (`8 KiB`).
+pub const MAX_SANDWICHED_DATA_TABLE_BYTES: usize = 8192;
 
 /// Minimum byte length for a pointer-indexed custom `.tbl` text pool (`64 B`).
 pub const MIN_CUSTOM_TBL_TEXT_BYTES: usize = 64;
 /// Minimum number of contiguous entries in a pointer/offset-indexed custom `.tbl` text pool.
-pub const MIN_CUSTOM_TBL_TEXT_ENTRIES: usize = 8;
+pub const MIN_CUSTOM_TBL_TEXT_ENTRIES: usize = 4;
 
-/// Minimum byte length for a sandwiched `text.gba-string-bank` gap (`64 B`).
+/// Minimum byte length for a sandwiched or adjacent `text.gba-string-bank` gap (`64 B`).
 pub const MIN_SANDWICHED_TEXT_BYTES: usize = 64;
-/// Maximum byte length for a sandwiched `text.gba-string-bank` gap (`4 KiB`).
-pub const MAX_SANDWICHED_TEXT_BYTES: usize = 4096;
+/// Maximum byte length for a sandwiched or adjacent `text.gba-string-bank` gap (`8 KiB`).
+pub const MAX_SANDWICHED_TEXT_BYTES: usize = 8192;
+
+/// Minimum byte length for a pointer-anchored or adjacent `b4` small-int/index/LUT table (`64 B`).
+pub const MIN_B4_SMALL_INT_TABLE_BYTES: usize = 64;
+/// Maximum byte length for a pointer-anchored or adjacent `b4` small-int/index/LUT table (`8 KiB`).
+pub const MAX_B4_SMALL_INT_TABLE_BYTES: usize = 8192;
+/// Maximum byte length for windowed edge-extension into `> 8 KiB` gaps (`16 KiB`).
+pub const MAX_EDGE_EXTEND_BYTES: usize = 16_384;
 
 /// GBA EWRAM bus range `[0x0200_0000, 0x0204_0000)`.
 const EWRAM_BUS_START: u32 = 0x0200_0000;
@@ -127,6 +134,7 @@ fn window_has_thumb_body_or_epilogue(sub: &[u8]) -> bool {
         let mut bl_pairs = 0usize;
         let mut bx_lr = 0usize;
         let mut pc_ldr = 0usize;
+        let mut bx_nop_thunks = 0usize;
         for i in 0..hws.len() {
             let hw = u16::from_le_bytes(hws[i]);
             if hw == 0x4770 {
@@ -136,6 +144,10 @@ fn window_has_thumb_body_or_epilogue(sub: &[u8]) -> bool {
             }
             if i + 1 < hws.len() {
                 let next = u16::from_le_bytes(hws[i + 1]);
+                // GCC Thumb `__call_via_rX` thunk table: `BX rN; NOP` (`0x4700..0x4778` + `0x46C0`)
+                if (hw & 0xFF87) == 0x4700 && next == 0x46C0 {
+                    bx_nop_thunks += 1;
+                }
                 // GCC/agbcc Thumb epilogue: `POP {r0..r7}` (0xBC01..0xBCFF) followed by `BX r0..r7` (0x4700..0x4738)
                 if (hw & 0xFF00) == 0xBC00
                     && (hw & 0x00FF) != 0
@@ -155,11 +167,43 @@ fn window_has_thumb_body_or_epilogue(sub: &[u8]) -> bool {
                 }
             }
         }
-        if (bx_lr >= 1 && (pc_ldr >= 2 || bl_pairs >= 1))
+        if bx_nop_thunks >= 2
+            || (bx_lr >= 1 && (pc_ldr >= 2 || bl_pairs >= 1))
             || (phase == 0 && bl_pairs >= 2)
             || (phase == 1 && bl_pairs >= 3)
         {
             return true;
+        }
+    }
+
+    // Localized 64-byte (32-halfword) tail/stub check for dense Thumb literal-load + store/load
+    // sequences (catches 32..64 B Thumb function starts at the edge of a 512 B pointer window).
+    let hws_all = sub.as_chunks::<2>().0;
+    if hws_all.len() >= 16 {
+        let win_hw = 32usize;
+        let step_hw = 16usize;
+        let mut p = 0usize;
+        while p < hws_all.len() {
+            let end_p = (p + win_hw).min(hws_all.len());
+            if end_p - p >= 16 {
+                let mut loc_pc_ldr = 0usize;
+                let mut loc_ldr_str = 0usize;
+                for &hw_b in &hws_all[p..end_p] {
+                    let hw = u16::from_le_bytes(hw_b);
+                    if (hw & 0xF800) == 0x4800 {
+                        loc_pc_ldr += 1;
+                    } else if (hw & 0xE000) == 0x6000 {
+                        loc_ldr_str += 1;
+                    }
+                }
+                if loc_pc_ldr >= 4 && loc_ldr_str >= 3 {
+                    return true;
+                }
+            }
+            if end_p == hws_all.len() {
+                break;
+            }
+            p += step_hw;
         }
     }
 
@@ -363,6 +407,7 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
         let mut pc_ldr_bx = 0usize;
         let mut pc_ldr = 0usize;
         let mut ldr_str = 0usize;
+        let mut uncond_b = 0usize;
         for i in 0..hws.len() {
             let hw = u16::from_le_bytes(hws[i]);
             let lo = (hw & 0xFF) as u8;
@@ -382,6 +427,8 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
                 pc_ldr += 1;
             } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
                 ldr_str += 1;
+            } else if (hw & 0xF800) == 0xE000 && hw != 0xE000 && hw != 0xE7FF {
+                uncond_b += 1;
             }
             if i + 1 < hws.len() {
                 let next = u16::from_le_bytes(hws[i + 1]);
@@ -414,6 +461,7 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
             || pc_ldr_bx >= 1
             || bl_pairs >= 3
             || (pc_ldr >= 4 && ldr_str >= 8)
+            || (pc_ldr >= 4 && uncond_b >= 4)
         {
             return true;
         }
@@ -571,23 +619,26 @@ fn window_is_unaligned_ptr_script(
     }
 
     let stats = analyze_unaligned_rom_ptrs(rom, win_start, win, effective_rom_len);
-    // Density gate: >= 12 ptrs/KiB for >= 512 B, or >= 3 ptrs for 128..512 B.
+    // Density gate: >= 8 ptrs/KiB for >= 512 B (>= 4 ptrs), or >= 3 ptrs (>= 8/KiB) for 128..512 B.
     let density_ok = if n >= 512 {
-        stats.total_ptrs >= 6 && stats.total_ptrs * 1024 >= n * 12
+        stats.total_ptrs >= 4 && stats.total_ptrs * 1024 >= n * 8
     } else {
-        stats.total_ptrs >= 3 && stats.total_ptrs * 1024 >= n * 12
+        stats.total_ptrs >= 3 && stats.total_ptrs * 1024 >= n * 8
     };
     if !density_ok {
         return None;
     }
 
-    // >= 80% of matched ROM pointers must land in non-padding ROM data.
-    if stats.valid_nonpad * 100 < stats.total_ptrs * 80 {
+    let is_lower_density = stats.total_ptrs * 1024 < n * 12;
+
+    // >= 80% of matched ROM pointers must land in non-padding ROM data (>= 85% for lower density).
+    let min_nonpad_pct = if is_lower_density { 85 } else { 80 };
+    if stats.valid_nonpad * 100 < stats.total_ptrs * min_nonpad_pct {
         return None;
     }
 
     // Require distinct pointer targets so repetitive patterns with `0x08` are rejected.
-    let min_distinct = if n >= 256 { 3 } else { 2 };
+    let min_distinct = if n >= 256 || is_lower_density { 3 } else { 2 };
     if stats.distinct_targets < min_distinct {
         return None;
     }
@@ -630,12 +681,13 @@ fn window_is_unaligned_ptr_script(
     let neighbor_sum = c07 + c0a;
 
     // Require spatial clustering of pointer targets:
-    // - For > 2 MiB ROMs: top-2 1 MiB banks hold >= 70% of targets OR top-4 64 KiB pages >= 55%.
+    // - For > 2 MiB ROMs: top-2 1 MiB banks hold >= 70% (>= 75% for lower density) OR top-4 64 KiB pages >= 55% (>= 60%).
     // - For <= 2 MiB ROMs: top-4 64 KiB pages hold >= 60% of targets AND pointer high byte
     //   must show a genuine spike over `0x07`/`0x0A` (or strong locality).
+    let (min_bank_pct, min_page_pct) = if is_lower_density { (75, 60) } else { (70, 55) };
     let clustered = if effective_rom_len > 2 * 1024 * 1024 {
-        stats.top2_1m_bank_hits * 100 >= stats.total_ptrs * 70
-            || stats.top4_64k_page_hits * 100 >= stats.total_ptrs * 55
+        stats.top2_1m_bank_hits * 100 >= stats.total_ptrs * min_bank_pct
+            || stats.top4_64k_page_hits * 100 >= stats.total_ptrs * min_page_pct
     } else {
         stats.top4_64k_page_hits * 100 >= stats.total_ptrs * 60
             && (ptr_hi_count * 2 > neighbor_sum + 2 || stats.near_2m_hits == stats.total_ptrs)
@@ -644,10 +696,11 @@ fn window_is_unaligned_ptr_script(
         return None;
     }
 
-    // If window is dominated by small bytes (`0x00..=0x1F >= 65%`), require strong 64 KiB
-    // page clustering AND a clear `0x08`/`0x09` spike over `0x07`/`0x0A` so sparse 4bpp
-    // tiles/bitmaps never slip through.
-    if small_bytes * 100 >= n * 65
+    // If window is dominated by small bytes (`0x00..=0x1F >= 65%`, or `>= 55%` for lower density),
+    // require strong 64 KiB page clustering AND a clear `0x08`/`0x09` spike over `0x07`/`0x0A`
+    // so sparse 4bpp tiles/bitmaps never slip through.
+    let small_byte_pct = if is_lower_density { 55 } else { 65 };
+    if small_bytes * 100 >= n * small_byte_pct
         && (stats.top4_64k_page_hits * 100 < stats.total_ptrs * 70
             || ptr_hi_count <= neighbor_sum)
     {
@@ -775,16 +828,105 @@ pub fn scan_unaligned_ptr_scripts_in_range(
 }
 
 // ---------------------------------------------------------------------------
-// Scanner 2: Same-Type Sandwiched `rom.data-table` Bridging
+// Scanner 2: Sandwiched & Single-Sided Adjacent `rom.data-table` Bridging
+//            + Pointer-Anchored `b4` Small-Int/Index/LUT Tables
 // ---------------------------------------------------------------------------
 
-/// Validate a `64 B ..= 4 KiB` gap directly sandwiched between two verified
+/// Build a compact bitset of all 4-byte-aligned ROM offsets referenced by a
+/// `0x08/0x09xxxxxx` pointer anywhere in `rom[HEADER_SIZE..]`.
+#[must_use]
+pub fn collect_rom_ptr_target_bitset(rom: &[u8]) -> Vec<u64> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let num_words = effective_len / 4;
+    let mut bitset = vec![0u64; num_words.div_ceil(64)];
+    if effective_len <= HEADER_SIZE + 4 {
+        return bitset;
+    }
+    let min_bus = ROM_BUS_BASE.saturating_add(MIN_V2_SCAN_OFFSET as u32);
+    let max_bus = ROM_BUS_BASE.saturating_add(effective_len as u32);
+    let words = rom[HEADER_SIZE..effective_len].as_chunks::<4>().0;
+    for &wb in words {
+        let v = u32::from_le_bytes(wb);
+        if v >= min_bus && v < max_bus && (v & 3) == 0 {
+            let idx = ((v - ROM_BUS_BASE) as usize) >> 2;
+            bitset[idx >> 6] |= 1u64 << (idx & 63);
+        }
+    }
+    bitset
+}
+
+/// Check if 4-byte-aligned offset `off` is directly referenced by a ROM pointer in `bitset`.
+#[inline]
+#[must_use]
+pub fn is_rom_ptr_target(bitset: &[u64], off: usize) -> bool {
+    if !off.is_multiple_of(4) {
+        return false;
+    }
+    let idx = off >> 2;
+    bitset
+        .get(idx >> 6)
+        .is_some_and(|&word| (word & (1u64 << (idx & 63))) != 0)
+}
+
+/// Returns `true` if `slice` contains any contiguous pure `0x00` or `0xFF` padding run
+/// of at least `max_run` bytes.
+fn has_long_padding_run(slice: &[u8], max_run: usize) -> bool {
+    let mut z_run = 0usize;
+    let mut f_run = 0usize;
+    for &b in slice {
+        if b == 0x00 {
+            z_run += 1;
+            f_run = 0;
+            if z_run >= max_run {
+                return true;
+            }
+        } else if b == 0xFF {
+            f_run += 1;
+            z_run = 0;
+            if f_run >= max_run {
+                return true;
+            }
+        } else {
+            z_run = 0;
+            f_run = 0;
+        }
+    }
+    false
+}
+
+/// Returns `true` if `slice` has substantial Shift-JIS 2-byte lead-byte density (`>= 18%`),
+/// which naturally widens trail-byte spread (`top32` around `60..72%`).
+fn has_sjis_lead_density(slice: &[u8]) -> bool {
+    if slice.is_empty() {
+        return false;
+    }
+    let leads = slice
+        .iter()
+        .filter(|&&b| (0x81..=0x84).contains(&b) || (0x88..=0x9F).contains(&b))
+        .count();
+    leads * 100 >= slice.len() * 18
+}
+
+/// Validate a `64 B ..= 8 KiB` gap directly sandwiched between two verified
 /// `rom.data-table` entries, returning `(aligned_offset, aligned_size)` if valid.
 #[must_use]
 pub fn validate_sandwiched_data_table_gap(
     rom: &[u8],
     gap_start: usize,
     gap_end: usize,
+) -> Option<(usize, usize)> {
+    validate_adjacent_data_table_gap(rom, gap_start, gap_end, true)
+}
+
+/// Validate a `64 B ..= 8 KiB` gap touching a verified `rom.data-table` entry on
+/// both sides (`is_double_sided == true`) or at least one side (`is_double_sided == false`),
+/// returning `(aligned_offset, aligned_size)` if valid.
+#[must_use]
+pub fn validate_adjacent_data_table_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    is_double_sided: bool,
 ) -> Option<(usize, usize)> {
     let effective_len = rom.len().min(MAX_ROM_SIZE);
     let s = (gap_start.max(MIN_V2_SCAN_OFFSET).saturating_add(3)) & !3;
@@ -798,8 +940,9 @@ pub fn validate_sandwiched_data_table_gap(
     }
     let slice = &rom[s..e];
 
-    // Non-padding, bounded entropy, strict anti-code firewall, not ASCII prose.
-    if is_pure_padding_block(slice) || is_repeating_fill_pattern(slice) {
+    // Non-padding (allowing genuine 0xFF-heavy sparse masks/tables without >=256B pure pad runs),
+    // bounded entropy, strict anti-code firewall, not ASCII prose or PCM8.
+    if has_long_padding_run(slice, 256) || is_repeating_fill_pattern(slice) {
         return None;
     }
     let h = shannon_entropy(slice);
@@ -811,50 +954,446 @@ pub fn validate_sandwiched_data_table_gap(
     }
 
     let (distinct, _, max_c) = byte_distribution_stats(slice);
-    if distinct < 3 || max_c * 100 >= len * 95 {
+    if distinct < 3 || max_c * 100 >= len * 94 {
         return None;
     }
 
-    // Reject Thumb function-pointer vtables (4-byte aligned odd ROM pointers).
+    // Reject Thumb function-pointer vtables (4-byte aligned odd ROM pointers) and switch tables.
     let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
     let max_bus = ROM_BUS_BASE.saturating_add(effective_len as u32);
+    let local_lo = ROM_BUS_BASE.saturating_add(s as u32);
+    let local_hi = local_lo.saturating_add(0x4000);
     let mut rom_ptrs = 0usize;
+    let mut valid_rom_ptrs = 0usize;
     let mut wram_ptrs = 0usize;
     let mut odd_rom_ptrs = 0usize;
-    for &wb in slice.as_chunks::<4>().0 {
+    let mut local_fwd_ptrs = 0usize;
+    let mut small_u32_hi = 0usize;
+    let words = slice.as_chunks::<4>().0;
+    for &wb in words {
         let v = u32::from_le_bytes(wb);
         if (min_bus..max_bus).contains(&v) {
             rom_ptrs += 1;
             if (v & 1) == 1 {
                 odd_rom_ptrs += 1;
             }
+            if v >= local_lo && v < local_hi {
+                local_fwd_ptrs += 1;
+            }
+            let target_off = (v - ROM_BUS_BASE) as usize;
+            if target_is_non_padding(rom, target_off) {
+                valid_rom_ptrs += 1;
+            }
         } else if (EWRAM_BUS_START..EWRAM_BUS_END).contains(&v)
             || (IWRAM_BUS_START..IWRAM_BUS_END).contains(&v)
         {
             wram_ptrs += 1;
         }
+        if (wb[2] == 0x00 && wb[3] == 0x00) || (wb[2] == 0xFF && wb[3] == 0xFF) {
+            small_u32_hi += 1;
+        }
     }
-    if rom_ptrs >= 3 && odd_rom_ptrs * 100 >= rom_ptrs * 60 {
+    if (rom_ptrs >= 3 && odd_rom_ptrs * 100 >= rom_ptrs * 60)
+        || (!is_double_sided && rom_ptrs == 2 && odd_rom_ptrs == 2)
+        || (!is_double_sided && rom_ptrs >= 4 && local_fwd_ptrs * 100 >= rom_ptrs * 50)
+    {
         return None;
     }
 
+    // Check unaligned ROM pointers as well (catches `64..255 B` unaligned pointer scripts
+    // touching a verified `rom.data-table`!).
+    let ustats = analyze_unaligned_rom_ptrs(rom, s, slice, effective_len);
+    if ustats.aligned_ptrs >= 3
+        && ustats.aligned_ptrs * 100 >= ustats.total_ptrs * 60
+        && ustats.aligned_odd_ptrs * 100 >= ustats.aligned_ptrs * 60
+    {
+        return None;
+    }
+    let has_unaligned_ptrs = ustats.total_ptrs >= 2
+        && ustats.valid_nonpad * 100 >= ustats.total_ptrs * 80
+        && ustats.distinct_targets >= 2
+        && ustats.trivial_b0_b1 * 100 < ustats.total_ptrs * 50;
+
     // Structural table/record/LUT/pointer consistency check:
-    // (a) Contains >= 2 valid ROM/WRAM pointers, OR
-    // (b) Structured 16-bit/32-bit small-integer / enum / LUT layout (high byte 0x00/0xFF or < 0x40), OR
-    // (c) Low-to-moderate entropy (< 5.6) structured binary directly sandwiched between two data tables.
     let pairs = slice.as_chunks::<2>().0;
     let small_hi = pairs
         .iter()
         .filter(|&&[_, hi]| hi == 0x00 || hi == 0xFF || hi < 0x20)
         .count();
-    let has_ptrs = rom_ptrs + wram_ptrs >= 2;
-    let has_u16_struct = !pairs.is_empty() && small_hi * 100 >= pairs.len() * 45;
-    let has_low_ent_struct = h < 5.6 && distinct >= 4;
 
-    if has_ptrs || has_u16_struct || has_low_ent_struct {
+    if is_double_sided {
+        let has_ptrs = rom_ptrs + wram_ptrs >= 2 || has_unaligned_ptrs;
+        let has_u16_struct = !pairs.is_empty() && small_hi * 100 >= pairs.len() * 45;
+        let has_low_ent_struct = h < 5.6 && distinct >= 4;
+        if has_ptrs || has_u16_struct || has_low_ent_struct {
+            Some((s, len))
+        } else {
+            None
+        }
+    } else {
+        // Single-sided adjacent `rom.data-table`: stricter structural evidence.
+        let has_ptrs = (valid_rom_ptrs + wram_ptrs >= 2 && valid_rom_ptrs * 100 >= rom_ptrs * 75)
+            || has_unaligned_ptrs;
+        let has_u16_struct = h < 5.8 && !pairs.is_empty() && small_hi * 100 >= pairs.len() * 55;
+        let has_u32_struct = h < 5.8 && !words.is_empty() && small_u32_hi * 100 >= words.len() * 55;
+        let has_low_ent_struct = h < 4.8 && distinct >= 4;
+        if has_ptrs || has_u16_struct || has_u32_struct || has_low_ent_struct {
+            Some((s, len))
+        } else {
+            None
+        }
+    }
+}
+
+/// Validate a ROM-pointer-anchored or adjacent `64..=8192 B` `b4` low-entropy 16-bit/32-bit
+/// small-int/index/LUT or sparse-mask table (`rom.data-table`), returning `(aligned_offset, aligned_size)`.
+#[must_use]
+pub fn validate_b4_small_int_table_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+) -> Option<(usize, usize)> {
+    validate_b4_table_internal(rom, gap_start, gap_end, true)
+}
+
+/// Validate a standalone (unanchored) `256..=8192 B` `b4` low-entropy 16-bit/32-bit
+/// small-int/index/LUT or `0xFF`-heavy sparse-mask table (`rom.data-table`).
+#[must_use]
+pub fn validate_standalone_b4_table_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+) -> Option<(usize, usize)> {
+    validate_b4_table_internal(rom, gap_start, gap_end, false)
+}
+
+fn validate_b4_table_internal(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    is_anchored: bool,
+) -> Option<(usize, usize)> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let s = (gap_start.max(MIN_V2_SCAN_OFFSET).saturating_add(3)) & !3;
+    let e = gap_end.min(effective_len) & !3;
+    if e <= s {
+        return None;
+    }
+    let len = e - s;
+    let min_len = if is_anchored {
+        MIN_B4_SMALL_INT_TABLE_BYTES
+    } else {
+        256
+    };
+    if !(min_len..=MAX_B4_SMALL_INT_TABLE_BYTES).contains(&len) {
+        return None;
+    }
+    let slice = &rom[s..e];
+
+    if has_long_padding_run(slice, 256) || is_repeating_fill_pattern(slice) {
+        return None;
+    }
+    let h = shannon_entropy(slice);
+    let max_h = if is_anchored { 3.8 } else { 3.5 };
+    if !(0.5..max_h).contains(&h) {
+        return None;
+    }
+    if strict_region_has_code(slice) || is_ascii_text_block(slice) || looks_like_pcm8_block(slice) {
+        return None;
+    }
+
+    let (distinct, _, max_c) = byte_distribution_stats(slice);
+    if distinct < 3 || max_c * 100 >= len * 94 {
+        return None;
+    }
+
+    // Reject Thumb function-pointer vtables.
+    let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
+    let max_bus = ROM_BUS_BASE.saturating_add(effective_len as u32);
+    let words = slice.as_chunks::<4>().0;
+    let mut rom_ptrs = 0usize;
+    let mut odd_rom_ptrs = 0usize;
+    let mut small_u32_hi = 0usize;
+    for &wb in words {
+        let v = u32::from_le_bytes(wb);
+        if (min_bus..max_bus).contains(&v) {
+            rom_ptrs += 1;
+            if (v & 1) == 1 {
+                odd_rom_ptrs += 1;
+            }
+        }
+        if (wb[2] == 0x00 && wb[3] == 0x00) || (wb[2] == 0xFF && wb[3] == 0xFF) {
+            small_u32_hi += 1;
+        }
+    }
+    if rom_ptrs >= 2 && odd_rom_ptrs * 100 >= rom_ptrs * 60 {
+        return None;
+    }
+
+    let pairs = slice.as_chunks::<2>().0;
+    let ff_count = slice.iter().filter(|&&b| b == 0xFF).count();
+    let is_ff_sparse_mask = h < 2.5 && distinct >= 4 && ff_count * 100 >= len * 65;
+
+    if is_anchored {
+        let small_u16_hi = pairs
+            .iter()
+            .filter(|&&[_, hi]| hi == 0x00 || hi == 0xFF || hi <= 0x0F)
+            .count();
+        let is_u16_small_int = !pairs.is_empty() && small_u16_hi * 100 >= pairs.len() * 65;
+        let is_u32_small_int = !words.is_empty() && small_u32_hi * 100 >= words.len() * 65;
+        if is_u16_small_int || is_u32_small_int || is_ff_sparse_mask {
+            Some((s, len))
+        } else {
+            None
+        }
+    } else {
+        // Standalone unanchored `b4`: strictly `0x00`/`0xFF` high bytes (no 0x01..0x0F tilemap
+        // attributes) or `0xFF`-heavy sparse mask.
+        let strict_u16_hi = pairs
+            .iter()
+            .filter(|&&[_, hi]| hi == 0x00 || hi == 0xFF)
+            .count();
+        let is_u16_small_int = !pairs.is_empty() && strict_u16_hi * 100 >= pairs.len() * 72;
+        let is_u32_small_int = !words.is_empty() && small_u32_hi * 100 >= words.len() * 72;
+        if is_u16_small_int || is_u32_small_int || is_ff_sparse_mask {
+            Some((s, len))
+        } else {
+            None
+        }
+    }
+}
+
+/// Scan a larger unclaimed gap (`> 8 KiB`) in sliding `512 B` windows (step `256 B`)
+/// for strict `b4` (`0.5 <= H < 3.5`) small-int/index/LUT or `0xFF`-heavy sparse-mask tables,
+/// merging adjacent valid windows.
+#[must_use]
+pub fn scan_b4_tables_in_large_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+) -> Vec<(usize, usize)> {
+    const WIN: usize = 512;
+    const STEP: usize = 256;
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let s = (gap_start.max(MIN_V2_SCAN_OFFSET).saturating_add(3)) & !3;
+    let e = gap_end.min(effective_len) & !3;
+    if e <= s || e - s < WIN {
+        return Vec::new();
+    }
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut pos = s;
+    while pos + WIN <= e {
+        if validate_b4_table_internal(rom, pos, pos + WIN, false).is_some() {
+            if let Some(last) = spans.last_mut() {
+                if pos <= last.1 {
+                    last.1 = pos + WIN;
+                } else {
+                    spans.push((pos, pos + WIN));
+                }
+            } else {
+                spans.push((pos, pos + WIN));
+            }
+        }
+        pos += STEP;
+    }
+    spans
+        .into_iter()
+        .filter_map(|(a, b)| {
+            let sl = &rom[a..b];
+            if !strict_region_has_code(sl) && !has_long_padding_run(sl, 256) {
+                Some((a, b - a))
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
+/// Validate a ROM-pointer-anchored `64 B ..= 4 KiB` `b3d`/`b4` structured table
+/// (`rom.data-table`) where `gap_start` is directly referenced by a `0x08/0x09xxxxxx` pointer.
+#[must_use]
+pub fn validate_ptr_anchored_data_table_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+) -> Option<(usize, usize)> {
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let s = (gap_start.max(MIN_V2_SCAN_OFFSET).saturating_add(3)) & !3;
+    let e = gap_end.min(effective_len) & !3;
+    if e <= s {
+        return None;
+    }
+    let len = e - s;
+    if !(MIN_B4_SMALL_INT_TABLE_BYTES..=4096).contains(&len) {
+        return None;
+    }
+    let slice = &rom[s..e];
+    if has_long_padding_run(slice, 256) || is_repeating_fill_pattern(slice) {
+        return None;
+    }
+    let h = shannon_entropy(slice);
+    if !(0.5..6.4).contains(&h) {
+        return None;
+    }
+    if strict_region_has_code(slice) || is_ascii_text_block(slice) || looks_like_pcm8_block(slice) {
+        return None;
+    }
+    let (distinct, _, max_c) = byte_distribution_stats(slice);
+    if distinct < 3 || max_c * 100 >= len * 94 {
+        return None;
+    }
+
+    let min_bus = ROM_BUS_BASE.saturating_add(HEADER_SIZE as u32);
+    let max_bus = ROM_BUS_BASE.saturating_add(effective_len as u32);
+    let local_lo = ROM_BUS_BASE.saturating_add(s as u32);
+    let local_hi = local_lo.saturating_add(0x4000);
+    let words = slice.as_chunks::<4>().0;
+    let mut rom_ptrs = 0usize;
+    let mut valid_rom_ptrs = 0usize;
+    let mut wram_ptrs = 0usize;
+    let mut odd_rom_ptrs = 0usize;
+    let mut local_fwd_ptrs = 0usize;
+    let mut small_u32_hi = 0usize;
+    for &wb in words {
+        let v = u32::from_le_bytes(wb);
+        if (min_bus..max_bus).contains(&v) {
+            rom_ptrs += 1;
+            if (v & 1) == 1 {
+                odd_rom_ptrs += 1;
+            }
+            if v >= local_lo && v < local_hi {
+                local_fwd_ptrs += 1;
+            }
+            let target_off = (v - ROM_BUS_BASE) as usize;
+            if target_is_non_padding(rom, target_off) {
+                valid_rom_ptrs += 1;
+            }
+        } else if (EWRAM_BUS_START..EWRAM_BUS_END).contains(&v)
+            || (IWRAM_BUS_START..IWRAM_BUS_END).contains(&v)
+        {
+            wram_ptrs += 1;
+        }
+        if (wb[2] == 0x00 && wb[3] == 0x00) || (wb[2] == 0xFF && wb[3] == 0xFF) {
+            small_u32_hi += 1;
+        }
+    }
+    if (rom_ptrs >= 2 && odd_rom_ptrs * 100 >= rom_ptrs * 60)
+        || (rom_ptrs >= 4 && local_fwd_ptrs * 100 >= rom_ptrs * 50)
+    {
+        return None;
+    }
+
+    let pairs = slice.as_chunks::<2>().0;
+    let small_u16_hi = pairs
+        .iter()
+        .filter(|&&[_, hi]| hi == 0x00 || hi == 0xFF || hi <= 0x0F)
+        .count();
+    let ff_count = slice.iter().filter(|&&b| b == 0xFF).count();
+
+    let has_ptrs = valid_rom_ptrs + wram_ptrs >= 2 && valid_rom_ptrs * 100 >= rom_ptrs * 80;
+    let is_u16_struct = !pairs.is_empty() && small_u16_hi * 100 >= pairs.len() * 65;
+    let is_u32_struct = !words.is_empty() && small_u32_hi * 100 >= words.len() * 65;
+    let is_ff_mask = h < 2.5 && distinct >= 4 && ff_count * 100 >= len * 65;
+
+    if has_ptrs || is_u16_struct || is_u32_struct || is_ff_mask {
         Some((s, len))
     } else {
         None
+    }
+}
+
+/// Windowed edge-extension into a `> 8 KiB` gap touching a verified `rom.data-table` on
+/// `from_left` (`true` = extends right from `gap_start`; `false` = extends left from `gap_end`).
+/// Extends in `512 B` chunks up to `MAX_EDGE_EXTEND_BYTES`, stopping at the first failing chunk.
+#[must_use]
+pub fn extend_data_table_edge(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    from_left: bool,
+) -> Option<(usize, usize)> {
+    const CHUNK: usize = 512;
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let s = (gap_start.max(MIN_V2_SCAN_OFFSET).saturating_add(3)) & !3;
+    let e = gap_end.min(effective_len) & !3;
+    if e <= s || e - s < CHUNK {
+        return None;
+    }
+    let max_ext = (e - s).min(MAX_EDGE_EXTEND_BYTES);
+    let mut ext = 0usize;
+    if from_left {
+        while ext + CHUNK <= max_ext {
+            if validate_adjacent_data_table_gap(rom, s + ext, s + ext + CHUNK, false).is_some() {
+                ext += CHUNK;
+            } else {
+                break;
+            }
+        }
+        if ext >= CHUNK {
+            Some((s, ext))
+        } else {
+            None
+        }
+    } else {
+        while ext + CHUNK <= max_ext {
+            if validate_adjacent_data_table_gap(rom, e - ext - CHUNK, e - ext, false).is_some() {
+                ext += CHUNK;
+            } else {
+                break;
+            }
+        }
+        if ext >= CHUNK {
+            Some((e - ext, ext))
+        } else {
+            None
+        }
+    }
+}
+
+/// Windowed edge-extension into a `> 8 KiB` gap touching a verified text bank on
+/// `from_left` (`true` = extends right from `gap_start`; `false` = extends left from `gap_end`).
+#[must_use]
+pub fn extend_text_edge(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    from_left: bool,
+) -> Option<(usize, usize)> {
+    const CHUNK: usize = 512;
+    let effective_len = rom.len().min(MAX_ROM_SIZE);
+    let s = gap_start.max(MIN_V2_SCAN_OFFSET);
+    let e = gap_end.min(effective_len);
+    if e <= s || e - s < CHUNK {
+        return None;
+    }
+    let max_ext = (e - s).min(MAX_EDGE_EXTEND_BYTES);
+    let mut ext = 0usize;
+    if from_left {
+        while ext + CHUNK <= max_ext {
+            if validate_adjacent_text_gap(rom, s + ext, s + ext + CHUNK, false).is_some() {
+                ext += CHUNK;
+            } else {
+                break;
+            }
+        }
+        if ext >= CHUNK && validate_custom_tbl_text_slice(&rom[s..s + ext]).is_ok() {
+            Some((s, ext))
+        } else {
+            None
+        }
+    } else {
+        while ext + CHUNK <= max_ext {
+            if validate_adjacent_text_gap(rom, e - ext - CHUNK, e - ext, false).is_some() {
+                ext += CHUNK;
+            } else {
+                break;
+            }
+        }
+        if ext >= CHUNK && validate_custom_tbl_text_slice(&rom[e - ext..e]).is_ok() {
+            Some((e - ext, ext))
+        } else {
+            None
+        }
     }
 }
 
@@ -884,7 +1423,8 @@ pub fn validate_custom_tbl_text_slice(slice: &[u8]) -> Result<(), String> {
         return Err("custom-tbl text slice contains ARM/Thumb code signature".to_string());
     }
     let (distinct, top32, max_c) = byte_distribution_stats(slice);
-    if distinct < 8 || max_c * 100 >= slice.len() * 65 || top32 * 100 < slice.len() * 72 {
+    let min_top32 = if has_sjis_lead_density(slice) { 60 } else { 72 };
+    if distinct < 8 || max_c * 100 >= slice.len() * 65 || top32 * 100 < slice.len() * min_top32 {
         return Err("custom-tbl text slice failed Zipfian glyph distribution check".to_string());
     }
     Ok(())
@@ -919,16 +1459,18 @@ fn validate_indexed_custom_tbl_pool(
         distinct_lens.insert(b - a);
     }
 
-    // Require variable-length entries (>= 3 distinct string lengths) so fixed-stride binary
+    // Require variable-length entries (>= 3 distinct lengths for >= 8 strings,
+    // >= 2 distinct lengths for compact 4..7-string pools) so fixed-stride binary
     // struct arrays are never misclassified as custom-`.tbl` dialogue.
-    if distinct_lens.len() < 3 {
+    let min_distinct_lens = if targets.len() >= 8 { 3 } else { 2 };
+    if distinct_lens.len() < min_distinct_lens {
         return None;
     }
 
     let transitions = targets.len() - 1;
     let mut best_term = 0u8;
     let mut best_count = 0usize;
-    for &cand in &[0x00u8, 0xFFu8, 0xFEu8, 0x0Au8] {
+    for &cand in &[0x00u8, 0xFFu8, 0xFEu8, 0xFDu8, 0x0Au8] {
         if term_counts[cand as usize] > best_count {
             best_count = term_counts[cand as usize];
             best_term = cand;
@@ -959,7 +1501,7 @@ fn validate_indexed_custom_tbl_pool(
 
     // Strict entropy, anti-code, anti-pointer-cluster, and Zipfian glyph distribution gates.
     let h = shannon_entropy(pool);
-    if !(2.2..=5.8).contains(&h) {
+    if !(2.0..=5.8).contains(&h) {
         return None;
     }
     if is_pure_padding_block(pool)
@@ -973,6 +1515,11 @@ fn validate_indexed_custom_tbl_pool(
 
     let (distinct, top32, max_c) = byte_distribution_stats(pool);
     if distinct < 8 || max_c * 100 >= pool_len * 60 || top32 * 100 < pool_len * 72 {
+        return None;
+    }
+    // Reject smooth signed-small-int wave/delta tables (`-8..=+7` >= 85% of bytes).
+    let tiny_signed = pool.iter().filter(|&&b| b <= 0x07 || b >= 0xF8).count();
+    if tiny_signed * 100 >= pool_len * 85 {
         return None;
     }
 
@@ -1171,16 +1718,29 @@ pub fn scan_pointer_indexed_custom_tbl_text(rom: &[u8]) -> Vec<CustomTblTextPool
 }
 
 // ---------------------------------------------------------------------------
-// Scanner 4: Same-Type Sandwiched `text.gba-string-bank` Bridging
+// Scanner 4: Sandwiched & Single-Sided Adjacent `text.gba-string-bank` Bridging
 // ---------------------------------------------------------------------------
 
-/// Validate a `64 B ..= 4 KiB` gap directly sandwiched between two verified
+/// Validate a `64 B ..= 8 KiB` gap directly sandwiched between two verified
 /// `text.gba-string-bank` or `text.gba-string-pool` entries.
 #[must_use]
 pub fn validate_sandwiched_text_gap(
     rom: &[u8],
     gap_start: usize,
     gap_end: usize,
+) -> Option<(usize, usize)> {
+    validate_adjacent_text_gap(rom, gap_start, gap_end, true)
+}
+
+/// Validate a `64 B ..= 8 KiB` gap touching a verified `text.gba-string-bank` or
+/// `text.gba-string-pool` entry on both sides (`is_double_sided == true`) or at
+/// least one side (`is_double_sided == false`).
+#[must_use]
+pub fn validate_adjacent_text_gap(
+    rom: &[u8],
+    gap_start: usize,
+    gap_end: usize,
+    is_double_sided: bool,
 ) -> Option<(usize, usize)> {
     let effective_len = rom.len().min(MAX_ROM_SIZE);
     let s = gap_start.max(MIN_V2_SCAN_OFFSET);
@@ -1208,9 +1768,49 @@ pub fn validate_sandwiched_text_gap(
         return None;
     }
 
+    let sjis_like = has_sjis_lead_density(slice);
+    if !is_double_sided && !sjis_like {
+        // Extra anti-Thumb-body firewall for single-sided non-Shift-JIS text adjacency
+        // (Shift-JIS 0x82xx/0x83xx Hiragana/Katakana bytes collide with Thumb LDRH 0x8xxx,
+        // and are already protected by `text_region_has_code_signature`).
+        const SUB_WIN: usize = 128;
+        const SUB_STEP: usize = 64;
+        let mut pos = 0usize;
+        while pos < slice.len() {
+            let end = (pos + SUB_WIN).min(slice.len());
+            let sub = &slice[pos..end];
+            if sub.len() >= 32 && window_has_thumb_body_or_epilogue(sub) {
+                return None;
+            }
+            if end == slice.len() {
+                break;
+            }
+            pos += SUB_STEP;
+        }
+    }
+
     let (distinct, top32, max_c) = byte_distribution_stats(slice);
-    if distinct < 8 || max_c * 100 >= len * 60 || top32 * 100 < len * 75 {
+    // Reject NUL-dominated binary/OAM struct tables (`0x00` >= 45% of bytes).
+    let nul_count = slice.iter().filter(|&&b| b == 0x00).count();
+    if nul_count * 100 >= len * 45 {
         return None;
+    }
+    if is_double_sided {
+        let min_top32 = if sjis_like { 62 } else { 75 };
+        if distinct < 8 || max_c * 100 >= len * 60 || top32 * 100 < len * min_top32 {
+            return None;
+        }
+    } else {
+        let min_distinct = if len >= 128 { 10 } else { 8 };
+        let min_top32 = if sjis_like { 62 } else { 76 };
+        if distinct < min_distinct || max_c * 100 >= len * 58 || top32 * 100 < len * min_top32 {
+            return None;
+        }
+        // Reject low-nibble sparse tile/mask data pretending to be text.
+        let low_nibbles = slice.iter().filter(|&&b| b <= 0x0F).count();
+        if low_nibbles * 100 >= len * 65 {
+            return None;
+        }
     }
 
     Some((s, len))
@@ -1302,5 +1902,55 @@ mod tests {
         rom[0x2000..0x2002].copy_from_slice(&0xB510u16.to_le_bytes());
         rom[0x2010..0x2012].copy_from_slice(&0xBD10u16.to_le_bytes());
         assert_eq!(validate_sandwiched_data_table_gap(&rom, 0x2000, 0x2100), None);
+    }
+
+    #[test]
+    fn wave_w2_compact_custom_tbl_and_b4_and_thunk_firewall() {
+        let mut rom = vec![0x00u8; 0x10_000];
+        // 1. Compact 4-entry 0xFD-terminated custom-.tbl text pool (>= 64 B)
+        let strings: [&[u8]; 4] = [
+            &[0xC2, 0xD9, 0xE0, 0xE0, 0xE3, 0x00, 0xEB, 0xE3, 0xE6, 0xE0, 0xD8, 0x00, 0xD5, 0xD6, 0xD7, 0xFD],
+            &[0xCA, 0xE3, 0xE9, 0xE2, 0xD8, 0xE7, 0x00, 0xE8, 0xDC, 0xD9, 0x00, 0xDA, 0xE3, 0xD9, 0xE1, 0xE2, 0xE4, 0xE5, 0xFD],
+            &[0xBC, 0xD9, 0xD7, 0xD5, 0xE0, 0xE1, 0xE7, 0x00, 0xCB, 0xE9, 0xDD, 0xE8, 0x00, 0xDB, 0xD5, 0xFD],
+            &[0xC8, 0xDC, 0xD9, 0x00, 0xD6, 0xD5, 0xE8, 0xE8, 0xE0, 0xD9, 0x00, 0xD6, 0xD9, 0xDB, 0xDD, 0xE2, 0xE7, 0xAB, 0xFD],
+        ];
+        let mut cursor = 0x4000usize;
+        for (i, s) in strings.iter().enumerate() {
+            let p = ROM_BUS_BASE + cursor as u32;
+            rom[0x2000 + i * 4..0x2000 + i * 4 + 4].copy_from_slice(&p.to_le_bytes());
+            rom[cursor..cursor + s.len()].copy_from_slice(s);
+            cursor += s.len();
+        }
+        let pools = scan_pointer_indexed_custom_tbl_text(&rom);
+        assert_eq!(pools.len(), 1);
+        assert_eq!(pools[0].entry_count, 4);
+        assert_eq!(pools[0].terminator, 0xFD);
+
+        // 2. ROM-pointer-anchored b4 small-int table (128 B)
+        let target_off = 0x5000usize;
+        let ptr_val = ROM_BUS_BASE + target_off as u32;
+        rom[0x2100..0x2104].copy_from_slice(&ptr_val.to_le_bytes());
+        for i in 0..64u16 {
+            let v = (i % 16) * 3 + 1;
+            rom[target_off + (i as usize) * 2..target_off + (i as usize) * 2 + 2]
+                .copy_from_slice(&v.to_le_bytes());
+        }
+        let bitset = collect_rom_ptr_target_bitset(&rom);
+        assert!(is_rom_ptr_target(&bitset, target_off));
+        assert_eq!(
+            validate_b4_small_int_table_gap(&rom, target_off, target_off + 128),
+            Some((target_off, 128))
+        );
+
+        // 3. GCC __call_via_rX Thumb thunk table must be strictly rejected
+        let mut thunk_buf = vec![0x00u8; 64];
+        for r in 0..8u16 {
+            let bx = 0x4700u16 | (r << 3);
+            let nop = 0x46C0u16;
+            thunk_buf[(r as usize) * 4..(r as usize) * 4 + 2].copy_from_slice(&bx.to_le_bytes());
+            thunk_buf[(r as usize) * 4 + 2..(r as usize) * 4 + 4]
+                .copy_from_slice(&nop.to_le_bytes());
+        }
+        assert!(strict_region_has_code(&thunk_buf));
     }
 }
