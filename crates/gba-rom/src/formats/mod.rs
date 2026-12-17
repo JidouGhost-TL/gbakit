@@ -195,6 +195,7 @@ pub mod riff_scr;
 pub mod rnc2;
 pub mod rocket_2n;
 pub mod sabarasa_vfs;
+pub mod sandwiched_gfx;
 pub mod scrabble_dict;
 pub mod scrp;
 pub mod shinen_lzss;
