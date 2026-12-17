@@ -616,6 +616,447 @@ pub fn compile_engine_sw_soundfont(
     )
 }
 
+/// Verified Engine Software EIRE sound-graph extents recovered from a GBA ROM.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct EngineSwGraphExtents {
+    /// `(rom_offset, byte_len)` for each verified `0x21 0x01` bank header + song offset table.
+    pub song_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each bank's compressed row/channel pattern pool.
+    pub pattern_pools: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each verified EIRE song descriptor + pattern pointer arrays.
+    pub songs: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for each verified 12-byte `{rel_off, len, rate_hz}` SFX table.
+    pub sfx_tables: Vec<(usize, usize)>,
+    /// `(rom_offset, byte_len)` for verified 124-byte header + inline PCM samples inside `0x21 0x01` banks.
+    pub samples: Vec<(usize, usize)>,
+}
+
+/// Parse an EIRE song descriptor at `song_off` and return `(exact_byte_len, non_zero_row_ptrs)`.
+///
+/// Layout:
+/// - `+0`: `num_channels` (`1..=16`)
+/// - `+1`: `order_len` (`1..=255`)
+/// - `+2`: `restart_pos`
+/// - `+3`: `num_patterns` (`1..=255`)
+/// - `+4`: `speed`, `+5`: `bpm`, `+6..+8`: padding
+/// - `+8 .. +8 + align4(order_len)`: order list
+/// - Followed by `num_patterns` blocks of `{ row_count: u32, row_rel_offsets: [u32; row_count] }`.
+fn parse_eire_song_extent(
+    rom: &[u8],
+    song_off: usize,
+    pat_start_rel: usize,
+    first_song_rel: usize,
+) -> Option<(usize, usize)> {
+    let rlen = rom.len();
+    if song_off + 12 > rlen {
+        return None;
+    }
+    let n_ch = rom[song_off];
+    let order_len = rom[song_off + 1] as usize;
+    let n_pat = rom[song_off + 3] as usize;
+    if !(1..=16).contains(&n_ch) || order_len == 0 || n_pat == 0 {
+        return None;
+    }
+    let order_aligned = (order_len + 3) & !3;
+    let mut cur = song_off.checked_add(8)?.checked_add(order_aligned)?;
+    let mut non_zero_ptrs = 0usize;
+    for _ in 0..n_pat {
+        if cur + 4 > rlen {
+            return None;
+        }
+        let row_cnt = u32::from_le_bytes([rom[cur], rom[cur + 1], rom[cur + 2], rom[cur + 3]]) as usize;
+        if row_cnt > 256 {
+            return None;
+        }
+        cur += 4;
+        let ptr_bytes = row_cnt.checked_mul(4)?;
+        if cur.checked_add(ptr_bytes)? > rlen {
+            return None;
+        }
+        for r in 0..row_cnt {
+            let p = cur + r * 4;
+            let rp = u32::from_le_bytes([rom[p], rom[p + 1], rom[p + 2], rom[p + 3]]) as usize;
+            if rp != 0 {
+                if !(pat_start_rel <= rp && rp < first_song_rel) {
+                    return None;
+                }
+                non_zero_ptrs += 1;
+            }
+        }
+        cur += ptr_bytes;
+    }
+    Some((cur - song_off, non_zero_ptrs))
+}
+
+/// Validate that `slice` is a valid EIRE `0x21 0x01` bank header + relative song offset table.
+pub fn validate_engine_sw_song_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 8 || !slice.len().is_multiple_of(4) {
+        return Err(Error::InvalidField {
+            what: "engine_sw_song_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    if slice[0] != 0x21 || slice[1] != 0x01 {
+        return Err(Error::InvalidField {
+            what: "engine_sw_song_table_magic",
+            value: u16::from_le_bytes([slice[0], slice[1]]) as u64,
+        });
+    }
+    let sample_count = slice[2] as usize;
+    let song_count = slice[3] as usize;
+    if sample_count == 0 || song_count == 0 || slice.len() != 4 + song_count * 4 {
+        return Err(Error::InvalidField {
+            what: "engine_sw_song_table_counts",
+            value: ((sample_count as u64) << 8) | song_count as u64,
+        });
+    }
+    let mut prev = 4 + song_count * 4;
+    for i in 0..song_count {
+        let p = 4 + i * 4;
+        let rel = u32::from_le_bytes([slice[p], slice[p + 1], slice[p + 2], slice[p + 3]]) as usize;
+        if rel <= prev {
+            return Err(Error::InvalidField {
+                what: "engine_sw_song_table_order",
+                value: rel as u64,
+            });
+        }
+        prev = rel;
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is an exact EIRE song descriptor + pattern row-pointer array.
+pub fn validate_engine_sw_song_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 12 {
+        return Err(Error::InvalidField {
+            what: "engine_sw_song_len",
+            value: slice.len() as u64,
+        });
+    }
+    let n_ch = slice[0];
+    let order_len = slice[1] as usize;
+    let n_pat = slice[3] as usize;
+    if !(1..=16).contains(&n_ch) || order_len == 0 || n_pat == 0 {
+        return Err(Error::InvalidField {
+            what: "engine_sw_song_header",
+            value: u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]) as u64,
+        });
+    }
+    let order_aligned = (order_len + 3) & !3;
+    let mut cur = 8usize.saturating_add(order_aligned);
+    for _ in 0..n_pat {
+        if cur + 4 > slice.len() {
+            return Err(Error::InvalidField {
+                what: "engine_sw_song_pat_eof",
+                value: cur as u64,
+            });
+        }
+        let row_cnt =
+            u32::from_le_bytes([slice[cur], slice[cur + 1], slice[cur + 2], slice[cur + 3]])
+                as usize;
+        if row_cnt > 256 {
+            return Err(Error::InvalidField {
+                what: "engine_sw_song_row_count",
+                value: row_cnt as u64,
+            });
+        }
+        cur = cur.saturating_add(4).saturating_add(row_cnt.saturating_mul(4));
+        if cur > slice.len() {
+            return Err(Error::InvalidField {
+                what: "engine_sw_song_pat_overflow",
+                value: cur as u64,
+            });
+        }
+    }
+    if cur != slice.len() {
+        return Err(Error::InvalidField {
+            what: "engine_sw_song_trailing_bytes",
+            value: (slice.len() - cur) as u64,
+        });
+    }
+    Ok(())
+}
+
+/// Validate that `slice` is a 12-byte `{rel_off, len, rate_hz}` EIRE SFX descriptor table.
+pub fn validate_engine_sw_sfx_table_slice(slice: &[u8]) -> Result<()> {
+    if slice.len() < 24 || !slice.len().is_multiple_of(12) {
+        return Err(Error::InvalidField {
+            what: "engine_sw_sfx_table_len",
+            value: slice.len() as u64,
+        });
+    }
+    let count = slice.len() / 12;
+    let r0 = u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]) as usize;
+    if r0 != slice.len() {
+        return Err(Error::InvalidField {
+            what: "engine_sw_sfx_table_r0",
+            value: r0 as u64,
+        });
+    }
+    let mut prev_end = r0;
+    for k in 0..count {
+        let e = k * 12;
+        let rk = u32::from_le_bytes([slice[e], slice[e + 1], slice[e + 2], slice[e + 3]]) as usize;
+        let lk = u32::from_le_bytes([slice[e + 4], slice[e + 5], slice[e + 6], slice[e + 7]])
+            as usize;
+        let hzk = u32::from_le_bytes([slice[e + 8], slice[e + 9], slice[e + 10], slice[e + 11]]);
+        if !(4_000..=44_100).contains(&hzk)
+            || !(16..=MAX_SAMPLE_BYTES).contains(&lk)
+            || rk < prev_end
+            || rk > prev_end.saturating_add(16)
+        {
+            return Err(Error::InvalidField {
+                what: "engine_sw_sfx_table_entry",
+                value: k as u64,
+            });
+        }
+        prev_end = rk.saturating_add(lk);
+    }
+    Ok(())
+}
+
+/// Scan a verified Engine Software EIRE ROM for `0x21 0x01` music bank headers, song offset
+/// tables, compressed pattern pools, exact song descriptors, embedded samples, and 12-byte
+/// SFX descriptor tables.
+pub fn scan_engine_sw_graph_extents(rom: &[u8]) -> EngineSwGraphExtents {
+    let mut out = EngineSwGraphExtents::default();
+    let rlen = rom.len();
+    if rlen < 4 + ENGINE_SW_HEADER_SIZE + MIN_SAMPLE_BYTES {
+        return out;
+    }
+
+    let mut seen_banks = HashSet::new();
+    let mut seen_samples = HashSet::new();
+
+    // 1. Scan for `0x21 0x01 <sample_count> <song_count>` EIRE music banks.
+    let mut off = 0usize;
+    while off + 132 <= rlen {
+        if rom[off] != 0x21 || rom[off + 1] != 0x01 {
+            off += 4;
+            continue;
+        }
+        let sample_count = rom[off + 2] as usize;
+        let song_count = rom[off + 3] as usize;
+        if sample_count == 0
+            || song_count == 0
+            || song_count > 200
+            || off
+                .checked_add(4 + song_count * 4 + ENGINE_SW_HEADER_SIZE)
+                .is_none_or(|e| e > rlen)
+        {
+            off += 4;
+            continue;
+        }
+
+        let tbl_size = 4 + song_count * 4;
+        let samples_start = off + tbl_size;
+
+        // Validate strictly ascending song relative offsets.
+        let mut song_rels = Vec::with_capacity(song_count);
+        let mut prev_rel = tbl_size + ENGINE_SW_HEADER_SIZE - 1;
+        let mut rels_ok = true;
+        for s_idx in 0..song_count {
+            let p = off + 4 + s_idx * 4;
+            let rel = u32::from_le_bytes([rom[p], rom[p + 1], rom[p + 2], rom[p + 3]]) as usize;
+            if rel <= prev_rel || off.checked_add(rel).and_then(|a| a.checked_add(12)).is_none_or(|e| e > rlen) {
+                rels_ok = false;
+                break;
+            }
+            song_rels.push(rel);
+            prev_rel = rel;
+        }
+        if !rels_ok {
+            off += 4;
+            continue;
+        }
+
+        let first_song_rel = song_rels[0];
+        let first_song_off = off + first_song_rel;
+
+        // Walk `sample_count` contiguous 4-byte-aligned 124-byte instrument headers.
+        let mut cur = samples_start;
+        let mut bank_samples: Vec<(usize, usize)> = Vec::with_capacity(sample_count);
+        let mut has_eire_env_sig = false;
+        let mut smp_ok = true;
+        for _ in 0..sample_count {
+            if cur + ENGINE_SW_HEADER_SIZE > first_song_off || cur + ENGINE_SW_HEADER_SIZE > rlen {
+                smp_ok = false;
+                break;
+            }
+            let hdr_slice = &rom[cur..cur + ENGINE_SW_HEADER_SIZE];
+            if hdr_slice.iter().all(|&b| b == 0xFF) {
+                smp_ok = false;
+                break;
+            }
+            let pcm_len =
+                u32::from_le_bytes([hdr_slice[0], hdr_slice[1], hdr_slice[2], hdr_slice[3]])
+                    as usize;
+            let loop_start =
+                u32::from_le_bytes([hdr_slice[4], hdr_slice[5], hdr_slice[6], hdr_slice[7]]);
+            let loop_len =
+                u32::from_le_bytes([hdr_slice[8], hdr_slice[9], hdr_slice[10], hdr_slice[11]]);
+            let vol = hdr_slice[12];
+            if pcm_len > MAX_SAMPLE_BYTES
+                || vol > 64
+                || (loop_len > 0
+                    && (loop_start as usize).saturating_add(loop_len as usize) > pcm_len)
+            {
+                smp_ok = false;
+                break;
+            }
+            let Some(pcm_end) = cur.checked_add(ENGINE_SW_HEADER_SIZE).and_then(|s| s.checked_add(pcm_len)) else {
+                smp_ok = false;
+                break;
+            };
+            if pcm_end > first_song_off || pcm_end > rlen {
+                smp_ok = false;
+                break;
+            }
+            let tail_zeros = hdr_slice[24..ENGINE_SW_HEADER_SIZE]
+                .iter()
+                .filter(|&&b| b == 0)
+                .count();
+            if (hdr_slice[22] == 0xFF && hdr_slice[23] == 0xFF) || tail_zeros >= MIN_ENVELOPE_TAIL_ZEROS {
+                has_eire_env_sig = true;
+            }
+            if pcm_len > 0 {
+                bank_samples.push((cur, ENGINE_SW_HEADER_SIZE + pcm_len));
+            }
+            cur = (pcm_end + 3) & !3;
+        }
+        if !smp_ok || !has_eire_env_sig || bank_samples.is_empty() || cur > first_song_off {
+            off += 4;
+            continue;
+        }
+
+        let pat_start_off = cur;
+        let pat_start_rel = pat_start_off - off;
+
+        // Validate every song in the bank and compute exact lengths.
+        let mut parsed_songs: Vec<(usize, usize)> = Vec::with_capacity(song_count);
+        let mut total_row_ptrs = 0usize;
+        let mut songs_ok = true;
+        for (j, &rel) in song_rels.iter().enumerate() {
+            let song_off = off + rel;
+            let Some((slen, nz_ptrs)) =
+                parse_eire_song_extent(rom, song_off, pat_start_rel, first_song_rel)
+            else {
+                songs_ok = false;
+                break;
+            };
+            if let Some(&next_rel) = song_rels.get(j + 1) {
+                let expected = next_rel - rel;
+                if slen != expected {
+                    songs_ok = false;
+                    break;
+                }
+            }
+            total_row_ptrs += nz_ptrs;
+            parsed_songs.push((song_off, slen));
+        }
+        if !songs_ok || parsed_songs.is_empty() {
+            off += 4;
+            continue;
+        }
+        if first_song_off > pat_start_off && total_row_ptrs == 0 {
+            off += 4;
+            continue;
+        }
+
+        if seen_banks.insert(off) {
+            out.song_tables.push((off, tbl_size));
+            if first_song_off > pat_start_off {
+                out.pattern_pools.push((pat_start_off, first_song_off - pat_start_off));
+            }
+            let mut bank_end = first_song_off;
+            for (so, slen) in parsed_songs {
+                out.songs.push((so, slen));
+                bank_end = bank_end.max(so + slen);
+            }
+            for (ho, hsz) in bank_samples {
+                if seen_samples.insert(ho) {
+                    out.samples.push((ho, hsz));
+                }
+            }
+            off = ((bank_end + 3) & !3).max(off + 4);
+            continue;
+        }
+        off += 4;
+    }
+
+    // 2. Scan for 12-byte `{rel_off, len, rate_hz}` EIRE SFX descriptor tables.
+    let mut sfx_off = 0usize;
+    while sfx_off + 36 <= rlen {
+        let r0 = u32::from_le_bytes([
+            rom[sfx_off],
+            rom[sfx_off + 1],
+            rom[sfx_off + 2],
+            rom[sfx_off + 3],
+        ]) as usize;
+        let l0 = u32::from_le_bytes([
+            rom[sfx_off + 4],
+            rom[sfx_off + 5],
+            rom[sfx_off + 6],
+            rom[sfx_off + 7],
+        ]) as usize;
+        let hz0 = u32::from_le_bytes([
+            rom[sfx_off + 8],
+            rom[sfx_off + 9],
+            rom[sfx_off + 10],
+            rom[sfx_off + 11],
+        ]);
+        if r0 >= 24
+            && r0.is_multiple_of(12)
+            && (4_000..=44_100).contains(&hz0)
+            && (MIN_SAMPLE_BYTES..=MAX_SAMPLE_BYTES).contains(&l0)
+        {
+            let count = r0 / 12;
+            if (2..=512).contains(&count) && sfx_off + r0 <= rlen {
+                let mut prev_end = r0;
+                let mut ok = true;
+                for k in 0..count {
+                    let e = sfx_off + k * 12;
+                    let rk = u32::from_le_bytes([rom[e], rom[e + 1], rom[e + 2], rom[e + 3]])
+                        as usize;
+                    let lk = u32::from_le_bytes([
+                        rom[e + 4],
+                        rom[e + 5],
+                        rom[e + 6],
+                        rom[e + 7],
+                    ]) as usize;
+                    let hzk = u32::from_le_bytes([
+                        rom[e + 8],
+                        rom[e + 9],
+                        rom[e + 10],
+                        rom[e + 11],
+                    ]);
+                    if !(4_000..=44_100).contains(&hzk)
+                        || !(16..=MAX_SAMPLE_BYTES).contains(&lk)
+                        || rk < prev_end
+                        || rk > prev_end.saturating_add(16)
+                        || sfx_off
+                            .checked_add(rk)
+                            .and_then(|v| v.checked_add(lk))
+                            .is_none_or(|end| end > rlen)
+                    {
+                        ok = false;
+                        break;
+                    }
+                    prev_end = rk + lk;
+                }
+                if ok {
+                    out.sfx_tables.push((sfx_off, r0));
+                    sfx_off = ((sfx_off + prev_end + 3) & !3).max(sfx_off + 4);
+                    continue;
+                }
+            }
+        }
+        sfx_off += 4;
+    }
+
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -809,5 +1250,71 @@ mod tests {
         rom[0x100..0x112].copy_from_slice(b"ENGINE SOFTWARE BV");
         assert!(has_engine_sw_v1_tag_with_bank(&rom));
         assert!(detect_engine_sw_engine(&rom));
+    }
+
+    #[test]
+    fn scans_and_validates_eire_music_bank_graph() {
+        let mut rom = vec![0u8; 0x2000];
+        let bank_off = 0x0400usize;
+        // Header: 0x21 0x01, sample_count=2, song_count=2
+        rom[bank_off] = 0x21;
+        rom[bank_off + 1] = 0x01;
+        rom[bank_off + 2] = 2;
+        rom[bank_off + 3] = 2;
+
+        // Samples start at bank_off + 4 + 2*4 = bank_off + 12
+        let mut cur = bank_off + 12;
+        cur = write_eire_instrument(&mut rom, cur, 64, 0, 0, 64, 128, 0);
+        cur = write_eire_instrument(&mut rom, cur, 48, 0, 0, 48, 128, 0);
+        let pat_start_off = cur;
+        let pat_start_rel = pat_start_off - bank_off;
+        // 32 bytes of compressed pattern pool
+        let pat_pool_len = 32usize;
+        for k in 0..pat_pool_len {
+            rom[pat_start_off + k] = (k as u8).wrapping_mul(5);
+        }
+
+        // Song 0 at pat_start_off + pat_pool_len: 4ch, order_len=4, n_pat=1, 2 rows
+        let song0_off = pat_start_off + pat_pool_len;
+        let song0_rel = song0_off - bank_off;
+        rom[song0_off] = 4; // n_ch
+        rom[song0_off + 1] = 4; // order_len
+        rom[song0_off + 2] = 0; // restart
+        rom[song0_off + 3] = 1; // n_pat
+        rom[song0_off + 4] = 6; // speed
+        rom[song0_off + 5] = 125; // bpm
+        rom[song0_off + 12..song0_off + 16].copy_from_slice(&2u32.to_le_bytes()); // row_cnt=2
+        rom[song0_off + 16..song0_off + 20]
+            .copy_from_slice(&(pat_start_rel as u32).to_le_bytes());
+        rom[song0_off + 20..song0_off + 24]
+            .copy_from_slice(&((pat_start_rel + 8) as u32).to_le_bytes());
+        let song0_len = 24usize;
+
+        // Song 1 at song0_off + song0_len: 6ch, order_len=5 (align4=8), n_pat=2 (row_cnt=1, 0)
+        let song1_off = song0_off + song0_len;
+        let song1_rel = song1_off - bank_off;
+        rom[song1_off] = 6;
+        rom[song1_off + 1] = 5;
+        rom[song1_off + 3] = 2;
+        rom[song1_off + 16..song1_off + 20].copy_from_slice(&1u32.to_le_bytes());
+        rom[song1_off + 20..song1_off + 24]
+            .copy_from_slice(&((pat_start_rel + 16) as u32).to_le_bytes());
+        rom[song1_off + 24..song1_off + 28].copy_from_slice(&0u32.to_le_bytes());
+        let song1_len = 28usize;
+
+        // Write song relative offsets into bank header
+        rom[bank_off + 4..bank_off + 8].copy_from_slice(&(song0_rel as u32).to_le_bytes());
+        rom[bank_off + 8..bank_off + 12].copy_from_slice(&(song1_rel as u32).to_le_bytes());
+
+        let graph = scan_engine_sw_graph_extents(&rom);
+        assert_eq!(graph.song_tables, vec![(bank_off, 12)]);
+        assert_eq!(graph.pattern_pools, vec![(pat_start_off, pat_pool_len)]);
+        assert_eq!(graph.songs, vec![(song0_off, song0_len), (song1_off, song1_len)]);
+        assert_eq!(graph.samples.len(), 2);
+
+        validate_engine_sw_song_table_slice(&rom[bank_off..bank_off + 12]).unwrap();
+        validate_engine_sw_song_slice(&rom[song0_off..song0_off + song0_len]).unwrap();
+        validate_engine_sw_song_slice(&rom[song1_off..song1_off + song1_len]).unwrap();
+        assert!(validate_engine_sw_song_slice(&rom[song0_off..song0_off + song0_len - 4]).is_err());
     }
 }

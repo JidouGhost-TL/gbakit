@@ -52,6 +52,14 @@ Formats:
     Konami KCEH and string-stripped Factor 5 MusyX `RelocBank32` full soundbank containers (`audio.kceh-soundbank`, `audio.kceh-sample-table`) recovering 32-byte bank headers, instrument/sequence/sub/SFX/auxiliary tables, sample offset tables, and 16-byte sample headers
   - audio.logik-song-graph [audio] (tier 3): parse, decode
     Logik State GBAModPlay song modules (`audio.logik-module` for `GBAMOD1.`/`GBAMOD2.`/`GBAMOD30`) and V2/V3 contiguous sample descriptor tables (`audio.logik-sample-table`)
+  - audio.engine-sw-song-graph [audio] (tier 3): parse, decode
+    Engine Software EIRE `0x21 0x01` music bank headers + song offset tables (`audio.engine-sw-song-table`), compressed row/channel pattern pools (`audio.engine-sw-pattern-pool`), exact song descriptors (`audio.engine-sw-song`), and 12-byte `{rel_off, len, rate_hz}` SFX descriptor tables (`audio.engine-sw-sfx-table`)
+  - audio.natsume-song-graph [audio] (tier 3): parse, decode
+    Natsume Hybrid PSG+PCM BGM/SFX song pointer tables (`audio.natsume-song-table`), melodic/drum sample pointer tables (`audio.natsume-sample-table`), song headers (`audio.natsume-song-header`), and `0xFF`-terminated track bytecode sequences (`audio.natsume-sequence`)
+  - audio.fullfat-song-graph [audio] (tier 3): parse, decode
+    Full Fat Mono DirectSound 128-entry 16.16 MIDI frequency table (`audio.fullfat-freq-table`), `SoundBank` header + song/sample pointer tables (`audio.fullfat-bank-header`), and `SeqIter`-verified music sequences (`audio.fullfat-sequence`)
+  - audio.delaney-song-graph [audio] (tier 3): parse, decode
+    Michael Delaney / Allister Brimble 16-byte sample descriptor tables (`audio.delaney-sample-table`), 60-byte 12-channel song descriptor tables (`audio.delaney-song-table`), 32-bit pattern pointer tables (`audio.delaney-pattern-table`), and PSG Ch3 16-byte wave RAM buffers (`audio.delaney-wave-ram`)
   - audio.arm-sound-engines [audio] (tier 2): parse, decode
     21 GBA ARM audio engines (M4A + dynamic MPlayStart, GAX2/GAX3 song graphs + sample pools, MusyX, Krawall full 18B-header + PCM + 64B-tail records, Konami KCE, Rare, Logik State, Southpaw, RD1 Kaede, Paragon5, EAD SMA, Engine SW EIRE Stereo/Mono/v1.x, Cosmigo Sonix, Natsume PSG+PCM, Michael Delaney Stereo, Full Fat DirectSound, Hudson JP, Skyworks Hybrid PSG+PCM, Webfoot Stereo DirectSound, Skyworks PCM Stream, Torus Games Stereo DirectSound) with multi-engine detection, ARM7TDMI mixer fallbacks, and WAV/SF2 extraction
   - audio.gba-pcm8 [audio] (tier 3): parse, decode

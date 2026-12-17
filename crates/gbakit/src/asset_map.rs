@@ -161,19 +161,27 @@ use gba_sound::m4a::{
     M4aEngineScan, M4aSampleView,
 };
 use gba_sound::{
-    detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_soundpool,
-    scan_ead_sma_soundpool, scan_engine_sw_soundpool, scan_fullfat_soundpool,
+    detect_sound_engines, encode_wav_i16_mono, extract_pcm_i8, scan_delaney_graph_extents,
+    scan_delaney_soundpool, scan_ead_sma_soundpool, scan_engine_sw_graph_extents,
+    scan_engine_sw_soundpool, scan_fullfat_graph_extents, scan_fullfat_soundpool,
     scan_gax_song_extents, scan_gax_soundpool, scan_hudson_jp_soundpool, scan_kceh_bank_extents,
     scan_konami_soundpool, scan_krawall_song_extents, scan_krawall_soundpool,
-    scan_logik_song_extents, scan_logik_soundpool, scan_musyx_soundpool, scan_natsume_soundpool,
-    scan_paragon5_soundpool, scan_rare_songs, scan_rare_soundpool, scan_rd1_midi_spans,
-    scan_rd1_song_table_spans, scan_rd1_soundpool, scan_skyworks_hybrid_soundpool,
-    scan_skyworks_pcm_soundpool, scan_sonix_soundpool, scan_southpaw_soundpool,
-    scan_torus_soundpool, scan_webfoot_soundpool, validate_gax_sample_table_slice,
+    scan_logik_song_extents, scan_logik_soundpool, scan_musyx_soundpool,
+    scan_natsume_graph_extents, scan_natsume_soundpool, scan_paragon5_soundpool, scan_rare_songs,
+    scan_rare_soundpool, scan_rd1_midi_spans, scan_rd1_song_table_spans, scan_rd1_soundpool,
+    scan_skyworks_hybrid_soundpool, scan_skyworks_pcm_soundpool, scan_sonix_soundpool,
+    scan_southpaw_soundpool, scan_torus_soundpool, scan_webfoot_soundpool,
+    validate_delaney_pattern_table_slice, validate_delaney_sample_table_slice,
+    validate_delaney_song_table_slice, validate_engine_sw_sfx_table_slice,
+    validate_engine_sw_song_slice, validate_engine_sw_song_table_slice,
+    validate_fullfat_bank_header_slice, validate_fullfat_freq_table_slice,
+    validate_fullfat_sequence_slice, validate_gax_sample_table_slice,
     validate_gax_song_header_slice, validate_kceh_sample_table_slice,
     validate_kceh_soundbank_slice, validate_krawall_module_slice, validate_krawall_pattern_slice,
     validate_krawall_sample_table_slice, validate_logik_module_slice,
-    validate_logik_sample_table_slice, DetectedSoundEngine, KrawallSampleFormat,
+    validate_logik_sample_table_slice, validate_natsume_ptr_table_slice,
+    validate_natsume_sequence_slice, validate_natsume_song_header_slice, DetectedSoundEngine,
+    KrawallSampleFormat,
 };
 use mobiclip::{scan_mobiclip_streams, scan_vxgb_streams, MobiclipStreamView, VxgbStreamView};
 use serde::{Deserialize, Serialize};
@@ -3350,6 +3358,57 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     "audio.engine-sw-sample",
                 );
             }
+            let esw_graph = scan_engine_sw_graph_extents(rom);
+            for (off, sz) in esw_graph.song_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "engine_sw_songtbl",
+                    "audio.engine-sw-song-table",
+                );
+            }
+            for (off, sz) in esw_graph.pattern_pools {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "engine_sw_pat",
+                    "audio.engine-sw-pattern-pool",
+                );
+            }
+            for (off, sz) in esw_graph.songs {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "engine_sw_song",
+                    "audio.engine-sw-song",
+                );
+            }
+            for (off, sz) in esw_graph.sfx_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "engine_sw_sfxtbl",
+                    "audio.engine-sw-sfx-table",
+                );
+            }
+            for (off, sz) in esw_graph.samples {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "engine_sw",
+                    "audio.engine-sw-sample",
+                );
+            }
         }
         DetectedSoundEngine::CosmigoSonix(_) => {
             for s in scan_sonix_soundpool(rom) {
@@ -3606,6 +3665,47 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     "audio.natsume-sample",
                 );
             }
+            let nat_graph = scan_natsume_graph_extents(rom);
+            for (off, sz) in nat_graph.song_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "natsume_songtbl",
+                    "audio.natsume-song-table",
+                );
+            }
+            for (off, sz) in nat_graph.sample_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "natsume_smptbl",
+                    "audio.natsume-sample-table",
+                );
+            }
+            for (off, sz) in nat_graph.song_headers {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "natsume_songhdr",
+                    "audio.natsume-song-header",
+                );
+            }
+            for (off, sz) in nat_graph.sequences {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "natsume_seq",
+                    "audio.natsume-sequence",
+                );
+            }
         }
         DetectedSoundEngine::Delaney => {
             for s in scan_delaney_soundpool(rom) {
@@ -3618,6 +3718,47 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     "audio.delaney-sample",
                 );
             }
+            let del_graph = scan_delaney_graph_extents(rom);
+            for (off, sz) in del_graph.sample_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "delaney_smptbl",
+                    "audio.delaney-sample-table",
+                );
+            }
+            for (off, sz) in del_graph.song_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "delaney_songtbl",
+                    "audio.delaney-song-table",
+                );
+            }
+            for (off, sz) in del_graph.pattern_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "delaney_pattbl",
+                    "audio.delaney-pattern-table",
+                );
+            }
+            for (off, sz) in del_graph.wave_rams {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "delaney_wave",
+                    "audio.delaney-wave-ram",
+                );
+            }
         }
         DetectedSoundEngine::FullFat(_) => {
             for s in scan_fullfat_soundpool(rom) {
@@ -3628,6 +3769,37 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
                     16usize.saturating_add(s.size),
                     "fullfat",
                     "audio.fullfat-sample",
+                );
+            }
+            let ff_graph = scan_fullfat_graph_extents(rom);
+            for (off, sz) in ff_graph.freq_tables {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "fullfat_freq",
+                    "audio.fullfat-freq-table",
+                );
+            }
+            for (off, sz) in ff_graph.bank_headers {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "fullfat_bank",
+                    "audio.fullfat-bank-header",
+                );
+            }
+            for (off, sz) in ff_graph.sequences {
+                push_audio_sample(
+                    out,
+                    rom.len(),
+                    off,
+                    sz,
+                    "fullfat_seq",
+                    "audio.fullfat-sequence",
                 );
             }
         }
@@ -6755,6 +6927,55 @@ fn test_decode_entry(
             }
             "audio.logik-sample-table" => {
                 validate_logik_sample_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.engine-sw-song-table" => {
+                validate_engine_sw_song_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.engine-sw-pattern-pool" => {
+                if slice.is_empty() {
+                    return Err("engine-sw pattern pool slice is empty".to_string());
+                }
+            }
+            "audio.engine-sw-song" => {
+                validate_engine_sw_song_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.engine-sw-sfx-table" => {
+                validate_engine_sw_sfx_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.natsume-song-table" | "audio.natsume-sample-table" => {
+                validate_natsume_ptr_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.natsume-song-header" => {
+                validate_natsume_song_header_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.natsume-sequence" => {
+                validate_natsume_sequence_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.fullfat-freq-table" => {
+                validate_fullfat_freq_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.fullfat-bank-header" => {
+                validate_fullfat_bank_header_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.fullfat-sequence" => {
+                validate_fullfat_sequence_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.delaney-sample-table" => {
+                validate_delaney_sample_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.delaney-song-table" => {
+                validate_delaney_song_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.delaney-pattern-table" => {
+                validate_delaney_pattern_table_slice(slice).map_err(|e| e.to_string())?;
+            }
+            "audio.delaney-wave-ram" => {
+                if slice.len() != 16 {
+                    return Err(format!(
+                        "delaney wave RAM slice {} bytes != 16",
+                        slice.len()
+                    ));
+                }
             }
             FORMAT_ID_KRAWALL_VOICE => {
                 gba_rom::formats::pcm_voice::validate_krawall_voice_in_rom(rom, off, slice.len())
