@@ -400,6 +400,16 @@ Formats:
     Asmik Ace / Marvelous 3-pointer character portrait banks referencing 7-bit-indexed 8bpp portrait tile blocks and 128-color GBA RGB555 palettes (Tokyo Majin Gakuen: Fuju Houroku)
   - studio.alphadream-dialogue [studio] (tier 3): parse, reproduce
     AlphaDream multi-language interleaved ROM pointer-table dialogue banks with 0xFF 0x0A end-of-message sentinels (Mario & Luigi: Superstar Saga, Mario & Luigi Demo)
+  - compress.konami-kce-lz [compress] (tier 3): parse, decode, reproduce
+    Konami KCE MSB-first 2048-byte ring-buffer bitstream LZSS (codec 3, Thumb 0x08017984 in Monster Gate 2, Monster Gate, JP3 Park Builder)
+  - compress.konami-kce-lz4 [compress] (tier 3): parse, decode, reproduce
+    Konami KCE LSB-first self-terminating bitstream LZSS with 0x0000 EOS sentinel (codec 4, Thumb 0x08017B20 in Monster Gate 2, Monster Gate, JP3 Park Builder)
+  - studio.konami-kce-pack [studio] (tier 3): parse, decode, reproduce
+    Konami KCE self-describing compressed asset packs with 40-byte multi-stage pipeline trailer verified via byte-exact codec 3/4 decompression (Monster Gate 1 & 2, JP3 Park Builder)
+  - studio.mindseye-sprite-bank [studio] (tier 3): parse, decode, reproduce
+    Mind's Eye Productions OAM sprite tile banks packing headerless compress.mindseye-lz bitstreams indexed by 12-byte/8-byte animation tables (Sheep)
+  - studio.amusement-vision-chunk [studio] (tier 3): parse, decode, reproduce
+    Amusement Vision IFF-END tagged asset containers (BG0/BG1/BG10/CHRB/CHAR/PAL + END) with byte-exact Okumura LZSS MAPS tilemap verification (Shining Force: Resurrection of the Dark Dragon)
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode
