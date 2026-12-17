@@ -677,7 +677,7 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
 /// Unified priority table for studio formats shared across both depth-0
 /// `scan_all_studio_formats` emission and depth-1 `subrom_entry_priority`.
 ///
-/// Returns `Some(prio)` for studio formats with an explicit tier (`90`, `89`, `88`, or `80`),
+/// Returns `Some(prio)` for studio formats with an explicit tier (`90`, `89`, `88`, `80`, or `62`),
 /// and `None` for formats that fall through to the caller's default tier (`87` at depth-0).
 fn studio_format_priority(format_id: &str) -> Option<u8> {
     match format_id {
@@ -692,7 +692,11 @@ fn studio_format_priority(format_id: &str) -> Option<u8> {
         | FORMAT_ID_HALFBRICK_HBPAK
         | FORMAT_ID_FIRE_EMBLEM_HUFF
         | FORMAT_ID_CHUNSOFT_SIRO
-        | FORMAT_ID_WILL_SPRITE_PACK => Some(90),
+        | FORMAT_ID_WILL_SPRITE_PACK
+        | FORMAT_ID_SABARASA_VFS
+        | FORMAT_ID_JONFS
+        | FORMAT_ID_NFP
+        | FORMAT_ID_VV_SPRITE_BANK => Some(90),
         FORMAT_ID_MASS_MEDIA_ADPCM
         | FORMAT_ID_CAMELOT_M4A_DPCM
         | FORMAT_ID_BACKBONE_INDEXED_TILEBANK
@@ -769,6 +773,12 @@ fn studio_format_priority(format_id: &str) -> Option<u8> {
         | FORMAT_ID_RAYLIGHT_PUCRUNCH
         | FORMAT_ID_EIGHTING_KURURIN_LZ => Some(88),
         FORMAT_ID_MOBIUS_SFX_PCM => Some(80),
+        // Generic magicless Wave Y3 containers: strictly below magic-headed archives (87..90),
+        // audio banks (78..82), Wave D2 offset-table archives (73..75), and BIOS compressed
+        // streams (67..76), while strictly above heuristic raw-tile/table/palette gap passes (41..58).
+        FORMAT_ID_STRIDED_DIR_ARCHIVE
+        | FORMAT_ID_ABS_PTR_BANK
+        | FORMAT_ID_REL_OFFSET_BANK_ALIGN2 => Some(62),
         _ => None,
     }
 }
@@ -12291,6 +12301,45 @@ mod tests {
             ),
             89
         );
+
+        // Wave Z1 priority ordering: magic-headed/full-pack VFS containers (90) >
+        // specialized inner formats (88..89) > audio banks (80) > BIOS compressed streams (70) >
+        // Wave Y3 generic magicless containers (62) > raw-tile/table gap heuristics (41..58).
+        let bios_lz_p =
+            subrom_entry_priority(AssetStatus::Identified, Some("compress.bios-lz77"), "lz");
+        let audio_gax_p =
+            subrom_entry_priority(AssetStatus::Identified, Some("audio.gax-sample"), "gax");
+        for high_fid in [
+            FORMAT_ID_SABARASA_VFS,
+            FORMAT_ID_JONFS,
+            FORMAT_ID_NFP,
+            FORMAT_ID_VV_SPRITE_BANK,
+        ] {
+            let p = studio_format_priority(high_fid).expect("explicit high priority");
+            assert_eq!(p, 90);
+            assert!(p > studio_format_priority(FORMAT_ID_FLUID_TILEMAP_BANK).unwrap());
+            assert!(p > studio_format_priority(FORMAT_ID_BROWNIE_U16_BANK).unwrap());
+            assert!(p > studio_format_priority(FORMAT_ID_EIGHTING_LZ).unwrap());
+            assert!(p > studio_format_priority(FORMAT_ID_TDK_BE24_LZ).unwrap());
+            assert!(p > audio_gax_p && audio_gax_p > bios_lz_p);
+            assert_eq!(
+                subrom_entry_priority(AssetStatus::Identified, Some(high_fid), "arch"),
+                90
+            );
+        }
+        for generic_fid in [
+            FORMAT_ID_STRIDED_DIR_ARCHIVE,
+            FORMAT_ID_ABS_PTR_BANK,
+            FORMAT_ID_REL_OFFSET_BANK_ALIGN2,
+        ] {
+            let p = studio_format_priority(generic_fid).expect("explicit generic priority");
+            assert_eq!(p, 62);
+            assert!(bios_lz_p > p && p > 58 && p > 41);
+            assert_eq!(
+                subrom_entry_priority(AssetStatus::Identified, Some(generic_fid), "gen"),
+                62
+            );
+        }
 
         // Depth-1 sandwiched/palette-tail heuristics must stay at prio 41 (never promoted to 58/53/47).
         assert_eq!(
