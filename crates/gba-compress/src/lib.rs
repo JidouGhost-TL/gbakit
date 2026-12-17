@@ -37,6 +37,7 @@ pub mod at4p;
 pub mod av_chas;
 pub mod bpe;
 pub mod camelot_lz;
+pub mod capcom_rmf_lz;
 pub mod crawfish_lznp;
 pub mod culture_brain_lz;
 pub mod ecd_lzss;
@@ -71,6 +72,7 @@ pub mod mobius_lz12;
 pub mod mobius_rle;
 pub mod namco_dict13;
 pub mod natsume_le;
+pub mod ns_lz;
 pub mod nsp8;
 pub mod pocket_aplib;
 pub mod pucrunch;
@@ -274,6 +276,13 @@ pub use konami_kce_lz::{
     decode_konami_kce_lz_with_stats, encode_konami_kce_lz, encode_konami_kce_lz4,
     KonamiKceLzStats, KONAMI_KCE_LZ4_MAX_OUTPUT, KONAMI_KCE_LZ_INIT_POS,
     KONAMI_KCE_LZ_MAX_OUTPUT, KONAMI_KCE_LZ_RING_SIZE,
+};
+pub use capcom_rmf_lz::{
+    decode_capcom_rmf_lz, decode_capcom_rmf_lz_raw, decode_capcom_rmf_lz_raw_with_stats,
+    encode_capcom_rmf_lz, encode_capcom_rmf_lz_raw, CapcomRmfLzStats, CAPCOM_RMF_LZ_MAX_OUTPUT,
+};
+pub use ns_lz::{
+    decode_ns_lz, decode_ns_lz_with_stats, encode_ns_lz, NsLzStats, NS_LZ_MAX_OUTPUT,
 };
 pub use konami_mugenborg_lz::{
     decode_konami_mugenborg_lz, decode_konami_mugenborg_lz_with_stats, encode_konami_mugenborg_lz,

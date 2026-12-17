@@ -19,6 +19,7 @@ use gbakit::compress::{
     decode_konami_mugenborg_lz, decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle,
     decode_konami_kce_lz, decode_konami_kce_lz4, decode_namco_dict13, decode_natsume_le,
+    decode_capcom_rmf_lz, decode_ns_lz,
     decode_nsp8, decode_pocket_aplib, decode_srw_affine, decode_vanguard_lzss,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_raylight_pucrunch,
     decode_razorback_pucrunch, decode_refpack, decode_rle, decode_rle_excl,
@@ -40,6 +41,7 @@ use gbakit::compress::{
     encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_lz, encode_mobius_lz12, encode_mobius_rle,
     encode_namco_dict13, encode_natsume_le, encode_nsp8, encode_pocket_aplib, encode_pucrunch_wrapped, encode_rare_ahuff,
     encode_konami_kce_lz, encode_konami_kce_lz4, encode_srw_affine, encode_vanguard_lzss,
+    encode_capcom_rmf_lz, encode_ns_lz,
     encode_rare_huff50, encode_raylight_pucrunch, encode_razorback_pucrunch, encode_refpack,
     encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
     encode_sgga_raw, encode_ff6_lzss, encode_shinen_lzsh, encode_shinen_lzss, encode_shinen_mode7, encode_silicon_dreams_rle,
@@ -58,6 +60,7 @@ use gbakit::compress::{
     MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, NAMCO_DICT13_MAX_OUTPUT, POCKET_APLIB_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
     SRW_AFFINE_MAX_OUTPUT, VANGUARD_LZSS_MAX_OUTPUT,
     KONAMI_KCE_LZ_MAX_OUTPUT, KONAMI_KCE_LZ4_MAX_OUTPUT,
+    CAPCOM_RMF_LZ_MAX_OUTPUT, NS_LZ_MAX_OUTPUT,
     RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
     HELIXE_BITMASK_RLE_MAX_OUTPUT, SGGA_MAX_OUTPUT, FF6_LZSS_MAX_OUTPUT, SHINEN_LZSH_MAX_OUTPUT, SHINEN_LZSS_MAX_OUTPUT,
@@ -595,6 +598,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["konami-kce-lz4", "konami_kce_lz4", "kce-lz4"],
         description: "Konami KCE LSB-first self-terminating bitstream LZSS with 0x0000 EOS (codec 4; Monster Gate 1 & 2, JP3 Park Builder)",
+    },
+    CodecDescriptor {
+        id: "compress.ns-lz",
+        decode: true,
+        encode: true,
+        aliases: &["ns-lz", "ns_lz"],
+        description: "Epoch / Sunsoft ns\\xFF\\xFF 2-mode MSB-first bitstream LZSS (Shanghai Advance, Angelic Layer)",
+    },
+    CodecDescriptor {
+        id: "compress.capcom-rmf-lz",
+        decode: true,
+        encode: true,
+        aliases: &["capcom-rmf-lz", "capcom_rmf_lz", "rmf-lz"],
+        description: "Capcom Rockman & Forte / Mega Man & Bass MSB-first flag-byte LZ77 (6-bit len, 10-bit dist)",
     },
     CodecDescriptor {
         id: "compress.griptonite-lzrle-v1",
@@ -1180,6 +1197,15 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 .map_err(|e| e.to_string())?;
             Ok(("compress.konami-kce-lz4", out.bytes, out.consumed))
         }
+        "ns-lz" | "ns_lz" | "compress.ns-lz" => {
+            let out = decode_ns_lz(slice, NS_LZ_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.ns-lz", out.bytes, out.consumed))
+        }
+        "capcom-rmf-lz" | "capcom_rmf_lz" | "rmf-lz" | "compress.capcom-rmf-lz" => {
+            let out = decode_capcom_rmf_lz(slice, CAPCOM_RMF_LZ_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.capcom-rmf-lz", out.bytes, out.consumed))
+        }
         "srw-affine" | "srw_affine" | "compress.srw-affine" => {
             let out =
                 decode_srw_affine(slice, SRW_AFFINE_MAX_OUTPUT).map_err(|e| e.to_string())?;
@@ -1558,6 +1584,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "konami-kce-lz4" | "konami_kce_lz4" | "kce-lz4" | "compress.konami-kce-lz4" => {
             let bytes = encode_konami_kce_lz4(data).map_err(|e| e.to_string())?;
             Ok(("compress.konami-kce-lz4", bytes))
+        }
+        "ns-lz" | "ns_lz" | "compress.ns-lz" => {
+            let bytes = encode_ns_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.ns-lz", bytes))
+        }
+        "capcom-rmf-lz" | "capcom_rmf_lz" | "rmf-lz" | "compress.capcom-rmf-lz" => {
+            let bytes = encode_capcom_rmf_lz(data).map_err(|e| e.to_string())?;
+            Ok(("compress.capcom-rmf-lz", bytes))
         }
         "srw-affine" | "srw_affine" | "compress.srw-affine" => {
             let bytes = encode_srw_affine(data).map_err(|e| e.to_string())?;
