@@ -428,6 +428,12 @@ Formats:
     Capcom Rockman & Forte / Mega Man & Bass 8-byte descriptor tables and contiguous 4B-aligned compress.capcom-rmf-lz banks
   - studio.will-sprite-pack [studio] (tier 3): parse, decode
     Will / AI / Banpresto (comm-010) 4-section sprite and animation packs wrapping verified compress.will-pack Header32 frames (10 retail ROMs incl. Legend of Dynamic, Pukupuku 1-3, Mesia, Pluster World 1-2, Mech Platoon)
+  - studio.strided-dir-archive [studio] (tier 3): parse, decode, reproduce
+    Contiguous strided (offset, size) / (ptr, size) VFS directory archives (strides 8..=32 bytes, exact offset[i]+align(size[i])==offset[i+1] packing)
+  - studio.abs-ptr-bank [studio] (tier 3): parse, decode, reproduce
+    Self-anchored 4-byte-aligned absolute GBA ROM-pointer contiguous archive banks (ptrs[0]==base+4*k, anti-switch-table and anti-LUT guarded)
+  - studio.rel-offset-bank-align2 [studio] (tier 3): parse, decode, reproduce
+    2-byte-aligned and small-count (8..19) self-sized relative-offset archives with anti-LUT and anti-16-bit-tilemap guards
   - compress.banpresto-fc-lz [compress] (tier 3): parse, decode, reproduce
     Banpresto NUL-terminated 0xFC absolute-offset LZ + multi-byte pattern-repeat RLE codec (Dragon Drive: World D Break)
   - studio.m4a-elf-adpcm4 [studio] (tier 3): parse, decode

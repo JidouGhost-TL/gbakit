@@ -31,6 +31,14 @@ const MIN_PAYLOAD_SPAN: usize = 4_096;
 /// Maximum `u24` offset accepted (`1 MiB`).
 const MAX_OFFSET_U24: usize = 0x10_0000;
 
+/// Recognized 2-byte active frame descriptor tags (`[0x60, 0x94]` and `[0x86, 0x86]`).
+const ACTIVE_TAGS: [[u8; 2]; 2] = [[0x60, 0x94], [0x86, 0x86]];
+
+#[inline]
+fn is_active_tag(b0: u8, b1: u8) -> bool {
+    ACTIVE_TAGS.iter().any(|&t| t[0] == b0 && t[1] == b1)
+}
+
 /// One 8-byte fighter frame directory entry inside a [`CrawfishSfa3Bank`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CrawfishSfa3FrameEntry {
@@ -74,6 +82,7 @@ impl CrawfishSfa3Bank {
         let mut active = 0usize;
         let mut distinct = 0usize;
         let mut last_distinct: Option<usize> = None;
+        let mut bank_tag: Option<[u8; 2]> = None;
 
         while pos + 8 <= data.len() {
             let off = read_u24_le(data, pos);
@@ -84,12 +93,18 @@ impl CrawfishSfa3Bank {
                 data[pos + 6],
                 data[pos + 7],
             ];
-            let is_active = meta[0] == 0x60 && meta[1] == 0x94;
+            let is_active = match bank_tag {
+                Some(t) => meta[0] == t[0] && meta[1] == t[1],
+                None => is_active_tag(meta[0], meta[1]),
+            };
             let is_zero = meta == [0u8; 5];
             if !(is_active || is_zero) || off < prev_off || off >= MAX_OFFSET_U24 {
                 break;
             }
             if is_active {
+                if bank_tag.is_none() {
+                    bank_tag = Some([meta[0], meta[1]]);
+                }
                 active += 1;
             }
             if last_distinct != Some(off) {
@@ -165,10 +180,11 @@ pub fn scan_crawfish_sfa3_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let n = rom.len();
     let mut pos = 0usize;
     while pos + 8 <= n {
-        let Some(rel) = rom[pos..].windows(2).position(|w| w == [0x60, 0x94]) else {
+        let Some(rel) = rom[pos..].windows(2).position(|w| is_active_tag(w[0], w[1])) else {
             break;
         };
         let tag_off = pos + rel;
+        let tag = [rom[tag_off], rom[tag_off + 1]];
         if tag_off < 3 || tag_off + 5 > n {
             pos = tag_off + 2;
             continue;
@@ -178,7 +194,7 @@ pub fn scan_crawfish_sfa3_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
         while start >= 8 {
             let po = read_u24_le(rom, start - 8);
             let pm = &rom[start - 5..start];
-            let is_active = pm[0] == 0x60 && pm[1] == 0x94;
+            let is_active = pm[0] == tag[0] && pm[1] == tag[1];
             let is_nonzero_empty = po > 0 && pm == [0u8; 5];
             if (is_active || is_nonzero_empty) && po <= cur_o && po < MAX_OFFSET_U24 {
                 start -= 8;
