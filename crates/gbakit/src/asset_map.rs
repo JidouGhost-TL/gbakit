@@ -3728,10 +3728,15 @@ fn collect_unaligned_scripts_and_text_in_gaps(
     accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
 ) {
     use gba_rom::formats::unaligned_scripts_and_text::{
-        scan_pointer_indexed_custom_tbl_text, scan_unaligned_ptr_scripts_in_range,
-        validate_custom_tbl_text_slice, validate_sandwiched_data_table_gap,
-        validate_sandwiched_text_gap, MIN_CUSTOM_TBL_TEXT_BYTES, MIN_SANDWICHED_DATA_TABLE_BYTES,
-        MIN_SANDWICHED_TEXT_BYTES, MIN_UNALIGNED_PTR_SCRIPT_BYTES,
+        collect_rom_ptr_target_bitset, extend_data_table_edge, extend_text_edge, is_rom_ptr_target,
+        scan_b4_tables_in_large_gap, scan_pointer_indexed_custom_tbl_text,
+        scan_unaligned_ptr_scripts_in_range, validate_adjacent_data_table_gap,
+        validate_adjacent_text_gap, validate_b4_small_int_table_gap,
+        validate_custom_tbl_text_slice, validate_ptr_anchored_data_table_gap,
+        validate_standalone_b4_table_gap, MAX_B4_SMALL_INT_TABLE_BYTES,
+        MAX_SANDWICHED_DATA_TABLE_BYTES, MAX_SANDWICHED_TEXT_BYTES, MIN_B4_SMALL_INT_TABLE_BYTES,
+        MIN_CUSTOM_TBL_TEXT_BYTES, MIN_SANDWICHED_DATA_TABLE_BYTES, MIN_SANDWICHED_TEXT_BYTES,
+        MIN_UNALIGNED_PTR_SCRIPT_BYTES,
     };
 
     // Pass 1: Pointer/offset-indexed custom `.tbl` text pools (`text.gba-string-bank`, prio 42).
@@ -3825,13 +3830,11 @@ fn collect_unaligned_scripts_and_text_in_gaps(
         }
     }
 
-    // Pass 3: Same-type sandwiched `rom.data-table` gap bridging (64 B ..= 4 KiB, prio 41).
+    // Pass 3: Sandwiched & single-sided adjacent `rom.data-table` gap bridging (64 B ..= 8 KiB)
+    // plus windowed edge-extension (up to 16 KiB) into larger gaps touching a verified data table.
     let sw_dt_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_DATA_TABLE_BYTES);
-    let mut sw_dt_extents: Vec<(usize, usize)> = Vec::new();
+    let mut sw_dt_extents: Vec<(usize, usize, bool)> = Vec::new();
     for (gs, ge) in sw_dt_gaps {
-        if ge - gs > 4096 + 8 {
-            continue;
-        }
         let prev_is_dt = accepted
             .range(..=gs)
             .next_back()
@@ -3848,15 +3851,33 @@ fn collect_unaligned_scripts_and_text_in_gaps(
                     && next_start - ge <= 16
                     && ext.format_id.as_deref() == Some(FORMAT_ID_ROM_DATA_TABLE)
             });
-        if prev_is_dt && next_is_dt {
-            if let Some((s, len)) = validate_sandwiched_data_table_gap(rom, gs, ge) {
-                sw_dt_extents.push((s, len));
+        if !prev_is_dt && !next_is_dt {
+            continue;
+        }
+        if ge - gs <= MAX_SANDWICHED_DATA_TABLE_BYTES + 8 {
+            let is_double = prev_is_dt && next_is_dt;
+            if let Some((s, len)) = validate_adjacent_data_table_gap(rom, gs, ge, is_double) {
+                sw_dt_extents.push((s, len, is_double));
+            }
+        } else {
+            let mut left_end = gs;
+            if prev_is_dt {
+                if let Some((s, len)) = extend_data_table_edge(rom, gs, ge, true) {
+                    sw_dt_extents.push((s, len, false));
+                    left_end = s + len;
+                }
+            }
+            if next_is_dt && ge > left_end + 512 {
+                if let Some((s, len)) = extend_data_table_edge(rom, left_end, ge, false) {
+                    sw_dt_extents.push((s, len, false));
+                }
             }
         }
     }
-    for (start, len) in sw_dt_extents {
+    for (start, len, is_double) in sw_dt_extents {
         let end = start + len;
         if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            let prefix = if is_double { "sw_table" } else { "adj_table" };
             accepted.insert(
                 start,
                 (
@@ -3865,7 +3886,7 @@ fn collect_unaligned_scripts_and_text_in_gaps(
                         priority: 41,
                         offset: start,
                         size: len,
-                        id: format!("sw_table_{start:08x}"),
+                        id: format!("{prefix}_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
                         reserved_capacity: None,
@@ -3878,20 +3899,27 @@ fn collect_unaligned_scripts_and_text_in_gaps(
         }
     }
 
-    // Pass 4: Same-type sandwiched `text.gba-string-bank` / `text.gba-string-pool` gap bridging
-    // (64 B ..= 4 KiB, prio 41).
+    // Pass 4: Sandwiched & single-sided adjacent text bank gap bridging (64 B ..= 8 KiB)
+    // plus windowed edge-extension (up to 16 KiB) into larger gaps touching a verified text bank.
     let is_text_bank = |ext: &CandidateExtent| -> bool {
         matches!(
             ext.format_id.as_deref(),
-            Some(FORMAT_ID_TEXT_STRING_BANK | FORMAT_ID_TEXT_STRING_POOL)
+            Some(
+                FORMAT_ID_TEXT_STRING_BANK
+                    | FORMAT_ID_TEXT_STRING_POOL
+                    | FORMAT_ID_TEXT_ASCII_TABLE
+                    | FORMAT_ID_TEXT_SJIS_TABLE
+                    | FORMAT_ID_CAMELOT_TEXT_BANK
+                    | FORMAT_ID_ALPHADREAM_DIALOGUE
+                    | FORMAT_ID_BROWNIE_SJIS_SCRIPT
+                    | FORMAT_ID_SRW_E0_TEXT
+                    | FORMAT_ID_NINTENDO_BMG1
+            )
         )
     };
     let sw_txt_gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_TEXT_BYTES);
-    let mut sw_txt_extents: Vec<(usize, usize)> = Vec::new();
+    let mut sw_txt_extents: Vec<(usize, usize, bool)> = Vec::new();
     for (gs, ge) in sw_txt_gaps {
-        if ge - gs > 4096 {
-            continue;
-        }
         let prev_is_txt = accepted
             .range(..=gs)
             .next_back()
@@ -3904,15 +3932,33 @@ fn collect_unaligned_scripts_and_text_in_gaps(
             .is_some_and(|(&next_start, (_, ext))| {
                 next_start >= ge && next_start - ge <= 16 && is_text_bank(ext)
             });
-        if prev_is_txt && next_is_txt {
-            if let Some((s, len)) = validate_sandwiched_text_gap(rom, gs, ge) {
-                sw_txt_extents.push((s, len));
+        if !prev_is_txt && !next_is_txt {
+            continue;
+        }
+        if ge - gs <= MAX_SANDWICHED_TEXT_BYTES {
+            let is_double = prev_is_txt && next_is_txt;
+            if let Some((s, len)) = validate_adjacent_text_gap(rom, gs, ge, is_double) {
+                sw_txt_extents.push((s, len, is_double));
+            }
+        } else {
+            let mut left_end = gs;
+            if prev_is_txt {
+                if let Some((s, len)) = extend_text_edge(rom, gs, ge, true) {
+                    sw_txt_extents.push((s, len, false));
+                    left_end = s + len;
+                }
+            }
+            if next_is_txt && ge > left_end + 512 {
+                if let Some((s, len)) = extend_text_edge(rom, left_end, ge, false) {
+                    sw_txt_extents.push((s, len, false));
+                }
             }
         }
     }
-    for (start, len) in sw_txt_extents {
+    for (start, len, is_double) in sw_txt_extents {
         let end = start + len;
         if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            let prefix = if is_double { "sw_text" } else { "adj_text" };
             accepted.insert(
                 start,
                 (
@@ -3921,7 +3967,7 @@ fn collect_unaligned_scripts_and_text_in_gaps(
                         priority: 41,
                         offset: start,
                         size: len,
-                        id: format!("sw_text_{start:08x}"),
+                        id: format!("{prefix}_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(FORMAT_ID_TEXT_STRING_BANK.to_string()),
                         reserved_capacity: None,
@@ -3931,6 +3977,84 @@ fn collect_unaligned_scripts_and_text_in_gaps(
                     },
                 ),
             );
+        }
+    }
+
+    // Pass 5: `b4` low-entropy 16-bit/32-bit small-int/index/LUT & 0xFF-heavy sparse-mask tables
+    // (64 B ..= 8 KiB when ROM-pointer-anchored or adjacent to `rom.pointer-table`/`rom.data-table`,
+    // `b3d` pointer-anchored structured tables 64 B ..= 4 KiB, standalone 256 B ..= 8 KiB strict `b4`,
+    // plus sliding 512 B window `b4` scan in `> 8 KiB` gaps).
+    let b4_gaps = unclaimed_gaps(rom.len(), accepted, MIN_B4_SMALL_INT_TABLE_BYTES);
+    if !b4_gaps.is_empty() {
+        let ptr_bitset = collect_rom_ptr_target_bitset(rom);
+        let is_table_anchor = |ext: &CandidateExtent| -> bool {
+            matches!(
+                ext.format_id.as_deref(),
+                Some(FORMAT_ID_ROM_DATA_TABLE | FORMAT_ID_POINTER_TABLE)
+            )
+        };
+        let mut b4_extents: Vec<(usize, usize)> = Vec::new();
+        for (gs, ge) in b4_gaps {
+            if ge - gs > MAX_B4_SMALL_INT_TABLE_BYTES + 8 {
+                for (a, len) in scan_b4_tables_in_large_gap(rom, gs, ge) {
+                    b4_extents.push((a, len));
+                }
+                continue;
+            }
+            let s = (gs.saturating_add(3)) & !3;
+            let ptr_anchored = is_rom_ptr_target(&ptr_bitset, s);
+            let adj_anchor = if ptr_anchored {
+                true
+            } else {
+                let prev_ok = accepted
+                    .range(..=gs)
+                    .next_back()
+                    .is_some_and(|(_, (prev_end, ext))| {
+                        *prev_end <= gs && gs - *prev_end <= 16 && is_table_anchor(ext)
+                    });
+                let next_ok = accepted
+                    .range(ge..)
+                    .next()
+                    .is_some_and(|(&next_start, (_, ext))| {
+                        next_start >= ge && next_start - ge <= 16 && is_table_anchor(ext)
+                    });
+                prev_ok || next_ok
+            };
+
+            let hit = if ptr_anchored {
+                validate_b4_small_int_table_gap(rom, gs, ge)
+                    .or_else(|| validate_ptr_anchored_data_table_gap(rom, gs, ge))
+            } else if adj_anchor {
+                validate_b4_small_int_table_gap(rom, gs, ge)
+            } else {
+                validate_standalone_b4_table_gap(rom, gs, ge)
+            };
+            if let Some((as_, len)) = hit {
+                b4_extents.push((as_, len));
+            }
+        }
+        for (start, len) in b4_extents {
+            let end = start + len;
+            if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+                accepted.insert(
+                    start,
+                    (
+                        end,
+                        CandidateExtent {
+                            priority: 41,
+                            offset: start,
+                            size: len,
+                            id: format!("ptr_b4_table_{start:08x}"),
+                            status: AssetStatus::Identified,
+                            format_id: Some(FORMAT_ID_ROM_DATA_TABLE.to_string()),
+                            reserved_capacity: None,
+                            references: Vec::new(),
+                            mapping: None,
+                            verified: Some(true),
+                        },
+                    ),
+                );
+            }
         }
     }
 }
