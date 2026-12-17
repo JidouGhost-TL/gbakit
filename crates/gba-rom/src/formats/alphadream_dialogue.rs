@@ -93,6 +93,30 @@ impl AlphaDreamDialogueBank {
     }
 }
 
+/// Locate an AlphaDream Hamtaro (`A84E`) end-of-message sentinel (`0xFF 0x00`, `0xFF 0x1F`,
+/// or `0xFF 0x0A`) within `MAX_STRING_LEN` bytes.
+fn find_hamtaro_term(slice: &[u8]) -> Option<usize> {
+    let limit = slice.len().min(MAX_STRING_LEN);
+    slice[..limit]
+        .windows(2)
+        .position(|w| w == [0xFF, 0x00] || w == [0xFF, 0x1F] || w == [0xFF, 0x0A])
+}
+
+/// Returns `true` if `slice[..end]` contains at least 6 Hamtaro-encoded letters/spaces
+/// (`0x01..=0x1A` uppercase, `0x21..=0x3A` lowercase, `0x20` space).
+fn has_hamtaro_text(slice: &[u8], end: usize) -> bool {
+    if end < 8 {
+        return false;
+    }
+    let mut letters = 0usize;
+    for &b in &slice[2..end] {
+        if (0x01..=0x1A).contains(&b) || (0x20..=0x3A).contains(&b) {
+            letters += 1;
+        }
+    }
+    letters >= 6
+}
+
 /// Locate the AlphaDream `0xFF 0x0A` end-of-message sentinel within `MAX_STRING_LEN` bytes.
 fn find_ff0a(slice: &[u8]) -> Option<usize> {
     let limit = slice.len().min(MAX_STRING_LEN);
@@ -191,6 +215,55 @@ pub fn scan_alphadream_dialogue(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     if ff0a_ok == count && non_empty >= 32 && text_ok * 10 >= non_empty * 5 {
                         raw_spans.push((min_target, table_end));
                     }
+                } else {
+                    // Check AlphaDream Hamtaro (`A84E`) `0xFF 0x00` / `0xFF 0x1F` / `0xFF 0x0A` bank.
+                    let mut pre_ham = true;
+                    for i in 0..32usize {
+                        let t =
+                            (u32_at(rom, table_start + i * 4).unwrap_or(0) - ROM_BUS_BASE) as usize;
+                        if rom[t] != 0xFF || find_hamtaro_term(&rom[t..table_start]).is_none() {
+                            pre_ham = false;
+                            break;
+                        }
+                    }
+                    if pre_ham {
+                        let mut ham_ok = 0usize;
+                        let mut text_ok = 0usize;
+                        let mut non_empty = 0usize;
+                        let mut max_str_end = min_target;
+                        for i in 0..count {
+                            let t = (u32_at(rom, table_start + i * 4).unwrap_or(0) - ROM_BUS_BASE)
+                                as usize;
+                            if let Some(end) = find_hamtaro_term(&rom[t..table_start]) {
+                                ham_ok += 1;
+                                let abs_end = (t + end + 2 + 3) & !3;
+                                if abs_end > max_str_end {
+                                    max_str_end = abs_end;
+                                }
+                                if end >= 8 {
+                                    non_empty += 1;
+                                    if has_hamtaro_text(&rom[t..table_start], end) {
+                                        text_ok += 1;
+                                    }
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                        if ham_ok == count
+                            && non_empty >= 32
+                            && text_ok * 10 >= non_empty * 7
+                            && max_str_end <= table_start
+                        {
+                            if table_start - max_str_end > 4096 {
+                                // Split pool & pointer table (do not swallow intervening tiles).
+                                raw_spans.push((min_target, max_str_end));
+                                raw_spans.push((table_start, table_end));
+                            } else {
+                                raw_spans.push((min_target, table_end));
+                            }
+                        }
+                    }
                 }
             }
             pos = table_end;
@@ -249,7 +322,21 @@ pub fn validate(slice: &[u8]) -> std::result::Result<(), String> {
         count += 1;
     }
     if count < MIN_POINTER_COUNT || min_va == u32::MAX {
+        // Accept standalone split Hamtaro string pool (starts with 0xFF and has dense 0xFF 0x00/0x1F terminators).
+        if slice.len() >= 1024 && slice[0] == 0xFF {
+            let term_cnt = slice
+                .windows(2)
+                .filter(|w| w == &[0xFF, 0x00] || w == &[0xFF, 0x1F] || w == &[0xFF, 0x0A])
+                .count();
+            if term_cnt >= 32 {
+                return Ok(());
+            }
+        }
         return Err("alphadream_dialogue: missing trailing pointer table".into());
+    }
+    if table_start == 0 {
+        // Standalone split pointer table (`count >= MIN_POINTER_COUNT` valid ROM pointers in range).
+        return Ok(());
     }
     let span = (max_va - min_va) as usize;
     if span >= table_start {
@@ -258,8 +345,11 @@ pub fn validate(slice: &[u8]) -> std::result::Result<(), String> {
     for i in 0..count {
         let p = u32_at(slice, table_start + i * 4).map_err(|e| e.to_string())?;
         let rel = (p - min_va) as usize;
-        if rel >= table_start || find_ff0a(&slice[rel..table_start]).is_none() {
-            return Err("alphadream_dialogue: missing 0xFF 0x0A terminator".into());
+        if rel >= table_start
+            || (find_ff0a(&slice[rel..table_start]).is_none()
+                && find_hamtaro_term(&slice[rel..table_start]).is_none())
+        {
+            return Err("alphadream_dialogue: missing string terminator".into());
         }
     }
     Ok(())

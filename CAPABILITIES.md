@@ -399,7 +399,15 @@ Formats:
   - studio.asmik-majin-portrait [studio] (tier 3): parse, reproduce
     Asmik Ace / Marvelous 3-pointer character portrait banks referencing 7-bit-indexed 8bpp portrait tile blocks and 128-color GBA RGB555 palettes (Tokyo Majin Gakuen: Fuju Houroku)
   - studio.alphadream-dialogue [studio] (tier 3): parse, reproduce
-    AlphaDream multi-language interleaved ROM pointer-table dialogue banks with 0xFF 0x0A end-of-message sentinels (Mario & Luigi: Superstar Saga, Mario & Luigi Demo)
+    AlphaDream multi-language interleaved ROM pointer-table dialogue banks with 0xFF 0x0A / 0xFF 0x00 / 0xFF 0x1F end-of-message sentinels (Mario & Luigi: Superstar Saga, Mario & Luigi Demo, Hamtaro: Rainbow Rescue)
+  - compress.griptonite-lzrle-v1 [compress] (tier 3): parse, decode, reproduce
+    Griptonite Games v1 self-terminating LZ-RLE stream with un-biased counts (The Lord of the Rings: The Two Towers)
+  - studio.griptonite-sprite-metafirst [studio] (tier 3): parse, decode, reproduce
+    Griptonite Games meta-first pointer-paired sprite packs supporting V1 sequential (griptonite-lzrle-v1 + BIOS RLE) and V2 indexed (griptonite-lzrle + BIOS RLE + raw) multi-frame sprites (LOTR: Two Towers, Return of the King, Harry Potter, 007, Star Wars, and 10+ Griptonite titles)
+  - compress.pocket-aplib [compress] (tier 3): parse, decode, reproduce
+    Pocket Studios 32-bit MSB-first adaptive-literal aPLib-variant compression stream with 8-byte (uncompressed_size, total_size) header (The Haunted Mansion, Rocket Power: Zero Gravity Zone, Star Wars)
+  - studio.crawfish-row4-tilebank [studio] (tier 3): parse, decode, reproduce
+    Crawfish / BAM! 4x4 LEB128-varint metatile bank with 8-byte (offset, flags) index table and 4-row attribute-masked varint blocks (Reign of Fire)
   - compress.konami-kce-lz [compress] (tier 3): parse, decode, reproduce
     Konami KCE MSB-first 2048-byte ring-buffer bitstream LZSS (codec 3, Thumb 0x08017984 in Monster Gate 2, Monster Gate, JP3 Park Builder)
   - compress.konami-kce-lz4 [compress] (tier 3): parse, decode, reproduce

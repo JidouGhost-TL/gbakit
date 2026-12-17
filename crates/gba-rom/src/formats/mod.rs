@@ -70,6 +70,7 @@ pub mod counted_offset_bank_u16;
 pub mod crave_bible_huff;
 pub mod crawfish_fps_sprite;
 pub mod crawfish_lznp;
+pub mod crawfish_row4_tilebank;
 pub mod crawfish_sfa3_bank;
 pub mod culture_brain_lz;
 pub mod culture_brain_lz_pack;
@@ -107,6 +108,7 @@ pub mod griptonite_lzrle;
 pub mod griptonite_mod_song;
 pub mod griptonite_raw_bg;
 pub mod griptonite_sprite_lzrle;
+pub mod griptonite_sprite_metafirst;
 pub mod griptonite_strhuff;
 pub mod halfbrick_hbpak;
 pub mod helixe_3d_anim_bank;
@@ -176,6 +178,7 @@ pub mod pac3;
 pub mod payload_rel_offset_bank;
 pub mod pcm_voice;
 pub mod piff_rbhf;
+pub mod pocket_aplib;
 pub mod plt_engine;
 pub mod ptr_text;
 pub mod ptr_typed_bank;
@@ -665,6 +668,15 @@ pub const FORMAT_ID_KONAMI_KCE_PACK: &str = "studio.konami-kce-pack";
 
 /// Canonical format ID for Amusement Vision IFF-`END ` tagged asset containers (`studio.amusement-vision-chunk`).
 pub const FORMAT_ID_AMUSEMENT_VISION_CHUNK: &str = "studio.amusement-vision-chunk";
+
+/// Canonical format ID for Griptonite Games meta-first pointer-paired sprite packs (`studio.griptonite-sprite-metafirst`).
+pub const FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST: &str = "studio.griptonite-sprite-metafirst";
+
+/// Canonical format ID for Pocket Studios adaptive-literal aPLib-variant streams (`compress.pocket-aplib`).
+pub const FORMAT_ID_POCKET_APLIB: &str = "compress.pocket-aplib";
+
+/// Canonical format ID for Crawfish / BAM! 4x4 LEB128-varint metatile banks (`studio.crawfish-row4-tilebank`).
+pub const FORMAT_ID_CRAWFISH_ROW4_TILEBANK: &str = "studio.crawfish-row4-tilebank";
 
 /// Canonical format ID for Intelligent Systems Fire Emblem GBA Huffman Dialogue Banks (`text.fire-emblem-huff`).
 pub const FORMAT_ID_FIRE_EMBLEM_HUFF: &str = "text.fire-emblem-huff";
@@ -1249,6 +1261,10 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(mindseye_sprite_bank::scan_mindseye_sprite_banks(rom));
     found.extend(konami_kce_pack::scan_konami_kce_packs(rom));
     found.extend(amusement_vision_chunk::scan_amusement_vision_chunks(rom));
+    // Wave U3 (Top Medium-Entropy Studio Containers: Griptonite Meta-First V1/V2, Pocket aPLib, Crawfish 4x4 Tilebank)
+    found.extend(griptonite_sprite_metafirst::scan_griptonite_sprite_metafirst(rom));
+    found.extend(pocket_aplib::scan_pocket_aplib(rom));
+    found.extend(crawfish_row4_tilebank::scan_crawfish_row4_tilebank(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1876,6 +1892,9 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..asset.consumed_len], &repacked)
         }
+        FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST => griptonite_sprite_metafirst::validate(slice),
+        FORMAT_ID_POCKET_APLIB => pocket_aplib::validate(slice),
+        FORMAT_ID_CRAWFISH_ROW4_TILEBANK => crawfish_row4_tilebank::validate(slice),
         FORMAT_ID_FIRE_EMBLEM_HUFF => fire_emblem_huff::validate(slice),
         FORMAT_ID_NINTENDO_BMG1 => nintendo_bmg1::validate(slice),
         FORMAT_ID_BANPRESTO_FC_LZ => banpresto_fc_lz::validate(slice),

@@ -47,6 +47,7 @@ pub mod ez00;
 pub mod ff6_lzss;
 pub mod griptonite_huff;
 pub mod griptonite_lzrle;
+pub mod griptonite_lzrle_v1;
 pub mod griptonite_m3;
 pub mod helixe_bitmask_rle;
 pub mod hudson80;
@@ -71,6 +72,7 @@ pub mod mobius_rle;
 pub mod namco_dict13;
 pub mod natsume_le;
 pub mod nsp8;
+pub mod pocket_aplib;
 pub mod pucrunch;
 pub mod rare_huff;
 pub mod raylight_pucrunch;
@@ -198,6 +200,13 @@ pub use exient_dpcm4::{
 pub use ez00::{
     decode_ez00, decode_ez00_with_stats, detect_ez00, encode_ez00, parse_ez00_header, Ez00Header,
     Ez00Stats, EZ00_HEADER_LEN, EZ00_MAX_BLOCKS, EZ00_MAX_OUTPUT, MAGIC_EZ00,
+};
+pub use griptonite_lzrle_v1::{
+    decode_griptonite_lzrle_v1, encode_griptonite_lzrle_v1, GRIPTONITE_LZRLE_V1_MAX_OUTPUT,
+};
+pub use pocket_aplib::{
+    decode_pocket_aplib, encode_pocket_aplib, parse_pocket_aplib_header, PocketAplibHeader,
+    POCKET_APLIB_HEADER_LEN, POCKET_APLIB_MAX_OUTPUT,
 };
 pub use griptonite_huff::{
     decode_griptonite_huff, detect_griptonite_huff, encode_griptonite_huff,
