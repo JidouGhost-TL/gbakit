@@ -218,6 +218,7 @@ pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
 pub mod ubisoft_soundbank;
+pub mod unaligned_scripts_and_text;
 pub mod vanguard_bg_pack;
 pub mod vanguard_pack;
 pub mod vd_dev_vc;
