@@ -257,7 +257,7 @@ fn is_smooth_pcm8_waveform(blk: &[u8]) -> bool {
 /// Designed to guarantee `0 B` overlap with real ARM/Thumb functions even on small
 /// `32..255 B` gaps, while avoiding false ARM32 `AL`-cond rejections on `0xE0..0xEF`
 /// 8bpp tilesets and Palette-14 (`0xE0xx`) tilemaps.
-fn block_has_code_signature(blk: &[u8]) -> bool {
+pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
     if blk.len() < 16 {
         return false;
     }

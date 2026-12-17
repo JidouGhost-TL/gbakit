@@ -155,6 +155,7 @@ use gba_rom::{
     FORMAT_ID_MINDSEYE_SPRITE_BANK, FORMAT_ID_KONAMI_KCE_PACK, FORMAT_ID_AMUSEMENT_VISION_CHUNK,
     FORMAT_ID_NS_PACK, FORMAT_ID_CAPCOM_RMF_BANK, FORMAT_ID_WILL_SPRITE_PACK,
     FORMAT_ID_STRIDED_DIR_ARCHIVE, FORMAT_ID_ABS_PTR_BANK, FORMAT_ID_REL_OFFSET_BANK_ALIGN2,
+    FORMAT_ID_VV_HEADERED_BANK, FORMAT_ID_DETACHED_PTR_BANK,
     FORMAT_ID_BANPRESTO_SRW_ANIM, FORMAT_ID_ASMIK_MAJIN_PORTRAIT, FORMAT_ID_ALPHADREAM_DIALOGUE,
     FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST, FORMAT_ID_POCKET_APLIB, FORMAT_ID_CRAWFISH_ROW4_TILEBANK,
     FORMAT_ID_BROWNIE_SJIS_SCRIPT,
@@ -769,6 +770,7 @@ fn studio_format_priority(format_id: &str) -> Option<u8> {
         | FORMAT_ID_RAYLIGHT_PUCRUNCH
         | FORMAT_ID_EIGHTING_KURURIN_LZ => Some(88),
         FORMAT_ID_MOBIUS_SFX_PCM => Some(80),
+        FORMAT_ID_VV_HEADERED_BANK | FORMAT_ID_DETACHED_PTR_BANK => Some(62),
         _ => None,
     }
 }
@@ -8759,6 +8761,7 @@ fn test_decode_entry(
             | FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK
             | FORMAT_ID_ABS_PTR_BANK
             | FORMAT_ID_REL_OFFSET_BANK_ALIGN2
+            | FORMAT_ID_VV_HEADERED_BANK
             | FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
             | FORMAT_ID_MASS_MEDIA_ADPCM
             | FORMAT_ID_MASS_MEDIA_BOLT => {
@@ -8774,6 +8777,10 @@ fn test_decode_entry(
             }
             FORMAT_ID_STRIDED_DIR_ARCHIVE => {
                 gba_rom::formats::strided_dir_archive::validate_in_rom(rom, off, slice.len())
+                    .map_err(|e| e.to_string())?;
+            }
+            FORMAT_ID_DETACHED_PTR_BANK => {
+                gba_rom::formats::detached_ptr_bank::validate_in_rom(rom, off, slice.len())
                     .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_CLIMAX_GFX_BUNDLE => {

@@ -31,6 +31,7 @@ const GBA_ROM_END: u32 = 0x0A00_0000;
 const PKSDIR0_HDR_LEN: usize = 0x18;
 const SIRO_HDR_LEN: usize = 0x10;
 const MAX_PKSDIR0_ENTRIES: usize = 20_000;
+const MAX_PKSDIR0_TRAILING_ENTRY: usize = 2 * 1024 * 1024;
 
 /// One named member entry inside a `pksdir0` archive.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -305,7 +306,16 @@ pub fn parse_pksdir0(slice: &[u8]) -> Result<PksDirArchive> {
 
     let last_idx = entries.len() - 1;
     let last_off = entries[last_idx].data_offset;
-    let last_len = infer_last_entry_len(slice, base_addr, last_off);
+    let mut last_len = infer_last_entry_len(slice, base_addr, last_off);
+    if last_len == 0
+        && slice.len() > last_off
+        && slice.len() - last_off <= MAX_PKSDIR0_TRAILING_ENTRY
+        && !slice[last_off..]
+            .windows(MAGIC_PKSDIR0.len())
+            .any(|w| w == MAGIC_PKSDIR0)
+    {
+        last_len = slice.len() - last_off;
+    }
     entries[last_idx].data_len = last_len;
 
     let consumed_end = last_off.saturating_add(last_len).max(max_name_end);
@@ -390,28 +400,62 @@ pub fn scan_chunsoft_siro(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     let mut found = Vec::new();
     let mut claimed: Vec<(usize, usize)> = Vec::new();
 
-    // Pass 1: pksdir0 named archives (largest outer containers first).
+    // Pass 1: locate all valid top-level pksdir0 archive start offsets so each archive's
+    // unbounded trailing entry can be bounded cleanly by the next pksdir0\0 magic boundary.
+    let mut pks_starts: Vec<usize> = Vec::new();
     let mut off = 0x100usize;
     while off + PKSDIR0_HDR_LEN <= rom.len() {
         if &rom[off..off + 8] == MAGIC_PKSDIR0 && &rom[off + 16..off + 24] == MAGIC_PKSDIR0 {
-            if let Ok(arch) = parse_pksdir0(&rom[off..]) {
-                // Verify table_ptr matches actual ROM offset to eliminate any accidental match.
-                let expected_base = GBA_ROM_BASE.wrapping_add(off as u32);
-                if arch.base_addr == expected_base && arch.consumed_end >= PKSDIR0_HDR_LEN + 8 {
-                    let end = off + arch.consumed_end;
-                    claimed.push((off, end));
-                    found.push(DetectedFormatExtent {
-                        format_id: FORMAT_ID_CHUNSOFT_SIRO,
-                        subkind: "pksdir0_archive",
-                        offset: off,
-                        size: arch.consumed_end,
-                    });
-                    off = align_up_4(end);
+            if let Ok(table_ptr) = u32_at(rom, off + 12) {
+                let expected_tptr = GBA_ROM_BASE.wrapping_add(off as u32 + PKSDIR0_HDR_LEN as u32);
+                if table_ptr == expected_tptr {
+                    pks_starts.push(off);
+                    off += PKSDIR0_HDR_LEN;
                     continue;
                 }
             }
         }
         off += 4;
+    }
+
+    let trim_trailing_pad = |data: &[u8], start: usize, end: usize| -> usize {
+        if end <= start {
+            return end;
+        }
+        let tail_byte = data[end - 1];
+        if tail_byte != 0x00 && tail_byte != 0xFF {
+            return end;
+        }
+        let mut cur = end;
+        while cur > start && data[cur - 1] == tail_byte {
+            cur -= 1;
+        }
+        if end - cur >= 256 {
+            align_up_4(cur).min(end)
+        } else {
+            end
+        }
+    };
+
+    for (idx, &start) in pks_starts.iter().enumerate() {
+        if claimed.last().is_some_and(|&(_, e)| start < e) {
+            continue;
+        }
+        let raw_end = pks_starts.get(idx + 1).copied().unwrap_or(rom.len());
+        let slice_end = trim_trailing_pad(rom, start, raw_end);
+        if let Ok(arch) = parse_pksdir0(&rom[start..slice_end]) {
+            let expected_base = GBA_ROM_BASE.wrapping_add(start as u32);
+            if arch.base_addr == expected_base && arch.consumed_end >= PKSDIR0_HDR_LEN + 8 {
+                let end = start + arch.consumed_end;
+                claimed.push((start, end));
+                found.push(DetectedFormatExtent {
+                    format_id: FORMAT_ID_CHUNSOFT_SIRO,
+                    subkind: "pksdir0_archive",
+                    offset: start,
+                    size: arch.consumed_end,
+                });
+            }
+        }
     }
 
     // Pass 2: SIRO/SIR0 + AT4P wrappers and standalone AT4P streams outside pksdir0 archives.

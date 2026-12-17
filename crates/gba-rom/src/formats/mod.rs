@@ -218,8 +218,10 @@ pub mod ns_pack;
 pub mod capcom_rmf_bank;
 pub mod will_sprite_pack;
 pub mod abs_ptr_bank;
+pub mod detached_ptr_bank;
 pub mod rel_offset_bank_align2;
 pub mod strided_dir_archive;
+pub mod vv_headered_bank;
 pub mod tose_mdtp;
 pub mod treasure_gfx;
 pub mod ubisoft_montreal_tilebank;
@@ -694,6 +696,12 @@ pub const FORMAT_ID_ABS_PTR_BANK: &str = "studio.abs-ptr-bank";
 
 /// Canonical format ID for 2-byte-aligned and small-count self-sized relative-offset archives (`studio.rel-offset-bank-align2`).
 pub const FORMAT_ID_REL_OFFSET_BANK_ALIGN2: &str = "studio.rel-offset-bank-align2";
+
+/// Canonical format ID for Vicarious Visions / Cosmigo headered offset-table containers (`studio.vv-headered-bank`).
+pub const FORMAT_ID_VV_HEADERED_BANK: &str = "studio.vv-headered-bank";
+
+/// Canonical format ID for detached & strided absolute ROM-pointer archive banks (`studio.detached-ptr-bank`).
+pub const FORMAT_ID_DETACHED_PTR_BANK: &str = "studio.detached-ptr-bank";
 
 /// Canonical format ID for Griptonite Games meta-first pointer-paired sprite packs (`studio.griptonite-sprite-metafirst`).
 pub const FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST: &str = "studio.griptonite-sprite-metafirst";
@@ -1299,6 +1307,9 @@ pub fn scan_all_studio_formats(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     found.extend(strided_dir_archive::scan_strided_dir_archives(rom));
     found.extend(abs_ptr_bank::scan_abs_ptr_banks(rom));
     found.extend(rel_offset_bank_align2::scan_rel_offset_banks_align2(rom));
+    // Wave Z2 (Clean Studio Containers: VV Headered Bank, Detached Abs-Ptr Bank)
+    found.extend(vv_headered_bank::scan_vv_headered_banks(rom));
+    found.extend(detached_ptr_bank::scan_detached_ptr_banks(rom));
 
     found.sort_by(|a, b| {
         a.offset
@@ -1958,6 +1969,16 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_REL_OFFSET_BANK_ALIGN2 => {
             let bank = rel_offset_bank_align2::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_VV_HEADERED_BANK => {
+            let bank = vv_headered_bank::parse(slice).map_err(|e| e.to_string())?;
+            let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
+            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+        }
+        FORMAT_ID_DETACHED_PTR_BANK => {
+            let bank = detached_ptr_bank::parse(slice).map_err(|e| e.to_string())?;
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
             check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
         }
