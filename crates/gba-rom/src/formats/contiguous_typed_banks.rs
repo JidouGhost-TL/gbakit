@@ -2297,17 +2297,17 @@ pub fn validate_pcm8_pool_slice(slice: &[u8], rom_len: usize) -> Result<Pcm8Enco
     Err("slice failed smooth PCM8/PCM16 waveform validation".to_string())
 }
 
-/// Minimum byte length for a sandwiched audio PCM8 bridge gap (256 B).
-pub const MIN_SANDWICHED_PCM8_BYTES: usize = 256;
-/// Maximum byte length for a sandwiched audio PCM8 bridge gap (4 KiB).
-pub const MAX_SANDWICHED_PCM8_BYTES: usize = 4096;
+/// Minimum byte length for a sandwiched or adjacent audio PCM8 bridge gap (128 B).
+pub const MIN_SANDWICHED_PCM8_BYTES: usize = 128;
+/// Maximum byte length for a sandwiched or adjacent audio PCM8 bridge gap (16 KiB).
+pub const MAX_SANDWICHED_PCM8_BYTES: usize = 16 * 1024;
 
-/// Validate a `256 B ..= 4 KiB` gap directly sandwiched between two verified `audio.*`
-/// entries as smooth signed (`i8`) or unsigned (`u8`) PCM8 waveform data (`r1 >= 0.72`,
-/// balanced oscillation, audio-band ZCR, non-padding, and strict anti-code firewall).
-pub fn validate_sandwiched_pcm8_slice(
+/// Core validator for sandwiched (`strict_adjacent = false`) and 1-sided adjacent
+/// (`strict_adjacent = true`) audio PCM8 gaps (`128 B ..= 16 KiB`).
+fn validate_audio_gap_pcm8_slice(
     slice: &[u8],
     rom_len: usize,
+    strict_adjacent: bool,
 ) -> Result<Pcm8Encoding, String> {
     let n = slice.len();
     if !(MIN_SANDWICHED_PCM8_BYTES..=MAX_SANDWICHED_PCM8_BYTES).contains(&n) {
@@ -2323,6 +2323,23 @@ pub fn validate_sandwiched_pcm8_slice(
         || is_ascii_like_block(slice)
     {
         return Err("sandwiched PCM8 slice contains code or ASCII text signature".to_string());
+    }
+    // For larger spans (>= 512 B), enforce anti-code firewall on every 256 B sub-block
+    // so an audio bridge can never swallow an embedded ARM/Thumb function.
+    if n >= 512 {
+        let mut blk_off = 0usize;
+        while blk_off < n {
+            let blk_end = (blk_off + 256).min(n);
+            let blk = &slice[blk_off..blk_end];
+            if blk.len() >= 64
+                && (region_has_code_signature(blk)
+                    || pcm8_block_has_explicit_prologue(blk)
+                    || is_ascii_like_block(blk))
+            {
+                return Err("sandwiched PCM8 sub-block contains code or ASCII text".to_string());
+            }
+            blk_off += 256;
+        }
     }
     let effective_len = rom_len.min(MAX_ROM_SIZE).max(n);
     let words_n = n / 4;
@@ -2351,10 +2368,14 @@ pub fn validate_sandwiched_pcm8_slice(
             same_nibble_bytes += 1;
         }
     }
-    if distinct < 14
-        || max_count * 100 > n * 55
-        || same_adj * 100 > n * 58
-        || same_nibble_bytes * 100 > n * 24
+    let min_distinct = if strict_adjacent { 16 } else { 14 };
+    let max_dom_pct = if strict_adjacent { 50 } else { 55 };
+    let max_same_adj_pct = if strict_adjacent { 55 } else { 58 };
+    let max_nibble_pct = if strict_adjacent { 22 } else { 24 };
+    if distinct < min_distinct
+        || max_count * 100 > n * max_dom_pct
+        || same_adj * 100 > n * max_same_adj_pct
+        || same_nibble_bytes * 100 > n * max_nibble_pct
     {
         return Err("sandwiched PCM8 slice looks like padding or tile data".to_string());
     }
@@ -2412,15 +2433,25 @@ pub fn validate_sandwiched_pcm8_slice(
             continue;
         }
         let std_x = var_x.sqrt();
-        if std_x < 4.0 {
+        let min_std = if strict_adjacent { 4.5 } else { 4.0 };
+        if std_x < min_std {
             continue;
         }
         let mean_abs_dx = sum_abs_dx / pairs;
-        if mean_abs_dx > 30.0 || mean_abs_dx > 0.80 * std_x {
+        let (max_dx, max_dx_ratio) = if strict_adjacent { (28.0, 0.75) } else { (30.0, 0.80) };
+        if mean_abs_dx > max_dx || mean_abs_dx > max_dx_ratio * std_x {
             continue;
         }
         let r1 = ((sum_prev / pairs) - mean_x * mean_x) / var_x;
-        let min_r1 = if encoding == Pcm8Encoding::Signed { 0.72 } else { 0.78 };
+        let min_r1 = if strict_adjacent {
+            if encoding == Pcm8Encoding::Signed { 0.78 } else { 0.80 }
+        } else if n < 256 {
+            0.78
+        } else if encoding == Pcm8Encoding::Signed {
+            0.72
+        } else {
+            0.78
+        };
         if r1 < min_r1 {
             continue;
         }
@@ -2435,6 +2466,27 @@ pub fn validate_sandwiched_pcm8_slice(
 
     best.map(|(enc, _)| enc)
         .ok_or_else(|| "sandwiched PCM8 slice failed smooth waveform autocorrelation".to_string())
+}
+
+/// Validate a `128 B ..= 16 KiB` gap directly sandwiched between two verified `audio.*`
+/// entries as smooth signed (`i8`) or unsigned (`u8`) PCM8 waveform data (`r1 >= 0.72`,
+/// or `>= 0.78` for `< 256 B`, balanced oscillation, audio-band ZCR, non-padding, and
+/// strict anti-code firewall).
+pub fn validate_sandwiched_pcm8_slice(
+    slice: &[u8],
+    rom_len: usize,
+) -> Result<Pcm8Encoding, String> {
+    validate_audio_gap_pcm8_slice(slice, rom_len, false)
+}
+
+/// Validate a `128 B ..= 16 KiB` gap touching a verified `audio.*` entry on at least one side
+/// as smooth signed (`i8`) or unsigned (`u8`) PCM8 waveform data (`r1 >= 0.78`, balanced
+/// oscillation, audio-band ZCR, non-padding, and strict per-block anti-code firewall).
+pub fn validate_adjacent_pcm8_slice(
+    slice: &[u8],
+    rom_len: usize,
+) -> Result<Pcm8Encoding, String> {
+    validate_audio_gap_pcm8_slice(slice, rom_len, true)
 }
 
 /// Scan an unclaimed sub-range `[sub_start, sub_end)` for 16-bit LE signed PCM wave pools.
