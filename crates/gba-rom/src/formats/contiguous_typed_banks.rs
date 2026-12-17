@@ -2309,8 +2309,8 @@ pub fn validate_pcm8_pool_slice(slice: &[u8], rom_len: usize) -> Result<Pcm8Enco
 
 /// Minimum byte length for a sandwiched or adjacent audio PCM8 bridge gap (128 B).
 pub const MIN_SANDWICHED_PCM8_BYTES: usize = 128;
-/// Maximum byte length for a sandwiched or adjacent audio PCM8 bridge gap (16 KiB).
-pub const MAX_SANDWICHED_PCM8_BYTES: usize = 16 * 1024;
+/// Maximum byte length for a sandwiched or adjacent audio PCM8 bridge gap (64 KiB).
+pub const MAX_SANDWICHED_PCM8_BYTES: usize = 64 * 1024;
 
 /// Core validator for sandwiched (`strict_adjacent = false`) and 1-sided adjacent
 /// (`strict_adjacent = true`) audio PCM8 gaps (`128 B ..= 16 KiB`).
