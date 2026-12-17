@@ -14,11 +14,11 @@ use gbakit::compress::{
     decode_camelot_format2, decode_camelot_lz, decode_crawfish_lznp, decode_crawfish_lznp_raw,
     decode_culture_brain_lz, decode_diff_filter, decode_ecd_lzss, decode_eighting_4bpp_framed,
     decode_eighting_lz, decode_exient_dpcm4, decode_ez00, decode_griptonite_huff,
-    decode_griptonite_lzrle, decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
+    decode_griptonite_lzrle, decode_griptonite_lzrle_v1, decode_griptonite_m3, decode_hudson80, decode_hudson_lz, decode_huffman, decode_humansoft_lz,
     decode_impa, decode_in2games_lzss, decode_jorudan_lz, decode_konami_dict, decode_konami_lzff,
     decode_konami_mugenborg_lz, decode_lha, decode_lh5_raw_framed, decode_lz11, decode_lz77, decode_majesco_nibble_rle,
     decode_metro3d_rle, decode_mindseye_lz, decode_mobius_lz, decode_mobius_lz12, decode_mobius_rle,
-    decode_namco_dict13, decode_natsume_le, decode_nsp8, decode_srw_affine, decode_vanguard_lzss,
+    decode_namco_dict13, decode_natsume_le, decode_nsp8, decode_pocket_aplib, decode_srw_affine, decode_vanguard_lzss,
     decode_pucrunch, decode_rare_ahuff, decode_rare_huff50, decode_raylight_pucrunch,
     decode_razorback_pucrunch, decode_refpack, decode_rle, decode_rle_excl,
     decode_rnc2, decode_sgga, decode_ff6_lzss, decode_shinen_lzsh, decode_shinen_lzss, decode_shinen_mode7, decode_silicon_dreams_rle,
@@ -32,12 +32,12 @@ use gbakit::compress::{
     encode_camelot_format0, encode_camelot_format1, encode_camelot_format1_raw,
     encode_camelot_format2, encode_crawfish_lznp, encode_culture_brain_lz, encode_diff16,
     encode_diff8, encode_ecd_lzss, encode_eighting_4bpp_framed, encode_eighting_lz,
-    encode_exient_dpcm4, encode_ez00, encode_griptonite_huff, encode_griptonite_lzrle, encode_griptonite_m3,
+    encode_exient_dpcm4, encode_ez00, encode_griptonite_huff, encode_griptonite_lzrle, encode_griptonite_lzrle_v1, encode_griptonite_m3,
     encode_hudson80, encode_hudson_lz, encode_huffman_4bit, encode_huffman_8bit,
     encode_humansoft_lz, encode_impa, encode_in2games_lzss, encode_jorudan_lz, encode_konami_dict,
     encode_konami_lzff, encode_konami_mugenborg_lz, encode_lha_lh5, encode_lh5_raw_framed, encode_lz11, encode_lz77, encode_lz77_vram,
     encode_majesco_nibble_rle, encode_metro3d_rle, encode_mindseye_lz, encode_mobius_lz, encode_mobius_lz12, encode_mobius_rle,
-    encode_namco_dict13, encode_natsume_le, encode_nsp8, encode_pucrunch_wrapped, encode_rare_ahuff,
+    encode_namco_dict13, encode_natsume_le, encode_nsp8, encode_pocket_aplib, encode_pucrunch_wrapped, encode_rare_ahuff,
     encode_srw_affine, encode_vanguard_lzss,
     encode_rare_huff50, encode_raylight_pucrunch, encode_razorback_pucrunch, encode_refpack,
     encode_rle, encode_rle_excl_byte, encode_rle_excl_halfword, encode_rnc2,
@@ -51,10 +51,10 @@ use gbakit::compress::{
     AV_CHAS_MAX_OUTPUT, BANPRESTO_FC_LZ_MAX_OUTPUT, BPE_MAX_OUTPUT, CAMELOT_LZ_MAX_OUTPUT,
     CRAWFISH_LZNP_MAX_OUTPUT,
     CULTURE_BRAIN_LZ_MAX_OUTPUT, DEFAULT_MAX_OUTPUT, ECD_LZSS_MAX_OUTPUT, EIGHTING_4BPP_MAX_OUTPUT,
-    EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, GRIPTONITE_LZRLE_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
+    EIGHTING_LZ_MAX_OUTPUT, EXIENT_DPCM4_MAX_OUTPUT, GRIPTONITE_LZRLE_MAX_OUTPUT, GRIPTONITE_LZRLE_V1_MAX_OUTPUT, HUDSON80_MAX_OUTPUT, HUMANSOFT_LZ_MAX_OUTPUT,
     IMPA_MAX_OUTPUT, IN2GAMES_LZSS_MAX_OUTPUT, JORUDAN_LZ_MAX_OUTPUT, KONAMI_LZFF_MAX_OUTPUT,
     KONAMI_MUGENBORG_LZ_MAX_OUTPUT, LHA_MAX_OUTPUT, MAGIC_CRAWFISH_LZNP, MINDSEYE_LZ_MAX_OUTPUT,
-    MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, NAMCO_DICT13_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
+    MOBIUS_LZ12_MAX_OUTPUT, MOBIUS_LZ_MAX_OUTPUT, NAMCO_DICT13_MAX_OUTPUT, POCKET_APLIB_MAX_OUTPUT, PUCRUNCH_MAX_OUTPUT, RARE_HUFF_MAX_OUTPUT,
     SRW_AFFINE_MAX_OUTPUT, VANGUARD_LZSS_MAX_OUTPUT,
     RAYLIGHT_PUCRUNCH_MAX_OUTPUT, RAZORBACK_PUCRUNCH_MAX_OUTPUT, REFPACK_MAX_OUTPUT,
     RLE_EXCL_MAX_OUTPUT, RNC2_MAX_OUTPUT,
@@ -579,6 +579,20 @@ pub const REGISTERED_CODECS: &[CodecDescriptor] = &[
         encode: true,
         aliases: &["srw-affine", "srw_affine"],
         description: "Banpresto SRW per-slot 8-bit-mask delta-compressed GBA affine matrix stream with 0xFFFF EOS (Super Robot Taisen OG2)",
+    },
+    CodecDescriptor {
+        id: "compress.griptonite-lzrle-v1",
+        decode: true,
+        encode: true,
+        aliases: &["griptonite-lzrle-v1", "griptonite_lzrle_v1"],
+        description: "Griptonite Games v1 self-terminating LZ-RLE stream with un-biased counts (LOTR: The Two Towers)",
+    },
+    CodecDescriptor {
+        id: "compress.pocket-aplib",
+        decode: true,
+        encode: true,
+        aliases: &["pocket-aplib", "pocket_aplib"],
+        description: "Pocket Studios 32-bit MSB-first adaptive-literal aPLib-variant stream (Haunted Mansion, Rocket Power, Star Wars)",
     },
     CodecDescriptor {
         id: "compress.webfoot-lz",
@@ -1145,6 +1159,16 @@ pub fn decode_with_codec(codec: &str, slice: &[u8]) -> Result<(&'static str, Vec
                 decode_srw_affine(slice, SRW_AFFINE_MAX_OUTPUT).map_err(|e| e.to_string())?;
             Ok(("compress.srw-affine", out.bytes, out.consumed))
         }
+        "griptonite-lzrle-v1" | "griptonite_lzrle_v1" | "compress.griptonite-lzrle-v1" => {
+            let out = decode_griptonite_lzrle_v1(slice, GRIPTONITE_LZRLE_V1_MAX_OUTPUT)
+                .map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-lzrle-v1", out.bytes, out.consumed))
+        }
+        "pocket-aplib" | "pocket_aplib" | "compress.pocket-aplib" => {
+            let out =
+                decode_pocket_aplib(slice, POCKET_APLIB_MAX_OUTPUT).map_err(|e| e.to_string())?;
+            Ok(("compress.pocket-aplib", out.bytes, out.consumed))
+        }
         "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
             let stream = alphadream_lz::parse(slice).map_err(|e| e.to_string())?;
             let consumed = stream.consumed_end;
@@ -1504,6 +1528,14 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
         "srw-affine" | "srw_affine" | "compress.srw-affine" => {
             let bytes = encode_srw_affine(data).map_err(|e| e.to_string())?;
             Ok(("compress.srw-affine", bytes))
+        }
+        "griptonite-lzrle-v1" | "griptonite_lzrle_v1" | "compress.griptonite-lzrle-v1" => {
+            let bytes = encode_griptonite_lzrle_v1(data).map_err(|e| e.to_string())?;
+            Ok(("compress.griptonite-lzrle-v1", bytes))
+        }
+        "pocket-aplib" | "pocket_aplib" | "compress.pocket-aplib" => {
+            let bytes = encode_pocket_aplib(data).map_err(|e| e.to_string())?;
+            Ok(("compress.pocket-aplib", bytes))
         }
         "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
             let bytes = encode_camelot_format0(data).map_err(|e| e.to_string())?;
