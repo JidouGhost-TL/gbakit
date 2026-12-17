@@ -1467,6 +1467,9 @@ fn generate_asset_map_inner(
         // tilesets, and standalone 1bpp bitmap fonts (Goal-95 Wave I2, prio 41 — strictly
         // after G2 and before padding at 40).
         collect_low_entropy_struct_in_gaps(rom, &mut accepted);
+        // 7g2. Context-aware sandwiched & palette-anchored raw graphics / tilemap / font
+        // extender (Goal-95 Wave V1 Lever 1, prio 41 — strictly after I2 and before padding).
+        collect_sandwiched_gfx_in_gaps(rom, &mut accepted);
     }
 
     // 7h. Post-7g Pointer-Table Sibling Consensus over remaining unclaimed ROM gaps
@@ -2987,6 +2990,103 @@ fn collect_low_entropy_struct_in_gaps(
                         id: format!("{id_prefix}_{start:08x}"),
                         status: AssetStatus::Identified,
                         format_id: Some(fmt_id.to_string()),
+                        reserved_capacity: None,
+                        references: Vec::new(),
+                        mapping: None,
+                        verified: Some(true),
+                    },
+                ),
+            );
+        }
+    }
+}
+
+/// Goal-95 Wave V1 (Lever 1): Context-aware sandwiched & palette-anchored raw graphics /
+/// tilemap / font extender over remaining unclaimed gaps (prio 41).
+fn collect_sandwiched_gfx_in_gaps(
+    rom: &[u8],
+    accepted: &mut BTreeMap<usize, (usize, CandidateExtent)>,
+) {
+    use gba_rom::formats::sandwiched_gfx::{
+        scan_sandwiched_gfx_gap, MAX_SAME_TYPE_BRIDGE_BYTES, MIN_SANDWICHED_GAP_BYTES,
+        MIN_SANDWICHED_SCAN_OFFSET,
+    };
+
+    let gaps = unclaimed_gaps(rom.len(), accepted, MIN_SANDWICHED_GAP_BYTES);
+    if gaps.is_empty() {
+        return;
+    }
+
+    // Collect candidate gap-start offsets (and 4B-aligned offset within +3 B) for fast
+    // single-pass 0x08xxxxxx ROM pointer target detection.
+    let mut candidate_starts: HashSet<usize> = HashSet::new();
+    for &(gs, ge) in &gaps {
+        let len = ge - gs;
+        if gs >= MIN_SANDWICHED_SCAN_OFFSET && len <= MAX_SAME_TYPE_BRIDGE_BYTES {
+            candidate_starts.insert(gs);
+            let aligned = (gs + 3) & !3;
+            if aligned < ge {
+                candidate_starts.insert(aligned);
+            }
+        }
+    }
+    if candidate_starts.is_empty() {
+        return;
+    }
+
+    let mut ptr_targeted_starts: HashSet<usize> = HashSet::new();
+    let min_bus = ROM_BUS_BASE + MIN_SANDWICHED_SCAN_OFFSET as u32;
+    let max_bus = ROM_BUS_BASE + rom.len().min(gba_rom::MAX_ROM_SIZE) as u32;
+    for &wb in rom.as_chunks::<4>().0 {
+        let v = u32::from_le_bytes(wb);
+        if v >= min_bus && v < max_bus {
+            let off = (v - ROM_BUS_BASE) as usize;
+            if candidate_starts.contains(&off) {
+                ptr_targeted_starts.insert(off);
+            }
+        }
+    }
+
+    let mut recovered = Vec::new();
+    for (gs, ge) in gaps {
+        let len = ge - gs;
+        if gs < MIN_SANDWICHED_SCAN_OFFSET || len > MAX_SAME_TYPE_BRIDGE_BYTES {
+            continue;
+        }
+        let prev_fmt = accepted
+            .range(..=gs)
+            .next_back()
+            .filter(|(_, (prev_end, _))| *prev_end <= gs && gs - *prev_end <= 32)
+            .and_then(|(_, (_, ext))| ext.format_id.as_deref());
+        let next_fmt = accepted
+            .range(ge..)
+            .next()
+            .filter(|(&next_start, _)| next_start >= ge && next_start - ge <= 32)
+            .and_then(|(_, (_, ext))| ext.format_id.as_deref());
+        let aligned = (gs + 3) & !3;
+        let ptr_targeted = ptr_targeted_starts.contains(&gs)
+            || (aligned < ge && ptr_targeted_starts.contains(&aligned));
+
+        for ext in scan_sandwiched_gfx_gap(rom, gs, ge, prev_fmt, next_fmt, ptr_targeted) {
+            recovered.push(ext);
+        }
+    }
+
+    for ext in recovered {
+        let start = ext.offset;
+        let end = start + ext.size;
+        if end <= rom.len() && !overlaps_existing(accepted, start, end) {
+            accepted.insert(
+                start,
+                (
+                    end,
+                    CandidateExtent {
+                        priority: 41,
+                        offset: start,
+                        size: ext.size,
+                        id: format!("{}_{start:08x}", ext.kind.id_prefix()),
+                        status: AssetStatus::Identified,
+                        format_id: Some(ext.kind.format_id().to_string()),
                         reserved_capacity: None,
                         references: Vec::new(),
                         mapping: None,
