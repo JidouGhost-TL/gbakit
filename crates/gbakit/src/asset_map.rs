@@ -63,6 +63,9 @@ use gba_compress::{
 use gba_gfx::{
     decode_palette, decode_tile_4bpp, decode_tile_8bpp, render_palette_swatch_rgba, RawPngEncoder,
 };
+use gba_rom::formats::{
+    FORMAT_ID_ART_SPRITE_FRAME_BANK, FORMAT_ID_MOBIUS_LZ12, FORMAT_ID_RAZORBACK_PUCRUNCH,
+};
 use gba_rom::{
     detect_rom_padding, extract_archive_entries, has_agb_nintendo_logo, parse_archive_at,
     scan_all_studio_formats, scan_archives, scan_embedded_multiboot, scan_multicart_subroms,
@@ -678,8 +681,9 @@ fn detect_subrom_base_bus_addr(sub_slice: &[u8], sub_offset: usize) -> u32 {
 /// Unified priority table for studio formats shared across both depth-0
 /// `scan_all_studio_formats` emission and depth-1 `subrom_entry_priority`.
 ///
-/// Returns `Some(prio)` for studio formats with an explicit tier (`90`, `89`, `88`, `80`, or `62`),
-/// and `None` for formats that fall through to the caller's default tier (`87` at depth-0).
+/// Returns `Some(prio)` for studio formats with an explicit tier (`90`, `89`, `88`, `80`,
+/// `75`, `74`, `73`, or `62`), and `None` for formats that fall through to the caller's default
+/// tier (`87` at depth-0).
 fn studio_format_priority(format_id: &str) -> Option<u8> {
     match format_id {
         FORMAT_ID_PIFF_RBHF
@@ -774,6 +778,9 @@ fn studio_format_priority(format_id: &str) -> Option<u8> {
         | FORMAT_ID_RAYLIGHT_PUCRUNCH
         | FORMAT_ID_EIGHTING_KURURIN_LZ => Some(88),
         FORMAT_ID_MOBIUS_SFX_PCM => Some(80),
+        FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => Some(75),
+        FORMAT_ID_PAYLOAD_REL_OFFSET_BANK => Some(74),
+        FORMAT_ID_REL_OFFSET_BANK => Some(73),
         // Generic magicless Wave Y3/Z2 containers: strictly below magic-headed archives (87..90),
         // audio banks (78..82), Wave D2 offset-table archives (73..75), and BIOS compressed
         // streams (67..76), while strictly above heuristic raw-tile/table/palette gap passes (41..58).
@@ -8775,7 +8782,14 @@ fn test_decode_entry(
             | FORMAT_ID_VV_HEADERED_BANK
             | FORMAT_ID_KONAMI_KCE_LZ2BIT_TABLE
             | FORMAT_ID_MASS_MEDIA_ADPCM
-            | FORMAT_ID_MASS_MEDIA_BOLT => {
+            | FORMAT_ID_MASS_MEDIA_BOLT
+            | FORMAT_ID_CAMELOT_M4A_DPCM
+            | FORMAT_ID_MINDSEYE_LZ
+            | FORMAT_ID_MOBIUS_LZ12
+            | FORMAT_ID_RAZORBACK_PUCRUNCH
+            | FORMAT_ID_ART_SPRITE_FRAME_BANK
+            | FORMAT_ID_EIGHTING_SPRITE_FRAME
+            | FORMAT_ID_KONAMI_MUGENBORG_GFX => {
                 validate_studio_format_slice(fmt, slice)?;
             }
             FORMAT_ID_CAPCOM_RMF_BANK => {
@@ -9129,7 +9143,87 @@ fn test_decode_entry(
                     }
                 })?;
             }
-            _ => {}
+            "audio.delaney-sample"
+            | "audio.ead-sma-sample"
+            | "audio.engine-sw-sample"
+            | "audio.fullfat-sample"
+            | "audio.gax-sample"
+            | "audio.hudson-jp-sample"
+            | "audio.konami-sample"
+            | "audio.krawall-sample"
+            | "audio.logik-sample"
+            | "audio.musyx-sample"
+            | "audio.natsume-sample"
+            | "audio.paragon5-sample"
+            | "audio.pcm8-raw"
+            | "audio.rare-sample"
+            | "audio.rd1-sample"
+            | "audio.skyworks-hybrid-sample"
+            | "audio.skyworks-pcm-sample"
+            | "audio.sonix-sample"
+            | "audio.southpaw-sample"
+            | "audio.torus-gba-sample"
+            | "audio.webfoot-sample" => {
+                if slice.is_empty() {
+                    return Err(format!("{fmt} sample slice must be non-empty"));
+                }
+            }
+            "audio.m4a-song-table" => {
+                if slice.len() < 8 || !slice.len().is_multiple_of(8) {
+                    return Err(format!(
+                        "m4a song table slice {} bytes is not a non-empty 8-byte multiple",
+                        slice.len()
+                    ));
+                }
+            }
+            "audio.pcm-table" | "audio.rare-track-table" | "audio.rd1-song-table" => {
+                if slice.len() < 4 || !slice.len().is_multiple_of(4) {
+                    return Err(format!(
+                        "{fmt} slice {} bytes is not a non-empty 4-byte multiple",
+                        slice.len()
+                    ));
+                }
+            }
+            "audio.rare-descriptor" => {
+                if slice.len() != 68 {
+                    return Err(format!(
+                        "rare audio descriptor slice {} bytes != 68",
+                        slice.len()
+                    ));
+                }
+            }
+            "audio.rare-song-header" => {
+                if slice.len() != 20 {
+                    return Err(format!(
+                        "rare song header slice {} bytes != 20",
+                        slice.len()
+                    ));
+                }
+            }
+            "audio.rare-sequence" | "audio.rd1-midi" => {
+                if slice.is_empty() {
+                    return Err(format!("{fmt} slice must be non-empty"));
+                }
+            }
+            "audio.rd1-descriptor" => {
+                if slice.len() != 24 {
+                    return Err(format!(
+                        "rd1 audio descriptor slice {} bytes != 24",
+                        slice.len()
+                    ));
+                }
+            }
+            "text.ascii-strings" => {
+                if slice.is_empty() || !slice.iter().any(|&b| b.is_ascii_graphic()) {
+                    return Err(
+                        "text.ascii-strings slice must be non-empty with printable ASCII"
+                            .to_string(),
+                    );
+                }
+            }
+            _ => {
+                return Err(format!("unsupported format_id for verification: {fmt}"));
+            }
         }
     }
 
@@ -12866,6 +12960,154 @@ mod tests {
                 &rom[0x4000..0x4400]
             )
             .is_ok()
+        );
+    }
+
+    #[test]
+    fn subrom_entry_priority_matches_native_offset_table_tiers() {
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_OFFSET_SIZE_PAIR_TABLE),
+                "osp_00010000"
+            ),
+            75
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_PAYLOAD_REL_OFFSET_BANK),
+                "prel_00010000"
+            ),
+            74
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
+                Some(FORMAT_ID_REL_OFFSET_BANK),
+                "rel_00010000"
+            ),
+            73
+        );
+    }
+
+    #[test]
+    fn verify_asset_map_rejects_fictitious_detached_f0000000_and_trailing_garbage() {
+        let make_single_entry_map = |rom: &[u8], id: &str, format_id: &str, offset: u64, size: u64| AssetMap {
+            schema: ASSET_MAP_SCHEMA.to_string(),
+            schema_version: 1,
+            kit: "gbakit".to_string(),
+            media: MediaDescriptor {
+                kind: MediaKind::FlatRom,
+                fingerprint: MediaFingerprint {
+                    rom_sha256: Some(sha256_hex(rom)),
+                    pvd_sha256: None,
+                    main_exe_sha256: None,
+                },
+                total_bytes: Some(rom.len() as u64),
+                file_count: Some(1),
+            },
+            free_space: Vec::new(),
+            shared: None,
+            entries: vec![AssetEntry {
+                id: id.to_string(),
+                path: None,
+                offset: Some(offset),
+                lba: None,
+                size,
+                reserved_capacity: None,
+                sha256: None,
+                status: AssetStatus::Identified,
+                format_id: Some(format_id.to_string()),
+                entropy: None,
+                code_refs: Vec::new(),
+                references: Vec::new(),
+                mapping: None,
+                verified: Some(true),
+            }],
+        };
+
+        // 1. P0-1A: unknown / fictitious format_id must fail closed.
+        let rom = vec![0x5Au8; 0x20000];
+        let map_fictitious =
+            make_single_entry_map(&rom, "fake_entry", "studio.fictitious", 0x1000, 0x100);
+        let rep = verify_asset_map(&rom, &map_fictitious);
+        assert!(
+            !rep.valid,
+            "verify_asset_map must reject unknown format_id studio.fictitious"
+        );
+        assert!(
+            rep.errors
+                .iter()
+                .any(|e| e.contains("unsupported format_id for verification: studio.fictitious")),
+            "unexpected errors: {:?}",
+            rep.errors
+        );
+
+        // 2. P0-1B: studio.detached-ptr-bank with impossible 0xF000_0000 pointers must be rejected.
+        let mut fake_dpb = Vec::new();
+        let mut ptr = 0xF000_0000u32;
+        for _ in 0..16 {
+            fake_dpb.extend_from_slice(&ptr.to_le_bytes());
+            ptr += 512;
+        }
+        fake_dpb.resize(16 * 4 + 15 * 512, 0x33);
+        let mut rom_dpb = vec![0xFFu8; 0x10_0000];
+        let dpb_off = 0x9_0000usize;
+        rom_dpb[dpb_off..dpb_off + fake_dpb.len()].copy_from_slice(&fake_dpb);
+        let map_dpb = make_single_entry_map(
+            &rom_dpb,
+            "fake_dpb",
+            FORMAT_ID_DETACHED_PTR_BANK,
+            dpb_off as u64,
+            fake_dpb.len() as u64,
+        );
+        let rep_dpb = verify_asset_map(&rom_dpb, &map_dpb);
+        assert!(
+            !rep_dpb.valid,
+            "verify_asset_map must reject studio.detached-ptr-bank with 0xF0000000 pointers"
+        );
+
+        // 3. P0-1C: valid ~4,300-byte studio.rel-offset-bank-align2 prefix + 65,536 bytes of
+        // trailing garbage must be strictly rejected.
+        let strides: [u32; 8] = [512, 640, 448, 768, 384, 576, 480, 448];
+        let n = strides.len() + 1; // 9 entries (small-count 4B-aligned)
+        let mut cur = (n * 4) as u32;
+        let mut bank = Vec::new();
+        bank.extend_from_slice(&cur.to_le_bytes());
+        for &s in &strides {
+            cur += s;
+            bank.extend_from_slice(&cur.to_le_bytes());
+        }
+        let valid_len = cur as usize; // 36 + 4256 = 4292 bytes (~4,300 B)
+        bank.resize(valid_len, 0x2A);
+        let mut rom_garbage = vec![0xFFu8; 0x2_0000];
+        let off = 0x1000usize;
+        rom_garbage[off..off + valid_len].copy_from_slice(&bank);
+        // Append 65,536 bytes of trailing garbage into the claimed extent.
+        for b in &mut rom_garbage[off + valid_len..off + valid_len + 65_536] {
+            *b = 0xDE;
+        }
+        let map_garbage = make_single_entry_map(
+            &rom_garbage,
+            "bloated_rel_align2",
+            FORMAT_ID_REL_OFFSET_BANK_ALIGN2,
+            off as u64,
+            (valid_len + 65_536) as u64,
+        );
+        let rep_garbage = verify_asset_map(&rom_garbage, &map_garbage);
+        assert!(
+            !rep_garbage.valid,
+            "verify_asset_map must reject studio.rel-offset-bank-align2 with 65,536B trailing garbage"
+        );
+        // Sanity check: the exact valid_len extent MUST pass!
+        let mut map_exact = map_garbage;
+        map_exact.entries[0].size = valid_len as u64;
+        let rep_exact = verify_asset_map(&rom_garbage, &map_exact);
+        assert!(
+            rep_exact.valid,
+            "exact studio.rel-offset-bank-align2 extent must pass: {:?}",
+            rep_exact.errors
         );
     }
 }

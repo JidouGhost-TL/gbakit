@@ -624,12 +624,28 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> 
 /// Validate either a self-contained (`RelStart`/`RelEnd`) extent OR an `AbsRom` directory/payload
 /// extent inside `rom` (with bank-switched multi-cart sub-ROM fallback).
 pub fn validate_in_rom(rom: &[u8], offset: usize, size: usize) -> Result<()> {
+    let Some(end) = offset.checked_add(size) else {
+        return Err(Error::InvalidField {
+            what: "studio.offset-size-pair-table validate_in_rom failed",
+            value: offset as u64,
+        });
+    };
+    if end > rom.len() {
+        return Err(Error::Truncated {
+            offset,
+            needed: size,
+            available: rom.len().saturating_sub(offset),
+        });
+    }
     if validate_in_rom_direct(rom, offset, size).is_ok() {
         return Ok(());
     }
     for sub in crate::scan_multicart_subroms(rom) {
-        if offset >= sub.offset && offset + size <= sub.offset + sub.length {
-            let sub_slice = &rom[sub.offset..sub.offset + sub.length];
+        let Some(sub_end) = sub.offset.checked_add(sub.length) else {
+            continue;
+        };
+        if sub_end <= rom.len() && offset >= sub.offset && end <= sub_end {
+            let sub_slice = &rom[sub.offset..sub_end];
             if validate_in_rom_direct(sub_slice, offset - sub.offset, size).is_ok() {
                 return Ok(());
             }
@@ -896,5 +912,12 @@ mod tests {
         validate_in_rom(&rom, 0x200, trimmed).expect("trimmed prefix must validate in rom");
         // Non-entry-aligned size must still fail validation.
         assert!(validate_in_rom(&rom, 0x200, trimmed - 64).is_err());
+    }
+
+    #[test]
+    fn validate_in_rom_handles_usize_max_without_overflow() {
+        let rom = vec![0u8; 0x1000];
+        assert!(validate_in_rom(&rom, usize::MAX, 1).is_err());
+        assert!(validate_in_rom(&rom, 1, usize::MAX).is_err());
     }
 }

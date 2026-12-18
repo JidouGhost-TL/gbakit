@@ -76,9 +76,30 @@ impl VvHeaderedBank {
 
     /// Serialize this container back into its exact original byte representation.
     pub fn to_bytes(&self) -> Result<Vec<u8>> {
+        if self.raw.len() < 12 {
+            return Err(Error::Truncated {
+                offset: 0,
+                needed: 12,
+                available: self.raw.len(),
+            });
+        }
         let table_off = self.table_off as usize;
+        if table_off < 12 {
+            return Err(Error::InvalidField {
+                what: "vv_headered_bank_table",
+                value: u64::from(self.table_off),
+            });
+        }
+        let table_bytes = self
+            .offsets
+            .len()
+            .checked_mul(4)
+            .ok_or(Error::InvalidField {
+                what: "vv_headered_bank_table",
+                value: self.offsets.len() as u64,
+            })?;
         let table_end = table_off
-            .checked_add(self.offsets.len() * 4)
+            .checked_add(table_bytes)
             .filter(|&e| e <= self.raw.len())
             .ok_or(Error::InvalidField {
                 what: "vv_headered_bank_table",
@@ -345,5 +366,28 @@ mod tests {
             chunk.copy_from_slice(&0xE1A0_0000u32.to_le_bytes());
         }
         assert!(parse(&code_bank).is_err());
+    }
+
+    #[test]
+    fn to_bytes_rejects_short_raw_without_panicking() {
+        let empty = VvHeaderedBank {
+            table_off: 0,
+            header_meta: 0,
+            version: 0,
+            offsets: vec![],
+            raw: vec![],
+            consumed_end: 0,
+        };
+        assert!(empty.to_bytes().is_err());
+
+        let short_table_off = VvHeaderedBank {
+            table_off: 4,
+            header_meta: 0,
+            version: 1,
+            offsets: vec![16],
+            raw: vec![0u8; 16],
+            consumed_end: 16,
+        };
+        assert!(short_table_off.to_bytes().is_err());
     }
 }
