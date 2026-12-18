@@ -1516,6 +1516,59 @@ pub fn preview_audio_asset_wav(
                 .collect();
             (rate, pcm, "m4a-directsound-pcm-s8")
         }
+        "audio.gba-pcm8"
+        | "audio.pcm8-raw"
+        | "audio.gax-sample"
+        | "audio.musyx-sample"
+        | "audio.ead-sma-sample"
+        | "audio.sonix-sample"
+        | "audio.rare-sample"
+        | "audio.konami-sample"
+        | "audio.logik-sample"
+        | "audio.paragon5-sample"
+        | "audio.rd1-sample"
+        | "audio.southpaw-sample"
+        | "audio.natsume-sample"
+        | "audio.delaney-sample"
+        | "audio.fullfat-sample"
+        | "audio.hudson-jp-sample"
+        | "audio.skyworks-pcm-sample"
+        | "audio.skyworks-hybrid-sample"
+        | "audio.webfoot-sample"
+        | "audio.torus-gba-sample" => {
+            let (payload, default_rate, enc) = match fmt.as_str() {
+                "audio.ead-sma-sample" if slice.len() > 16 => {
+                    let hdr_rate =
+                        u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
+                    let rate = if (4_000..=48_000).contains(&hdr_rate) {
+                        hdr_rate
+                    } else {
+                        13_379
+                    };
+                    (&slice[16..], rate, "pcm-s8-ead-sma")
+                }
+                "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample"
+                    if slice.len() > 16 =>
+                {
+                    (&slice[16..], 13_379, "pcm-s8-headered")
+                }
+                "audio.hudson-jp-sample" if slice.len() > 6 => {
+                    (&slice[6..], 13_379, "pcm-s8-hudson-jp")
+                }
+                _ => (slice, 13_379, "pcm-s8-sample"),
+            };
+            let rate = if sample_rate_override > 0 {
+                sample_rate_override
+            } else {
+                default_rate
+            };
+            let pcm: Vec<i16> = payload
+                .iter()
+                .take(MAX_AUDIO_PREVIEW_SAMPLES)
+                .map(|&b| i16::from(b as i8) << 8)
+                .collect();
+            (rate, pcm, enc)
+        }
         other => {
             let is_unsigned = other.contains("u8") || other.contains("unsigned");
             let rate = if sample_rate_override > 0 {
@@ -2461,6 +2514,399 @@ pub fn inspect_studio_asset(
                 },
                 "entries": entries,
             })
+        }
+        gba_rom::formats::FORMAT_ID_WILL_SPRITE_PACK => {
+            let pack = gba_rom::formats::will_sprite_pack::parse_will_sprite_pack(slice)
+                .map_err(|e| format!("parse studio.will-sprite-pack: {e}"))?;
+            let hdr_len = gba_rom::formats::will_sprite_pack::WILL_FRAME_HEADER_LEN;
+            let total = pack.frame_offsets.len();
+            let entries: Vec<JsonValue> = pack
+                .frame_offsets
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, &f_start)| {
+                    let f_end = pack
+                        .frame_offsets
+                        .get(idx + 1)
+                        .copied()
+                        .unwrap_or(pack.sec2_off)
+                        .min(slice.len());
+                    let frame_size = f_end.saturating_sub(f_start);
+                    let comp_size = frame_size.saturating_sub(hdr_len);
+                    let abs_off = base + f_start;
+                    json!({
+                        "index": idx,
+                        "name": format!("frame_{idx:04}"),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": frame_size,
+                        "kind": "WillPackFrame",
+                        "detail": format!("rel +0x{f_start:X}, {comp_size} B compressed"),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_WILL_SPRITE_PACK,
+                "kind": "archive",
+                "summary": format!(
+                    "Will Sprite Pack: {total} frames, {} sec0 entries, method {} ({} B)",
+                    pack.sec0_count, pack.frame0_method, pack.total_size
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "sec0_off": pack.sec0_off,
+                    "sec1_off": pack.sec1_off,
+                    "sec2_off": pack.sec2_off,
+                    "total_size": pack.total_size,
+                    "sec0_count": pack.sec0_count,
+                    "frame_count": total,
+                    "frame0_method": pack.frame0_method,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_NS_PACK => {
+            let pack = gba_rom::formats::ns_pack::parse_ns_pack(slice)
+                .map_err(|e| format!("parse studio.ns-pack: {e}"))?;
+            let entries = vec![json!({
+                "index": 0,
+                "name": pack.name,
+                "offset": base,
+                "offset_hex": format!("0x{base:08X}"),
+                "size": pack.decoded.len(),
+                "kind": "NsLz",
+                "detail": format!(
+                    "flags=0x{:04X}, {} B comp -> {} B dec",
+                    pack.flags,
+                    pack.compressed.len(),
+                    pack.decoded.len()
+                ),
+            })];
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_NS_PACK,
+                "kind": "archive",
+                "summary": format!(
+                    "NS Pack `{}`: {} B compressed -> {} B decoded (flags 0x{:04X})",
+                    pack.name,
+                    pack.compressed.len(),
+                    pack.decoded.len(),
+                    pack.flags
+                ),
+                "entry_count": 1,
+                "truncated": false,
+                "has_visual_preview": false,
+                "metadata": {
+                    "name": pack.name,
+                    "flags": pack.flags,
+                    "compressed_bytes": pack.compressed.len(),
+                    "decoded_bytes": pack.decoded.len(),
+                    "consumed_len": pack.consumed_len,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_CAPCOM_RMF_BANK => {
+            match gba_rom::formats::capcom_rmf_bank::validate_descriptor_table_slice(slice) {
+                Ok(()) => {
+                    let total = slice.len() / 8;
+                    let entries: Vec<JsonValue> = (0..total)
+                        .take(MAX_INSPECT_SUBENTRIES)
+                        .map(|idx| {
+                            let eoff = idx * 8;
+                            let rel_offset = u32::from_le_bytes([
+                                slice[eoff],
+                                slice[eoff + 1],
+                                slice[eoff + 2],
+                                slice[eoff + 3],
+                            ]);
+                            let decomp_size =
+                                u16::from_le_bytes([slice[eoff + 4], slice[eoff + 5]]);
+                            let flags = u16::from_le_bytes([slice[eoff + 6], slice[eoff + 7]]);
+                            let abs_off = base + eoff;
+                            json!({
+                                "index": idx,
+                                "name": format!("entry_{idx:04}"),
+                                "offset": abs_off,
+                                "offset_hex": format!("0x{abs_off:08X}"),
+                                "size": decomp_size,
+                                "kind": "CapcomRmfLz",
+                                "detail": format!("data +0x{rel_offset:X}, {decomp_size} B dec, flags=0x{flags:04X}"),
+                            })
+                        })
+                        .collect();
+                    json!({
+                        "format_id": gba_rom::formats::FORMAT_ID_CAPCOM_RMF_BANK,
+                        "kind": "archive",
+                        "summary": format!(
+                            "Capcom RMF LZ Bank descriptor table: {total} entries ({} B)",
+                            slice.len()
+                        ),
+                        "entry_count": total,
+                        "truncated": total > MAX_INSPECT_SUBENTRIES,
+                        "has_visual_preview": false,
+                        "metadata": {
+                            "extent_kind": "descriptor_table",
+                            "entry_count": total,
+                            "table_size": slice.len(),
+                        },
+                        "entries": entries,
+                    })
+                }
+                Err(table_err) => {
+                    let matched = gba_rom::formats::capcom_rmf_bank::scan_capcom_rmf_bank(rom)
+                        .into_iter()
+                        .find(|ext| ext.offset == base && ext.size == slice.len());
+                    if let Some(ext) = matched {
+                        let entries = vec![json!({
+                            "index": 0,
+                            "name": "capcom_rmf_data_bank",
+                            "offset": base,
+                            "offset_hex": format!("0x{base:08X}"),
+                            "size": slice.len(),
+                            "kind": "CapcomRmfLzDataBank",
+                            "detail": format!("subkind={}, {} B", ext.subkind, ext.size),
+                        })];
+                        json!({
+                            "format_id": gba_rom::formats::FORMAT_ID_CAPCOM_RMF_BANK,
+                            "kind": "archive",
+                            "summary": format!(
+                                "Capcom RMF LZ Bank data payload: {} B",
+                                slice.len()
+                            ),
+                            "entry_count": 1,
+                            "truncated": false,
+                            "has_visual_preview": false,
+                            "metadata": {
+                                "extent_kind": "compressed_data_bank",
+                                "byte_len": slice.len(),
+                            },
+                            "entries": entries,
+                        })
+                    } else {
+                        return Err(format!("parse studio.capcom-rmf-bank: {table_err}"));
+                    }
+                }
+            }
+        }
+        gba_rom::formats::FORMAT_ID_STRIDED_DIR_ARCHIVE => {
+            let arch = gba_rom::formats::strided_dir_archive::parse(slice)
+                .map_err(|e| format!("parse studio.strided-dir-archive: {e}"))?;
+            let total = arch.entries.len();
+            let payload_base = match arch.mode {
+                gba_rom::formats::strided_dir_archive::StridedDirMode::RelativeToPayload => {
+                    arch.table_offset + total * arch.stride_bytes
+                }
+                _ => 0usize,
+            };
+            let entries: Vec<JsonValue> = arch
+                .entries
+                .iter()
+                .enumerate()
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|(idx, ent)| {
+                    let abs_off = if ent.raw_offset >= gba_rom::ROM_BUS_BASE {
+                        ent.raw_offset.saturating_sub(gba_rom::ROM_BUS_BASE) as usize
+                    } else {
+                        base + payload_base.saturating_add(ent.raw_offset as usize)
+                    };
+                    json!({
+                        "index": idx,
+                        "name": format!("entry_{idx:04}"),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": ent.size,
+                        "kind": "StridedDirEntry",
+                        "detail": format!("raw_offset=0x{:X}, {} B", ent.raw_offset, ent.size),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_STRIDED_DIR_ARCHIVE,
+                "kind": "archive",
+                "summary": format!(
+                    "Strided Directory Archive ({:?}): {total} entries, stride {} B ({} B)",
+                    arch.mode, arch.stride_bytes, arch.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "mode": format!("{:?}", arch.mode),
+                    "stride_bytes": arch.stride_bytes,
+                    "table_offset": arch.table_offset,
+                    "entry_count": total,
+                    "consumed_end": arch.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_VV_HEADERED_BANK => {
+            let bank = gba_rom::formats::vv_headered_bank::parse(slice)
+                .map_err(|e| format!("parse studio.vv-headered-bank: {e}"))?;
+            let total = bank.offsets.len().saturating_sub(1);
+            let entries: Vec<JsonValue> = (0..total)
+                .take(MAX_INSPECT_SUBENTRIES)
+                .map(|idx| {
+                    let rel_off = bank.offsets[idx] as usize;
+                    let abs_off = base + rel_off;
+                    let sz = bank.entry_bytes(idx).map_or(0, |b| b.len());
+                    json!({
+                        "index": idx,
+                        "name": format!("entry_{idx:04}"),
+                        "offset": abs_off,
+                        "offset_hex": format!("0x{abs_off:08X}"),
+                        "size": sz,
+                        "kind": "VvBankEntry",
+                        "detail": format!("rel +0x{rel_off:X}, {sz} B"),
+                    })
+                })
+                .collect();
+            json!({
+                "format_id": gba_rom::formats::FORMAT_ID_VV_HEADERED_BANK,
+                "kind": "archive",
+                "summary": format!(
+                    "VV Headered Bank (v{}): {total} entries, table @ +0x{:X} ({} B)",
+                    bank.version, bank.table_off, bank.consumed_end
+                ),
+                "entry_count": total,
+                "truncated": total > MAX_INSPECT_SUBENTRIES,
+                "has_visual_preview": false,
+                "metadata": {
+                    "table_off": bank.table_off,
+                    "header_meta": bank.header_meta,
+                    "version": bank.version,
+                    "entry_count": total,
+                    "consumed_end": bank.consumed_end,
+                },
+                "entries": entries,
+            })
+        }
+        gba_rom::formats::FORMAT_ID_CHUNSOFT_SIRO => {
+            let asset = gba_rom::formats::chunsoft_siro::parse(slice)
+                .map_err(|e| format!("parse studio.chunsoft-siro-at4p: {e}"))?;
+            match asset {
+                gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::PksDir(arch) => {
+                    let total = arch.entries.len();
+                    let entries: Vec<JsonValue> = arch
+                        .entries
+                        .iter()
+                        .enumerate()
+                        .take(MAX_INSPECT_SUBENTRIES)
+                        .map(|(idx, ent)| {
+                            let abs_off = base + ent.data_offset;
+                            json!({
+                                "index": idx,
+                                "name": ent.name,
+                                "offset": abs_off,
+                                "offset_hex": format!("0x{abs_off:08X}"),
+                                "size": ent.data_len,
+                                "kind": "PksDirEntry",
+                                "detail": format!("rel +0x{:X}, {} B", ent.data_offset, ent.data_len),
+                            })
+                        })
+                        .collect();
+                    json!({
+                        "format_id": gba_rom::formats::FORMAT_ID_CHUNSOFT_SIRO,
+                        "kind": "archive",
+                        "summary": format!(
+                            "Chunsoft PKSDIR0 Archive: {total} entries, base 0x{:08X} ({} B)",
+                            arch.base_addr, arch.consumed_end
+                        ),
+                        "entry_count": total,
+                        "truncated": total > MAX_INSPECT_SUBENTRIES,
+                        "has_visual_preview": false,
+                        "metadata": {
+                            "variant": "pksdir0",
+                            "base_addr": format!("0x{:08X}", arch.base_addr),
+                            "entry_count": total,
+                            "consumed_end": arch.consumed_end,
+                        },
+                        "entries": entries,
+                    })
+                }
+                gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::SiroAt4p(siro) => {
+                    let decoded_bytes =
+                        gba_compress::decode_at4p(&siro.at4p_raw, gba_compress::DEFAULT_MAX_OUTPUT)
+                            .ok()
+                            .map(|d| d.bytes.len());
+                    let magic = String::from_utf8_lossy(&siro.magic).into_owned();
+                    let entries = vec![json!({
+                        "index": 0,
+                        "name": "siro_at4p_payload",
+                        "offset": base,
+                        "offset_hex": format!("0x{base:08X}"),
+                        "size": decoded_bytes.unwrap_or(siro.at4p_raw.len()),
+                        "kind": "SiroAt4p",
+                        "detail": format!(
+                            "magic={magic}, {} B comp{}",
+                            siro.at4p_raw.len(),
+                            decoded_bytes.map_or(String::new(), |n| format!(" -> {n} B dec"))
+                        ),
+                    })];
+                    json!({
+                        "format_id": gba_rom::formats::FORMAT_ID_CHUNSOFT_SIRO,
+                        "kind": "archive",
+                        "summary": format!(
+                            "Chunsoft {magic} AT4P container: {} B compressed{}",
+                            siro.at4p_raw.len(),
+                            decoded_bytes.map_or(String::new(), |n| format!(" -> {n} B decoded"))
+                        ),
+                        "entry_count": 1,
+                        "truncated": false,
+                        "has_visual_preview": false,
+                        "metadata": {
+                            "variant": "siro_at4p",
+                            "magic": magic,
+                            "data_ptr": format!("0x{:08X}", siro.data_ptr),
+                            "reloc_ptr": format!("0x{:08X}", siro.reloc_ptr),
+                            "reserved": siro.reserved,
+                            "compressed_bytes": siro.at4p_raw.len(),
+                            "decoded_bytes": decoded_bytes,
+                        },
+                        "entries": entries,
+                    })
+                }
+                gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::At4p(standalone) => {
+                    let decoded_bytes =
+                        gba_compress::decode_at4p(&standalone.raw, gba_compress::DEFAULT_MAX_OUTPUT)
+                            .ok()
+                            .map(|d| d.bytes.len());
+                    let entries = vec![json!({
+                        "index": 0,
+                        "name": "at4p_payload",
+                        "offset": base,
+                        "offset_hex": format!("0x{base:08X}"),
+                        "size": decoded_bytes.unwrap_or(standalone.raw.len()),
+                        "kind": "At4p",
+                        "detail": format!(
+                            "{} B comp{}",
+                            standalone.raw.len(),
+                            decoded_bytes.map_or(String::new(), |n| format!(" -> {n} B dec"))
+                        ),
+                    })];
+                    json!({
+                        "format_id": gba_rom::formats::FORMAT_ID_CHUNSOFT_SIRO,
+                        "kind": "archive",
+                        "summary": format!(
+                            "Chunsoft standalone AT4P stream: {} B compressed{}",
+                            standalone.raw.len(),
+                            decoded_bytes.map_or(String::new(), |n| format!(" -> {n} B decoded"))
+                        ),
+                        "entry_count": 1,
+                        "truncated": false,
+                        "has_visual_preview": false,
+                        "metadata": {
+                            "variant": "standalone_at4p",
+                            "compressed_bytes": standalone.raw.len(),
+                            "decoded_bytes": decoded_bytes,
+                        },
+                        "entries": entries,
+                    })
+                }
+            }
         }
         other => {
             return Err(format!(
