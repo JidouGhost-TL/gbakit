@@ -1480,7 +1480,9 @@ fn generate_asset_map_inner(
                                 next_start,
                             )
                         {
-                            let trimmed_end = start + trimmed_size;
+                            let Some(trimmed_end) = start.checked_add(trimmed_size) else {
+                                continue;
+                            };
                             if trimmed_end <= next_start
                                 && !overlaps_existing(&accepted, start, trimmed_end)
                             {
@@ -1498,6 +1500,58 @@ fn generate_asset_map_inner(
                 } else {
                     continue;
                 }
+            } else if cand.format_id.as_deref() == Some(FORMAT_ID_STRIDED_DIR_ARCHIVE) {
+                // Per-entry gap slicing: recover all unclaimed contiguous member/directory runs
+                // of this verified `studio.strided-dir-archive` without evicting any higher-priority
+                // inner asset (e.g. `studio.nitro-gba`, `audio.*`, `compress.bios-*`).
+                let mut claimed: Vec<(usize, usize)> = Vec::new();
+                if let Some((&prev_start, &(prev_end, _))) = accepted.range(..start).next_back() {
+                    if prev_end > start {
+                        claimed.push((prev_start, prev_end));
+                    }
+                }
+                for (&acc_start, &(acc_end, _)) in accepted.range(start..end) {
+                    claimed.push((acc_start, acc_end));
+                }
+                let ext = gba_rom::formats::DetectedFormatExtent {
+                    offset: start,
+                    size: cand.size,
+                    format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
+                    subkind: "strided_rel_archive",
+                };
+                for slice_ext in
+                    gba_rom::formats::strided_dir_archive::slice_unclaimed_member_extents(
+                        rom, &ext, &claimed,
+                    )
+                {
+                    let Some(s_end) = slice_ext.offset.checked_add(slice_ext.size) else {
+                        continue;
+                    };
+                    if slice_ext.size > 0
+                        && s_end <= rom.len()
+                        && !overlaps_existing(&accepted, slice_ext.offset, s_end)
+                    {
+                        accepted.insert(
+                            slice_ext.offset,
+                            (
+                                s_end,
+                                CandidateExtent {
+                                    priority: cand.priority,
+                                    offset: slice_ext.offset,
+                                    size: slice_ext.size,
+                                    id: format!("{}_{:08x}", slice_ext.subkind, slice_ext.offset),
+                                    status: AssetStatus::Identified,
+                                    format_id: Some(FORMAT_ID_STRIDED_DIR_ARCHIVE.to_string()),
+                                    reserved_capacity: None,
+                                    references: Vec::new(),
+                                    mapping: None,
+                                    verified: Some(true),
+                                },
+                            ),
+                        );
+                    }
+                }
+                continue;
             } else {
                 continue;
             }
@@ -8249,6 +8303,8 @@ pub fn verify_asset_map(rom: &[u8], map: &AssetMap) -> VerifyReport {
     let mut entries_decoded = 0usize;
 
     let mut intervals: Vec<(u64, u64, &str)> = Vec::with_capacity(map.entries.len());
+    let mut strided_dir_index: Option<gba_rom::formats::strided_dir_archive::StridedDirIndex> =
+        None;
 
     for entry in &map.entries {
         match entry.status {
@@ -8320,7 +8376,14 @@ pub fn verify_asset_map(rom: &[u8], map: &AssetMap) -> VerifyReport {
         }
 
         if matches!(entry.status, AssetStatus::Identified | AssetStatus::Mapped) {
-            match test_decode_entry(rom, entry, slice, &entry_by_id, map.shared.as_ref()) {
+            match test_decode_entry(
+                rom,
+                entry,
+                slice,
+                &entry_by_id,
+                map.shared.as_ref(),
+                &mut strided_dir_index,
+            ) {
                 Ok(()) => entries_decoded += 1,
                 Err(err) => errors.push(format!("entry {:?} decode failed: {err}", entry.id)),
             }
@@ -8483,6 +8546,7 @@ fn test_decode_entry(
     slice: &[u8],
     entry_by_id: &HashMap<&str, &AssetEntry>,
     shared: Option<&serde_json::Map<String, serde_json::Value>>,
+    strided_dir_index: &mut Option<gba_rom::formats::strided_dir_archive::StridedDirIndex>,
 ) -> Result<(), String> {
     let off = entry.offset.unwrap_or(0) as usize;
 
@@ -8801,7 +8865,10 @@ fn test_decode_entry(
                     .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_STRIDED_DIR_ARCHIVE => {
-                gba_rom::formats::strided_dir_archive::validate_in_rom(rom, off, slice.len())
+                let idx = strided_dir_index.get_or_insert_with(|| {
+                    gba_rom::formats::strided_dir_archive::StridedDirIndex::build(rom)
+                });
+                idx.validate(rom, off, slice.len())
                     .map_err(|e| e.to_string())?;
             }
             FORMAT_ID_DETACHED_PTR_BANK => {
@@ -13116,6 +13183,124 @@ mod tests {
             rep_exact.valid,
             "exact studio.rel-offset-bank-align2 extent must pass: {:?}",
             rep_exact.errors
+        );
+    }
+
+    #[test]
+    fn strided_dir_archive_gap_slicing_preserves_inner_assets_and_rejects_unaligned() {
+        // Build a synthetic ROM with a self-contained relative strided directory archive
+        // whose member #2 contains a higher-priority `compress.bios-lz77` stream referenced
+        // by a ROM pointer.
+        let mut rom = vec![0u8; 0x2000];
+        let base = 0x1000usize;
+        let stride = 16usize;
+
+        // Compress a 1024-byte non-trivial pattern with GBA BIOS LZ77 (header 0x10).
+        let mut raw_lz_src = Vec::with_capacity(1024);
+        for i in 0..1024usize {
+            raw_lz_src.push(((i / 4) as u8).wrapping_mul(13).wrapping_add((i & 3) as u8));
+        }
+        let lz_stream = gba_compress::encode_lz77(&raw_lz_src).expect("encode_lz77");
+        let lz_padded_len = (lz_stream.len() + 3) & !3;
+        let m2_size = lz_padded_len.max(256) as u32;
+
+        let sizes: [u32; 8] = [512, 768, m2_size, 1024, 520, 800, 600, 900];
+        let tbl_len = sizes.len() * stride;
+        let total_needed = base + tbl_len + sizes.iter().map(|&s| s as usize).sum::<usize>() + 0x1000;
+        rom.resize(total_needed, 0xFF);
+
+        let mut member_starts = Vec::new();
+        let mut cur_off = tbl_len as u32;
+        for (idx, &sz) in sizes.iter().enumerate() {
+            member_starts.push(base + cur_off as usize);
+            let rec = base + idx * stride;
+            rom[rec..rec + 4].copy_from_slice(&cur_off.to_le_bytes());
+            rom[rec + 4..rec + 8].copy_from_slice(&sz.to_le_bytes());
+            rom[rec + 8..rec + 12].copy_from_slice(&(idx as u32).to_le_bytes());
+            rom[rec + 12..rec + 16].copy_from_slice(&0x000F_0010u32.to_le_bytes());
+            cur_off += sz;
+        }
+        // Fill all member payloads with deterministic non-code, non-padding bytes.
+        for (idx, &sz) in sizes.iter().enumerate() {
+            let ms = member_starts[idx];
+            for i in 0..(sz as usize) {
+                rom[ms + i] = (((idx * 97 + i * 37) ^ 0x5A) & 0xFF) as u8;
+            }
+        }
+        // Place the verified BIOS LZ77 stream at the start of member #2, and add a ROM pointer to it.
+        let m2_off = member_starts[2];
+        rom[m2_off..m2_off + lz_stream.len()].copy_from_slice(&lz_stream);
+        let m2_bus_ptr = ROM_BUS_BASE + m2_off as u32;
+        rom[0x200..0x204].copy_from_slice(&m2_bus_ptr.to_le_bytes());
+
+        let map = generate_asset_map(&rom, &GenerateOptions::default(), None);
+        let rep = verify_asset_map(&rom, &map);
+        assert!(
+            rep.valid,
+            "gap-sliced strided archive map must verify cleanly: {:?}",
+            rep.errors
+        );
+
+        // Higher-priority inner LZ77 at member #2 must NOT be evicted.
+        assert!(
+            map.entries.iter().any(|e| {
+                e.offset == Some(m2_off as u64)
+                    && e.format_id.as_deref() == Some("compress.bios-lz77")
+            }),
+            "inner compress.bios-lz77 at 0x{m2_off:x} must be preserved"
+        );
+
+        // Sliced strided archive entries must be emitted for the unclaimed members.
+        let slices: Vec<&AssetEntry> = map
+            .entries
+            .iter()
+            .filter(|e| e.format_id.as_deref() == Some(FORMAT_ID_STRIDED_DIR_ARCHIVE))
+            .collect();
+        assert!(
+            slices.len() >= 2,
+            "expected at least 2 strided_member_slice entries around inner LZ77, got {}",
+            slices.len()
+        );
+        assert!(slices.iter().all(|e| e.id.starts_with("strided_member_slice_")));
+
+        // Adversarial check 1: shifting a slice start by +4 (unaligned) MUST fail verify_asset_map.
+        let mut bad_unaligned = map.clone();
+        let target = bad_unaligned
+            .entries
+            .iter_mut()
+            .find(|e| e.id.starts_with("strided_member_slice_"))
+            .unwrap();
+        target.offset = Some(target.offset.unwrap() + 4);
+        target.size -= 4;
+        target.sha256 = None;
+        let rep_bad1 = verify_asset_map(&rom, &bad_unaligned);
+        assert!(
+            !rep_bad1.valid,
+            "verify_asset_map must reject unaligned strided_member_slice"
+        );
+
+        // Adversarial check 2: arbitrary garbage region tagged as studio.strided-dir-archive MUST fail.
+        let mut bad_garbage = map;
+        bad_garbage.entries = vec![AssetEntry {
+            id: "fake_strided_slice".to_string(),
+            path: None,
+            offset: Some(0x300),
+            lba: None,
+            size: 0x200,
+            reserved_capacity: None,
+            sha256: None,
+            status: AssetStatus::Identified,
+            format_id: Some(FORMAT_ID_STRIDED_DIR_ARCHIVE.to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        }];
+        let rep_bad2 = verify_asset_map(&rom, &bad_garbage);
+        assert!(
+            !rep_bad2.valid,
+            "verify_asset_map must reject arbitrary garbage tagged as studio.strided-dir-archive"
         );
     }
 }
