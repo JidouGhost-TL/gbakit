@@ -309,20 +309,146 @@ pub fn parse(slice: &[u8]) -> Result<StridedDirArchive> {
 }
 
 /// Internal candidate discovered during ROM scanning.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct RawCandidate {
     tbl_start: usize,
     tbl_end: usize,
     pay_start: usize,
     pay_end: usize,
     mode: StridedDirMode,
+    /// Ordered, contiguous atomic `(start, end)` units partitioning `[pay_start, pay_end)`.
+    pay_units: Vec<(usize, usize)>,
     /// Total bytes covered (for deterministic largest-first de-duplication).
     score: usize,
 }
 
-/// Scan a GBA ROM image for verified strided `(offset, size)` / `(ptr, size)` directory archives
-/// (`studio.strided-dir-archive`).
-pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+/// A verified `studio.strided-dir-archive` extent together with the exact contiguous partition
+/// of its atomic directory/member units in ROM coordinates.
+#[derive(Debug, Clone)]
+struct ScannedStridedExtent {
+    extent: DetectedFormatExtent,
+    units: Vec<(usize, usize)>,
+}
+
+/// Precomputed index of verified `studio.strided-dir-archive` extents and their atomic
+/// directory/member units in a ROM (and any bank-switched multi-cart sub-ROMs), enabling
+/// `O(log U)` fail-closed validation across many sliced member runs.
+#[derive(Debug, Clone)]
+pub struct StridedDirIndex {
+    extents: Vec<ScannedStridedExtent>,
+}
+
+impl StridedDirIndex {
+    /// Scan `rom` (and any bank-switched multi-cart sub-ROMs) to build a validation/slicing index.
+    #[must_use]
+    pub fn build(rom: &[u8]) -> Self {
+        let mut extents = scan_strided_dir_archives_detailed(rom);
+        for sub in crate::scan_multicart_subroms(rom) {
+            let Some(sub_end) = sub.offset.checked_add(sub.length) else {
+                continue;
+            };
+            if sub_end > rom.len() {
+                continue;
+            }
+            let sub_slice = &rom[sub.offset..sub_end];
+            for mut item in scan_strided_dir_archives_detailed(sub_slice) {
+                let Some(shifted_off) = sub.offset.checked_add(item.extent.offset) else {
+                    continue;
+                };
+                let Some(shifted_end) = shifted_off.checked_add(item.extent.size) else {
+                    continue;
+                };
+                if shifted_end > rom.len() {
+                    continue;
+                }
+                let mut shifted_units = Vec::with_capacity(item.units.len());
+                let mut ok = true;
+                for (us, ue) in item.units {
+                    match (sub.offset.checked_add(us), sub.offset.checked_add(ue)) {
+                        (Some(s), Some(e)) if s < e && e <= rom.len() => {
+                            shifted_units.push((s, e));
+                        }
+                        _ => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                }
+                if ok && !shifted_units.is_empty() {
+                    item.extent.offset = shifted_off;
+                    item.units = shifted_units;
+                    extents.push(item);
+                }
+            }
+        }
+        Self { extents }
+    }
+
+    /// Return the exact contiguous slice of atomic units covering `[offset, end)` if it aligns
+    /// strictly to unit boundaries of a verified archive in this index.
+    fn unit_slice_range(&self, offset: usize, end: usize) -> Option<(&ScannedStridedExtent, &[(usize, usize)])> {
+        if offset >= end {
+            return None;
+        }
+        for arch in &self.extents {
+            let arch_end = arch.extent.offset.checked_add(arch.extent.size)?;
+            if offset >= arch.extent.offset && end <= arch_end {
+                if let (Ok(i), Ok(j)) = (
+                    arch.units.binary_search_by_key(&offset, |&(s, _)| s),
+                    arch.units.binary_search_by_key(&end, |&(_, e)| e),
+                ) {
+                    if i <= j {
+                        return Some((arch, &arch.units[i..=j]));
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    /// Validate an emitted `studio.strided-dir-archive` extent (full archive, detached table,
+    /// detached payload, or contiguous member slice) against this precomputed index.
+    pub fn validate(&self, rom: &[u8], offset: usize, len: usize) -> Result<()> {
+        if len == 0 {
+            return Err(Error::InvalidField {
+                what: "strided_dir_archive_extent",
+                value: offset as u64,
+            });
+        }
+        let Some(end) = offset.checked_add(len) else {
+            return Err(Error::InvalidField {
+                what: "strided_dir_archive_extent",
+                value: offset as u64,
+            });
+        };
+        if end > rom.len() {
+            return Err(Error::Truncated {
+                offset,
+                needed: len,
+                available: rom.len().saturating_sub(offset),
+            });
+        }
+        if let Some((arch, _)) = self.unit_slice_range(offset, end) {
+            let is_exact_full = arch.extent.offset == offset && arch.extent.size == len;
+            if is_exact_full || !looks_like_code_region(&rom[offset..end]) {
+                return Ok(());
+            }
+        }
+        let slice = &rom[offset..end];
+        if let Ok(arch) = parse(slice) {
+            let repacked = arch.to_bytes()?;
+            if repacked == slice[..arch.consumed_end()] {
+                return Ok(());
+            }
+        }
+        Err(Error::InvalidField {
+            what: "strided_dir_archive_extent",
+            value: offset as u64,
+        })
+    }
+}
+
+fn scan_strided_dir_archives_detailed(rom: &[u8]) -> Vec<ScannedStridedExtent> {
     let rom_len = rom.len().min(MAX_ROM_SIZE);
     if rom_len < HEADER_SIZE + MIN_PAYLOAD_SPAN + 64 {
         return Vec::new();
@@ -367,6 +493,7 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 {
                     let mut cur = i;
                     let mut sizes: Vec<u32> = Vec::new();
+                    let mut abs_units: Vec<(usize, usize)> = Vec::new();
                     let first_o = o0;
                     let mut last_o = o0;
 
@@ -386,11 +513,17 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                         };
                         if co0 >= GBA_ROM_BASE + HEADER_SIZE as u64
                             && co0 < rom_end_bus
+                            && co1 <= rom_end_bus
+                            && co1 > co0
                             && (MIN_ENTRY_SIZE..=MAX_ENTRY_SIZE).contains(&cs0)
                             && next_matches_aligned(co0, cs0, co1)
                         {
                             visited_abs[vi] = true;
                             sizes.push(cs0 as u32);
+                            abs_units.push((
+                                (co0 - GBA_ROM_BASE) as usize,
+                                (co1 - GBA_ROM_BASE) as usize,
+                            ));
                             last_o = co1;
                             cur += sw;
                         } else {
@@ -420,6 +553,7 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                                 pay_start,
                                 pay_end,
                                 mode: StridedDirMode::AbsoluteRomPtr,
+                                pay_units: abs_units,
                                 score: (tbl_end - tbl_start) + pay_len,
                             });
                         }
@@ -430,6 +564,7 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                 if !visited_rel[v_idx] && o0 < rom_len_u64 && next_matches_aligned(o0, s0, o1) {
                     let mut cur = i;
                     let mut sizes: Vec<u32> = Vec::new();
+                    let mut rel_bounds: Vec<(usize, usize)> = Vec::new();
                     let first_o = o0;
                     let mut last_o = o0;
 
@@ -448,11 +583,14 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                             (ca, cb, ca1)
                         };
                         if co0 < rom_len_u64
+                            && co1 <= rom_len_u64
+                            && co1 > co0
                             && (MIN_ENTRY_SIZE..=MAX_ENTRY_SIZE).contains(&cs0)
                             && next_matches_aligned(co0, cs0, co1)
                         {
                             visited_rel[vi] = true;
                             sizes.push(cs0 as u32);
+                            rel_bounds.push((co0 as usize, co1 as usize));
                             last_o = co1;
                             cur += sw;
                         } else {
@@ -477,7 +615,9 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
 
                         let tbl_start = i * 4;
                         let tbl_len = (transitions + 1) * stride_bytes;
-                        let tbl_end = tbl_start + tbl_len;
+                        let Some(tbl_end) = tbl_start.checked_add(tbl_len) else {
+                            continue;
+                        };
                         if tbl_end > rom_len {
                             continue;
                         }
@@ -490,20 +630,39 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                         // Case 1: first_off == 0 -> payload immediately follows directory table
                         if first_o_usize == 0 {
                             let pay_start = tbl_end;
-                            let pay_end = tbl_end.saturating_add(last_end_conservative);
+                            let Some(pay_end) = tbl_end.checked_add(last_end_conservative) else {
+                                continue;
+                            };
                             let pay_len = pay_end.saturating_sub(pay_start);
                             if pay_end <= rom_len
                                 && (MIN_PAYLOAD_SPAN..=MAX_PAYLOAD_SPAN).contains(&pay_len)
                                 && !looks_like_code_region(&rom[pay_start..pay_end])
                             {
-                                cands.push(RawCandidate {
-                                    tbl_start,
-                                    tbl_end: pay_end,
-                                    pay_start: tbl_start,
-                                    pay_end,
-                                    mode: StridedDirMode::RelativeToPayload,
-                                    score: pay_end - tbl_start,
-                                });
+                                let mut units = Vec::with_capacity(rel_bounds.len() + 1);
+                                units.push((tbl_start, tbl_end));
+                                let mut valid_units = true;
+                                for &(ro0, ro1) in &rel_bounds {
+                                    match (tbl_end.checked_add(ro0), tbl_end.checked_add(ro1)) {
+                                        (Some(us), Some(ue)) if us < ue && ue <= pay_end => {
+                                            units.push((us, ue));
+                                        }
+                                        _ => {
+                                            valid_units = false;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if valid_units {
+                                    cands.push(RawCandidate {
+                                        tbl_start,
+                                        tbl_end: pay_end,
+                                        pay_start: tbl_start,
+                                        pay_end,
+                                        mode: StridedDirMode::RelativeToPayload,
+                                        pay_units: units,
+                                        score: pay_end - tbl_start,
+                                    });
+                                }
                             }
                             continue;
                         }
@@ -520,21 +679,56 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                                 && first_o_usize == 8 + prev_cnt * stride_bytes
                             {
                                 let base = tbl_start - 8;
-                                let arch_end = base.saturating_add(last_end_full);
-                                let pay_len = arch_end.saturating_sub(tbl_end);
-                                if arch_end <= rom_len
-                                    && (MIN_PAYLOAD_SPAN..=MAX_PAYLOAD_SPAN).contains(&pay_len)
-                                    && !looks_like_code_region(&rom[tbl_end..arch_end])
-                                {
-                                    cands.push(RawCandidate {
-                                        tbl_start: base,
-                                        tbl_end: arch_end,
-                                        pay_start: base,
-                                        pay_end: arch_end,
-                                        mode: StridedDirMode::RelativeToBase,
-                                        score: arch_end - base,
-                                    });
-                                    matched_self = true;
+                                if let (Some(arch_end), Some(first_pay)) = (
+                                    base.checked_add(last_end_full),
+                                    base.checked_add(first_o_usize),
+                                ) {
+                                    let pay_len = arch_end.saturating_sub(tbl_end);
+                                    if arch_end <= rom_len
+                                        && first_pay <= arch_end
+                                        && (MIN_PAYLOAD_SPAN..=MAX_PAYLOAD_SPAN).contains(&pay_len)
+                                        && !looks_like_code_region(&rom[tbl_end..arch_end])
+                                    {
+                                        let mut units = Vec::with_capacity(rel_bounds.len() + 2);
+                                        units.push((base, first_pay));
+                                        let mut valid_units = true;
+                                        for &(ro0, ro1) in &rel_bounds {
+                                            match (base.checked_add(ro0), base.checked_add(ro1)) {
+                                                (Some(us), Some(ue))
+                                                    if us < ue && ue <= arch_end =>
+                                                {
+                                                    units.push((us, ue));
+                                                }
+                                                _ => {
+                                                    valid_units = false;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        if valid_units {
+                                            if let Some(last_start) =
+                                                base.checked_add(last_end_conservative)
+                                            {
+                                                if last_start < arch_end {
+                                                    units.push((last_start, arch_end));
+                                                }
+                                            } else {
+                                                valid_units = false;
+                                            }
+                                        }
+                                        if valid_units {
+                                            cands.push(RawCandidate {
+                                                tbl_start: base,
+                                                tbl_end: arch_end,
+                                                pay_start: base,
+                                                pay_end: arch_end,
+                                                mode: StridedDirMode::RelativeToBase,
+                                                pay_units: units,
+                                                score: arch_end - base,
+                                            });
+                                            matched_self = true;
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -553,21 +747,49 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                             };
                             if hdr_len > 0 || diff == 0 || (transitions >= 12 && has_enough_distinct_sizes(&sizes, 4)) {
                                 let base = tbl_start - hdr_len;
-                                let arch_end = base.saturating_add(last_end_conservative);
-                                let pay_len = arch_end.saturating_sub(tbl_end);
-                                if arch_end <= rom_len
-                                    && (MIN_PAYLOAD_SPAN..=MAX_PAYLOAD_SPAN).contains(&pay_len)
-                                    && !looks_like_code_region(&rom[tbl_end..arch_end])
-                                {
-                                    cands.push(RawCandidate {
-                                        tbl_start: base,
-                                        tbl_end: arch_end,
-                                        pay_start: base,
-                                        pay_end: arch_end,
-                                        mode: StridedDirMode::RelativeToBase,
-                                        score: arch_end - base,
-                                    });
-                                    continue;
+                                if let (Some(arch_end), Some(first_pay)) = (
+                                    base.checked_add(last_end_conservative),
+                                    base.checked_add(first_o_usize),
+                                ) {
+                                    let pay_len = arch_end.saturating_sub(tbl_end);
+                                    if arch_end <= rom_len
+                                        && first_pay >= tbl_end
+                                        && first_pay <= arch_end
+                                        && (MIN_PAYLOAD_SPAN..=MAX_PAYLOAD_SPAN).contains(&pay_len)
+                                        && !looks_like_code_region(&rom[tbl_end..arch_end])
+                                    {
+                                        let mut units = Vec::with_capacity(rel_bounds.len() + 2);
+                                        units.push((base, tbl_end));
+                                        if first_pay > tbl_end {
+                                            units.push((tbl_end, first_pay));
+                                        }
+                                        let mut valid_units = true;
+                                        for &(ro0, ro1) in &rel_bounds {
+                                            match (base.checked_add(ro0), base.checked_add(ro1)) {
+                                                (Some(us), Some(ue))
+                                                    if us < ue && ue <= arch_end =>
+                                                {
+                                                    units.push((us, ue));
+                                                }
+                                                _ => {
+                                                    valid_units = false;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                        if valid_units {
+                                            cands.push(RawCandidate {
+                                                tbl_start: base,
+                                                tbl_end: arch_end,
+                                                pay_start: base,
+                                                pay_end: arch_end,
+                                                mode: StridedDirMode::RelativeToBase,
+                                                pay_units: units,
+                                                score: arch_end - base,
+                                            });
+                                            continue;
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -594,6 +816,7 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                                     pay_start,
                                     pay_end,
                                     mode: StridedDirMode::RomRelative,
+                                    pay_units: rel_bounds,
                                     score: (tbl_end - tbl_start) + pay_len,
                                 });
                             }
@@ -608,7 +831,7 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     cands.sort_by(|a, b| b.score.cmp(&a.score).then_with(|| a.tbl_start.cmp(&b.tbl_start)));
 
     let mut occupied: Vec<(usize, usize)> = Vec::new();
-    let mut out: Vec<DetectedFormatExtent> = Vec::new();
+    let mut out: Vec<ScannedStridedExtent> = Vec::new();
 
     let overlaps = |occ: &[(usize, usize)], s: usize, e: usize| -> bool {
         occ.iter().any(|&(os, oe)| s < oe && os < e)
@@ -621,11 +844,14 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     continue;
                 }
                 occupied.push((c.pay_start, c.pay_end));
-                out.push(DetectedFormatExtent {
-                    offset: c.pay_start,
-                    size: c.pay_end - c.pay_start,
-                    format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
-                    subkind: "strided_rel_archive",
+                out.push(ScannedStridedExtent {
+                    extent: DetectedFormatExtent {
+                        offset: c.pay_start,
+                        size: c.pay_end - c.pay_start,
+                        format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
+                        subkind: "strided_rel_archive",
+                    },
+                    units: c.pay_units,
                 });
             }
             StridedDirMode::AbsoluteRomPtr | StridedDirMode::RomRelative => {
@@ -643,54 +869,117 @@ pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
                     }
                     _ => unreachable!(),
                 };
-                out.push(DetectedFormatExtent {
-                    offset: c.tbl_start,
-                    size: c.tbl_end - c.tbl_start,
-                    format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
-                    subkind: tbl_sub,
+                out.push(ScannedStridedExtent {
+                    extent: DetectedFormatExtent {
+                        offset: c.tbl_start,
+                        size: c.tbl_end - c.tbl_start,
+                        format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
+                        subkind: tbl_sub,
+                    },
+                    units: vec![(c.tbl_start, c.tbl_end)],
                 });
-                out.push(DetectedFormatExtent {
-                    offset: c.pay_start,
-                    size: c.pay_end - c.pay_start,
-                    format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
-                    subkind: pay_sub,
+                out.push(ScannedStridedExtent {
+                    extent: DetectedFormatExtent {
+                        offset: c.pay_start,
+                        size: c.pay_end - c.pay_start,
+                        format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
+                        subkind: pay_sub,
+                    },
+                    units: c.pay_units,
                 });
             }
         }
     }
 
-    out.sort_by_key(|e| (e.offset, e.size));
+    out.sort_by_key(|e| (e.extent.offset, e.extent.size));
     out
 }
 
-fn validate_in_rom_direct(rom: &[u8], offset: usize, len: usize) -> Result<()> {
-    let end = offset.checked_add(len).filter(|&e| e <= rom.len()).ok_or(Error::Truncated {
-        offset,
-        needed: len,
-        available: rom.len().saturating_sub(offset),
-    })?;
-    let slice = &rom[offset..end];
-    if let Ok(arch) = parse(slice) {
-        let repacked = arch.to_bytes()?;
-        if repacked == slice[..arch.consumed_end()] {
-            return Ok(());
-        }
+/// Scan a GBA ROM image for verified strided `(offset, size)` / `(ptr, size)` directory archives
+/// (`studio.strided-dir-archive`).
+pub fn scan_strided_dir_archives(rom: &[u8]) -> Vec<DetectedFormatExtent> {
+    scan_strided_dir_archives_detailed(rom)
+        .into_iter()
+        .map(|s| s.extent)
+        .collect()
+}
+
+/// Slice a verified `studio.strided-dir-archive` extent (`ext`) into contiguous runs of its
+/// unclaimed atomic directory/member units that do not overlap any interval in `claimed` and
+/// do not look like ARM/Thumb code.
+///
+/// Higher-priority inner assets in `claimed` are left 100% untouched; only complete, boundary-
+/// aligned unclaimed member (and directory table) runs are returned with
+/// `subkind: "strided_member_slice"`.
+#[must_use]
+pub fn slice_unclaimed_member_extents(
+    rom: &[u8],
+    ext: &DetectedFormatExtent,
+    claimed: &[(usize, usize)],
+) -> Vec<DetectedFormatExtent> {
+    if ext.size == 0 {
+        return Vec::new();
     }
-    if scan_strided_dir_archives(rom)
+    let Some(ext_end) = ext.offset.checked_add(ext.size) else {
+        return Vec::new();
+    };
+    if ext_end > rom.len() {
+        return Vec::new();
+    }
+
+    let index = StridedDirIndex::build(rom);
+    let Some((_, units)) = index.unit_slice_range(ext.offset, ext_end) else {
+        return Vec::new();
+    };
+
+    // Sort a local copy of relevant claimed intervals for O(U + C log C) two-pointer filtering.
+    let mut sorted_claimed: Vec<(usize, usize)> = claimed
         .iter()
-        .any(|e| e.offset == offset && e.size == len)
-    {
-        return Ok(());
+        .copied()
+        .filter(|&(cs, ce)| cs < ce && cs < ext_end && ce > ext.offset)
+        .collect();
+    sorted_claimed.sort_unstable_by_key(|&(cs, ce)| (cs, ce));
+
+    let mut runs: Vec<(usize, usize)> = Vec::new();
+    let mut c_idx = 0usize;
+
+    for &(us, ue) in units {
+        while c_idx < sorted_claimed.len() && sorted_claimed[c_idx].1 <= us {
+            c_idx += 1;
+        }
+        let overlaps_claimed = c_idx < sorted_claimed.len() && sorted_claimed[c_idx].0 < ue;
+        if overlaps_claimed || looks_like_code_region(&rom[us..ue]) {
+            continue;
+        }
+        if let Some(last) = runs.last_mut() {
+            if last.1 == us {
+                last.1 = ue;
+                continue;
+            }
+        }
+        runs.push((us, ue));
     }
-    Err(Error::InvalidField {
-        what: "strided_dir_archive_extent",
-        value: offset as u64,
-    })
+
+    runs.into_iter()
+        .filter(|&(rs, re)| rs < re && !looks_like_code_region(&rom[rs..re]))
+        .map(|(rs, re)| DetectedFormatExtent {
+            offset: rs,
+            size: re - rs,
+            format_id: FORMAT_ID_STRIDED_DIR_ARCHIVE,
+            subkind: "strided_member_slice",
+        })
+        .collect()
 }
 
 /// Validate an emitted `studio.strided-dir-archive` extent in the context of its full ROM image
-/// (with bank-switched multi-cart sub-ROM fallback).
+/// (with bank-switched multi-cart sub-ROM fallback and strict boundary-aligned member-slice checks).
 pub fn validate_in_rom(rom: &[u8], offset: usize, len: usize) -> Result<()> {
+    if len == 0 {
+        return Err(Error::InvalidField {
+            what: "strided_dir_archive_extent",
+            value: offset as u64,
+        });
+    }
     let Some(end) = offset.checked_add(len) else {
         return Err(Error::InvalidField {
             what: "strided_dir_archive_extent",
@@ -704,24 +993,14 @@ pub fn validate_in_rom(rom: &[u8], offset: usize, len: usize) -> Result<()> {
             available: rom.len().saturating_sub(offset),
         });
     }
-    if validate_in_rom_direct(rom, offset, len).is_ok() {
-        return Ok(());
-    }
-    for sub in crate::scan_multicart_subroms(rom) {
-        let Some(sub_end) = sub.offset.checked_add(sub.length) else {
-            continue;
-        };
-        if sub_end <= rom.len() && offset >= sub.offset && end <= sub_end {
-            let sub_slice = &rom[sub.offset..sub_end];
-            if validate_in_rom_direct(sub_slice, offset - sub.offset, len).is_ok() {
-                return Ok(());
-            }
+    let slice = &rom[offset..end];
+    if let Ok(arch) = parse(slice) {
+        let repacked = arch.to_bytes()?;
+        if repacked == slice[..arch.consumed_end()] {
+            return Ok(());
         }
     }
-    Err(Error::InvalidField {
-        what: "strided_dir_archive_extent",
-        value: offset as u64,
-    })
+    StridedDirIndex::build(rom).validate(rom, offset, len)
 }
 
 #[cfg(test)]
@@ -801,5 +1080,105 @@ mod tests {
         let rom = vec![0u8; 0x1000];
         assert!(validate_in_rom(&rom, usize::MAX, 1).is_err());
         assert!(validate_in_rom(&rom, 1, usize::MAX).is_err());
+    }
+
+    #[test]
+    fn slices_unclaimed_members_and_rejects_adversarial_slices() {
+        let mut rom = vec![0u8; 0x200];
+        let base = rom.len();
+        let stride = 16usize;
+        let sizes: [u32; 8] = [512, 768, 640, 1024, 520, 800, 600, 900];
+        let tbl_len = sizes.len() * stride;
+        let mut member_starts = Vec::new();
+        let mut cur_off = tbl_len as u32;
+        for (idx, &sz) in sizes.iter().enumerate() {
+            member_starts.push(base + cur_off as usize);
+            rom.extend_from_slice(&cur_off.to_le_bytes());
+            rom.extend_from_slice(&sz.to_le_bytes());
+            rom.extend_from_slice(&(idx as u32).to_le_bytes());
+            rom.extend_from_slice(&0x000F_0010u32.to_le_bytes());
+            cur_off += sz;
+        }
+        let payload_len: usize = sizes.iter().map(|&s| s as usize).sum();
+        for i in 0..payload_len {
+            rom.push(((i * 37) ^ 0x5A) as u8);
+        }
+        let trailing_garbage_off = rom.len();
+        rom.extend_from_slice(&[0xA5; 512]);
+
+        let hits = scan_strided_dir_archives(&rom);
+        assert_eq!(hits.len(), 1);
+        let ext = &hits[0];
+
+        // Claim a slice inside member 2 and a slice covering member 5.
+        let claimed = [
+            (member_starts[2] + 16, member_starts[2] + 128),
+            (member_starts[5], member_starts[5] + sizes[5] as usize),
+        ];
+        let slices = slice_unclaimed_member_extents(&rom, ext, &claimed);
+        assert_eq!(slices.len(), 3);
+        // Run 0: table + members 0..=1
+        assert_eq!(slices[0].offset, base);
+        assert_eq!(slices[0].offset + slices[0].size, member_starts[2]);
+        assert_eq!(slices[0].subkind, "strided_member_slice");
+        // Run 1: members 3..=4
+        assert_eq!(slices[1].offset, member_starts[3]);
+        assert_eq!(slices[1].offset + slices[1].size, member_starts[5]);
+        // Run 2: member 6 (conservative extent stops at member_starts[7])
+        assert_eq!(slices[2].offset, member_starts[6]);
+        assert_eq!(slices[2].offset + slices[2].size, member_starts[7]);
+
+        for s in &slices {
+            validate_in_rom(&rom, s.offset, s.size).expect("valid coalesced member slice");
+        }
+
+        // Adversarial checks: unaligned start, unaligned end, out-of-bounds, garbage, zero-len.
+        assert!(validate_in_rom(&rom, slices[1].offset + 4, slices[1].size - 4).is_err());
+        assert!(validate_in_rom(&rom, slices[1].offset, slices[1].size - 4).is_err());
+        assert!(validate_in_rom(&rom, slices[2].offset, slices[2].size + 16).is_err());
+        assert!(validate_in_rom(&rom, trailing_garbage_off, 256).is_err());
+        assert!(validate_in_rom(&rom, slices[0].offset, 0).is_err());
+    }
+
+    #[test]
+    fn slices_detached_abs_ptr_members_and_validates_strictly() {
+        let mut rom = vec![0u8; 0x200];
+        let sizes: [u32; 8] = [600, 720, 512, 880, 640, 960, 528, 700];
+        let pay_start = 0x400usize;
+        let mut member_starts = Vec::new();
+        let mut cur_ptr = (GBA_ROM_BASE as usize + pay_start) as u32;
+        for (idx, &sz) in sizes.iter().enumerate() {
+            member_starts.push((cur_ptr as usize) - (GBA_ROM_BASE as usize));
+            rom.extend_from_slice(&sz.to_le_bytes());
+            rom.extend_from_slice(&cur_ptr.to_le_bytes());
+            rom.extend_from_slice(&(idx as u32).to_le_bytes());
+            rom.extend_from_slice(&0x3D98u32.to_le_bytes());
+            rom.extend_from_slice(&0u32.to_le_bytes());
+            cur_ptr += sz;
+        }
+        rom.resize(pay_start, 0);
+        let pay_len: usize = sizes.iter().map(|&s| s as usize).sum();
+        for i in 0..pay_len {
+            rom.push(((i * 19) ^ 0xA5) as u8);
+        }
+        rom.extend_from_slice(&[0xFF; 64]);
+
+        let hits = scan_strided_dir_archives(&rom);
+        assert_eq!(hits.len(), 2);
+        let pay_ext = &hits[1];
+        assert_eq!(pay_ext.subkind, "strided_abs_payload");
+
+        let claimed = [(member_starts[3] + 8, member_starts[3] + 64)];
+        let slices = slice_unclaimed_member_extents(&rom, pay_ext, &claimed);
+        assert_eq!(slices.len(), 2);
+        assert_eq!(slices[0].offset, member_starts[0]);
+        assert_eq!(slices[0].offset + slices[0].size, member_starts[3]);
+        assert_eq!(slices[1].offset, member_starts[4]);
+        assert_eq!(slices[1].offset + slices[1].size, member_starts[7]);
+
+        for s in &slices {
+            validate_in_rom(&rom, s.offset, s.size).expect("valid abs member slice");
+        }
+        assert!(validate_in_rom(&rom, slices[0].offset + 4, slices[0].size - 4).is_err());
     }
 }
