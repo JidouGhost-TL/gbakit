@@ -9350,8 +9350,9 @@ fn param_str<'a>(mapping: &'a AssetMapping, key: &str) -> Option<&'a str> {
 
 /// Decompress a ROM slice using any supported `compress.*` format ID or short codec alias.
 pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, String> {
-    match codec.to_ascii_lowercase().as_str() {
-        "lz77" | "bios-lz77" | "compress.bios-lz77" => decode_lz77(slice, DEFAULT_MAX_OUTPUT)
+    match codec.trim().to_ascii_lowercase().as_str() {
+        "lz77" | "bios-lz77" | "lz77-vram" | "lz77_vram" | "bios-lz77-vram"
+        | "compress.bios-lz77" => decode_lz77(slice, DEFAULT_MAX_OUTPUT)
             .map(|o| o.bytes)
             .map_err(|e| e.to_string()),
         "lz11" | "bios-lz11" | "compress.bios-lz11" => decode_lz11(slice, DEFAULT_MAX_OUTPUT)
@@ -9360,12 +9361,14 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
         "rle" | "bios-rle" | "compress.bios-rle" => decode_rle(slice, DEFAULT_MAX_OUTPUT)
             .map(|o| o.bytes)
             .map_err(|e| e.to_string()),
-        "huffman" | "bios-huffman" | "compress.bios-huffman" => {
+        "huffman" | "bios-huffman" | "huff4" | "bios-huff4" | "huffman4" | "bios-huffman4"
+        | "huff8" | "bios-huff8" | "huffman8" | "compress.bios-huffman" => {
             decode_huffman(slice, DEFAULT_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
-        "diff" | "bios-diff" | "compress.bios-diff" => {
+        "diff" | "bios-diff" | "diff8" | "bios-diff8" | "diff16" | "bios-diff16"
+        | "compress.bios-diff" => {
             decode_diff_filter(slice, DEFAULT_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
@@ -9381,7 +9384,7 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
-        "rle-excl" | "rle_excl" | "compress.rle-excl" => {
+        "rle-excl" | "rle_excl" | "rle-excl-halfword" | "compress.rle-excl" => {
             decode_rle_excl(slice, RLE_EXCL_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
@@ -9523,7 +9526,7 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
-        "vv-rle" | "vv_rle" | "studio.vv-rle-tilemap" => {
+        "vv-rle" | "vv_rle" | "compress.vv-rle" | "studio.vv-rle-tilemap" => {
             decode_vv_rle_tilemap(slice, VV_RLE_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
@@ -9599,12 +9602,12 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
-        "konami-kce-lz" | "konami_kce_lz" | "compress.konami-kce-lz" => {
+        "konami-kce-lz" | "konami_kce_lz" | "kce-lz" | "compress.konami-kce-lz" => {
             decode_konami_kce_lz(slice, KONAMI_KCE_LZ_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
         }
-        "konami-kce-lz4" | "konami_kce_lz4" | "compress.konami-kce-lz4" => {
+        "konami-kce-lz4" | "konami_kce_lz4" | "kce-lz4" | "compress.konami-kce-lz4" => {
             decode_konami_kce_lz4(slice, KONAMI_KCE_LZ4_MAX_OUTPUT)
                 .map(|o| o.bytes)
                 .map_err(|e| e.to_string())
@@ -9789,8 +9792,10 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
 ///
 /// Symmetric write-side counterpart to [`decode_compressed_slice`] for
 /// `gbakit assets replace-batch` and codec round-trip workflows.
+/// Covers 100% (83/83) of encodable registered CLI codecs plus legacy aliases;
+/// `compress.rfx-rar20` and `compress.eurocom-edl` are decode-only.
 pub fn encode_compressed_slice(codec: &str, raw: &[u8]) -> Result<Vec<u8>, String> {
-    match codec.to_ascii_lowercase().as_str() {
+    match codec.trim().to_ascii_lowercase().as_str() {
         "lz77" | "bios-lz77" | "compress.bios-lz77" => {
             gba_compress::encode_lz77(raw).map_err(|e| e.to_string())
         }
@@ -9803,109 +9808,278 @@ pub fn encode_compressed_slice(codec: &str, raw: &[u8]) -> Result<Vec<u8>, Strin
         "rle" | "bios-rle" | "compress.bios-rle" => {
             gba_compress::encode_rle(raw).map_err(|e| e.to_string())
         }
-        "huffman" | "huffman8" | "bios-huffman" | "compress.bios-huffman" => {
+        "huffman" | "huff8" | "bios-huff8" | "huffman8" | "bios-huffman"
+        | "compress.bios-huffman" => {
             gba_compress::encode_huffman_8bit(raw).map_err(|e| e.to_string())
         }
-        "huffman4" | "bios-huffman4" => {
+        "huff4" | "bios-huff4" | "huffman4" | "bios-huffman4" => {
             gba_compress::encode_huffman_4bit(raw).map_err(|e| e.to_string())
         }
-        "diff" | "diff8" | "bios-diff" | "compress.bios-diff" => {
+        "diff" | "diff8" | "bios-diff" | "bios-diff8" | "compress.bios-diff" => {
             gba_compress::encode_diff8(raw).map_err(|e| e.to_string())
         }
-        "diff16" | "bios-diff16" => {
-            gba_compress::encode_diff16(raw).map_err(|e| e.to_string())
+        "diff16" | "bios-diff16" => gba_compress::encode_diff16(raw).map_err(|e| e.to_string()),
+        "hudson" | "hudson-lz" | "hudson_lz" => {
+            gba_compress::encode_hudson_lz(raw).map_err(|e| e.to_string())
         }
+        "konami" | "konami-dict" | "konami_dict" => {
+            gba_compress::encode_konami_dict(raw).map_err(|e| e.to_string())
+        }
+        "shinen" | "shinen-mode7" | "shinen_mode7" => {
+            gba_compress::encode_shinen_mode7(raw).map_err(|e| e.to_string())
+        }
+        "rle-excl" | "rle_excl" | "compress.rle-excl" => {
+            gba_compress::encode_rle_excl_byte(raw).map_err(|e| e.to_string())
+        }
+        "rle-excl-halfword" => {
+            gba_compress::encode_rle_excl_halfword(raw).map_err(|e| e.to_string())
+        }
+        "sgga" | "compress.sgga" => gba_compress::encode_sgga_raw(raw).map_err(|e| e.to_string()),
         "at4p" | "compress.at4p" => gba_compress::encode_at4p(raw).map_err(|e| e.to_string()),
+        "griptonite-m3" | "griptonite_m3" | "compress.griptonite-m3" => {
+            gba_compress::encode_griptonite_m3(raw).map_err(|e| e.to_string())
+        }
+        "griptonite-huff" | "griptonite_huff" | "compress.griptonite-huff" => {
+            gba_compress::encode_griptonite_huff(raw, 18).map_err(|e| e.to_string())
+        }
+        "sting-lz16" | "sting_lz16" | "compress.sting-lz16" => {
+            gba_compress::encode_sting_lz16(raw).map_err(|e| e.to_string())
+        }
+        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => {
+            gba_compress::encode_a2m_lzss(raw).map_err(|e| e.to_string())
+        }
+        "bpe" | "bpe-marvelous" | "bpe_marvelous" | "compress.bpe" => {
+            gba_compress::encode_bpe(raw, gba_compress::BpeSizeMode::PayloadOnly)
+                .map_err(|e| e.to_string())
+        }
+        "bpe-namco" | "bpe_namco" => {
+            gba_compress::encode_bpe(raw, gba_compress::BpeSizeMode::IncludesHeader)
+                .map_err(|e| e.to_string())
+        }
+        "natsume-le" | "natsume_le" | "compress.natsume-le" => {
+            gba_compress::encode_natsume_le(raw).map_err(|e| e.to_string())
+        }
+        "ez00" | "compress.ez00" => gba_compress::encode_ez00(raw).map_err(|e| e.to_string()),
+        "nsp8" | "compress.nsp8" => {
+            gba_compress::encode_nsp8(raw, gba_compress::Nsp8Mode::Byte8).map_err(|e| e.to_string())
+        }
+        "rnc2" | "compress.rnc2" => gba_compress::encode_rnc2(raw).map_err(|e| e.to_string()),
+        "humansoft-lz" | "humansoft_lz" | "compress.humansoft-lz" => {
+            gba_compress::encode_humansoft_lz(raw).map_err(|e| e.to_string())
+        }
+        "winkysoft-lz" | "winkysoft_lz" | "compress.winkysoft-lz" => {
+            gba_compress::encode_winkysoft_lz(raw).map_err(|e| e.to_string())
+        }
+        "lha-lh5" | "lha_lh5" | "lh5" | "compress.lha-lh5" => {
+            gba_compress::encode_lha_lh5(raw).map_err(|e| e.to_string())
+        }
+        "artoon-pack" | "artoon_pack" | "artoon-lz" | "compress.artoon-pack" => {
+            gba_compress::encode_artoon_pack(raw).map_err(|e| e.to_string())
+        }
+        "treasure-lz" | "treasure_lz" | "compress.treasure-lz" => {
+            gba_compress::encode_treasure_lz(raw).map_err(|e| e.to_string())
+        }
+        "crawfish-lznp" | "crawfish_lznp" | "lznp" | "compress.crawfish-lznp" => {
+            gba_compress::encode_crawfish_lznp(raw).map_err(|e| e.to_string())
+        }
+        "impa" | "compress.impa" => gba_compress::encode_impa(raw).map_err(|e| e.to_string()),
+        "rare-huff50" | "rare_huff50" | "compress.rare-huff50" => {
+            gba_compress::encode_rare_huff50(raw).map_err(|e| e.to_string())
+        }
+        "rare-ahuff" | "rare_ahuff" | "compress.rare-ahuff" => {
+            gba_compress::encode_rare_ahuff(raw).map_err(|e| e.to_string())
+        }
+        "jorudan-lz" | "jorudan_lz" | "compress.jorudan-lz" => {
+            gba_compress::encode_jorudan_lz(raw).map_err(|e| e.to_string())
+        }
+        "ecd-lzss" | "ecd_lzss" | "ecd" | "compress.ecd-lzss" => {
+            gba_compress::encode_ecd_lzss(raw).map_err(|e| e.to_string())
+        }
+        "culture-brain-lz" | "culture_brain_lz" | "cb-lz" | "compress.culture-brain-lz" => {
+            gba_compress::encode_culture_brain_lz(raw).map_err(|e| e.to_string())
+        }
+        "vv-rle" | "vv_rle" | "compress.vv-rle" | "studio.vv-rle-tilemap" => {
+            gba_compress::encode_vv_rle(raw).map_err(|e| e.to_string())
+        }
+        "exient-dpcm4" | "exient_dpcm4" | "audio.exient-dpcm4" => {
+            Ok(gba_compress::encode_exient_dpcm4(raw))
+        }
+        "eighting-4bpp" | "eighting_4bpp" | "compress.eighting-4bpp" => {
+            gba_compress::encode_eighting_4bpp_framed(raw).map_err(|e| e.to_string())
+        }
+        "mindseye-lz" | "mindseye_lz" | "compress.mindseye-lz" => {
+            gba_compress::encode_mindseye_lz(raw).map_err(|e| e.to_string())
+        }
+        "konami-mugenborg-lz" | "konami_mugenborg_lz" | "mugenborg-lz"
+        | "compress.konami-mugenborg-lz" => {
+            gba_compress::encode_konami_mugenborg_lz(raw).map_err(|e| e.to_string())
+        }
+        "in2games-lzss" | "in2games_lzss" | "compress.in2games-lzss" => {
+            gba_compress::encode_in2games_lzss(raw).map_err(|e| e.to_string())
+        }
+        "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
+            gba_compress::encode_shinen_lzss(raw).map_err(|e| e.to_string())
+        }
+        "visual-impact-rnc2" | "visual_impact_rnc2" | "vi-rnc2" | "compress.visual-impact-rnc2" => {
+            gba_compress::encode_visual_impact_rnc2(raw).map_err(|e| e.to_string())
+        }
+        "helixe-bitmask-rle" | "helixe_bitmask_rle" | "compress.helixe-bitmask-rle" => {
+            gba_compress::encode_helixe_bitmask_rle(raw).map_err(|e| e.to_string())
+        }
+        "razorback-pucrunch" | "razorback_pucrunch" | "compress.razorback-pucrunch" => {
+            gba_compress::encode_razorback_pucrunch(raw).map_err(|e| e.to_string())
+        }
+        "mobius-lz12" | "mobius_lz12" | "compress.mobius-lz12" => {
+            gba_compress::encode_mobius_lz12(raw).map_err(|e| e.to_string())
+        }
+        "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
+            Ok(gba_compress::encode_silicon_dreams_rle(raw))
+        }
+        "tose-70" | "tose_70" | "tose70" | "compress.tose-70" => {
+            gba_compress::encode_tose70(raw).map_err(|e| e.to_string())
+        }
+        "hudson-80" | "hudson_80" | "hudson80" | "compress.hudson-80" => {
+            gba_compress::encode_hudson80(raw).map_err(|e| e.to_string())
+        }
+        "majesco-nibble-rle" | "majesco_nibble_rle" | "compress.majesco-nibble-rle" => {
+            gba_compress::encode_majesco_nibble_rle(raw).map_err(|e| e.to_string())
+        }
+        "metro3d-rle" | "metro3d_rle" | "compress.metro3d-rle" => {
+            Ok(gba_compress::encode_metro3d_rle(raw))
+        }
+        "mobius-rle" | "mobius_rle" | "compress.mobius-rle" => {
+            gba_compress::encode_mobius_rle(raw, gba_compress::MOBIUS_RLE_DEFAULT_ROW_WIDTH)
+                .map_err(|e| e.to_string())
+        }
+        "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            Ok(gba_compress::encode_eighting_lz(raw))
+        }
+        "stellvia-f2" | "stellvia_f2" | "f2" | "compress.stellvia-f2" => {
+            gba_compress::encode_stellvia_f2(raw).map_err(|e| e.to_string())
+        }
+        "av-chas" | "av_chas" | "chas" | "compress.av-chas" => {
+            gba_compress::encode_av_chas(raw).map_err(|e| e.to_string())
+        }
+        "av-chac" | "av_chac" => gba_compress::encode_av_chac(raw).map_err(|e| e.to_string()),
+        "spd1-rle" | "spd1_rle" | "warioware-rle" | "compress.spd1-rle" => {
+            gba_compress::encode_spd1_rle(raw).map_err(|e| e.to_string())
+        }
+        "youkaidou-lzss" | "youkaidou_lzss" | "compress.youkaidou-lzss" => {
+            gba_compress::encode_youkaidou_lzss(raw).map_err(|e| e.to_string())
+        }
+        "takara-dpcm" | "takara_dpcm" | "compress.takara-dpcm" => {
+            gba_compress::encode_takara_dpcm(raw).map_err(|e| e.to_string())
+        }
+        "tonkinhouse-lz" | "tonkinhouse_lz" | "compress.tonkinhouse-lz" => {
+            gba_compress::encode_tonkinhouse_lz(raw).map_err(|e| e.to_string())
+        }
+        "konami-lzff" | "konami_lzff" | "compress.konami-lzff" => {
+            Ok(gba_compress::encode_konami_lzff(raw))
+        }
+        "tdk-be24-lz" | "tdk_be24_lz" | "compress.tdk-be24-lz" => {
+            gba_compress::encode_tdk_be24_lz(raw).map_err(|e| e.to_string())
+        }
+        "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
+            gba_compress::encode_banpresto_fc_lz(raw).map_err(|e| e.to_string())
+        }
+        "shinen-lzsh" | "shinen_lzsh" | "lzsh" | "compress.shinen-lzsh" => {
+            gba_compress::encode_shinen_lzsh(raw).map_err(|e| e.to_string())
+        }
+        "mobius-lz" | "mobius_lz" | "compress.mobius-lz" => {
+            gba_compress::encode_mobius_lz(raw).map_err(|e| e.to_string())
+        }
+        "refpack" | "qfs" | "ea-refpack" | "compress.refpack" => {
+            gba_compress::encode_refpack(raw).map_err(|e| e.to_string())
+        }
+        "raylight-pucrunch" | "raylight_pucrunch" | "compress.raylight-pucrunch" => {
+            gba_compress::encode_raylight_pucrunch(raw).map_err(|e| e.to_string())
+        }
+        "griptonite-lzrle" | "griptonite_lzrle" | "compress.griptonite-lzrle" => {
+            gba_compress::encode_griptonite_lzrle(raw).map_err(|e| e.to_string())
+        }
+        "raw-lh5" | "raw_lh5" | "lh5-raw" | "compress.raw-lh5" => {
+            gba_compress::encode_lh5_raw_framed(raw).map_err(|e| e.to_string())
+        }
+        "will-pack" | "will_pack" | "compress.will-pack" => {
+            gba_compress::encode_will_pack(raw).map_err(|e| e.to_string())
+        }
+        "ff6-lzss" | "ff6_lzss" | "compress.ff6-lzss" => {
+            gba_compress::encode_ff6_lzss(raw).map_err(|e| e.to_string())
+        }
+        "tose-mdtp" | "tose_mdtp" | "mdtp" | "compress.tose-mdtp" => {
+            gba_compress::encode_tose_mdtp(raw).map_err(|e| e.to_string())
+        }
+        "artoon-be24-lzss" | "artoon_be24_lzss" | "compress.artoon-be24-lzss" => {
+            gba_compress::encode_artoon_be24_lzss(raw).map_err(|e| e.to_string())
+        }
+        "zlib-notrailer" | "zlib_notrailer" | "compress.zlib-notrailer" => {
+            gba_compress::encode_zlib_notrailer(raw).map_err(|e| e.to_string())
+        }
+        "namco-dict13" | "namco_dict13" | "dict13" | "compress.namco-dict13" => {
+            gba_compress::encode_namco_dict13(raw).map_err(|e| e.to_string())
+        }
+        "vanguard-lzss" | "vanguard_lzss" | "compress.vanguard-lzss" => {
+            gba_compress::encode_vanguard_lzss(raw).map_err(|e| e.to_string())
+        }
+        "srw-affine" | "srw_affine" | "compress.srw-affine" => {
+            gba_compress::encode_srw_affine(raw).map_err(|e| e.to_string())
+        }
+        "konami-kce-lz" | "konami_kce_lz" | "kce-lz" | "compress.konami-kce-lz" => {
+            gba_compress::encode_konami_kce_lz(raw).map_err(|e| e.to_string())
+        }
+        "konami-kce-lz4" | "konami_kce_lz4" | "kce-lz4" | "compress.konami-kce-lz4" => {
+            gba_compress::encode_konami_kce_lz4(raw).map_err(|e| e.to_string())
+        }
         "ns-lz" | "ns_lz" | "compress.ns-lz" => {
             gba_compress::encode_ns_lz(raw).map_err(|e| e.to_string())
         }
         "capcom-rmf-lz" | "capcom_rmf_lz" | "rmf-lz" | "compress.capcom-rmf-lz" => {
             gba_compress::encode_capcom_rmf_lz(raw).map_err(|e| e.to_string())
         }
-        "will-pack" | "will_pack" | "compress.will-pack" => {
-            gba_compress::encode_will_pack(raw).map_err(|e| e.to_string())
-        }
-        "vv-rle" | "vv_rle" | "compress.vv-rle" => {
-            gba_compress::encode_vv_rle(raw).map_err(|e| e.to_string())
-        }
-        "sgga" | "compress.sgga" => gba_compress::encode_sgga_raw(raw).map_err(|e| e.to_string()),
-        "impa" | "compress.impa" => gba_compress::encode_impa(raw).map_err(|e| e.to_string()),
-        "refpack" | "compress.refpack" => {
-            gba_compress::encode_refpack(raw).map_err(|e| e.to_string())
-        }
-        "ez00" | "compress.ez00" => gba_compress::encode_ez00(raw).map_err(|e| e.to_string()),
-        "crawfish-lznp" | "crawfish_lznp" | "compress.crawfish-lznp" => {
-            gba_compress::encode_crawfish_lznp(raw).map_err(|e| e.to_string())
-        }
-        "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
-            Ok(gba_compress::encode_eighting_lz(raw))
-        }
-        "culture-brain-lz" | "culture_brain_lz" | "compress.culture-brain-lz" => {
-            gba_compress::encode_culture_brain_lz(raw).map_err(|e| e.to_string())
-        }
-        "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
-            gba_compress::encode_shinen_lzss(raw).map_err(|e| e.to_string())
-        }
-        "shinen-lzsh" | "shinen_lzsh" | "compress.shinen-lzsh" => {
-            gba_compress::encode_shinen_lzsh(raw).map_err(|e| e.to_string())
-        }
-        "ff6-lzss" | "ff6_lzss" | "compress.ff6-lzss" => {
-            gba_compress::encode_ff6_lzss(raw).map_err(|e| e.to_string())
-        }
-        "konami-kce-lz" | "konami_kce_lz" | "compress.konami-kce-lz" => {
-            gba_compress::encode_konami_kce_lz(raw).map_err(|e| e.to_string())
-        }
-        "konami-kce-lz4" | "konami_kce_lz4" | "compress.konami-kce-lz4" => {
-            gba_compress::encode_konami_kce_lz4(raw).map_err(|e| e.to_string())
-        }
-        "konami-mugenborg-lz" | "konami_mugenborg_lz" | "compress.konami-mugenborg-lz" => {
-            gba_compress::encode_konami_mugenborg_lz(raw).map_err(|e| e.to_string())
-        }
-        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => {
-            gba_compress::encode_a2m_lzss(raw).map_err(|e| e.to_string())
-        }
-        "jorudan-lz" | "jorudan_lz" | "compress.jorudan-lz" => {
-            gba_compress::encode_jorudan_lz(raw).map_err(|e| e.to_string())
-        }
-        "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
-            gba_compress::encode_banpresto_fc_lz(raw).map_err(|e| e.to_string())
-        }
-        "tonkinhouse-lz" | "tonkinhouse_lz" | "compress.tonkinhouse-lz" => {
-            gba_compress::encode_tonkinhouse_lz(raw).map_err(|e| e.to_string())
-        }
-        "youkaidou-lzss" | "youkaidou_lzss" | "compress.youkaidou-lzss" => {
-            gba_compress::encode_youkaidou_lzss(raw).map_err(|e| e.to_string())
-        }
-        "winkysoft-lz" | "winkysoft_lz" | "compress.winkysoft-lz" => {
-            gba_compress::encode_winkysoft_lz(raw).map_err(|e| e.to_string())
+        "griptonite-lzrle-v1" | "griptonite_lzrle_v1" | "compress.griptonite-lzrle-v1" => {
+            gba_compress::encode_griptonite_lzrle_v1(raw).map_err(|e| e.to_string())
         }
         "pocket-aplib" | "pocket_aplib" | "compress.pocket-aplib" => {
             gba_compress::encode_pocket_aplib(raw).map_err(|e| e.to_string())
         }
-        "visual-impact-rnc2" | "visual_impact_rnc2" | "compress.visual-impact-rnc2" => {
-            gba_compress::encode_visual_impact_rnc2(raw).map_err(|e| e.to_string())
+        "webfoot-lz" | "webfoot_lz" | "compress.webfoot-lz" => {
+            gba_compress::encode_webfoot_lz_hdr8(raw).map_err(|e| e.to_string())
         }
-        "zlib-notrailer" | "zlib_notrailer" | "compress.zlib-notrailer" => {
-            gba_compress::encode_zlib_notrailer(raw).map_err(|e| e.to_string())
+        "camelot-lz" | "camelot_lz" | "camelot-lz0" | "camelot_lz0" | "compress.camelot-lz" => {
+            gba_compress::encode_camelot_format0(raw).map_err(|e| e.to_string())
         }
-        "spd1-rle" | "spd1_rle" | "compress.spd1-rle" => {
-            gba_compress::encode_spd1_rle(raw).map_err(|e| e.to_string())
+        "camelot-lz1" | "camelot_lz1" => {
+            gba_compress::encode_camelot_format1(raw).map_err(|e| e.to_string())
         }
-        "takara-dpcm" | "takara_dpcm" | "compress.takara-dpcm" => {
-            gba_compress::encode_takara_dpcm(raw).map_err(|e| e.to_string())
+        "camelot-lz1-raw" | "camelot_lz1_raw" | "camelot-decomp3" => {
+            gba_compress::encode_camelot_format1_raw(raw).map_err(|e| e.to_string())
         }
-        "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
-            Ok(gba_compress::encode_silicon_dreams_rle(raw))
+        "camelot-lz2" | "camelot_lz2" | "camelot-lz2-mtf" => {
+            gba_compress::encode_camelot_format2(raw).map_err(|e| e.to_string())
         }
-        "stellvia-f2" | "stellvia_f2" | "compress.stellvia-f2" => {
-            gba_compress::encode_stellvia_f2(raw).map_err(|e| e.to_string())
+        "pucrunch" | "compress.pucrunch" => {
+            gba_compress::encode_pucrunch_wrapped(raw).map_err(|e| e.to_string())
         }
-        "metro3d-rle" | "metro3d_rle" | "compress.metro3d-rle" => {
-            Ok(gba_compress::encode_metro3d_rle(raw))
+        "alphadream-lz" | "alphadream_lz" | "compress.alphadream-lz" => {
+            gba_rom::formats::alphadream_lz::encode(raw).map_err(|e| e.to_string())
         }
-        "rle-excl" | "rle_excl" | "compress.rle-excl" => {
-            gba_compress::encode_rle_excl_byte(raw).map_err(|e| e.to_string())
+        "visual-impact-lz87" | "visual_impact_lz87" | "lz87" | "compress.visual-impact-lz87" => {
+            gba_rom::formats::visual_impact::ViLz87Asset::from_uncompressed(raw)
+                .and_then(|a| a.to_bytes())
+                .map_err(|e| e.to_string())
         }
+        "gzip" | "compress.gzip" => gba_rom::formats::deflate_streams::GzipStream::compress(raw)
+            .and_then(|s| s.to_bytes())
+            .map_err(|e| e.to_string()),
+        "zlib" | "compress.zlib" => gba_rom::formats::deflate_streams::ZlibStream::compress(raw)
+            .and_then(|s| s.to_bytes())
+            .map_err(|e| e.to_string()),
+        "rfx-rar20" | "rfx_rar20" | "rar20" | "compress.rfx-rar20" => Err(
+            "codec \"compress.rfx-rar20\" is decode-only (no encoder available)".into(),
+        ),
+        "eurocom-edl" | "eurocom_edl" | "edl" | "compress.eurocom-edl" => Err(
+            "codec \"compress.eurocom-edl\" is decode-only (no encoder available)".into(),
+        ),
         other => Err(format!("unsupported compression encoder {other:?}")),
     }
 }
@@ -13940,55 +14114,108 @@ mod tests {
 
     #[test]
     fn encode_and_decode_compressed_slice_write_parity() {
-        let mut payload = Vec::with_capacity(256);
+        // 384 bytes (multiple of 64, 32, 16, 8, 4, 2) with varied bytes,
+        // repeated runs, and ASCII text to exercise LZ, RLE, Huffman, BPE,
+        // tile, and affine codecs.
+        let mut payload = Vec::with_capacity(384);
         for i in 0..256u16 {
             payload.push(((i * 7 + (i / 16)) & 0xFF) as u8);
         }
-        // Repeated pattern to exercise LZ backreferences & RLE runs.
         payload.extend_from_slice(&[0x55u8; 64]);
         payload.extend_from_slice(b"GBAKIT_CODEC_ROUNDTRIP_TEST_DATA");
+        payload.extend_from_slice(&[0x00u8; 32]);
+        assert_eq!(payload.len(), 384);
 
-        let codecs = [
+        // All 83 encodable registered CLI codecs (lossless 82 + lossy audio.exient-dpcm4)
+        // plus 3 legacy CLI codecs (hudson-lz, konami-dict, shinen-mode7).
+        let lossless_codecs = [
             "compress.bios-lz77",
             "compress.bios-lz11",
             "compress.bios-rle",
             "compress.bios-huffman",
             "compress.bios-diff",
-            "compress.at4p",
-            "compress.ns-lz",
-            "compress.capcom-rmf-lz",
-            "compress.will-pack",
+            "compress.rle-excl",
             "compress.sgga",
-            "compress.impa",
-            "compress.refpack",
+            "compress.at4p",
+            "compress.griptonite-m3",
+            "compress.griptonite-huff",
+            "compress.sting-lz16",
+            "compress.a2m-lzss",
+            "compress.bpe",
+            "compress.natsume-le",
             "compress.ez00",
+            "compress.nsp8",
+            "compress.rnc2",
+            "compress.humansoft-lz",
+            "compress.winkysoft-lz",
+            "compress.lha-lh5",
+            "compress.artoon-pack",
+            "compress.treasure-lz",
             "compress.crawfish-lznp",
-            "compress.eighting-lz",
+            "compress.impa",
+            "compress.rare-huff50",
+            "compress.rare-ahuff",
+            "compress.jorudan-lz",
+            "compress.ecd-lzss",
             "compress.culture-brain-lz",
+            "studio.vv-rle-tilemap",
+            "compress.eighting-4bpp",
+            "compress.mindseye-lz",
+            "compress.konami-mugenborg-lz",
+            "compress.in2games-lzss",
             "compress.shinen-lzss",
+            "compress.visual-impact-rnc2",
+            "compress.helixe-bitmask-rle",
+            "compress.razorback-pucrunch",
+            "compress.mobius-lz12",
+            "compress.silicon-dreams-rle",
+            "compress.tose-70",
+            "compress.hudson-80",
+            "compress.majesco-nibble-rle",
+            "compress.metro3d-rle",
+            "compress.mobius-rle",
+            "compress.eighting-lz",
+            "compress.stellvia-f2",
+            "compress.av-chas",
+            "compress.spd1-rle",
+            "compress.youkaidou-lzss",
+            "compress.takara-dpcm",
+            "compress.tonkinhouse-lz",
+            "compress.konami-lzff",
+            "compress.tdk-be24-lz",
+            "compress.banpresto-fc-lz",
             "compress.shinen-lzsh",
+            "compress.mobius-lz",
+            "compress.refpack",
+            "compress.raylight-pucrunch",
+            "compress.griptonite-lzrle",
+            "compress.raw-lh5",
+            "compress.will-pack",
             "compress.ff6-lzss",
+            "compress.tose-mdtp",
+            "compress.artoon-be24-lzss",
+            "compress.zlib-notrailer",
+            "compress.vanguard-lzss",
             "compress.konami-kce-lz",
             "compress.konami-kce-lz4",
-            "compress.konami-mugenborg-lz",
-            "compress.a2m-lzss",
-            "compress.jorudan-lz",
-            "compress.banpresto-fc-lz",
-            "compress.tonkinhouse-lz",
-            "compress.youkaidou-lzss",
-            "compress.winkysoft-lz",
+            "compress.ns-lz",
+            "compress.capcom-rmf-lz",
+            "compress.griptonite-lzrle-v1",
             "compress.pocket-aplib",
-            "compress.visual-impact-rnc2",
-            "compress.zlib-notrailer",
-            "compress.spd1-rle",
-            "compress.takara-dpcm",
-            "compress.silicon-dreams-rle",
-            "compress.stellvia-f2",
-            "compress.metro3d-rle",
-            "compress.rle-excl",
+            "compress.webfoot-lz",
+            "compress.camelot-lz",
+            "compress.pucrunch",
+            "compress.alphadream-lz",
+            "compress.visual-impact-lz87",
+            "compress.gzip",
+            "compress.zlib",
+            // Legacy CLI codecs
+            "hudson-lz",
+            "konami-dict",
+            "shinen-mode7",
         ];
 
-        for codec in codecs {
+        for codec in lossless_codecs {
             let encoded = encode_compressed_slice(codec, &payload)
                 .unwrap_or_else(|e| panic!("encode_compressed_slice({codec}) failed: {e}"));
             let decoded = decode_compressed_slice(codec, &encoded)
@@ -13996,6 +14223,49 @@ mod tests {
             assert_eq!(
                 decoded, payload,
                 "round-trip mismatch for codec {codec}"
+            );
+        }
+
+        // 13-bit u16-LE dictionary payload (valid code range 0x0000..=0x1FFE).
+        let mut dict13_payload = Vec::with_capacity(256);
+        for i in 0..128u16 {
+            let code = (i * 53) % 0x1FFE;
+            dict13_payload.extend_from_slice(&code.to_le_bytes());
+        }
+        let dict13_enc = encode_compressed_slice("compress.namco-dict13", &dict13_payload)
+            .expect("encode compress.namco-dict13");
+        let dict13_dec = decode_compressed_slice("compress.namco-dict13", &dict13_enc)
+            .expect("decode compress.namco-dict13");
+        assert_eq!(dict13_dec, dict13_payload);
+
+        // SRW affine 12-byte slot update records: [tick_lo, tick_hi (<=0x07FF), slot (0..=63), carry, m0..m7].
+        let mut srw_payload = Vec::with_capacity(12 * 8);
+        for i in 0..8u16 {
+            srw_payload.extend_from_slice(&(i * 4).to_le_bytes());
+            srw_payload.push((i % 16) as u8);
+            srw_payload.push(0);
+            srw_payload.extend_from_slice(&[0x00, 0x01, 0x00, 0x00, 0x00, 0x00, (i as u8), 0x01]);
+        }
+        let srw_enc = encode_compressed_slice("compress.srw-affine", &srw_payload)
+            .expect("encode compress.srw-affine");
+        let srw_dec = decode_compressed_slice("compress.srw-affine", &srw_enc)
+            .expect("decode compress.srw-affine");
+        assert_eq!(srw_dec, srw_payload);
+
+        // Lossy 4-bit DPCM codec: verify encode -> decode produces valid same-length PCM output.
+        let dpcm_enc = encode_compressed_slice("audio.exient-dpcm4", &payload)
+            .expect("encode audio.exient-dpcm4");
+        let dpcm_dec = decode_compressed_slice("audio.exient-dpcm4", &dpcm_enc)
+            .expect("decode audio.exient-dpcm4");
+        assert_eq!(dpcm_dec.len(), payload.len());
+
+        // Decode-only codecs must return a clear decode-only error on encode.
+        for decode_only in ["compress.rfx-rar20", "compress.eurocom-edl"] {
+            let err = encode_compressed_slice(decode_only, &payload)
+                .expect_err(&format!("{decode_only} should be decode-only"));
+            assert!(
+                err.contains("decode-only"),
+                "expected decode-only error for {decode_only}, got: {err}"
             );
         }
     }
