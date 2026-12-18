@@ -3,7 +3,7 @@
 //!
 //! ## Clean-Room Structural Verification
 //! Covers GBA studio asset banks whose `u32` pointer array (`stride = 4`) or fixed-stride
-//! descriptor table (`stride ∈ {8, 12, 16, 20, 24}` bytes) resides in `.rodata` or a master
+//! descriptor table (`stride ∈ {8, 12, 16, 20, 24, 28, 32}` bytes) resides in `.rodata` or a master
 //! index block while pointing to a contiguous, 4-byte-aligned non-code payload region
 //! `[ptrs[0] .. ptrs[k - 1]]` in ROM (`>= 512 KiB` into the ROM / multicart sub-ROM).
 //!
@@ -30,6 +30,7 @@ use super::{DetectedFormatExtent, FORMAT_ID_DETACHED_PTR_BANK};
 use crate::{HEADER_SIZE, MAX_ROM_SIZE};
 
 const GBA_ROM_BASE: u32 = 0x0800_0000;
+const GBA_ROM_MAX: u32 = GBA_ROM_BASE + MAX_ROM_SIZE as u32;
 const STRIDES_U32: [usize; 8] = [1, 2, 3, 4, 5, 6, 7, 8];
 const MIN_ENTRIES_PACKED: usize = 12;
 const MIN_ENTRIES_STRIDED: usize = 10;
@@ -43,7 +44,7 @@ const MAX_PAYLOAD_SPAN: usize = 4 * 1024 * 1024;
 /// Parsed self-contained detached pointer bank (for standalone slice validation).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DetachedPtrBank {
-    /// Stride between consecutive pointers in bytes (`4..=24`).
+    /// Stride between consecutive pointers in bytes (`4..=32`).
     pub stride_bytes: usize,
     /// Monotonically non-decreasing absolute GBA ROM pointers.
     pub pointers: Vec<u32>,
@@ -368,7 +369,9 @@ pub fn scan_detached_ptr_banks(rom: &[u8]) -> Vec<DetectedFormatExtent> {
     if subroms.len() > 1 {
         let mut out = Vec::new();
         for sub in subroms {
-            let end = (sub.offset + sub.length).min(rom.len());
+            let Some(end) = sub.offset.checked_add(sub.length).map(|e| e.min(rom.len())) else {
+                continue;
+            };
             if end <= sub.offset {
                 continue;
             }
@@ -412,7 +415,7 @@ pub fn parse(slice: &[u8]) -> Result<DetachedPtrBank> {
             continue;
         }
         let w0 = u32_at(slice, 0)?;
-        if w0 < GBA_ROM_BASE || (w0 & 3) != 0 {
+        if !(GBA_ROM_BASE..GBA_ROM_MAX).contains(&w0) || (w0 & 3) != 0 {
             continue;
         }
         let mut ptrs = vec![w0];
@@ -421,7 +424,7 @@ pub fn parse(slice: &[u8]) -> Result<DetachedPtrBank> {
         let mut idx = 1usize;
         while idx < MAX_ENTRIES && (idx + 1) * stride_bytes <= slice.len() {
             let wj = u32_at(slice, idx * stride_bytes)?;
-            if wj < prev || (wj & 3) != 0 || wj - prev > MAX_ENTRY_STRIDE {
+            if wj < prev || wj >= GBA_ROM_MAX || (wj & 3) != 0 || wj - prev > MAX_ENTRY_STRIDE {
                 break;
             }
             if wj > prev {
@@ -454,7 +457,7 @@ pub fn parse(slice: &[u8]) -> Result<DetachedPtrBank> {
 
 /// Validate a `studio.detached-ptr-bank` extent inside its parent ROM image.
 pub fn validate_in_rom(rom: &[u8], offset: usize, len: usize) -> Result<()> {
-    let end = offset.checked_add(len).filter(|&e| e <= rom.len()).ok_or(Error::Truncated {
+    let _end = offset.checked_add(len).filter(|&e| e <= rom.len()).ok_or(Error::Truncated {
         offset,
         needed: len,
         available: rom.len().saturating_sub(offset),
@@ -464,12 +467,6 @@ pub fn validate_in_rom(rom: &[u8], offset: usize, len: usize) -> Result<()> {
         .any(|e| e.offset == offset && e.size == len)
     {
         return Ok(());
-    }
-    let slice = &rom[offset..end];
-    if let Ok(bank) = parse(slice) {
-        if bank.consumed_end() == len && bank.to_bytes()? == slice {
-            return Ok(());
-        }
     }
     Err(Error::InvalidField {
         what: "detached_ptr_bank_in_rom",
@@ -532,5 +529,25 @@ mod tests {
             cur += sz;
         }
         assert!(scan_detached_ptr_banks(&rom).is_empty());
+    }
+
+    #[test]
+    fn rejects_out_of_bus_range_pointers_in_parse_and_validate_in_rom() {
+        let mut fake = Vec::new();
+        let mut ptr = 0xF000_0000u32;
+        for _ in 0..16 {
+            fake.extend_from_slice(&ptr.to_le_bytes());
+            ptr += 512;
+        }
+        fake.resize(16 * 4 + (15 * 512), 0x42);
+
+        // Standalone parse must reject pointers >= 0x0A00_0000.
+        assert!(parse(&fake).is_err());
+
+        // validate_in_rom must also reject it without falling back to standalone parse.
+        let mut rom = vec![0xFFu8; 0x10_0000];
+        let off = 0x9_0000usize;
+        rom[off..off + fake.len()].copy_from_slice(&fake);
+        assert!(validate_in_rom(&rom, off, fake.len()).is_err());
     }
 }

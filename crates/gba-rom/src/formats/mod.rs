@@ -1466,8 +1466,15 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_CHUNSOFT_SIRO => {
             let asset = chunsoft_siro::parse(slice).map_err(|e| e.to_string())?;
+            if asset.consumed_end() != slice.len() {
+                return Err(format!(
+                    "{format_id}: consumed {} bytes != claimed extent {} bytes",
+                    asset.consumed_end(),
+                    slice.len()
+                ));
+            }
             let repacked = asset.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..asset.consumed_end()], &repacked)
+            check_roundtrip(format_id, slice, &repacked)
         }
         FORMAT_ID_GRIPTONITE_GFX => {
             let asset = griptonite_gfx::parse(slice).map_err(|e| e.to_string())?;
@@ -1969,18 +1976,39 @@ pub fn validate_studio_format_slice(format_id: &str, slice: &[u8]) -> Result<(),
         }
         FORMAT_ID_REL_OFFSET_BANK_ALIGN2 => {
             let bank = rel_offset_bank_align2::parse(slice).map_err(|e| e.to_string())?;
+            if bank.consumed_end() != slice.len() {
+                return Err(format!(
+                    "{format_id}: consumed {} bytes != claimed extent {} bytes",
+                    bank.consumed_end(),
+                    slice.len()
+                ));
+            }
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+            check_roundtrip(format_id, slice, &repacked)
         }
         FORMAT_ID_VV_HEADERED_BANK => {
             let bank = vv_headered_bank::parse(slice).map_err(|e| e.to_string())?;
+            if bank.consumed_end() != slice.len() {
+                return Err(format!(
+                    "{format_id}: consumed {} bytes != claimed extent {} bytes",
+                    bank.consumed_end(),
+                    slice.len()
+                ));
+            }
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+            check_roundtrip(format_id, slice, &repacked)
         }
         FORMAT_ID_DETACHED_PTR_BANK => {
             let bank = detached_ptr_bank::parse(slice).map_err(|e| e.to_string())?;
+            if bank.consumed_end() != slice.len() {
+                return Err(format!(
+                    "{format_id}: consumed {} bytes != claimed extent {} bytes",
+                    bank.consumed_end(),
+                    slice.len()
+                ));
+            }
             let repacked = bank.to_bytes().map_err(|e| e.to_string())?;
-            check_roundtrip(format_id, &slice[..bank.consumed_end()], &repacked)
+            check_roundtrip(format_id, slice, &repacked)
         }
         FORMAT_ID_GRIPTONITE_SPRITE_METAFIRST => griptonite_sprite_metafirst::validate(slice),
         FORMAT_ID_POCKET_APLIB => pocket_aplib::validate(slice),

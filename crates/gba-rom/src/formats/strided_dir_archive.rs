@@ -691,12 +691,28 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, len: usize) -> Result<()> {
 /// Validate an emitted `studio.strided-dir-archive` extent in the context of its full ROM image
 /// (with bank-switched multi-cart sub-ROM fallback).
 pub fn validate_in_rom(rom: &[u8], offset: usize, len: usize) -> Result<()> {
+    let Some(end) = offset.checked_add(len) else {
+        return Err(Error::InvalidField {
+            what: "strided_dir_archive_extent",
+            value: offset as u64,
+        });
+    };
+    if end > rom.len() {
+        return Err(Error::Truncated {
+            offset,
+            needed: len,
+            available: rom.len().saturating_sub(offset),
+        });
+    }
     if validate_in_rom_direct(rom, offset, len).is_ok() {
         return Ok(());
     }
     for sub in crate::scan_multicart_subroms(rom) {
-        if offset >= sub.offset && offset + len <= sub.offset + sub.length {
-            let sub_slice = &rom[sub.offset..sub.offset + sub.length];
+        let Some(sub_end) = sub.offset.checked_add(sub.length) else {
+            continue;
+        };
+        if sub_end <= rom.len() && offset >= sub.offset && end <= sub_end {
+            let sub_slice = &rom[sub.offset..sub_end];
             if validate_in_rom_direct(sub_slice, offset - sub.offset, len).is_ok() {
                 return Ok(());
             }
@@ -778,5 +794,12 @@ mod tests {
         for h in &hits {
             validate_in_rom(&rom, h.offset, h.size).expect("validate_in_rom");
         }
+    }
+
+    #[test]
+    fn validate_in_rom_handles_usize_max_without_overflow() {
+        let rom = vec![0u8; 0x1000];
+        assert!(validate_in_rom(&rom, usize::MAX, 1).is_err());
+        assert!(validate_in_rom(&rom, 1, usize::MAX).is_err());
     }
 }

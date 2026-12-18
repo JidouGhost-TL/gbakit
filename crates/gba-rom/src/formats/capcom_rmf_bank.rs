@@ -336,12 +336,28 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> 
 /// Validate a `studio.capcom-rmf-bank` descriptor table or compressed LZ data bank extent inside
 /// `rom` (with bank-switched multi-cart sub-ROM fallback).
 pub fn validate_in_rom(rom: &[u8], offset: usize, size: usize) -> Result<()> {
+    let Some(end) = offset.checked_add(size) else {
+        return Err(Error::InvalidField {
+            what: "capcom-rmf-bank validate_in_rom failed",
+            value: offset as u64,
+        });
+    };
+    if end > rom.len() {
+        return Err(Error::Truncated {
+            offset,
+            needed: size,
+            available: rom.len().saturating_sub(offset),
+        });
+    }
     if validate_in_rom_direct(rom, offset, size).is_ok() {
         return Ok(());
     }
     for sub in crate::scan_multicart_subroms(rom) {
-        if offset >= sub.offset && offset.saturating_add(size) <= sub.offset + sub.length {
-            let sub_slice = &rom[sub.offset..sub.offset + sub.length];
+        let Some(sub_end) = sub.offset.checked_add(sub.length) else {
+            continue;
+        };
+        if sub_end <= rom.len() && offset >= sub.offset && end <= sub_end {
+            let sub_slice = &rom[sub.offset..sub_end];
             if validate_in_rom_direct(sub_slice, offset - sub.offset, size).is_ok() {
                 return Ok(());
             }

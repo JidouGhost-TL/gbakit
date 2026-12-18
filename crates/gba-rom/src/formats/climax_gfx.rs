@@ -471,13 +471,29 @@ fn validate_in_rom_direct(rom: &[u8], offset: usize, size: usize) -> Result<()> 
 /// Validate a `studio.climax-gfx-bundle` extent (main bundle or companion frame-pointer table)
 /// in-place in `rom` at `[offset .. offset + size)` with byte-identical `to_bytes()` round-trip.
 pub fn validate_in_rom(rom: &[u8], offset: usize, size: usize) -> Result<()> {
+    let Some(end) = offset.checked_add(size) else {
+        return Err(Error::InvalidField {
+            what: "climax_gfx_validate_in_rom_failed",
+            value: offset as u64,
+        });
+    };
+    if end > rom.len() {
+        return Err(Error::Truncated {
+            offset,
+            needed: size,
+            available: rom.len().saturating_sub(offset),
+        });
+    }
     if validate_in_rom_direct(rom, offset, size).is_ok() {
         return Ok(());
     }
     // Fallback for bank-switched multi-cart sub-ROMs.
     for sub in crate::scan_multicart_subroms(rom) {
-        if offset >= sub.offset && offset + size <= sub.offset + sub.length {
-            let sub_slice = &rom[sub.offset..sub.offset + sub.length];
+        let Some(sub_end) = sub.offset.checked_add(sub.length) else {
+            continue;
+        };
+        if sub_end <= rom.len() && offset >= sub.offset && end <= sub_end {
+            let sub_slice = &rom[sub.offset..sub_end];
             if validate_in_rom_direct(sub_slice, offset - sub.offset, size).is_ok() {
                 return Ok(());
             }
