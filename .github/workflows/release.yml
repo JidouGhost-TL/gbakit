@@ -1,0 +1,130 @@
+name: Publish approved release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful release-candidate.yml run ID
+        required: true
+        type: string
+      artifact_id:
+        description: Approved immutable candidate artifact ID
+        required: true
+        type: string
+      tag:
+        description: Approved version tag (e.g. v0.2.9)
+        required: true
+        type: string
+      receipt:
+        description: Owner sign-off receipt path on main (e.g. release-approvals/v0.2.9.json)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.repository == 'JidouGhost-TL/gbakit' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Validate tag, owner sign-off receipt, and candidate bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RECEIPT: ${{ inputs.receipt }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "error: invalid release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          if [ ! -f "$RECEIPT" ]; then
+            echo "error: owner sign-off receipt missing on main: $RECEIPT" >&2
+            exit 1
+          fi
+          python3 -B tools/check-release.py --json
+          mkdir -p "$RUNNER_TEMP/candidate"
+          gh api "repos/${REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" > "$RUNNER_TEMP/candidate.zip"
+          unzip -q "$RUNNER_TEMP/candidate.zip" -d "$RUNNER_TEMP/candidate"
+          python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/candidate" --json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = json.loads((Path(os.environ["RUNNER_TEMP"]) / "candidate" / "candidate-manifest.json").read_text())
+          if str(manifest.get("run_id")) != str(os.environ["RUN_ID"]):
+              raise SystemExit(f"run_id mismatch: manifest={manifest.get('run_id')} input={os.environ['RUN_ID']}")
+          if len(manifest.get("archives", [])) != 4:
+              raise SystemExit("candidate-manifest.json must contain all 4 target archives")
+          tag = os.environ["RELEASE_TAG"]
+          for a in manifest["archives"]:
+              if f"gbakit-{tag}-" not in a["name"]:
+                  raise SystemExit(f"Archive {a['name']} does not match tag {tag}")
+          print("Validated candidate manifest for", tag)
+          PY
+
+  publish:
+    needs: validate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Promote exact approved candidate bytes to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RECEIPT: ${{ inputs.receipt }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/candidate"
+          gh api "repos/${REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" > "$RUNNER_TEMP/candidate.zip"
+          unzip -q "$RUNNER_TEMP/candidate.zip" -d "$RUNNER_TEMP/candidate"
+          python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/candidate" --json
+          gh release create "$RELEASE_TAG" \
+            "$RUNNER_TEMP/candidate/"*.tar.gz \
+            "$RUNNER_TEMP/candidate/"*.zip \
+            "$RUNNER_TEMP/candidate/SHA256SUMS" \
+            "$RUNNER_TEMP/candidate/candidate-manifest.json" \
+            --repo "$REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "gbakit ${RELEASE_TAG}" \
+            --notes "Verified release promoted from immutable candidate artifact ${ARTIFACT_ID} (receipt: ${RECEIPT})."
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify published release assets and SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/published"
+          gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --dir "$RUNNER_TEMP/published"
+          python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/published" --json

@@ -2,8 +2,8 @@
 
 Reference for `gbakit`'s automated CI gates, synthetic CLI smoke suite, Browser Workbench WASM + Playwright E2E verification, and offline release bundle checks.
 
-- **Scripts:** `tools/check-release.py`, `tools/release-smoke.py`, `web/scripts/audit-site.mjs`, `web/e2e/run-all.mjs`
-- **CI Workflow:** `.github/workflows/ci.yml`
+- **Scripts:** `tools/check-release.py`, `tools/release-smoke.py`, `scripts/release-candidate-consumer.py`, `scripts/public-release-consumer.py`, `scripts/build_public_api.py`, `site/scripts/audit-site.mjs`, `web/scripts/audit-site.mjs`, `web/e2e/run-all.mjs`
+- **CI Workflows:** `.github/workflows/ci.yml`, `.github/workflows/release-candidate.yml`, `.github/workflows/native-candidate-consumer.yml`, `.github/workflows/release.yml`, `.github/workflows/public-release-consumer.yml`, `.github/workflows/deploy-pages.yml`
 
 ---
 

@@ -1,0 +1,213 @@
+name: Release candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Full 40-char main commit SHA to qualify
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_COMMIT: ${{ inputs.source_commit }}
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: release-candidate-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    if: github.repository == 'JidouGhost-TL/gbakit' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify pinned source commit
+        run: |
+          if [ "$GITHUB_SHA" != "$SOURCE_COMMIT" ]; then
+            echo "error: GITHUB_SHA ($GITHUB_SHA) != source_commit ($SOURCE_COMMIT)" >&2
+            exit 1
+          fi
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Repository and release integrity gate
+        run: python3 -B tools/check-release.py --json
+      - name: Run workspace tests and clippy
+        run: |
+          cargo test --workspace --locked
+          cargo clippy --workspace --all-targets -- -D warnings
+      - name: Build, smoke-test, and package Linux x86_64 binary
+        run: |
+          cargo build --locked --release -p gbakit-cli --bin gbakit --target x86_64-unknown-linux-gnu
+          BIN="target/x86_64-unknown-linux-gnu/release/gbakit"
+          python3 -B tools/release-smoke.py --bin "$BIN" --json
+          VERSION="$("$BIN" --version --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])')"
+          STAGE="$RUNNER_TEMP/stage-linux/gbakit-v${VERSION}-x86_64-unknown-linux-gnu"
+          OUT="$RUNNER_TEMP/release-linux"
+          mkdir -p "$STAGE" "$OUT"
+          cp "$BIN" LICENSE-MIT LICENSE-APACHE README.md "$STAGE/"
+          tar -C "$RUNNER_TEMP/stage-linux" -czf "$OUT/gbakit-v${VERSION}-x86_64-unknown-linux-gnu.tar.gz" "gbakit-v${VERSION}-x86_64-unknown-linux-gnu"
+          sha256sum "$BIN" | awk '{print $1}' > "$OUT/executable.sha256"
+      - name: Store Linux candidate archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-x86_64-unknown-linux-gnu-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release-linux/
+          if-no-files-found: error
+          retention-days: 7
+
+  native-cli:
+    if: github.repository == 'JidouGhost-TL/gbakit' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            executable: gbakit.exe
+            archive_ext: zip
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            executable: gbakit
+            archive_ext: tar.gz
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+            executable: gbakit
+            archive_ext: tar.gz
+    runs-on: ${{ matrix.runner }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.13'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Verify pinned source commit and repository integrity
+        run: |
+          if ($env:GITHUB_SHA -cne $env:SOURCE_COMMIT) {
+            throw "GITHUB_SHA ($env:GITHUB_SHA) != source_commit ($env:SOURCE_COMMIT)"
+          }
+          python -B tools/check-release.py --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build, smoke-test, and package native CLI
+        env:
+          TARGET: ${{ matrix.target }}
+          BINARY: ${{ matrix.executable }}
+          ARCHIVE_EXT: ${{ matrix.archive_ext }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo build --locked --release -p gbakit-cli --bin gbakit --target $env:TARGET
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bin = "target/$env:TARGET/release/$env:BINARY"
+          python -B tools/release-smoke.py --bin $bin --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $verJson = & $bin --version --json | ConvertFrom-Json
+          $ver = $verJson.version
+          $pkgName = "gbakit-v$ver-$env:TARGET"
+          $stageRoot = Join-Path $env:RUNNER_TEMP "stage-$env:TARGET"
+          $stageDir = Join-Path $stageRoot $pkgName
+          $outDir = Join-Path $env:RUNNER_TEMP "native-cli"
+          New-Item -ItemType Directory -Force -Path $stageDir, $outDir | Out-Null
+          Copy-Item $bin, 'LICENSE-MIT', 'LICENSE-APACHE', 'README.md' $stageDir
+          if ($env:ARCHIVE_EXT -eq 'zip') {
+            Compress-Archive -Path $stageDir -DestinationPath (Join-Path $outDir "$pkgName.zip") -Force
+          } else {
+            tar -C $stageRoot -czf (Join-Path $outDir "$pkgName.tar.gz") $pkgName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          (Get-FileHash -Algorithm SHA256 $bin).Hash.ToLowerInvariant() | Set-Content -NoNewline (Join-Path $outDir 'executable.sha256')
+      - name: Store tested native archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-${{ matrix.target }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/native-cli/
+          if-no-files-found: error
+          retention-days: 7
+
+  candidate:
+    needs: [linux, native-cli]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: cli-*-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/downloaded
+      - name: Assemble candidate bundle, SHA256SUMS, and manifest
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil
+          from pathlib import Path
+
+          dl = Path(os.environ["RUNNER_TEMP"]) / "downloaded"
+          out = Path(os.environ["RUNNER_TEMP"]) / "assembled"
+          out.mkdir(parents=True, exist_ok=True)
+
+          archives = []
+          for d in sorted(dl.iterdir()):
+              if not d.is_dir():
+                  continue
+              exe_sha = (d / "executable.sha256").read_text(encoding="utf-8").strip()
+              for f in sorted(d.iterdir()):
+                  if f.name.endswith((".tar.gz", ".zip")):
+                      dst = out / f.name
+                      shutil.copy2(f, dst)
+                      arch_sha = hashlib.sha256(dst.read_bytes()).hexdigest()
+                      archives.append({
+                          "name": f.name,
+                          "bytes": dst.stat().st_size,
+                          "archive_sha256": arch_sha,
+                          "executable_sha256": exe_sha,
+                      })
+
+          if len(archives) != 4:
+              raise SystemExit(f"Expected 4 target archives, got {len(archives)}")
+
+          manifest = {
+              "schema": "gbakit.release-candidate.v1",
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "source_commit": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "archives": archives,
+          }
+          (out / "candidate-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+
+          sums = []
+          for f in sorted(out.iterdir()):
+              if f.is_file() and f.name != "SHA256SUMS":
+                  digest = hashlib.sha256(f.read_bytes()).hexdigest()
+                  sums.append(f"{digest}  {f.name}")
+          (out / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+          PY
+          python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/assembled" --json
+      - name: Store immutable candidate packet
+        id: packet
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/assembled/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Candidate coordinates
+        env:
+          ARTIFACT_ID: ${{ steps.packet.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.packet.outputs.artifact-digest }}
+        run: |
+          printf 'Candidate artifact: %s\nDigest: %s\nSource commit: %s\n' \
+            "$ARTIFACT_ID" "$ARTIFACT_DIGEST" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

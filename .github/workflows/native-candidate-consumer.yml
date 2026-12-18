@@ -1,0 +1,97 @@
+name: Independently consume the exact gbakit candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      artifact_id:
+        description: Immutable candidate artifact ID from release-candidate.yml
+        required: true
+        type: string
+
+permissions:
+  actions: read
+
+jobs:
+  native-consumer:
+    if: github.repository == 'JidouGhost-TL/gbakit' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    env:
+      CONSUMER_SHA256: 'eccf26659aec053b8b4f47a648e3fafa7fe00d8c5b42f399c8b65543c489957d'
+      ARTIFACT_ID: ${{ inputs.artifact_id }}
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            target: windows-x86_64
+            runner_arch: X64
+          - runner: macos-15
+            target: macos-arm64
+            runner_arch: ARM64
+          - runner: macos-15-intel
+            target: macos-x86_64
+            runner_arch: X64
+    steps:
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.13'
+          token: ''
+      - name: Obtain the pinned consumer harness anonymously
+        shell: pwsh
+        run: |
+          @'
+          import hashlib
+          import http.client
+          import os
+          from pathlib import Path
+          import re
+
+          sha = os.environ["GITHUB_SHA"]
+          if not re.fullmatch(r"[0-9a-f]{40}", sha):
+              raise SystemExit("Unexpected harness commit identity")
+          route = f"/JidouGhost-TL/gbakit/{sha}/scripts/release-candidate-consumer.py"
+          conn = http.client.HTTPSConnection("raw.githubusercontent.com", timeout=30)
+          try:
+              conn.request("GET", route, headers={"User-Agent": "gbakit-pinned-consumer"})
+              with conn.getresponse() as reply:
+                  data = reply.read(65537) if reply.status == 200 else b""
+          except OSError:
+              raise SystemExit("Harness source acquisition failed") from None
+          finally:
+              conn.close()
+          if len(data) > 65536 or hashlib.sha256(data).hexdigest() != os.environ["CONSUMER_SHA256"]:
+              raise SystemExit("Unexpected harness source digest")
+          with (Path(os.environ["RUNNER_TEMP"]) / "release-candidate-consumer.py").open("xb") as saved:
+              saved.write(data)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Fetch the verified candidate packet
+        shell: pwsh
+        env:
+          GBAKIT_CANDIDATE_TOKEN: ${{ github.token }}
+        run: |
+          $packet = Join-Path $env:RUNNER_TEMP "gbakit-candidate-$env:ARTIFACT_ID.zip"
+          $consumer = Join-Path $env:RUNNER_TEMP 'release-candidate-consumer.py'
+          if ((Get-FileHash -Algorithm SHA256 $consumer).Hash.ToLowerInvariant() -cne $env:CONSUMER_SHA256) {
+            throw 'Unexpected consumer digest'
+          }
+          python -B $consumer fetch --repo $env:GITHUB_REPOSITORY --artifact-id $env:ARTIFACT_ID --packet $packet
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Run the pinned binary in an isolated consumer environment
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+          EXPECTED_RUNNER_ARCH: ${{ matrix.runner_arch }}
+        run: |
+          if ($env:RUNNER_ARCH -cne $env:EXPECTED_RUNNER_ARCH) { throw 'Unexpected runner architecture' }
+          $packet = Join-Path $env:RUNNER_TEMP "gbakit-candidate-$env:ARTIFACT_ID.zip"
+          $work = Join-Path $env:RUNNER_TEMP 'gbakit independent consumer'
+          $consumer = Join-Path $env:RUNNER_TEMP 'release-candidate-consumer.py'
+          if ((Get-FileHash -Algorithm SHA256 $consumer).Hash.ToLowerInvariant() -cne $env:CONSUMER_SHA256) {
+            throw 'Unexpected consumer digest'
+          }
+          python -B $consumer replay --packet $packet --target $env:TARGET --work $work
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

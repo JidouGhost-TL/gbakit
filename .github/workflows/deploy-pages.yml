@@ -1,0 +1,71 @@
+name: Deploy Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          version: "v0.13.1"
+      - name: Build gbakit-wasm
+        run: wasm-pack build --target web --release crates/gbakit-wasm
+      - name: Install web dependencies
+        run: npm --prefix web ci
+      - name: Build GBA Browser Workbench
+        run: npm --prefix web run build
+      - name: Overlay static skills and agent guides
+        run: |
+          if [ -d site/static/skills ]; then
+            mkdir -p web/dist/skills
+            cp -a site/static/skills/. web/dist/skills/
+          fi
+          if [ -d site/static/guides ]; then
+            mkdir -p web/dist/guides
+            cp -a site/static/guides/. web/dist/guides/
+          fi
+      - name: Built-site HTML audit (audit-site.mjs)
+        run: node site/scripts/audit-site.mjs web/dist --base /gbakit --json
+      - name: Install Playwright Chromium
+        run: npx --prefix web playwright-core install chromium --with-deps
+      - name: Run Multi-Persona Playwright E2E Suite
+        run: node web/e2e/run-all.mjs
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build-and-audit
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

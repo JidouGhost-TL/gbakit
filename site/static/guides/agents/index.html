@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Agents &amp; Skills — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <nav>
+      <a href="../../index.html">Games</a>
+      <a href="../../saves/index.html">Save Formats</a>
+      <a href="../../late-game-saves.html">Late-Game Saves</a>
+      <a href="../../patches/index.html">Debug Patches</a>
+      <a href="../../debug-menus.html">Debug Gallery</a>
+      <a href="../../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../../assets/index.html">Assets &amp; Audio</a>
+      <a href="../../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../../modding-showcase.html">Modding Showcase</a>
+      <a href="../../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../../families/index.html">Families</a>
+      <a href="../../gbakit/index.html">Using gbakit</a>
+      <a href="index.html">AI Agents</a>
+      <a href="../../workbench/">Browser Workbench</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+    <p class="meta"><a href="../../index.html">&larr; Games</a> &middot; <a href="../../gbakit/index.html">Using gbakit</a></p>
+    <h1>AI Agents &amp; Skills</h1>
+    <p class="meta">Pure tool-reference skills for using <code>gbakit</code> (v0.2.9+) and the public <strong>gbakit GBA Reference JSON API</strong> across all 1,706 canonical GBA ROM families.</p>
+
+    <h2>Public JSON API</h2>
+    <p>Base URL: <code>https://jidoughost-tl.github.io/gbakit</code> &mdash; static, clean-room JSON endpoints (zero raw ROM bytes, zero authentication).</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Endpoint</th>
+          <th>Contents</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="../../data/rom-index.json"><code>/data/rom-index.json</code></a></td>
+          <td>Maps lowercase ROM SHA-256 (1,706 canonical GBA ROMs) to <code>slug</code>, <code>title</code>, <code>game_code</code>, <code>publisher</code>, <code>rom_size</code>, <code>save_media</code>, <code>save_def_id</code>, <code>asset_count</code>, <code>accounted_pct</code>, <code>asset_typed_pct</code>, <code>dark_matter_pct</code>, <code>rom_map_url</code>, <code>asset_map_url</code>.</td>
+        </tr>
+        <tr>
+          <td><code>/data/rom-maps/&lt;slug&gt;.json</code></td>
+          <td><code>gametl.rom-map.v1</code> ROM cartography map (<code>summary</code>, <code>asset_kinds</code>, <code>banks</code>, <code>top_dark_islands</code>, <code>top_hot_cdl_regions</code>).</td>
+        </tr>
+        <tr>
+          <td><code>/data/asset-maps/&lt;slug&gt;.json.gz</code></td>
+          <td>Gzipped <code>formatkit.asset-map.v1</code> asset map (top-level keys: <code>media</code>, <code>free_space</code>, <code>entries</code>). Decompress with <code>curl -fsSL ... | gunzip &gt; asset-map.json</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Downloadable AI Agent Skills</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Skill</th>
+          <th>Scope</th>
+          <th>Raw <code>SKILL.md</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong><code>gbakit-explore</code></strong></td>
+          <td>Public JSON API lookup, <code>info</code>/<code>detect</code>, <code>map verify</code>, <code>assets extract</code>/<code>export</code>, <code>gfx rip</code>, <code>table scan</code>, <code>audio scan</code>, <code>analyze trace</code></td>
+          <td><a href="../../skills/gbakit-explore.md"><code>gbakit-explore.md</code></a></td>
+        </tr>
+        <tr>
+          <td><strong><code>gbakit-translate</code></strong></td>
+          <td>Text scripts &amp; VWF fonts, <code>gba.data.schema</code> / CSV tables, <code>img-tl</code> graphic sidecars, <code>gfx replace</code>/<code>replace-map</code>, <code>rom expand</code>, BPS/IPS round-trip</td>
+          <td><a href="../../skills/gbakit-translate.md"><code>gbakit-translate.md</code></a></td>
+        </tr>
+        <tr>
+          <td><strong><code>gbakit-saves</code></strong></td>
+          <td>Backup, <code>detect</code>/<code>save probe</code>, <code>save verify</code>/<code>decode</code>/<code>inspect</code>, <code>save set</code>, <code>save export-schema</code>, <code>save fix</code>/<code>trim</code></td>
+          <td><a href="../../skills/gbakit-saves.md"><code>gbakit-saves.md</code></a></td>
+        </tr>
+        <tr>
+          <td><strong><code>gbakit-codemod</code></strong></td>
+          <td>Free-space discovery, <code>analyze trace</code>/<code>callgraph</code>, ARM7TDMI/Thumb-1 assembly, byte-guarded hunks &amp; AGB header checksum, BPS/IPS export</td>
+          <td><a href="../../skills/gbakit-codemod.md"><code>gbakit-codemod.md</code></a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Install All 4 Skills</h2>
+    <p>Copy-paste into your project root to install all 4 skills into <code>.agents/skills/</code>:</p>
+    <pre><code>mkdir -p .agents/skills
+BASE="https://jidoughost-tl.github.io/gbakit/skills"
+for s in gbakit-explore gbakit-translate gbakit-saves gbakit-codemod; do
+  curl -fsSL "$BASE/$s.md" -o ".agents/skills/$s.md"
+done</code></pre>
+  </main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>
