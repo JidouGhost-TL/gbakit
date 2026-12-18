@@ -124,9 +124,9 @@ pub fn parse_table(slice: &[u8]) -> Result<Vec<ArtSpriteFrameEntry>> {
     Ok(entries)
 }
 
-/// Parse a raw Art Sprite-Frame Bank extent slice.
+/// Parse a raw Art Sprite-Frame Bank extent slice (table `>= 32 B` or compact 4-frame payload `>= 16 B`).
 pub fn parse(slice: &[u8]) -> Result<ArtSpriteFrameBank> {
-    if slice.len() < ART_SPRITE_MIN_FRAMES * ART_SPRITE_ENTRY_LEN {
+    if slice.len() < ART_SPRITE_MIN_FRAMES * 4 {
         return Err(Error::InvalidField {
             what: "art_sprite_frame_bank_len",
             value: slice.len() as u64,

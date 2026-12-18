@@ -780,7 +780,7 @@ fn studio_format_priority(format_id: &str) -> Option<u8> {
         FORMAT_ID_MOBIUS_SFX_PCM => Some(80),
         FORMAT_ID_OFFSET_SIZE_PAIR_TABLE => Some(75),
         FORMAT_ID_PAYLOAD_REL_OFFSET_BANK => Some(74),
-        FORMAT_ID_REL_OFFSET_BANK => Some(73),
+        FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK => Some(73),
         // Generic magicless Wave Y3/Z2 containers: strictly below magic-headed archives (87..90),
         // audio banks (78..82), Wave D2 offset-table archives (73..75), and BIOS compressed
         // streams (67..76), while strictly above heuristic raw-tile/table/palette gap passes (41..58).
@@ -12984,10 +12984,18 @@ mod tests {
         assert_eq!(
             subrom_entry_priority(
                 AssetStatus::Identified,
+                Some(FORMAT_ID_ZERO_BASED_REL_OFFSET_BANK),
+                "zrel_00010000"
+            ),
+            73
+        );
+        assert_eq!(
+            subrom_entry_priority(
+                AssetStatus::Identified,
                 Some(FORMAT_ID_REL_OFFSET_BANK),
                 "rel_00010000"
             ),
-            73
+            87
         );
     }
 
