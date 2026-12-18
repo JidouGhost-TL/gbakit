@@ -170,8 +170,8 @@ def check_versions_and_pins(repo: Path, allow_unreleased_changelog: bool):
         caps_md = caps_md_path.read_text(encoding="utf-8")
         if ws_version and f"gbakit {ws_version}" not in caps_md:
             errors.append(f"CAPABILITIES.md does not mention 'gbakit {ws_version}'")
-        if fk_version and f"FormatKit `{fk_version}`" not in caps_md:
-            errors.append(f"CAPABILITIES.md does not mention 'FormatKit `{fk_version}`'")
+        if fk_version and f"FormatKit `{fk_version}`" not in caps_md and f"FormatKit {fk_version}" not in caps_md:
+            errors.append(f"CAPABILITIES.md does not mention 'FormatKit {fk_version}'")
 
     # Check CHANGELOG.md
     changelog_path = repo / "CHANGELOG.md"

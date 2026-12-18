@@ -155,6 +155,9 @@ fn looks_like_code_region(slice: &[u8]) -> bool {
         let mut thumb_push = 0usize;
         let mut thumb_pop_pc = 0usize;
         let mut arm_stmfd = 0usize;
+        let mut arm_stmfd_any = 0usize;
+        let mut arm_ldmfd_or_bx = 0usize;
+        let mut arm_al_cond = 0usize;
         let mut i = 0usize;
         while i + 2 <= w.len() {
             let lo = w[i];
@@ -164,18 +167,32 @@ fn looks_like_code_region(slice: &[u8]) -> bool {
             } else if hi == 0xBD && (lo & 0xF0) != 0 {
                 thumb_pop_pc += 1;
             }
-            if (i & 3) == 0
-                && i + 4 <= w.len()
-                && w[i + 3] == 0xE9
-                && w[i + 2] == 0x2D
-                && (w[i + 1] & 0x40) != 0
-            {
-                arm_stmfd += 1;
+            if (i & 3) == 0 && i + 4 <= w.len() {
+                let b2 = w[i + 2];
+                let b3 = w[i + 3];
+                if (b3 & 0xF0) == 0xE0 {
+                    arm_al_cond += 1;
+                }
+                let regmask = u16::from_le_bytes([w[i], w[i + 1]]);
+                if b3 == 0xE9 && b2 == 0x2D {
+                    if (w[i + 1] & 0x40) != 0 {
+                        arm_stmfd += 1;
+                    }
+                    if regmask.count_ones() >= 3 {
+                        arm_stmfd_any += 1;
+                    }
+                } else if (b3 == 0xE8 && b2 == 0xBD && regmask.count_ones() >= 3)
+                    || (b3 == 0xE1 && b2 == 0x2F && w[i + 1] == 0xFF && w[i] == 0x1E)
+                {
+                    arm_ldmfd_or_bx += 1;
+                }
             }
             i += 2;
         }
+        let words = w.len() / 4;
         (thumb_push * 1024 >= w.len() * 5 && thumb_pop_pc * 1024 >= w.len() * 4)
             || arm_stmfd * 1024 >= w.len() * 2
+            || (arm_stmfd_any >= 1 && arm_ldmfd_or_bx >= 1 && words > 0 && arm_al_cond * 5 >= words * 2)
     };
     let win = 4096usize;
     if slice.len() <= win {
