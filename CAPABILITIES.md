@@ -2,7 +2,7 @@ gbakit 0.2.9 (FormatKit 0.2.3)
 Schema: formatkit.capabilities.v1
 
 Formats:
-  - rom.agb-header [rom] (tier 3): parse, decode, edit
+  - rom.agb-header [rom] (tier 3): parse, decode, reproduce, edit
     192-byte AGB cartridge header, complement checksum, SDK save tags, trailing padding, peripheral signatures, and safe power-of-2 ROM expansion up to 32 MiB
   - rom.multiboot [rom] (tier 3): parse, decode, reproduce
     Embedded 256 KiB EWRAM MultiBoot payload scanning, extraction, and serial link server
@@ -30,15 +30,15 @@ Formats:
     Headerless Yaz0-style LZSS codec (used by Classic NES / Famicom Mini Stage 2 payloads)
   - gfx.gba-tiles-palettes [gfx] (tier 3): parse, decode, reproduce, edit
     BGR555 palettes, 4bpp/8bpp 8x8 tiles, OBJ sprites, and BG screenblock tilemaps (SCR/TMX)
-  - gfx.gba-tiles-4bpp [gfx] (tier 3): parse, decode
+  - gfx.gba-tiles-4bpp [gfx] (tier 3): parse, decode, reproduce, edit
     Pointer-indexed 4bpp 8x8 GBA tile banks validated via 2D nibble/row spatial autocorrelation and zero-code-overlap guards
-  - gfx.gba-tiles-8bpp [gfx] (tier 3): parse, decode
+  - gfx.gba-tiles-8bpp [gfx] (tier 3): parse, decode, reproduce, edit
     Pointer-indexed 8bpp 8x8 GBA tile banks validated via 2D byte/row spatial autocorrelation and zero-code-overlap guards
-  - gfx.gba-tilemap [gfx] (tier 3): parse, decode
+  - gfx.gba-tilemap [gfx] (tier 3): parse, decode, reproduce, edit
     Pointer-indexed GBA BG screenblock tilemap banks validated via 10-bit tile-index coherence and 4-bit palette-bank distribution
-  - gfx.gba-font-1bpp [gfx] (tier 3): parse, decode
+  - gfx.gba-font-1bpp [gfx] (tier 3): parse, decode, reproduce, edit
     Pointer-indexed 1bpp bitmap font glyph banks validated via bit density, periodic 8B/16B zero-row glyph boundaries, and zero-code-overlap guards
-  - gfx.gba-bitmap-rgb555 [gfx] (tier 3): parse, decode
+  - gfx.gba-bitmap-rgb555 [gfx] (tier 3): parse, decode, reproduce, edit
     Uncompressed GBA Mode-3 / 15-bit RGB555 direct-color bitmaps validated via bit-15 clear ratio, 2D RGB channel smoothness, and zero-code-overlap guards
   - audio.m4a-sappy [audio] (tier 3): parse, decode, reproduce, edit
     MP2000/M4A song tables, song headers (`audio.m4a-song-header`), bytecode sequence tracks + PATT subroutines (`audio.m4a-sequence`), voicegroups + keysplit tables + PSG wave RAM (`audio.m4a-voicegroup`, `audio.m4a-keysplit-table`, `audio.m4a-wave-ram`), PCM/DPCM/IMA-ADPCM sample replacement, and WAV/MIDI/SF2 export
