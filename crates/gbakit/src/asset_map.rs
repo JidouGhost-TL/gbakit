@@ -9785,6 +9785,131 @@ pub fn decode_compressed_slice(codec: &str, slice: &[u8]) -> Result<Vec<u8>, Str
     }
 }
 
+/// Re-encode raw bytes with a named GBA BIOS or studio compression codec.
+///
+/// Symmetric write-side counterpart to [`decode_compressed_slice`] for
+/// `gbakit assets replace-batch` and codec round-trip workflows.
+pub fn encode_compressed_slice(codec: &str, raw: &[u8]) -> Result<Vec<u8>, String> {
+    match codec.to_ascii_lowercase().as_str() {
+        "lz77" | "bios-lz77" | "compress.bios-lz77" => {
+            gba_compress::encode_lz77(raw).map_err(|e| e.to_string())
+        }
+        "lz77-vram" | "lz77_vram" | "bios-lz77-vram" => {
+            gba_compress::encode_lz77_vram(raw).map_err(|e| e.to_string())
+        }
+        "lz11" | "bios-lz11" | "compress.bios-lz11" => {
+            gba_compress::encode_lz11(raw).map_err(|e| e.to_string())
+        }
+        "rle" | "bios-rle" | "compress.bios-rle" => {
+            gba_compress::encode_rle(raw).map_err(|e| e.to_string())
+        }
+        "huffman" | "huffman8" | "bios-huffman" | "compress.bios-huffman" => {
+            gba_compress::encode_huffman_8bit(raw).map_err(|e| e.to_string())
+        }
+        "huffman4" | "bios-huffman4" => {
+            gba_compress::encode_huffman_4bit(raw).map_err(|e| e.to_string())
+        }
+        "diff" | "diff8" | "bios-diff" | "compress.bios-diff" => {
+            gba_compress::encode_diff8(raw).map_err(|e| e.to_string())
+        }
+        "diff16" | "bios-diff16" => {
+            gba_compress::encode_diff16(raw).map_err(|e| e.to_string())
+        }
+        "at4p" | "compress.at4p" => gba_compress::encode_at4p(raw).map_err(|e| e.to_string()),
+        "ns-lz" | "ns_lz" | "compress.ns-lz" => {
+            gba_compress::encode_ns_lz(raw).map_err(|e| e.to_string())
+        }
+        "capcom-rmf-lz" | "capcom_rmf_lz" | "rmf-lz" | "compress.capcom-rmf-lz" => {
+            gba_compress::encode_capcom_rmf_lz(raw).map_err(|e| e.to_string())
+        }
+        "will-pack" | "will_pack" | "compress.will-pack" => {
+            gba_compress::encode_will_pack(raw).map_err(|e| e.to_string())
+        }
+        "vv-rle" | "vv_rle" | "compress.vv-rle" => {
+            gba_compress::encode_vv_rle(raw).map_err(|e| e.to_string())
+        }
+        "sgga" | "compress.sgga" => gba_compress::encode_sgga_raw(raw).map_err(|e| e.to_string()),
+        "impa" | "compress.impa" => gba_compress::encode_impa(raw).map_err(|e| e.to_string()),
+        "refpack" | "compress.refpack" => {
+            gba_compress::encode_refpack(raw).map_err(|e| e.to_string())
+        }
+        "ez00" | "compress.ez00" => gba_compress::encode_ez00(raw).map_err(|e| e.to_string()),
+        "crawfish-lznp" | "crawfish_lznp" | "compress.crawfish-lznp" => {
+            gba_compress::encode_crawfish_lznp(raw).map_err(|e| e.to_string())
+        }
+        "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            Ok(gba_compress::encode_eighting_lz(raw))
+        }
+        "culture-brain-lz" | "culture_brain_lz" | "compress.culture-brain-lz" => {
+            gba_compress::encode_culture_brain_lz(raw).map_err(|e| e.to_string())
+        }
+        "shinen-lzss" | "shinen_lzss" | "compress.shinen-lzss" => {
+            gba_compress::encode_shinen_lzss(raw).map_err(|e| e.to_string())
+        }
+        "shinen-lzsh" | "shinen_lzsh" | "compress.shinen-lzsh" => {
+            gba_compress::encode_shinen_lzsh(raw).map_err(|e| e.to_string())
+        }
+        "ff6-lzss" | "ff6_lzss" | "compress.ff6-lzss" => {
+            gba_compress::encode_ff6_lzss(raw).map_err(|e| e.to_string())
+        }
+        "konami-kce-lz" | "konami_kce_lz" | "compress.konami-kce-lz" => {
+            gba_compress::encode_konami_kce_lz(raw).map_err(|e| e.to_string())
+        }
+        "konami-kce-lz4" | "konami_kce_lz4" | "compress.konami-kce-lz4" => {
+            gba_compress::encode_konami_kce_lz4(raw).map_err(|e| e.to_string())
+        }
+        "konami-mugenborg-lz" | "konami_mugenborg_lz" | "compress.konami-mugenborg-lz" => {
+            gba_compress::encode_konami_mugenborg_lz(raw).map_err(|e| e.to_string())
+        }
+        "a2m-lzss" | "a2m_lzss" | "compress.a2m-lzss" => {
+            gba_compress::encode_a2m_lzss(raw).map_err(|e| e.to_string())
+        }
+        "jorudan-lz" | "jorudan_lz" | "compress.jorudan-lz" => {
+            gba_compress::encode_jorudan_lz(raw).map_err(|e| e.to_string())
+        }
+        "banpresto-fc-lz" | "banpresto_fc_lz" | "compress.banpresto-fc-lz" => {
+            gba_compress::encode_banpresto_fc_lz(raw).map_err(|e| e.to_string())
+        }
+        "tonkinhouse-lz" | "tonkinhouse_lz" | "compress.tonkinhouse-lz" => {
+            gba_compress::encode_tonkinhouse_lz(raw).map_err(|e| e.to_string())
+        }
+        "youkaidou-lzss" | "youkaidou_lzss" | "compress.youkaidou-lzss" => {
+            gba_compress::encode_youkaidou_lzss(raw).map_err(|e| e.to_string())
+        }
+        "winkysoft-lz" | "winkysoft_lz" | "compress.winkysoft-lz" => {
+            gba_compress::encode_winkysoft_lz(raw).map_err(|e| e.to_string())
+        }
+        "pocket-aplib" | "pocket_aplib" | "compress.pocket-aplib" => {
+            gba_compress::encode_pocket_aplib(raw).map_err(|e| e.to_string())
+        }
+        "visual-impact-rnc2" | "visual_impact_rnc2" | "compress.visual-impact-rnc2" => {
+            gba_compress::encode_visual_impact_rnc2(raw).map_err(|e| e.to_string())
+        }
+        "zlib-notrailer" | "zlib_notrailer" | "compress.zlib-notrailer" => {
+            gba_compress::encode_zlib_notrailer(raw).map_err(|e| e.to_string())
+        }
+        "spd1-rle" | "spd1_rle" | "compress.spd1-rle" => {
+            gba_compress::encode_spd1_rle(raw).map_err(|e| e.to_string())
+        }
+        "takara-dpcm" | "takara_dpcm" | "compress.takara-dpcm" => {
+            gba_compress::encode_takara_dpcm(raw).map_err(|e| e.to_string())
+        }
+        "silicon-dreams-rle" | "silicon_dreams_rle" | "compress.silicon-dreams-rle" => {
+            Ok(gba_compress::encode_silicon_dreams_rle(raw))
+        }
+        "stellvia-f2" | "stellvia_f2" | "compress.stellvia-f2" => {
+            gba_compress::encode_stellvia_f2(raw).map_err(|e| e.to_string())
+        }
+        "metro3d-rle" | "metro3d_rle" | "compress.metro3d-rle" => {
+            Ok(gba_compress::encode_metro3d_rle(raw))
+        }
+        "rle-excl" | "rle_excl" | "compress.rle-excl" => {
+            gba_compress::encode_rle_excl_byte(raw).map_err(|e| e.to_string())
+        }
+        other => Err(format!("unsupported compression encoder {other:?}")),
+    }
+}
+
 fn decode_raw_audio_slice(encoding: &str, sample_rate: u32, slice: &[u8]) -> Result<Vec<u8>, String> {
     if slice.is_empty() {
         return Err("empty raw-audio slice".into());
@@ -10110,24 +10235,43 @@ pub fn export_assets_with_map(
             output_files.push(rel);
             files_written += 1;
         }
-        // 4. Raw audio or M4A WaveData -> .wav
+        // 4. Raw audio, M4A WaveData, or identified PCM8 engine samples -> .wav
         else if entry
             .mapping
             .as_ref()
             .is_some_and(|m| m.kind == MappingKind::RawAudio)
             || entry.format_id.as_deref() == Some("audio.m4a-wavedata")
+            || entry
+                .format_id
+                .as_deref()
+                .is_some_and(is_structured_pcm8_audio_format)
         {
+            let fmt = entry.format_id.as_deref().unwrap_or("");
+            let is_explicit_raw = entry
+                .mapping
+                .as_ref()
+                .is_some_and(|m| m.kind == MappingKind::RawAudio);
             let encoding = entry
                 .mapping
                 .as_ref()
                 .and_then(|m| param_str(m, "encoding"))
-                .unwrap_or("wavedata");
+                .unwrap_or(if fmt == "audio.m4a-wavedata" || is_explicit_raw {
+                    "wavedata"
+                } else {
+                    "pcm8"
+                });
+            let (pcm_slice, default_rate) = if is_explicit_raw || fmt == "audio.m4a-wavedata" {
+                (slice, 13_379u32)
+            } else {
+                extract_pcm8_sample_payload(fmt, slice)
+            };
             let rate = entry
                 .mapping
                 .as_ref()
                 .and_then(|m| param_u64(m, "sample_rate"))
-                .unwrap_or(13_379) as u32;
-            let wav = decode_raw_audio_slice(encoding, rate, slice)?;
+                .map(|r| r as u32)
+                .unwrap_or(default_rate);
+            let wav = decode_raw_audio_slice(encoding, rate, pcm_slice)?;
             let rel = format!("{safe_id}.wav");
             let dst = out_dir.join(&rel);
             fs::write(&dst, &wav).map_err(|e| format!("write {}: {e}", dst.display()))?;
@@ -10147,7 +10291,14 @@ pub fn export_assets_with_map(
             output_files.push(rel);
             files_written += 1;
         }
-        // 6. All other identified/mapped entries -> raw .bin slice
+        // 6. Wave 8-12+ structured studio containers -> sub-files / PNG / manifest.json
+        else if let Some(studio_files) =
+            try_export_structured_studio(rom, off, slice, entry, &safe_id, out_dir)?
+        {
+            files_written += studio_files.len();
+            output_files.extend(studio_files);
+        }
+        // 7. All other identified/mapped entries -> raw .bin slice
         else {
             let rel = format!("{safe_id}.bin");
             let dst = out_dir.join(&rel);
@@ -10181,6 +10332,489 @@ pub fn export_assets_with_map(
         .map_err(|e| format!("write {}: {e}", manifest_path.display()))?;
 
     Ok(report)
+}
+
+/// Returns `true` for identified `audio.*` formats that carry signed 8-bit PCM sample data
+/// suitable for direct `.wav` export in [`export_assets_with_map`].
+fn is_structured_pcm8_audio_format(fmt: &str) -> bool {
+    matches!(
+        fmt,
+        "audio.gba-pcm8"
+            | "audio.pcm8-raw"
+            | "audio.gax-sample"
+            | "audio.musyx-sample"
+            | "audio.ead-sma-sample"
+            | "audio.sonix-sample"
+            | "audio.rare-sample"
+            | "audio.konami-sample"
+            | "audio.logik-sample"
+            | "audio.paragon5-sample"
+            | "audio.rd1-sample"
+            | "audio.southpaw-sample"
+            | "audio.natsume-sample"
+            | "audio.delaney-sample"
+            | "audio.fullfat-sample"
+            | "audio.hudson-jp-sample"
+            | "audio.skyworks-pcm-sample"
+            | "audio.skyworks-hybrid-sample"
+            | "audio.webfoot-sample"
+            | "audio.torus-gba-sample"
+    )
+}
+
+/// Strip any inline sample header for engine-specific `audio.*-sample` formats and return
+/// `(pcm8_slice, default_sample_rate_hz)`.
+fn extract_pcm8_sample_payload<'a>(fmt: &str, slice: &'a [u8]) -> (&'a [u8], u32) {
+    match fmt {
+        "audio.ead-sma-sample" if slice.len() > 16 => {
+            let hdr_rate = u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
+            let rate = if (4_000..=48_000).contains(&hdr_rate) {
+                hdr_rate
+            } else {
+                13_379
+            };
+            (&slice[16..], rate)
+        }
+        "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample"
+            if slice.len() > 16 =>
+        {
+            (&slice[16..], 13_379)
+        }
+        "audio.hudson-jp-sample" if slice.len() > 6 => (&slice[6..], 13_379),
+        _ => (slice, 13_379),
+    }
+}
+
+/// Export Wave 8-12+ `studio.*` containers into structured sub-files, PNGs, and JSON manifests.
+///
+/// Returns `Ok(Some(output_files))` when structured extraction succeeded, or `Ok(None)` to fall
+/// back to raw `.bin` export (e.g., for unsupported formats or partial/gap-sliced extents).
+fn try_export_structured_studio(
+    rom: &[u8],
+    off: usize,
+    slice: &[u8],
+    entry: &AssetEntry,
+    safe_id: &str,
+    out_dir: &Path,
+) -> Result<Option<Vec<String>>, String> {
+    let Some(fmt) = entry.format_id.as_deref() else {
+        return Ok(None);
+    };
+
+    match fmt {
+        "studio.ns-pack" => {
+            let Ok(pack) = gba_rom::formats::ns_pack::parse_ns_pack(slice) else {
+                return Ok(None);
+            };
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let member_name = sanitize_filename(&pack.name);
+            let payload_rel = format!("{safe_id}/{member_name}.bin");
+            let payload_dst = dir.join(format!("{member_name}.bin"));
+            fs::write(&payload_dst, &pack.decoded)
+                .map_err(|e| format!("write {}: {e}", payload_dst.display()))?;
+            let manifest = serde_json::json!({
+                "format_id": fmt,
+                "name": pack.name,
+                "flags": pack.flags,
+                "compressed_bytes": pack.compressed.len(),
+                "decoded_bytes": pack.decoded.len(),
+                "consumed_len": pack.consumed_len,
+                "payload_file": format!("{member_name}.bin"),
+            });
+            let manifest_rel = format!("{safe_id}/manifest.json");
+            let manifest_dst = dir.join("manifest.json");
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(&manifest_dst, json_text)
+                .map_err(|e| format!("write {}: {e}", manifest_dst.display()))?;
+            Ok(Some(vec![payload_rel, manifest_rel]))
+        }
+        "studio.will-sprite-pack" => {
+            let Ok(pack) = gba_rom::formats::will_sprite_pack::parse_will_sprite_pack(slice) else {
+                return Ok(None);
+            };
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let mut files = Vec::new();
+            let mut frames_meta = Vec::with_capacity(pack.frame_offsets.len());
+            let hdr_len = gba_rom::formats::will_sprite_pack::WILL_FRAME_HEADER_LEN;
+            for (idx, &f_start) in pack.frame_offsets.iter().enumerate() {
+                let f_end = pack
+                    .frame_offsets
+                    .get(idx + 1)
+                    .copied()
+                    .unwrap_or(pack.sec2_off);
+                if f_end <= f_start + hdr_len || f_end > slice.len() {
+                    continue;
+                }
+                let hdr_bytes = &slice[f_start..f_start + hdr_len];
+                let comp_bytes = &slice[f_start + hdr_len..f_end];
+                let hdr_name = format!("frame_{idx:04}.hdr.bin");
+                let hdr_dst = dir.join(&hdr_name);
+                fs::write(&hdr_dst, hdr_bytes)
+                    .map_err(|e| format!("write {}: {e}", hdr_dst.display()))?;
+                files.push(format!("{safe_id}/{hdr_name}"));
+
+                let (bin_name, decoded_len, decoded_ok) =
+                    match decode_will_pack(comp_bytes, WILL_PACK_MAX_OUTPUT) {
+                        Ok(dec) => {
+                            let name = format!("frame_{idx:04}.bin");
+                            let dst = dir.join(&name);
+                            fs::write(&dst, &dec.bytes)
+                                .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                            files.push(format!("{safe_id}/{name}"));
+                            (name, dec.bytes.len(), true)
+                        }
+                        Err(_) => {
+                            let name = format!("frame_{idx:04}.raw.bin");
+                            let dst = dir.join(&name);
+                            fs::write(&dst, comp_bytes)
+                                .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                            files.push(format!("{safe_id}/{name}"));
+                            (name, comp_bytes.len(), false)
+                        }
+                    };
+                frames_meta.push(serde_json::json!({
+                    "index": idx,
+                    "offset": f_start,
+                    "compressed_bytes": comp_bytes.len(),
+                    "decoded_bytes": decoded_len,
+                    "decoded": decoded_ok,
+                    "header_file": hdr_name,
+                    "payload_file": bin_name,
+                }));
+            }
+            let manifest = serde_json::json!({
+                "format_id": fmt,
+                "sec0_off": pack.sec0_off,
+                "sec1_off": pack.sec1_off,
+                "sec2_off": pack.sec2_off,
+                "total_size": pack.total_size,
+                "sec0_count": pack.sec0_count,
+                "frame0_method": pack.frame0_method,
+                "frames": frames_meta,
+            });
+            let manifest_dst = dir.join("manifest.json");
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(&manifest_dst, json_text)
+                .map_err(|e| format!("write {}: {e}", manifest_dst.display()))?;
+            files.push(format!("{safe_id}/manifest.json"));
+            Ok(Some(files))
+        }
+        "studio.strided-dir-archive" => {
+            let Ok(arch) = gba_rom::formats::strided_dir_archive::parse(slice) else {
+                return Ok(None);
+            };
+            let payload_base = match arch.mode {
+                gba_rom::formats::strided_dir_archive::StridedDirMode::RelativeToBase => 0usize,
+                gba_rom::formats::strided_dir_archive::StridedDirMode::RelativeToPayload => {
+                    arch.table_offset + arch.entries.len() * arch.stride_bytes
+                }
+                _ => return Ok(None),
+            };
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let mut files = Vec::new();
+            let mut entries_meta = Vec::with_capacity(arch.entries.len());
+            for (idx, ent) in arch.entries.iter().enumerate() {
+                let start = payload_base.saturating_add(ent.raw_offset as usize);
+                if start > arch.raw.len() {
+                    continue;
+                }
+                let end = start.saturating_add(ent.size as usize).min(arch.raw.len());
+                let name = format!("entry_{idx:04}.bin");
+                let dst = dir.join(&name);
+                fs::write(&dst, &arch.raw[start..end])
+                    .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                files.push(format!("{safe_id}/{name}"));
+                entries_meta.push(serde_json::json!({
+                    "index": idx,
+                    "raw_offset": ent.raw_offset,
+                    "declared_size": ent.size,
+                    "extracted_bytes": end - start,
+                    "file": name,
+                }));
+            }
+            let manifest = serde_json::json!({
+                "format_id": fmt,
+                "mode": format!("{:?}", arch.mode),
+                "stride_bytes": arch.stride_bytes,
+                "table_offset": arch.table_offset,
+                "consumed_end": arch.consumed_end,
+                "entries": entries_meta,
+            });
+            let manifest_dst = dir.join("manifest.json");
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(&manifest_dst, json_text)
+                .map_err(|e| format!("write {}: {e}", manifest_dst.display()))?;
+            files.push(format!("{safe_id}/manifest.json"));
+            Ok(Some(files))
+        }
+        "studio.vv-headered-bank" => {
+            let Ok(bank) = gba_rom::formats::vv_headered_bank::parse(slice) else {
+                return Ok(None);
+            };
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let mut files = Vec::new();
+            let entry_count = bank.offsets.len().saturating_sub(1);
+            let mut entries_meta = Vec::with_capacity(entry_count);
+            for idx in 0..entry_count {
+                let Some(payload) = bank.entry_bytes(idx) else {
+                    continue;
+                };
+                let name = format!("entry_{idx:04}.bin");
+                let dst = dir.join(&name);
+                fs::write(&dst, payload).map_err(|e| format!("write {}: {e}", dst.display()))?;
+                files.push(format!("{safe_id}/{name}"));
+                entries_meta.push(serde_json::json!({
+                    "index": idx,
+                    "offset": bank.offsets[idx],
+                    "size": payload.len(),
+                    "file": name,
+                }));
+            }
+            let manifest = serde_json::json!({
+                "format_id": fmt,
+                "table_off": bank.table_off,
+                "header_meta": bank.header_meta,
+                "version": bank.version,
+                "consumed_end": bank.consumed_end,
+                "entries": entries_meta,
+            });
+            let manifest_dst = dir.join("manifest.json");
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(&manifest_dst, json_text)
+                .map_err(|e| format!("write {}: {e}", manifest_dst.display()))?;
+            files.push(format!("{safe_id}/manifest.json"));
+            Ok(Some(files))
+        }
+        "studio.chunsoft-siro-at4p" => {
+            let Ok(asset) = gba_rom::formats::chunsoft_siro::parse(slice) else {
+                return Ok(None);
+            };
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let mut files = Vec::new();
+            let manifest = match asset {
+                gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::PksDir(arch) => {
+                    let mut entries_meta = Vec::with_capacity(arch.entries.len());
+                    for (idx, ent) in arch.entries.iter().enumerate() {
+                        let end = ent.data_offset.saturating_add(ent.data_len).min(slice.len());
+                        let payload = if ent.data_offset <= end {
+                            &slice[ent.data_offset..end]
+                        } else {
+                            &[]
+                        };
+                        let clean = sanitize_filename(&ent.name);
+                        let name = format!("{idx:04}_{clean}.bin");
+                        let dst = dir.join(&name);
+                        fs::write(&dst, payload)
+                            .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                        files.push(format!("{safe_id}/{name}"));
+                        entries_meta.push(serde_json::json!({
+                            "index": idx,
+                            "name": ent.name,
+                            "data_offset": ent.data_offset,
+                            "data_len": payload.len(),
+                            "file": name,
+                        }));
+                    }
+                    serde_json::json!({
+                        "format_id": fmt,
+                        "kind": "pksdir0",
+                        "base_addr": format!("0x{:08X}", arch.base_addr),
+                        "consumed_end": arch.consumed_end,
+                        "entries": entries_meta,
+                    })
+                }
+                gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::SiroAt4p(siro) => {
+                    let dec = decode_at4p(&siro.at4p_raw, DEFAULT_MAX_OUTPUT)
+                        .map_err(|e| format!("decode AT4P for {:?}: {e}", entry.id))?;
+                    let dst = dir.join("payload.bin");
+                    fs::write(&dst, &dec.bytes)
+                        .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                    files.push(format!("{safe_id}/payload.bin"));
+                    serde_json::json!({
+                        "format_id": fmt,
+                        "kind": "siro_at4p",
+                        "magic": String::from_utf8_lossy(&siro.magic),
+                        "data_ptr": format!("0x{:08X}", siro.data_ptr),
+                        "reloc_ptr": format!("0x{:08X}", siro.reloc_ptr),
+                        "reserved": siro.reserved,
+                        "compressed_bytes": siro.at4p_raw.len(),
+                        "decoded_bytes": dec.bytes.len(),
+                        "payload_file": "payload.bin",
+                    })
+                }
+                gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::At4p(standalone) => {
+                    let dec = decode_at4p(&standalone.raw, DEFAULT_MAX_OUTPUT)
+                        .map_err(|e| format!("decode AT4P for {:?}: {e}", entry.id))?;
+                    let dst = dir.join("payload.bin");
+                    fs::write(&dst, &dec.bytes)
+                        .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                    files.push(format!("{safe_id}/payload.bin"));
+                    serde_json::json!({
+                        "format_id": fmt,
+                        "kind": "standalone_at4p",
+                        "compressed_bytes": standalone.raw.len(),
+                        "decoded_bytes": dec.bytes.len(),
+                        "payload_file": "payload.bin",
+                    })
+                }
+            };
+            let manifest_dst = dir.join("manifest.json");
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(&manifest_dst, json_text)
+                .map_err(|e| format!("write {}: {e}", manifest_dst.display()))?;
+            files.push(format!("{safe_id}/manifest.json"));
+            Ok(Some(files))
+        }
+        "studio.dimps-bg" => {
+            let Ok(bg) = gba_rom::formats::dimps_stage::parse_bg(slice) else {
+                return Ok(None);
+            };
+            let Ok((rgba, w_px, h_px)) = bg.decode_rgba() else {
+                return Ok(None);
+            };
+            let png = RawPngEncoder::encode_rgba8(w_px as u32, h_px as u32, &rgba)
+                .map_err(|e| format!("encode dimps-bg png for {:?}: {e}", entry.id))?;
+            let png_rel = format!("{safe_id}.png");
+            let png_dst = out_dir.join(&png_rel);
+            fs::write(&png_dst, &png).map_err(|e| format!("write {}: {e}", png_dst.display()))?;
+            let meta = serde_json::json!({
+                "format_id": fmt,
+                "width_px": w_px,
+                "height_px": h_px,
+                "width_tiles": bg.desc.w_tiles,
+                "height_tiles": bg.desc.h_tiles,
+                "map_bpp": bg.map_bpp,
+                "palette_colors": bg.desc.pal_cnt,
+                "tiles_bytes": bg.tiles.len(),
+                "tilemap_bytes": bg.tilemap.len(),
+                "consumed_end": bg.consumed_end,
+                "image_file": png_rel,
+            });
+            let json_rel = format!("{safe_id}.json");
+            let json_dst = out_dir.join(&json_rel);
+            let json_text = serde_json::to_string_pretty(&meta)
+                .map_err(|e| format!("serialize metadata for {:?}: {e}", entry.id))?;
+            fs::write(&json_dst, json_text)
+                .map_err(|e| format!("write {}: {e}", json_dst.display()))?;
+            Ok(Some(vec![png_rel, json_rel]))
+        }
+        "studio.fluid-tilemap-bank" => {
+            if gba_rom::formats::fluid_tilemap::validate(slice).is_err() {
+                return Ok(None);
+            }
+            let w = u16::from_le_bytes([slice[0], slice[1]]) as usize;
+            let h = u16::from_le_bytes([slice[2], slice[3]]) as usize;
+            let table_check = u16::from_le_bytes([slice[4], slice[5]]);
+            let tab_end = 6 + w * h * 3;
+            if tab_end > slice.len() {
+                return Ok(None);
+            }
+            let mut non_empty = 0usize;
+            for k in 0..(w * h) {
+                if slice[6 + k * 3 + 2] != 0xFF {
+                    non_empty += 1;
+                }
+            }
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let tm_rel = format!("{safe_id}/tilemap_u24.bin");
+            fs::write(dir.join("tilemap_u24.bin"), &slice[6..tab_end])
+                .map_err(|e| format!("write tilemap_u24.bin: {e}"))?;
+            let blob_rel = format!("{safe_id}/tiles_blob.bin");
+            fs::write(dir.join("tiles_blob.bin"), &slice[tab_end..])
+                .map_err(|e| format!("write tiles_blob.bin: {e}"))?;
+            let manifest = serde_json::json!({
+                "format_id": fmt,
+                "width": w,
+                "height": h,
+                "table_check": table_check,
+                "total_cells": w * h,
+                "non_empty_cells": non_empty,
+                "tilemap_bytes": tab_end - 6,
+                "tiles_blob_bytes": slice.len() - tab_end,
+                "tilemap_file": "tilemap_u24.bin",
+                "tiles_blob_file": "tiles_blob.bin",
+            });
+            let manifest_rel = format!("{safe_id}/manifest.json");
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(dir.join("manifest.json"), json_text)
+                .map_err(|e| format!("write manifest.json: {e}"))?;
+            Ok(Some(vec![tm_rel, blob_rel, manifest_rel]))
+        }
+        "studio.capcom-rmf-bank" => {
+            // Descriptor table + compressed LZ bank pairs discovered via ROM literal pool.
+            let hits = gba_rom::formats::capcom_rmf_bank::scan_capcom_rmf_bank(rom);
+            let mut paired_base = None;
+            for pair in hits.as_chunks::<2>().0 {
+                if pair[0].subkind == "descriptor_table"
+                    && pair[1].subkind == "lz_data_bank"
+                    && pair[0].offset == off
+                    && pair[0].size == slice.len()
+                {
+                    paired_base = Some(pair[1].offset);
+                    break;
+                }
+            }
+            let Some(data_base) = paired_base else {
+                return Ok(None);
+            };
+            let Ok(bank) =
+                gba_rom::formats::capcom_rmf_bank::parse_capcom_rmf_bank(rom, off, data_base)
+            else {
+                return Ok(None);
+            };
+            let dir = out_dir.join(safe_id);
+            fs::create_dir_all(&dir).map_err(|e| format!("create dir {}: {e}", dir.display()))?;
+            let mut files = Vec::new();
+            let mut entries_meta = Vec::with_capacity(bank.entries.len());
+            for (idx, ent) in bank.entries.iter().enumerate() {
+                let start = bank.data_base.saturating_add(ent.rel_offset);
+                let end = start.saturating_add(ent.comp_size).min(rom.len());
+                if start >= end {
+                    continue;
+                }
+                let dec = gba_compress::decode_capcom_rmf_lz_raw(&rom[start..end], ent.decomp_size)
+                    .map_err(|e| format!("decode capcom-rmf entry {idx}: {e}"))?;
+                let name = format!("entry_{idx:04}.bin");
+                let dst = dir.join(&name);
+                fs::write(&dst, &dec.bytes).map_err(|e| format!("write {}: {e}", dst.display()))?;
+                files.push(format!("{safe_id}/{name}"));
+                entries_meta.push(serde_json::json!({
+                    "index": idx,
+                    "rel_offset": ent.rel_offset,
+                    "comp_size": ent.comp_size,
+                    "decomp_size": ent.decomp_size,
+                    "file": name,
+                }));
+            }
+            let manifest = serde_json::json!({
+                "format_id": fmt,
+                "table_offset": format!("0x{:X}", bank.table_offset),
+                "data_base": format!("0x{:X}", bank.data_base),
+                "table_size": bank.table_size,
+                "data_size": bank.data_size,
+                "entries": entries_meta,
+            });
+            let json_text = serde_json::to_string_pretty(&manifest)
+                .map_err(|e| format!("serialize manifest for {:?}: {e}", entry.id))?;
+            fs::write(dir.join("manifest.json"), json_text)
+                .map_err(|e| format!("write manifest.json: {e}"))?;
+            files.push(format!("{safe_id}/manifest.json"));
+            Ok(Some(files))
+        }
+        _ => Ok(None),
+    }
 }
 
 fn sanitize_filename(name: &str) -> String {
@@ -13302,5 +13936,339 @@ mod tests {
             !rep_bad2.valid,
             "verify_asset_map must reject arbitrary garbage tagged as studio.strided-dir-archive"
         );
+    }
+
+    #[test]
+    fn encode_and_decode_compressed_slice_write_parity() {
+        let mut payload = Vec::with_capacity(256);
+        for i in 0..256u16 {
+            payload.push(((i * 7 + (i / 16)) & 0xFF) as u8);
+        }
+        // Repeated pattern to exercise LZ backreferences & RLE runs.
+        payload.extend_from_slice(&[0x55u8; 64]);
+        payload.extend_from_slice(b"GBAKIT_CODEC_ROUNDTRIP_TEST_DATA");
+
+        let codecs = [
+            "compress.bios-lz77",
+            "compress.bios-lz11",
+            "compress.bios-rle",
+            "compress.bios-huffman",
+            "compress.bios-diff",
+            "compress.at4p",
+            "compress.ns-lz",
+            "compress.capcom-rmf-lz",
+            "compress.will-pack",
+            "compress.sgga",
+            "compress.impa",
+            "compress.refpack",
+            "compress.ez00",
+            "compress.crawfish-lznp",
+            "compress.eighting-lz",
+            "compress.culture-brain-lz",
+            "compress.shinen-lzss",
+            "compress.shinen-lzsh",
+            "compress.ff6-lzss",
+            "compress.konami-kce-lz",
+            "compress.konami-kce-lz4",
+            "compress.konami-mugenborg-lz",
+            "compress.a2m-lzss",
+            "compress.jorudan-lz",
+            "compress.banpresto-fc-lz",
+            "compress.tonkinhouse-lz",
+            "compress.youkaidou-lzss",
+            "compress.winkysoft-lz",
+            "compress.pocket-aplib",
+            "compress.visual-impact-rnc2",
+            "compress.zlib-notrailer",
+            "compress.spd1-rle",
+            "compress.takara-dpcm",
+            "compress.silicon-dreams-rle",
+            "compress.stellvia-f2",
+            "compress.metro3d-rle",
+            "compress.rle-excl",
+        ];
+
+        for codec in codecs {
+            let encoded = encode_compressed_slice(codec, &payload)
+                .unwrap_or_else(|e| panic!("encode_compressed_slice({codec}) failed: {e}"));
+            let decoded = decode_compressed_slice(codec, &encoded)
+                .unwrap_or_else(|e| panic!("decode_compressed_slice({codec}) failed: {e}"));
+            assert_eq!(
+                decoded, payload,
+                "round-trip mismatch for codec {codec}"
+            );
+        }
+    }
+
+    #[test]
+    fn export_structured_wave8_12_studio_and_audio_formats() {
+        let mut rom = vec![0xFFu8; 0x10000];
+        rom[0..4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[0xA0..0xAC].copy_from_slice(b"STRUCTEXPORT");
+        rom[0xAC..0xB0].copy_from_slice(b"STEX");
+        rom[0xB0..0xB2].copy_from_slice(b"01");
+        rom[0xB2] = 0x96;
+        rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+        let mut entries = Vec::new();
+
+        // 1. studio.ns-pack at 0x200
+        let ns_plain = b"hello from ns-pack structured export! hello from ns-pack structured export!".to_vec();
+        let ns_comp = gba_compress::encode_ns_lz(&ns_plain).expect("encode ns-lz");
+        let mut raw_name = [0xFFu8; 16];
+        raw_name[..10].copy_from_slice(b"title.bin\0");
+        let ns_pack = gba_rom::formats::ns_pack::NsPack {
+            flags: 2,
+            raw_name,
+            name: "title.bin".to_string(),
+            compressed: ns_comp,
+            decoded: ns_plain.clone(),
+            consumed_len: 0,
+        };
+        let ns_bytes = ns_pack.to_bytes();
+        let ns_off = 0x200usize;
+        rom[ns_off..ns_off + ns_bytes.len()].copy_from_slice(&ns_bytes);
+        entries.push(AssetEntry {
+            id: "ns_title".to_string(),
+            path: None,
+            offset: Some(ns_off as u64),
+            lba: None,
+            size: ns_bytes.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&ns_bytes)),
+            status: AssetStatus::Identified,
+            format_id: Some("studio.ns-pack".to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+
+        // 2. studio.chunsoft-siro-at4p (SIRO + AT4P) at 0x400
+        let at4p_plain = vec![0x33u8; 128];
+        let at4p_raw = gba_compress::encode_at4p(&at4p_plain).expect("encode at4p");
+        let siro_off = 0x400usize;
+        let mut siro_bytes = Vec::with_capacity(16 + at4p_raw.len());
+        siro_bytes.extend_from_slice(b"SIRO");
+        siro_bytes.extend_from_slice(&0x0000_0010u32.to_le_bytes());
+        siro_bytes.extend_from_slice(&0x0000_0000u32.to_le_bytes());
+        siro_bytes.extend_from_slice(&0x0000_0000u32.to_le_bytes());
+        siro_bytes.extend_from_slice(&at4p_raw);
+        rom[siro_off..siro_off + siro_bytes.len()].copy_from_slice(&siro_bytes);
+        entries.push(AssetEntry {
+            id: "siro_asset".to_string(),
+            path: None,
+            offset: Some(siro_off as u64),
+            lba: None,
+            size: siro_bytes.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&siro_bytes)),
+            status: AssetStatus::Identified,
+            format_id: Some("studio.chunsoft-siro-at4p".to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+
+        // 3. studio.vv-headered-bank at 0x800 (8 entries spanning >= 4096 bytes)
+        let vv_off = 0x800usize;
+        let table_off = 0x20u32;
+        let mut offsets = Vec::new();
+        let mut cur = table_off + 9 * 4;
+        for i in 0..8u32 {
+            offsets.push(cur);
+            cur += 512 + (i % 3) * 64;
+        }
+        offsets.push(cur);
+        let mut vv_bytes = vec![0u8; cur as usize];
+        vv_bytes[0..4].copy_from_slice(&table_off.to_le_bytes());
+        vv_bytes[4..8].copy_from_slice(&0x1234_5678u32.to_le_bytes());
+        vv_bytes[8..12].copy_from_slice(&1u32.to_le_bytes());
+        for (i, &o) in offsets.iter().enumerate() {
+            let p = table_off as usize + i * 4;
+            vv_bytes[p..p + 4].copy_from_slice(&o.to_le_bytes());
+        }
+        for i in 0..8 {
+            let s = offsets[i] as usize;
+            let e = offsets[i + 1] as usize;
+            vv_bytes[s..e].fill((0xA0 + i) as u8);
+        }
+        rom[vv_off..vv_off + vv_bytes.len()].copy_from_slice(&vv_bytes);
+        entries.push(AssetEntry {
+            id: "vv_bank".to_string(),
+            path: None,
+            offset: Some(vv_off as u64),
+            lba: None,
+            size: vv_bytes.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&vv_bytes)),
+            status: AssetStatus::Identified,
+            format_id: Some("studio.vv-headered-bank".to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+
+        // 4. studio.dimps-bg at 0x2000 (2x2 tiles, 4bpp, 16-color palette)
+        let bg_off = 0x2000usize;
+        let pal_bytes = vec![0x1Fu8; 32]; // 16 colors
+        let tiles_bytes = vec![0x11u8; 32 * 4]; // 4 tiles
+        let mut tilemap_bytes = Vec::new();
+        for t in 0..4u16 {
+            tilemap_bytes.extend_from_slice(&t.to_le_bytes());
+        }
+        let pal_ptr = ROM_BUS_BASE + bg_off as u32;
+        let tiles_ptr = pal_ptr + pal_bytes.len() as u32;
+        let map_ptr = tiles_ptr + tiles_bytes.len() as u32;
+        let mut bg_bytes = Vec::new();
+        bg_bytes.extend_from_slice(&pal_bytes);
+        bg_bytes.extend_from_slice(&tiles_bytes);
+        bg_bytes.extend_from_slice(&tilemap_bytes);
+        let desc = gba_rom::formats::dimps_stage::DimpsBgDesc {
+            tiles_ptr,
+            map_ptr,
+            pal_ptr,
+            tiles_sz: tiles_bytes.len() as u32,
+            w_tiles: 2,
+            h_tiles: 2,
+            pal_cnt: 16,
+            pal_off: 0,
+            flags: 0,
+        };
+        bg_bytes.extend_from_slice(&desc.to_bytes());
+        rom[bg_off..bg_off + bg_bytes.len()].copy_from_slice(&bg_bytes);
+        entries.push(AssetEntry {
+            id: "dimps_title_bg".to_string(),
+            path: None,
+            offset: Some(bg_off as u64),
+            lba: None,
+            size: bg_bytes.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&bg_bytes)),
+            status: AssetStatus::Identified,
+            format_id: Some("studio.dimps-bg".to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+
+        // 5. audio.gax-sample (raw PCM8) and audio.ead-sma-sample (16B header + PCM8)
+        let gax_off = 0x3000usize;
+        let gax_pcm: Vec<u8> = (0..128u8).map(|i| i.wrapping_mul(3)).collect();
+        rom[gax_off..gax_off + gax_pcm.len()].copy_from_slice(&gax_pcm);
+        entries.push(AssetEntry {
+            id: "gax_sfx".to_string(),
+            path: None,
+            offset: Some(gax_off as u64),
+            lba: None,
+            size: gax_pcm.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&gax_pcm)),
+            status: AssetStatus::Identified,
+            format_id: Some("audio.gax-sample".to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+
+        let ead_off = 0x3200usize;
+        let mut ead_slice = vec![0u8; 16 + 128];
+        ead_slice[0..4].copy_from_slice(&128u32.to_le_bytes());
+        ead_slice[4..8].copy_from_slice(&16_000u32.to_le_bytes());
+        for (i, b) in ead_slice[16..].iter_mut().enumerate() {
+            *b = (i as u8).wrapping_mul(5);
+        }
+        rom[ead_off..ead_off + ead_slice.len()].copy_from_slice(&ead_slice);
+        entries.push(AssetEntry {
+            id: "ead_voice".to_string(),
+            path: None,
+            offset: Some(ead_off as u64),
+            lba: None,
+            size: ead_slice.len() as u64,
+            reserved_capacity: None,
+            sha256: Some(sha256_hex(&ead_slice)),
+            status: AssetStatus::Identified,
+            format_id: Some("audio.ead-sma-sample".to_string()),
+            entropy: None,
+            code_refs: Vec::new(),
+            references: Vec::new(),
+            mapping: None,
+            verified: Some(true),
+        });
+
+        let map = AssetMap {
+            schema: ASSET_MAP_SCHEMA.to_string(),
+            schema_version: 1,
+            kit: ASSET_MAP_KIT.to_string(),
+            media: MediaDescriptor {
+                kind: MediaKind::FlatRom,
+                total_bytes: Some(rom.len() as u64),
+                file_count: None,
+                fingerprint: MediaFingerprint {
+                    rom_sha256: Some(sha256_hex(&rom)),
+                    ..MediaFingerprint::default()
+                },
+            },
+            shared: None,
+            free_space: Vec::new(),
+            entries,
+        };
+
+        let out_dir = std::env::temp_dir().join(format!(
+            "gbakit_struct_export_test_{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&out_dir);
+        let rep = export_assets_with_map(&rom, &map, &out_dir, true).expect("structured export");
+        assert_eq!(rep.exported_entries, 6);
+
+        // Verify ns-pack decompressed payload + manifest
+        assert_eq!(
+            fs::read(out_dir.join("ns_title/title.bin.bin")).unwrap(),
+            ns_plain
+        );
+        assert!(out_dir.join("ns_title/manifest.json").exists());
+
+        // Verify chunsoft-siro-at4p decompressed payload + manifest
+        assert_eq!(
+            fs::read(out_dir.join("siro_asset/payload.bin")).unwrap(),
+            at4p_plain
+        );
+        assert!(out_dir.join("siro_asset/manifest.json").exists());
+
+        // Verify vv-headered-bank 8 extracted members + manifest
+        assert_eq!(
+            fs::read(out_dir.join("vv_bank/entry_0000.bin")).unwrap().len(),
+            512
+        );
+        assert_eq!(
+            fs::read(out_dir.join("vv_bank/entry_0007.bin")).unwrap()[0],
+            0xA7
+        );
+        assert!(out_dir.join("vv_bank/manifest.json").exists());
+
+        // Verify dimps-bg PNG + JSON metadata
+        let bg_png = fs::read(out_dir.join("dimps_title_bg.png")).unwrap();
+        assert_eq!(&bg_png[..8], b"\x89PNG\r\n\x1a\n");
+        assert!(out_dir.join("dimps_title_bg.json").exists());
+
+        // Verify audio WAV exports
+        let gax_wav = fs::read(out_dir.join("gax_sfx.wav")).unwrap();
+        assert_eq!(&gax_wav[0..4], b"RIFF");
+        assert_eq!(&gax_wav[8..12], b"WAVE");
+        let ead_wav = fs::read(out_dir.join("ead_voice.wav")).unwrap();
+        assert_eq!(&ead_wav[0..4], b"RIFF");
+        assert_eq!(u32::from_le_bytes([ead_wav[24], ead_wav[25], ead_wav[26], ead_wav[27]]), 16_000);
+
+        let _ = fs::remove_dir_all(&out_dir);
     }
 }

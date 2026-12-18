@@ -25,7 +25,10 @@ use gba_rom::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::asset_map::{is_schema_entry, schema_entry_params, sha256_hex, AssetEntry, AssetMap};
+use crate::asset_map::{
+    decode_compressed_slice, encode_compressed_slice, is_schema_entry, schema_entry_params,
+    sha256_hex, AssetEntry, AssetMap, MappingKind,
+};
 use crate::schema_data::{patch_schema_json, verify_schema_data};
 use crate::strings_bundle::{patch_strings_bundle, StringsBundle};
 
@@ -1355,9 +1358,31 @@ fn apply_one_asset_replacement(
                 .checked_add(size)
                 .filter(|&e| e <= rom.len())
                 .ok_or_else(|| format!("entry {:?} out of ROM bounds", rep.id))?;
-            let old_slice = &rom[off..end];
+            let raw_rom_slice = &rom[off..end];
             let (schema_val, header_bytes, trailer_bytes) =
                 schema_entry_params(&entry, map.shared.as_ref())?;
+
+            let compressed_codec: Option<&str> = entry
+                .mapping
+                .as_ref()
+                .filter(|m| m.kind == MappingKind::Compressed)
+                .map(|m| {
+                    m.params
+                        .as_ref()
+                        .and_then(|p| p.get("codec"))
+                        .and_then(|v| v.as_str())
+                        .or(entry.format_id.as_deref())
+                        .unwrap_or("lz77")
+                });
+            let decoded_buf;
+            let old_slice: &[u8] = if let Some(codec) = compressed_codec {
+                decoded_buf = decode_compressed_slice(codec, raw_rom_slice)
+                    .map_err(|e| format!("{}: decode compressed schema ({codec}): {e}", rep.id))?;
+                &decoded_buf
+            } else {
+                raw_rom_slice
+            };
+
             if header_bytes.saturating_add(trailer_bytes) > old_slice.len() {
                 return Err(format!(
                     "entry {:?} framing exceeds slice length {}",
@@ -1376,11 +1401,18 @@ fn apply_one_asset_replacement(
             framed.extend_from_slice(&patched_body);
             framed.extend_from_slice(&old_slice[old_slice.len() - trailer_bytes..]);
 
+            let stored = if let Some(codec) = compressed_codec {
+                encode_compressed_slice(codec, &framed)
+                    .map_err(|e| format!("{}: recompress schema ({codec}): {e}", rep.id))?
+            } else {
+                framed
+            };
+
             let (old_b, new_b, w_off, reloc) = write_entry_bytes(
                 rom,
                 map,
                 &rep.id,
-                &framed,
+                &stored,
                 options.allow_relocate,
                 written_spans,
             )?;
@@ -1396,14 +1428,65 @@ fn apply_one_asset_replacement(
             })
         }
         BatchReplaceInput::Strings { bundle, base_dir } => {
-            let (orig_payload, codec, _, _) = decode_entry_payload(rom, &entry)?;
-            let patched_payload =
-                patch_strings_bundle(&orig_payload, bundle, base_dir.as_deref())
-                    .map_err(|e| format!("{}: {e}", rep.id))?;
-            let stored = match codec {
-                GfxCompression::Raw => patched_payload,
-                other => compress_gfx(&patched_payload, other)
-                    .map_err(|e| format!("{}: recompress strings payload: {e}", rep.id))?,
+            let studio_codec: Option<&str> = if entry
+                .format_id
+                .as_deref()
+                .is_some_and(|f| f.starts_with("compress.") && !f.starts_with("compress.bios-"))
+            {
+                entry.format_id.as_deref()
+            } else {
+                entry
+                    .mapping
+                    .as_ref()
+                    .filter(|m| m.kind == MappingKind::Compressed)
+                    .and_then(|m| {
+                        m.params
+                            .as_ref()
+                            .and_then(|p| p.get("codec"))
+                            .and_then(|v| v.as_str())
+                    })
+                    .filter(|c| {
+                        !matches!(
+                            c.to_ascii_lowercase().as_str(),
+                            "lz77"
+                                | "bios-lz77"
+                                | "compress.bios-lz77"
+                                | "rle"
+                                | "bios-rle"
+                                | "compress.bios-rle"
+                                | "huffman"
+                                | "bios-huffman"
+                                | "compress.bios-huffman"
+                        )
+                    })
+            };
+
+            let stored = if let Some(codec) = studio_codec {
+                let off = entry
+                    .offset
+                    .ok_or_else(|| format!("entry {:?} is missing offset", rep.id))?
+                    as usize;
+                let end = off
+                    .checked_add(entry.size as usize)
+                    .filter(|&e| e <= rom.len())
+                    .ok_or_else(|| format!("entry {:?} out of ROM bounds", rep.id))?;
+                let orig_payload = decode_compressed_slice(codec, &rom[off..end])
+                    .map_err(|e| format!("{}: decode strings ({codec}): {e}", rep.id))?;
+                let patched_payload =
+                    patch_strings_bundle(&orig_payload, bundle, base_dir.as_deref())
+                        .map_err(|e| format!("{}: {e}", rep.id))?;
+                encode_compressed_slice(codec, &patched_payload)
+                    .map_err(|e| format!("{}: recompress strings ({codec}): {e}", rep.id))?
+            } else {
+                let (orig_payload, codec, _, _) = decode_entry_payload(rom, &entry)?;
+                let patched_payload =
+                    patch_strings_bundle(&orig_payload, bundle, base_dir.as_deref())
+                        .map_err(|e| format!("{}: {e}", rep.id))?;
+                match codec {
+                    GfxCompression::Raw => patched_payload,
+                    other => compress_gfx(&patched_payload, other)
+                        .map_err(|e| format!("{}: recompress strings payload: {e}", rep.id))?,
+                }
             };
             let (old_b, new_b, w_off, reloc) = write_entry_bytes(
                 rom,
@@ -2008,5 +2091,128 @@ mod tests {
             }
             _ => panic!("expected Wrapped"),
         }
+    }
+
+    #[test]
+    fn replace_batch_compressed_schema_and_framing_roundtrip() {
+        use crate::asset_map::{AssetMapping, AssetStatus, MappingKind};
+        use crate::schema_data::FORMAT_ID_DATA_SCHEMA;
+
+        let mut rom = vec![0xFFu8; 0x1000];
+        rom[0..4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[0xA0..0xAC].copy_from_slice(b"FRAMINGTEST ");
+        rom[0xAC..0xB0].copy_from_slice(b"FRMT");
+        rom[0xB0..0xB2].copy_from_slice(b"01");
+        rom[0xB2] = 0x96;
+        rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+        // Framed body: 4-byte header [0xDE, 0xAD, 0xBE, 0xEF] + 2 records of {hp: u16, atk: u8, pad: u8} + 2-byte trailer [0xCA, 0xFE]
+        let mut framed_plain = vec![0xDE, 0xAD, 0xBE, 0xEF];
+        framed_plain.extend_from_slice(&100u16.to_le_bytes());
+        framed_plain.extend_from_slice(&[25u8, 0u8]);
+        framed_plain.extend_from_slice(&200u16.to_le_bytes());
+        framed_plain.extend_from_slice(&[50u8, 0u8]);
+        framed_plain.extend_from_slice(&[0xCA, 0xFE]);
+
+        let comp = encode_compressed_slice("compress.at4p", &framed_plain).expect("encode at4p");
+        let off = 0x200usize;
+        rom[off..off + comp.len()].copy_from_slice(&comp);
+
+        let schema_json = serde_json::json!({
+            "schema_version": "formatkit.schema/1",
+            "id": "test.units",
+            "endian": "little",
+            "coverage": "sparse",
+            "body": {
+                "kind": "record_table",
+                "stride": 4,
+                "count": { "kind": "fixed", "count": 2 },
+                "fields": [
+                    { "name": "hp", "offset": 0, "field_type": { "kind": "u16" } },
+                    { "name": "atk", "offset": 2, "field_type": { "kind": "u8" } }
+                ]
+            }
+        });
+
+        let mut params = serde_json::Map::new();
+        params.insert("codec".to_string(), serde_json::json!("at4p"));
+        params.insert("header_bytes".to_string(), serde_json::json!(4));
+        params.insert("trailer_bytes".to_string(), serde_json::json!(2));
+        params.insert("schema".to_string(), schema_json);
+
+        let map = AssetMap {
+            schema: crate::asset_map::ASSET_MAP_SCHEMA.to_string(),
+            schema_version: 1,
+            kit: crate::asset_map::ASSET_MAP_KIT.to_string(),
+            media: crate::asset_map::MediaDescriptor {
+                kind: crate::asset_map::MediaKind::FlatRom,
+                total_bytes: Some(rom.len() as u64),
+                file_count: None,
+                fingerprint: crate::asset_map::MediaFingerprint {
+                    rom_sha256: Some(sha256_hex(&rom)),
+                    ..crate::asset_map::MediaFingerprint::default()
+                },
+            },
+            shared: None,
+            free_space: Vec::new(),
+            entries: vec![AssetEntry {
+                id: "units_table".to_string(),
+                path: None,
+                offset: Some(off as u64),
+                lba: None,
+                size: comp.len() as u64,
+                reserved_capacity: Some(128),
+                sha256: Some(sha256_hex(&comp)),
+                status: AssetStatus::Mapped,
+                format_id: Some(FORMAT_ID_DATA_SCHEMA.to_string()),
+                entropy: None,
+                code_refs: Vec::new(),
+                references: Vec::new(),
+                mapping: Some(AssetMapping {
+                    kind: MappingKind::Compressed,
+                    inner_format: Some(FORMAT_ID_DATA_SCHEMA.to_string()),
+                    paired_with: None,
+                    relations: std::collections::BTreeMap::new(),
+                    params: Some(params),
+                    opaque_class: None,
+                    schema_ref: None,
+                    evidence: None,
+                }),
+                verified: Some(true),
+            }],
+        };
+
+        let patch_val = serde_json::json!({
+            "rows": [
+                { "hp": 999, "atk": 99 },
+                { "hp": 200, "atk": 50 }
+            ]
+        });
+        let outcome = replace_batch_with_code_mods(
+            &rom,
+            &map,
+            &[BatchReplacement {
+                id: "units_table".to_string(),
+                input: BatchReplaceInput::Json(patch_val),
+            }],
+            &[],
+            BatchOrder::CodeModsFirst,
+            &BatchReplaceOptions::default(),
+        )
+        .expect("replace compressed framed schema");
+
+        let new_entry = &outcome.map.entries[0];
+        let new_off = new_entry.offset.unwrap() as usize;
+        let new_slice = &outcome.rom[new_off..new_off + new_entry.size as usize];
+        let decoded = decode_compressed_slice("compress.at4p", new_slice).expect("decode at4p");
+        assert_eq!(&decoded[..4], &[0xDE, 0xAD, 0xBE, 0xEF], "header framing preserved");
+        assert_eq!(&decoded[decoded.len() - 2..], &[0xCA, 0xFE], "trailer framing preserved");
+        assert_eq!(u16::from_le_bytes([decoded[4], decoded[5]]), 999);
+        assert_eq!(decoded[6], 99);
+        assert_eq!(u16::from_le_bytes([decoded[8], decoded[9]]), 200);
+        assert_eq!(
+            outcome.rom[0xBD],
+            compute_header_complement(&outcome.rom[0xA0..0xBD])
+        );
     }
 }
