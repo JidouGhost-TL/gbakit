@@ -1,0 +1,106 @@
+name: Rehearse published gbakit release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag to verify anonymously (e.g. v0.2.9)
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  native-consumer:
+    if: github.repository == 'JidouGhost-TL/gbakit' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x86_64
+            arch: X64
+            checks: 8
+          - runner: windows-2025
+            target: windows-x86_64
+            arch: X64
+            checks: 8
+          - runner: macos-15
+            target: macos-arm64
+            arch: ARM64
+            checks: 8
+          - runner: macos-15-intel
+            target: macos-x86_64
+            arch: X64
+            checks: 8
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    env:
+      TARGET: ${{ matrix.target }}
+      EXPECTED_ARCH: ${{ matrix.arch }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      CONSUMER_SHA: '6f89878d5ea771dcc465a9bb8a2ee6d0c4284e46a258b6e8713c13902a8eb194'
+    steps:
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.13'
+          token: ''
+      - name: Download and run the pinned public consumer
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ARCH -cne $env:EXPECTED_ARCH) { throw 'Wrong hosted runner architecture' }
+          @'
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  raise ValueError("unexpected redirect for the pinned consumer source")
+
+          commit = os.environ["GITHUB_SHA"]
+          if not re.fullmatch(r"[0-9a-f]{40}", commit):
+              raise ValueError("invalid source commit")
+          url = f"https://raw.githubusercontent.com/JidouGhost-TL/gbakit/{commit}/scripts/public-release-consumer.py"
+          with build_opener(ProxyHandler({}), NoRedirect()).open(url, timeout=30) as reply:
+              if reply.geturl() != url:
+                  raise ValueError("unexpected consumer source URL")
+              script = reply.read(128 * 1024 + 1)
+          if len(script) > 128 * 1024 or hashlib.sha256(script).hexdigest() != os.environ["CONSUMER_SHA"]:
+              raise ValueError("consumer source digest differs")
+          path = Path(os.environ["RUNNER_TEMP"]) / "public-release-consumer.py"
+          with path.open("xb") as program:
+              program.write(script)
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned consumer acquisition failed' }
+          $script = Join-Path $env:RUNNER_TEMP 'public-release-consumer.py'
+          $work = Join-Path $env:RUNNER_TEMP 'public-gbakit'
+          python -B $script replay --repo $env:GITHUB_REPOSITORY --tag $env:RELEASE_TAG --target $env:TARGET --work $work
+          if ($LASTEXITCODE -ne 0) { throw 'Native public consumer replay failed' }
+      - name: Verify native runtime receipt and digests
+        shell: pwsh
+        env:
+          EXPECTED_CHECKS: ${{ matrix.checks }}
+        run: |
+          $script = Join-Path $env:RUNNER_TEMP 'public-release-consumer.py'
+          if ((Get-FileHash -Algorithm SHA256 $script).Hash.ToLowerInvariant() -cne $env:CONSUMER_SHA) {
+            throw 'Consumer changed before receipt verification'
+          }
+          $work = Join-Path $env:RUNNER_TEMP 'public-gbakit'
+          $result = python -B $script verify --target $env:TARGET --work $work
+          if ($LASTEXITCODE -ne 0) { throw 'Native consumer receipt verification failed' }
+          $proof = $result | ConvertFrom-Json
+          $expectedVer = $env:RELEASE_TAG.TrimStart('v')
+          if ($proof.status -cne 'native-execution-pass' -or $proof.acquisition -cne 'anonymous-https' -or
+              $proof.target -cne $env:TARGET -or $proof.version -cne $expectedVer -or
+              $env:RUNNER_ARCH -cne $env:EXPECTED_ARCH -or $proof.host.pointer_bits -ne 64 -or
+              -not ($proof.archive_sha256 -match '^[0-9a-f]{64}$') -or
+              -not ($proof.executable_sha256 -match '^[0-9a-f]{64}$') -or
+              @($proof.checks).Count -ne [int]$env:EXPECTED_CHECKS) {
+            throw 'Receipt does not prove this public native execution'
+          }
+          Write-Output $result
