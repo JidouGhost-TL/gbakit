@@ -3153,10 +3153,28 @@ fn cmd_save_decode(def_or_code: &str, sav_path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_save_fix(def_or_code: &str, sav_path: &Path, out_path: &Path) -> Result<(), String> {
+fn cmd_save_fix(
+    def_or_code: &str,
+    sav_path: &Path,
+    out_path: &Path,
+    force: bool,
+    strict: bool,
+) -> Result<(), String> {
+    check_file_overwrite(out_path, force)?;
     let def = load_save_definition(def_or_code)?;
-    let mut data = fs::read(sav_path).map_err(|e| format!("read {}: {e}", sav_path.display()))?;
+    let original = fs::read(sav_path).map_err(|e| format!("read {}: {e}", sav_path.display()))?;
+    let mut data = original.clone();
     let results = fix_checksums(&def, &mut data).map_err(|e| format!("fix checksums: {e}"))?;
+    if strict {
+        let unchanged = data == original;
+        let report = verify_save(&def, &data)
+            .map_err(|e| format!("strict save fix failed: post-fix verification error: {e}"))?;
+        if !report.valid {
+            return Err(format!(
+                "strict save fix failed: save remains invalid after checksum repair (unchanged={unchanged})"
+            ));
+        }
+    }
     fs::write(out_path, &data).map_err(|e| format!("write {}: {e}", out_path.display()))?;
     let out = serde_json::to_string_pretty(&results).map_err(|e| e.to_string())?;
     println!("{out}");
@@ -4412,12 +4430,17 @@ fn classify_error(msg: &str) -> (&'static str, u8) {
         || msg.starts_with("invalid --")
         || msg.starts_with("unknown archive subcommand")
         || msg.starts_with("unknown text subcommand")
+        || msg.starts_with("unknown `text` subcommand")
+        || msg.starts_with("unknown compress subcommand")
         || msg.starts_with("unknown --format")
         || msg.starts_with("cannot specify both ")
         || msg.starts_with("invalid arguments")
         || msg.starts_with("invalid target size:")
         || msg.starts_with("invalid vpk0 method")
         || msg.starts_with("refusing to overwrite ")
+        || msg.starts_with("in-place --fix requires --force")
+        || msg.starts_with("--output requires --fix")
+        || msg.starts_with("--write-palette requires --palette-offset")
     {
         ("cli_usage", 2)
     } else if msg.contains("checksum") || msg.contains("CRC-32 mismatch") {
@@ -4844,8 +4867,10 @@ fn dispatch_legacy(args: &[String]) -> Result<(), String> {
             cmd_save_decode(&args[2], Path::new(&args[3]))
         }
         "save" if args.len() >= 6 && args[1] == "fix" => {
+            let force = has_flag(&args[4..], "--force");
+            let strict = has_flag(&args[4..], "--strict");
             match parse_flag_value(&args[4..], &["-o", "--output"]) {
-                Some(out) => cmd_save_fix(&args[2], Path::new(&args[3]), Path::new(out)),
+                Some(out) => cmd_save_fix(&args[2], Path::new(&args[3]), Path::new(out), force, strict),
                 None => Err("missing required -o <out> option for `save fix`".into()),
             }
         }

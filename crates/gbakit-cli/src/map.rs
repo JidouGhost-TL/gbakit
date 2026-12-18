@@ -80,6 +80,9 @@ pub enum AssetsCommands {
         /// Allow writing into an existing non-empty output directory
         #[arg(long = "force")]
         force: bool,
+        /// Fail (exit 1) if no entries were exported or any map entries were skipped/unexported
+        #[arg(long = "strict")]
+        strict: bool,
     },
     /// Extract identified and mapped assets (including gba.data.schema entries as structured JSON)
     Extract {
@@ -97,6 +100,9 @@ pub enum AssetsCommands {
         /// Allow overwriting existing files or non-empty output directory
         #[arg(long = "force")]
         force: bool,
+        /// Fail (exit 1) if no entries were extracted or any map entries were skipped/unexported
+        #[arg(long = "strict")]
+        strict: bool,
     },
     /// Replace a mapped asset in a ROM (supports .strings.json, schema JSON, tilemap PNG with --allocate, or raw binary)
     Replace {
@@ -383,6 +389,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
             asset_map,
             output,
             force,
+            strict,
         } => {
             let rom_bytes =
                 fs::read(&rom).map_err(|e| format!("read {}: {e}", rom.display()))?;
@@ -391,6 +398,16 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 None => generate_asset_map(&rom_bytes, &GenerateOptions::default(), None),
             };
             let report = export_assets_with_map(&rom_bytes, &map, &output, force)?;
+            if strict {
+                let total = map.entries.len();
+                let skipped = total.saturating_sub(report.exported_entries);
+                if report.exported_entries == 0 || skipped > 0 {
+                    return Err(format!(
+                        "strict assets export failed: exported {}/{total} entries ({skipped} skipped/unexported)",
+                        report.exported_entries
+                    ));
+                }
+            }
             if as_json {
                 let text = serde_json::to_string_pretty(&report)
                     .map_err(|e| format!("serialize export report: {e}"))?;
@@ -411,6 +428,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
             id,
             output,
             force,
+            strict,
         } => {
             let rom_bytes =
                 fs::read(&rom).map_err(|e| format!("read {}: {e}", rom.display()))?;
@@ -499,6 +517,11 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 let mut filtered = map.clone();
                 filtered.entries.retain(|e| e.id == target_id);
                 let report = export_assets_with_map(&rom_bytes, &filtered, &output, force)?;
+                if strict && report.exported_entries == 0 {
+                    return Err(format!(
+                        "strict assets extract failed: entry {target_id:?} was skipped/unexported"
+                    ));
+                }
                 if as_json {
                     println!(
                         "{}",
@@ -516,6 +539,16 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
             }
 
             let report = export_assets_with_map(&rom_bytes, &map, &output, force)?;
+            if strict {
+                let total = map.entries.len();
+                let skipped = total.saturating_sub(report.exported_entries);
+                if report.exported_entries == 0 || skipped > 0 {
+                    return Err(format!(
+                        "strict assets extract failed: extracted {}/{total} entries ({skipped} skipped/unexported)",
+                        report.exported_entries
+                    ));
+                }
+            }
             if as_json {
                 let text = serde_json::to_string_pretty(&report)
                     .map_err(|e| format!("serialize extract report: {e}"))?;
