@@ -131,7 +131,7 @@ Every write-back pipeline (`gbakit gfx replace`, `gbakit audio replace`, `gbakit
 
 | Crate | Responsibility |
 | --- | --- |
-| `gba-rom` | Checked 192-byte AGB headers, complement checksum (`0xBD`), `0x08000000` bus mapping, SDK backup tags, peripheral detection, pointer-table & fixed-stride record-table scanners, `rom.multicart` sub-ROM dispatch, MultiBoot helpers, `replace_extent_in_rom`, and studio format modules (`FormatKit 0.2.3`). |
+| `gba-rom` | Checked 192-byte AGB headers, complement checksum (`0xBD`), `0x08000000` bus mapping, SDK backup tags, peripheral detection, pointer-table & fixed-stride record-table scanners, `rom.multicart` sub-ROM dispatch, MultiBoot helpers, `replace_extent_in_rom`, and studio format modules (`FormatKit 0.2.4`). |
 | `gba-compress` | Complete GBA BIOS codecs (`LZ77`, `LZ11`, `RLE`, Huffman 4/8-bit, `BitUnPack`, `Diff8`/`Diff16`), pointer-table & linear BIOS scanners, plus studio codecs (Hudson LZ, Konami Dict, Shin'en Mode 7, `RLE!`, `SGGA`, Chunsoft `AT4P`/`AT3P`, Griptonite Mode-3, Sting `LZ16`, A2M-LZSS, Natsume Le, `EZ00`, `NSP8`). |
 | `gba-gfx` | `BGR555` palettes, allocation-free 4bpp/8bpp tiles, 4bpp/8bpp graphics ripper & write-back, OAM sprites & affine matrices, text BG compositor, Mode 3/4 framebuffers, and 1bpp/2bpp font glyphs. |
 | `gba-sound` | Multi-engine GBA audio scanner, exporter (MIDI / MOD / S3M / WAV16), SoundFont 2 (`.sf2`) compiler across 21 shipped engines (`93.54%` synth-capable), and WAV16 → GBA ROM sample write-back delegating DSP/mixing to 21 standalone `#![no_std]` crates. |

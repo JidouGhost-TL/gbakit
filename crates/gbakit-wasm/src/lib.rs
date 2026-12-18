@@ -3358,4 +3358,258 @@ mod tests {
         // Truncated VRAM should error cleanly
         assert!(split_ppu_layers_impl(&vram[..1024], &pram, &oam, &io).is_err());
     }
+
+    #[test]
+    fn inspect_studio_asset_supports_wave_x_y_z_containers() {
+        // 1. studio.will-sprite-pack
+        let raw0 = b"WILL_SPRITE_FRAME_0_DATA_WILL_SPRITE_FRAME_0_DATA!";
+        let wp0 = gba_compress::encode_will_pack(raw0).expect("encode will-pack 0");
+        let m0 = u32::from(wp0[3]);
+        let raw1 = b"WILL_SPRITE_FRAME_1_DATA_REPEAT_REPEAT_REPEAT!";
+        let wp1 = gba_compress::encode_will_pack(raw1).expect("encode will-pack 1");
+        let m1 = u32::from(wp1[3]);
+        let mut will_pack = vec![0u8; 16];
+        will_pack.extend_from_slice(&[0xCCu8; 16]);
+        let sec0_off = will_pack.len();
+        will_pack.extend_from_slice(&0x10u32.to_le_bytes());
+        let sec1_off = will_pack.len();
+        let mut f0_hdr = [0u8; 32];
+        f0_hdr[0x14..0x18].copy_from_slice(&m0.to_le_bytes());
+        will_pack.extend_from_slice(&f0_hdr);
+        will_pack.extend_from_slice(&wp0);
+        while (will_pack.len() & 3) != 0 {
+            will_pack.push(0);
+        }
+        let f1_off = will_pack.len();
+        let mut f1_hdr = [0u8; 32];
+        f1_hdr[0x14..0x18].copy_from_slice(&m1.to_le_bytes());
+        will_pack.extend_from_slice(&f1_hdr);
+        will_pack.extend_from_slice(&wp1);
+        while (will_pack.len() & 3) != 0 {
+            will_pack.push(0);
+        }
+        let sec2_off = will_pack.len();
+        will_pack.extend_from_slice(&(sec1_off as u32).to_le_bytes());
+        will_pack.extend_from_slice(&(f1_off as u32).to_le_bytes());
+        let will_total = will_pack.len();
+        will_pack[0..4].copy_from_slice(&(sec0_off as u32).to_le_bytes());
+        will_pack[4..8].copy_from_slice(&(sec1_off as u32).to_le_bytes());
+        will_pack[8..12].copy_from_slice(&(sec2_off as u32).to_le_bytes());
+        will_pack[12..16].copy_from_slice(&(will_total as u32).to_le_bytes());
+
+        let will_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &will_pack,
+                0,
+                will_pack.len() as u32,
+                "studio.will-sprite-pack",
+            )
+            .expect("inspect studio.will-sprite-pack"),
+        )
+        .unwrap();
+        assert_eq!(will_json["format_id"], "studio.will-sprite-pack");
+        assert_eq!(will_json["entry_count"], 2);
+        assert_eq!(will_json["metadata"]["frame_count"], 2);
+
+        // 2. studio.ns-pack
+        let ns_plain = b"HELLO_NS_PACK_TEST_HELLO_NS_PACK_TEST!";
+        let ns_comp = gba_compress::encode_ns_lz(ns_plain).expect("encode ns_lz");
+        let mut raw_name = [0u8; 16];
+        raw_name[..8].copy_from_slice(b"hero.imb");
+        let ns_rec = gba_rom::formats::ns_pack::NsPack {
+            name: "hero.imb".to_string(),
+            raw_name,
+            flags: 0x0002,
+            compressed: ns_comp,
+            decoded: ns_plain.to_vec(),
+            consumed_len: 0,
+        };
+        let ns_bytes = ns_rec.to_bytes();
+        let ns_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(&ns_bytes, 0, ns_bytes.len() as u32, "studio.ns-pack")
+                .expect("inspect studio.ns-pack"),
+        )
+        .unwrap();
+        assert_eq!(ns_json["format_id"], "studio.ns-pack");
+        assert_eq!(ns_json["entry_count"], 1);
+        assert_eq!(ns_json["metadata"]["name"], "hero.imb");
+        assert_eq!(ns_json["metadata"]["decoded_bytes"], ns_plain.len());
+
+        // 3. studio.capcom-rmf-bank (descriptor table slice)
+        let mut rmf_tbl = Vec::new();
+        for idx in 0u32..20 {
+            rmf_tbl.extend_from_slice(&(idx * 64).to_le_bytes()); // rel_offset (4B aligned)
+            rmf_tbl.extend_from_slice(&128u16.to_le_bytes()); // decomp_size >= 32
+            rmf_tbl.extend_from_slice(&0u16.to_le_bytes()); // flags == 0
+        }
+        let rmf_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &rmf_tbl,
+                0,
+                rmf_tbl.len() as u32,
+                "studio.capcom-rmf-bank",
+            )
+            .expect("inspect studio.capcom-rmf-bank"),
+        )
+        .unwrap();
+        assert_eq!(rmf_json["format_id"], "studio.capcom-rmf-bank");
+        assert_eq!(rmf_json["entry_count"], 20);
+        assert_eq!(rmf_json["metadata"]["extent_kind"], "descriptor_table");
+
+        // 4. studio.strided-dir-archive
+        let stride = 16usize;
+        let sizes: [u32; 8] = [512, 768, 640, 1024, 520, 800, 600, 900];
+        let tbl_len = sizes.len() * stride;
+        let mut sdir = Vec::new();
+        let mut cur_off = tbl_len as u32;
+        for (idx, &sz) in sizes.iter().enumerate() {
+            sdir.extend_from_slice(&cur_off.to_le_bytes());
+            sdir.extend_from_slice(&sz.to_le_bytes());
+            sdir.extend_from_slice(&(idx as u32).to_le_bytes());
+            sdir.extend_from_slice(&0x000F_0010u32.to_le_bytes());
+            cur_off += sz;
+        }
+        let payload_len: usize = sizes.iter().map(|&s| s as usize).sum();
+        for i in 0..payload_len {
+            sdir.push(((i * 37) ^ 0x5A) as u8);
+        }
+        let sdir_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &sdir,
+                0,
+                sdir.len() as u32,
+                "studio.strided-dir-archive",
+            )
+            .expect("inspect studio.strided-dir-archive"),
+        )
+        .unwrap();
+        assert_eq!(sdir_json["format_id"], "studio.strided-dir-archive");
+        assert_eq!(sdir_json["entry_count"], 8);
+        assert_eq!(sdir_json["metadata"]["stride_bytes"], 16);
+
+        // 5. studio.vv-headered-bank
+        let vv_sizes = [512usize, 768, 384, 1024, 640, 256, 896, 512, 448];
+        let vv_table_off = 0x80usize;
+        let vv_count = vv_sizes.len() + 1;
+        let vv_first_off = vv_table_off + vv_count * 4;
+        let vv_total: usize = vv_first_off + vv_sizes.iter().sum::<usize>();
+        let mut vv_buf = vec![0u8; vv_total];
+        vv_buf[0..4].copy_from_slice(&(vv_table_off as u32).to_le_bytes());
+        vv_buf[4..8].copy_from_slice(&0x06EC_0026u32.to_le_bytes());
+        vv_buf[8..12].copy_from_slice(&1u32.to_le_bytes());
+        let mut vv_cur = vv_first_off;
+        for (i, &sz) in vv_sizes.iter().enumerate() {
+            let p = vv_table_off + i * 4;
+            vv_buf[p..p + 4].copy_from_slice(&(vv_cur as u32).to_le_bytes());
+            for b in &mut vv_buf[vv_cur..vv_cur + sz] {
+                *b = ((i * 37 + 13) & 0xFF) as u8;
+            }
+            vv_cur += sz;
+        }
+        let vv_last_p = vv_table_off + (vv_count - 1) * 4;
+        vv_buf[vv_last_p..vv_last_p + 4].copy_from_slice(&(vv_cur as u32).to_le_bytes());
+        let vv_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &vv_buf,
+                0,
+                vv_buf.len() as u32,
+                "studio.vv-headered-bank",
+            )
+            .expect("inspect studio.vv-headered-bank"),
+        )
+        .unwrap();
+        assert_eq!(vv_json["format_id"], "studio.vv-headered-bank");
+        assert_eq!(vv_json["entry_count"], vv_sizes.len());
+        assert_eq!(vv_json["metadata"]["version"], 1);
+
+        // 6. studio.chunsoft-siro-at4p (standalone AT4P stream)
+        let at4p_plain = [0x11u8, 0x22, 0x33, 0x44].repeat(16);
+        let at4p_bytes = gba_compress::encode_at4p(&at4p_plain).expect("encode at4p");
+        let siro_json: JsonValue = serde_json::from_str(
+            &inspect_studio_asset_impl(
+                &at4p_bytes,
+                0,
+                at4p_bytes.len() as u32,
+                "studio.chunsoft-siro-at4p",
+            )
+            .expect("inspect studio.chunsoft-siro-at4p"),
+        )
+        .unwrap();
+        assert_eq!(siro_json["format_id"], "studio.chunsoft-siro-at4p");
+        assert_eq!(siro_json["entry_count"], 1);
+        assert_eq!(siro_json["metadata"]["variant"], "standalone_at4p");
+        assert_eq!(siro_json["metadata"]["decoded_bytes"], at4p_plain.len());
+    }
+
+    #[test]
+    fn preview_audio_asset_wav_supports_all_20_track_a_pcm8_formats() {
+        let mut rom = vec![0u8; 0x400];
+        let off = 0x80usize;
+        let len = 80usize;
+        // Put a valid 22050 Hz rate at header bytes 4..8 for audio.ead-sma-sample
+        rom[off + 4..off + 8].copy_from_slice(&22_050u32.to_le_bytes());
+        for i in 16..len {
+            rom[off + i] = ((i as i8).wrapping_mul(5)) as u8;
+        }
+
+        let formats = [
+            "audio.gba-pcm8",
+            "audio.pcm8-raw",
+            "audio.gax-sample",
+            "audio.musyx-sample",
+            "audio.ead-sma-sample",
+            "audio.sonix-sample",
+            "audio.rare-sample",
+            "audio.konami-sample",
+            "audio.logik-sample",
+            "audio.paragon5-sample",
+            "audio.rd1-sample",
+            "audio.southpaw-sample",
+            "audio.natsume-sample",
+            "audio.delaney-sample",
+            "audio.fullfat-sample",
+            "audio.hudson-jp-sample",
+            "audio.skyworks-pcm-sample",
+            "audio.skyworks-hybrid-sample",
+            "audio.webfoot-sample",
+            "audio.torus-gba-sample",
+        ];
+        assert_eq!(formats.len(), 20);
+
+        for fmt in formats {
+            let out = preview_audio_asset_wav_impl(&rom, off as u32, len as u32, fmt, 0)
+                .unwrap_or_else(|e| panic!("preview_audio_asset_wav_impl({fmt}) failed: {e}"));
+            assert!(out.wav.starts_with(b"RIFF"), "{fmt} missing RIFF header");
+            assert_eq!(&out.wav[8..12], b"WAVE", "{fmt} missing WAVE header");
+            assert_eq!(out.channels, 1);
+            match fmt {
+                "audio.ead-sma-sample" => {
+                    assert_eq!(out.sample_rate, 22_050);
+                    assert_eq!(out.sample_count, (len - 16) as u32);
+                    assert_eq!(out.encoding, "pcm-s8-ead-sma");
+                }
+                "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample" => {
+                    assert_eq!(out.sample_rate, 13_379);
+                    assert_eq!(out.sample_count, (len - 16) as u32);
+                    assert_eq!(out.encoding, "pcm-s8-headered");
+                }
+                "audio.hudson-jp-sample" => {
+                    assert_eq!(out.sample_rate, 13_379);
+                    assert_eq!(out.sample_count, (len - 6) as u32);
+                    assert_eq!(out.encoding, "pcm-s8-hudson-jp");
+                }
+                _ => {
+                    assert_eq!(out.sample_rate, 13_379);
+                    assert_eq!(out.sample_count, len as u32);
+                    assert_eq!(out.encoding, "pcm-s8-sample");
+                }
+            }
+
+            // Override sample rate works for every format
+            let overridden =
+                preview_audio_asset_wav_impl(&rom, off as u32, len as u32, fmt, 16_000)
+                    .expect("override rate");
+            assert_eq!(overridden.sample_rate, 16_000);
+        }
+    }
 }
