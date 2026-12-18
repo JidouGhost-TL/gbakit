@@ -545,37 +545,37 @@ Formats:
   - studio.nst-soundbank [studio] (tier 3): parse, decode, reproduce
     Nintendo Software Technology (NST) GBA soundbank (28-byte SFX descriptor table + contiguous signed 8-bit SFX PCM pool + 12-byte song table + music PCM wave pool + S3M/IT-packed XM song modules) with byte-identical repacking
   - studio.ubisoft-montreal-tilebank [studio] (tier 3): parse, decode, reproduce
-    Ubisoft Montreal dual-BPP GBA tile banks (4bpp + 8bpp tile counts and variable extra header verified from BPYE::FUN_0808f1e6) with post-bank palette context validation and byte-identical repacking
+    Ubisoft Montreal dual-BPP GBA tile banks (4bpp + 8bpp tile counts and variable extra header verified from BPYE loader at 0x0808f1e6) with post-bank palette context validation and byte-identical repacking
   - studio.sonic-battle-sprite-bank [studio] (tier 3): parse, decode, reproduce
-    Sonic Team / Sonic Battle fighter 16-color RGB555 palette + contiguous 4bpp sprite tile banks (verified from BSBE::FUN_0800186c/FUN_080069ac, supporting standalone and 2-in-1 multi-carts) with byte-identical repacking
+    Sonic Team / Sonic Battle fighter 16-color RGB555 palette + contiguous 4bpp sprite tile banks (verified from BSBE routines at 0x0800186c/0x080069ac, supporting standalone and 2-in-1 multi-carts) with byte-identical repacking
   - video.vv-vpx2 [video] (tier 3): parse, decode, reproduce
     Vicarious Visions vpx2 GBA video containers (24-byte header, optional 255-node Huffman tables, and exact chained variable-length frame streams) with byte-identical repacking
   - compress.vd-dev-vc [compress] (tier 3): parse, decode, reproduce
-    Velez & Dubail (VD-Dev) VC escape-coded and Elias-gamma LZ77+RLE compression (verified from AVRE::FUN_080040d8, B3RE::FUN_08254348, BLXP::FUN_08458f3c) with full decode, encode, and byte-identical repacking
+    Velez & Dubail (VD-Dev) VC escape-coded and Elias-gamma LZ77+RLE compression (verified from decompressors in AVRE at 0x080040d8, B3RE at 0x08254348, and BLXP at 0x08458f3c) with full decode, encode, and byte-identical repacking
   - studio.dimps-sprite-bank [studio] (tier 3): parse, decode, reproduce
-    Dimps GBA Engine 6-pointer SpriteTables contiguous animation/dimension/OAM/palette/4bpp-tile banks (verified from ASOE::FUN_0801a6e4 and BDVE::FUN_080014ce) with byte-identical repacking
+    Dimps GBA Engine 6-pointer SpriteTables contiguous animation/dimension/OAM/palette/4bpp-tile banks (verified from loaders in ASOE at 0x0801a6e4 and BDVE at 0x080014ce) with byte-identical repacking
   - studio.digitaleclipse-asset-table [studio] (tier 3): parse, decode, reproduce
-    Digital Eclipse 12-byte (rom_ptr, size, mode) Master Asset Tables (verified from A2SE::FUN_08009f74, supporting single-ROM and bank-switched multi-carts) with BIOS-header cross-validation and byte-identical repacking
+    Digital Eclipse 12-byte (rom_ptr, size, mode) Master Asset Tables (verified from A2SE loader at 0x08009f74, supporting single-ROM and bank-switched multi-carts) with BIOS-header cross-validation and byte-identical repacking
   - studio.digitaleclipse-crs [studio] (tier 3): parse, decode, reproduce
-    Digital Eclipse CRS (0x05CRS) character/sprite 4bpp tile banks (verified from ASYE::FUN_0801584c/FUN_08004e3c, supporting single-ROM and bank-switched multi-carts) with byte-identical repacking
+    Digital Eclipse CRS (0x05CRS) character/sprite 4bpp tile banks (verified from ASYE routines at 0x0801584c/0x08004e3c, supporting single-ROM and bank-switched multi-carts) with byte-identical repacking
   - studio.vv-anim-bank [studio] (tier 3): parse, decode, reproduce
-    Vicarious Visions V2 self-referential 16-byte animation/tile/palette banks (verified from BSQE::FUN_08030a90, BLKE::FUN_08003716, BCNE::FUN_08029c42) with byte-identical repacking
+    Vicarious Visions V2 self-referential 16-byte animation/tile/palette banks (verified from routines in BSQE at 0x08030a90, BLKE at 0x08003716, and BCNE at 0x08029c42) with byte-identical repacking
   - studio.inti-creates-gfx-bank [studio] (tier 3): parse, decode, reproduce
-    Inti Creates 20-byte self-relative tile & palette descriptor banks (verified from AZCE::FUN_08006326 and B4ZE::FUN_0800249a across Mega Man Zero 1-4, Battle Chip Challenge, Crayon Shin-chan, and Fantastic Children) with byte-identical repacking
+    Inti Creates 20-byte self-relative tile & palette descriptor banks (verified from loaders in AZCE at 0x08006326 and B4ZE at 0x0800249a across Mega Man Zero 1-4, Battle Chip Challenge, Crayon Shin-chan, and Fantastic Children) with byte-identical repacking
   - studio.barking-lizards-vfs [studio] (tier 3): parse, decode, reproduce
-    Barking Lizards hash-bucketed named ROM VFS archives (verified from BXFE::FUN_080001ca and B4ME::FUN_080001ca) with exact filename extraction and byte-identical repacking
+    Barking Lizards hash-bucketed named ROM VFS archives (verified from VFS lookup routines in BXFE and B4ME at 0x080001ca) with exact filename extraction and byte-identical repacking
   - studio.morgen-vfs [studio] (tier 3): parse, decode, reproduce
-    Morgen Studios / Kiddinx sectioned ROM VFS archives (verified from BUXD::FUN_08117930, BWUD::FUN_08125688, BBXD::FUN_080d0f8c) with empty-section support and byte-identical repacking
+    Morgen Studios / Kiddinx sectioned ROM VFS archives (verified from VFS loaders in BUXD at 0x08117930, BWUD at 0x08125688, and BBXD at 0x080d0f8c) with empty-section support and byte-identical repacking
   - studio.rel-offset-bank [studio] (tier 3): parse, decode, reproduce
-    Self-sized 4-byte-aligned relative-offset archives (verified from AROP::FUN_080026d6, AFPE::FUN_08037c10, A88E::FUN_0805d8dc, BS5J::FUN_0802aeea) with anti-LUT/pow2 guards and byte-identical repacking
+    Self-sized 4-byte-aligned relative-offset archives (verified from loaders in AROP at 0x080026d6, AFPE at 0x08037c10, A88E at 0x0805d8dc, and BS5J at 0x0802aeea) with anti-LUT/pow2 guards and byte-identical repacking
   - studio.counted-offset-bank [studio] (tier 3): parse, decode, reproduce
-    Count-prefixed 4-byte-aligned relative-offset archives (verified from AUCJ::FUN_08000628 and BWFJ::DAT_0800e734 across Namco, Konami, Hudson, Nextech, Banpresto, and Kemco) with byte-identical repacking
+    Count-prefixed 4-byte-aligned relative-offset archives (verified from AUCJ loader at 0x08000628 and BWFJ table at 0x0800e734 across Namco, Konami, Hudson, Nextech, Banpresto, and Kemco) with byte-identical repacking
   - studio.mto-gta-bank [studio] (tier 3): parse, decode, reproduce
-    MTO GT-Advance / Advance Rally extended counted relative-offset banks (ZeroTerminated12 & Trailer16; verified from ACAE::FUN_08004372/FUN_080043a2 across ACAE, AG7J, AGWE, AR7J, A2GE, BI4E, BI7E, BARP) with byte-identical repacking
+    MTO GT-Advance / Advance Rally extended counted relative-offset banks (ZeroTerminated12 & Trailer16; verified from ACAE routines at 0x08004372/0x080043a2 across ACAE, AG7J, AGWE, AR7J, A2GE, BI4E, BI7E, BARP) with byte-identical repacking
   - studio.alphadream-ufb2 [studio] (tier 3): parse, decode, reproduce
-    AlphaDream UFB2 asset archives (verified from B85P::FUN_08000914/FUN_08000926 at 0x0834C000, 3,005 contiguous (offset, size) entries) with byte-identical repacking
+    AlphaDream UFB2 asset archives (verified from B85P routines at 0x08000914/0x08000926 for bank at 0x0834C000, 3,005 contiguous (offset, size) entries) with byte-identical repacking
   - studio.rel-offset-bank-u16 [studio] (tier 3): parse, decode, reproduce
-    Self-sized 2-byte-aligned relative-offset archives (verified from ACLJ::FUN_08004018 across ACLJ, A8LJ, B3CJ, ATOE, A9CE, BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
+    Self-sized 2-byte-aligned relative-offset archives (verified from ACLJ loader at 0x08004018 across ACLJ, A8LJ, B3CJ, ATOE, A9CE, BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
   - studio.counted-offset-bank-u16 [studio] (tier 3): parse, decode, reproduce
     Count-prefixed 2-byte-aligned relative-offset archives (verified from LSP CT Special Forces 2 & 3 A9CE/BC3P) with anti-packed-u16/LUT guards and byte-identical repacking
   - studio.offset-size-pair-table [studio] (tier 3): parse, decode, reproduce
