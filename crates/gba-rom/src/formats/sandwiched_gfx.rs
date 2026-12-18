@@ -349,18 +349,22 @@ pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
     let mut add_sub_reg = 0usize;
     let mut ldr_str_imm = 0usize;
     let mut mov_cmp_imm = 0usize;
+    let mut add_sub_imm = 0usize;
     let mut alu_op = 0usize;
     let mut hi_reg_op = 0usize;
     let mut add_sp = 0usize;
     let mut shift_imm = 0usize;
     let mut shift_add_pairs = 0usize;
+    let mut shift_extend_pairs = 0usize;
+    let mut inc_mem_pairs = 0usize;
+    let mut seq_store_steps = 0usize;
     let mut core_thumb = 0usize;
     let mut same_hw = 0usize;
     let mut prev_hw: Option<u16> = None;
 
     for i in 0..hws.len() {
         let hw = u16::from_le_bytes(hws[i]);
-        if prev_hw == Some(hw) {
+        if prev_hw == Some(hw) && hw != 0x0000 {
             same_hw += 1;
         }
         prev_hw = Some(hw);
@@ -410,7 +414,10 @@ pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
         } else if (hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0 {
             shift_imm += 1;
             core_thumb += 1;
-        } else if (hw & 0xF000) == 0x3000 || (hw & 0xF000) == 0x5000 || (hw & 0xF000) == 0x9000 {
+        } else if (hw & 0xF000) == 0x3000 {
+            add_sub_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x5000 || (hw & 0xF000) == 0x9000 {
             core_thumb += 1;
         } else if (hw & 0xF000) == 0xD000 && (hw & 0x0F00) < 0x0E00 {
             cond_br += 1;
@@ -429,6 +436,36 @@ pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
                 if (next & 0x7) == rd && (((next >> 3) & 0x7) == rd || ((next >> 6) & 0x7) == rd) {
                     shift_add_pairs += 1;
                 }
+            }
+            // Thumb sign/zero-extend idiom: `LSL rD, rS, #16..#31; LSR/ASR rT, rD, #8..#31`
+            if (hw & 0xFC00) == 0x0400 {
+                let rd = hw & 0x7;
+                let next_amt = (next >> 6) & 0x1F;
+                if ((next & 0xF800) == 0x0800 || (next & 0xF800) == 0x1000)
+                    && next_amt >= 8
+                    && ((next >> 3) & 0x7) == rd
+                {
+                    shift_extend_pairs += 1;
+                }
+            }
+            // Unrolled Thumb pointer-increment + load/store idiom: `ADD rN, #1..#64; STR/LDR [rN, #imm]`
+            if (hw & 0xF800) == 0x3000 {
+                let imm = hw & 0xFF;
+                let rn = (hw >> 8) & 0x7;
+                if imm > 0
+                    && imm <= 0x40
+                    && ((next & 0xE000) == 0x6000 || (next & 0xF000) == 0x8000)
+                    && ((next >> 3) & 0x7) == rn
+                {
+                    inc_mem_pairs += 1;
+                }
+            }
+            // Unrolled Thumb sequential store-offset init loop: `STR/STRH rM, [rN, #off]; STR/STRH rM, [rN, #off+step]`
+            if ((hw & 0xF800) == 0x6000 || (hw & 0xF800) == 0x8000)
+                && next == hw.wrapping_add(0x0040)
+                && (next & 0xF800) == (hw & 0xF800)
+            {
+                seq_store_steps += 1;
             }
             // Thumb interworking epilogue: POP {r0..r3}; BX r0..r3
             if matches!(
@@ -474,6 +511,12 @@ pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
             && ldr_str_imm >= 3
             && same_hw * 100 < hws.len() * 15
             && core_thumb * 100 >= hws.len() * 70)
+        || (shift_extend_pairs >= 2
+            && ldr_str_imm >= 3
+            && same_hw * 100 < hws.len() * 15
+            && core_thumb * 100 >= hws.len() * 70)
+        || (inc_mem_pairs >= 6 && (ldr_str_imm + add_sub_imm) * 100 >= hws.len() * 70)
+        || (seq_store_steps >= 6 && ldr_str_imm * 100 >= hws.len() * 40)
     {
         return true;
     }
@@ -481,7 +524,9 @@ pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
     if hws.len() >= 32
         && same_hw * 100 < hws.len() * 12
         && (cond_br + uncond_br >= 2 || pc_ldr >= 2)
-        && (mov_reg >= 2 || (hi_reg_op >= 3 && add_sub_reg >= 3 && shift_imm >= 4))
+        && (mov_reg >= 2
+            || (hi_reg_op >= 3 && add_sub_reg >= 3 && shift_imm >= 4)
+            || (pc_ldr >= 3 && alu_op >= 4 && ldr_str_imm >= 6))
         && ldr_str_imm >= 4
         && thumb_families >= 4
         && core_thumb * 100 >= hws.len() * 52
@@ -492,26 +537,189 @@ pub(crate) fn block_has_code_signature(blk: &[u8]) -> bool {
     false
 }
 
+/// High-precision 64-byte sliding sub-window Thumb-16 firewall so a localized Thumb function
+/// body hiding in the second half of a 256..512 B block is never diluted by leading data.
+fn subwindow64_has_thumb_code(sub: &[u8]) -> bool {
+    let hws = sub.as_chunks::<2>().0;
+    if hws.len() < 32 {
+        return false;
+    }
+    let mut pc_ldr = 0usize;
+    let mut mov_reg = 0usize;
+    let mut cond_br = 0usize;
+    let mut uncond_br = 0usize;
+    let mut add_sub_reg = 0usize;
+    let mut ldr_str_imm = 0usize;
+    let mut mov_cmp_imm = 0usize;
+    let mut add_sub_imm = 0usize;
+    let mut alu_op = 0usize;
+    let mut hi_reg_op = 0usize;
+    let mut shift_imm = 0usize;
+    let mut bl_pairs = 0usize;
+    let mut shift_extend_pairs = 0usize;
+    let mut inc_mem_pairs = 0usize;
+    let mut seq_store_steps = 0usize;
+    let mut core_thumb = 0usize;
+    let mut same_hw = 0usize;
+    let mut prev_hw: Option<u16> = None;
+
+    for i in 0..hws.len() {
+        let hw = u16::from_le_bytes(hws[i]);
+        if prev_hw == Some(hw) && hw != 0x0000 {
+            same_hw += 1;
+        }
+        prev_hw = Some(hw);
+
+        if (hw & 0xF800) == 0x4800 {
+            pc_ldr += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFFC0) == 0x1C00 {
+            mov_reg += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x1800 {
+            add_sub_reg += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
+            ldr_str_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x2000 {
+            mov_cmp_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x3000 {
+            add_sub_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x4000 {
+            alu_op += 1;
+            core_thumb += 1;
+        } else if (hw & 0xFC00) == 0x4400 {
+            hi_reg_op += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0 {
+            shift_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0x5000 || (hw & 0xF000) == 0x9000 {
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0xD000 && (hw & 0x0F00) < 0x0E00 {
+            cond_br += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF800) == 0xE000 && hw != 0xE000 && hw != 0xE7FF {
+            uncond_br += 1;
+            core_thumb += 1;
+        }
+
+        if i + 1 < hws.len() {
+            let next = u16::from_le_bytes(hws[i + 1]);
+            let hi_off = hw & 0x07FF;
+            if (hw & 0xF800) == 0xF000
+                && (hi_off <= 0x01FF || hi_off >= 0x0600)
+                && (next & 0xF800) == 0xF800
+                && next != 0xFFFF
+                && !(hw == 0xF000 && next == 0xF800)
+            {
+                bl_pairs += 1;
+            }
+            if (hw & 0xFC00) == 0x0400 {
+                let rd = hw & 0x7;
+                let next_amt = (next >> 6) & 0x1F;
+                if ((next & 0xF800) == 0x0800 || (next & 0xF800) == 0x1000)
+                    && next_amt >= 8
+                    && ((next >> 3) & 0x7) == rd
+                {
+                    shift_extend_pairs += 1;
+                }
+            }
+            if (hw & 0xF800) == 0x3000 {
+                let imm = hw & 0xFF;
+                let rn = (hw >> 8) & 0x7;
+                if imm > 0
+                    && imm <= 0x40
+                    && ((next & 0xE000) == 0x6000 || (next & 0xF000) == 0x8000)
+                    && ((next >> 3) & 0x7) == rn
+                {
+                    inc_mem_pairs += 1;
+                }
+            }
+            if ((hw & 0xF800) == 0x6000 || (hw & 0xF800) == 0x8000)
+                && next == hw.wrapping_add(0x0040)
+                && (next & 0xF800) == (hw & 0xF800)
+            {
+                seq_store_steps += 1;
+            }
+        }
+    }
+
+    if inc_mem_pairs >= 6 && (ldr_str_imm + add_sub_imm) * 100 >= hws.len() * 70 {
+        return true;
+    }
+    if seq_store_steps >= 6 && ldr_str_imm * 100 >= hws.len() * 40 {
+        return true;
+    }
+    if same_hw * 100 >= hws.len() * 12 {
+        return false;
+    }
+    if shift_extend_pairs >= 2 && ldr_str_imm >= 3 && core_thumb * 100 >= hws.len() * 70 {
+        return true;
+    }
+    if bl_pairs >= 2 && core_thumb * 100 >= hws.len() * 55 {
+        return true;
+    }
+    let thumb_families = usize::from(mov_reg >= 2)
+        + usize::from(pc_ldr >= 2)
+        + usize::from(cond_br + uncond_br >= 2)
+        + usize::from(ldr_str_imm >= 4)
+        + usize::from(add_sub_reg >= 2)
+        + usize::from(mov_cmp_imm >= 3)
+        + usize::from(alu_op >= 2)
+        + usize::from(hi_reg_op >= 3);
+    thumb_families >= 4
+        && core_thumb * 100 >= hws.len() * 70
+        && (pc_ldr >= 3 && alu_op >= 4 && ldr_str_imm >= 6
+            || ((cond_br + uncond_br >= 2 || pc_ldr >= 2)
+                && (mov_reg >= 2 || (hi_reg_op >= 3 && add_sub_reg >= 3 && shift_imm >= 4))
+                && ldr_str_imm >= 4))
+}
+
 /// Sliding-window strict code firewall over a full candidate graphics region.
 ///
 /// Uses `block_has_code_signature` (which handles explicit ARM32 prologues/epilogues/BX,
 /// strong ARM32 opcodes, and full Thumb16 instruction-mix detection without false-rejecting
-/// `0xE0..0xEF` 8bpp tilesets or Palette-14 tilemaps).
+/// `0xE0..0xEF` 8bpp tilesets or Palette-14 tilemaps), plus 64-byte sliding sub-windows
+/// so localized Thumb code at the tail of a 256..512 B block is never diluted by leading data.
 pub fn region_has_strict_code_signature(slice: &[u8]) -> bool {
     const WIN: usize = 512;
     if slice.len() <= WIN {
-        return block_has_code_signature(slice);
-    }
-    let mut pos = 0usize;
-    while pos < slice.len() {
-        let end = (pos + WIN).min(slice.len());
-        if block_has_code_signature(&slice[pos..end]) {
+        if block_has_code_signature(slice) {
             return true;
         }
-        if end == slice.len() {
-            break;
+    } else {
+        let mut pos = 0usize;
+        while pos < slice.len() {
+            let end = (pos + WIN).min(slice.len());
+            if block_has_code_signature(&slice[pos..end]) {
+                return true;
+            }
+            if end == slice.len() {
+                break;
+            }
+            pos += WIN / 2;
         }
-        pos += WIN / 2;
+    }
+    if slice.len() > 64 {
+        const SUB_WIN: usize = 64;
+        const SUB_STEP: usize = 32;
+        let mut pos = 0usize;
+        while pos + SUB_WIN <= slice.len() {
+            if subwindow64_has_thumb_code(&slice[pos..pos + SUB_WIN]) {
+                return true;
+            }
+            pos += SUB_STEP;
+        }
+        if !slice.len().is_multiple_of(SUB_STEP)
+            && slice.len() >= SUB_WIN
+            && subwindow64_has_thumb_code(&slice[slice.len() - SUB_WIN..])
+        {
+            return true;
+        }
     }
     false
 }
@@ -3215,6 +3423,62 @@ mod tests {
         }
         assert!(!validate_tilemap_candidate(
             &odd_stream,
+            0x10_0000,
+            Strictness::SameTypeSandwiched
+        ));
+    }
+
+    #[test]
+    fn codex_c2_rejects_thumb_shift_extend_init_loop_and_tail_stub() {
+        // 1. 32 B Thumb str/adds/ldrb/lsls/adds/asrs body (AQDE-like) rejected as palette
+        let aqde_hws: [u16; 16] = [
+            0x6028, 0x3402, 0x7821, 0x7860, 0x0200, 0x1809, 0x0409, 0x130B,
+            0x78A1, 0x78E0, 0x0200, 0x1809, 0x0409, 0x1309, 0x0FC8, 0x429A,
+        ];
+        let mut aqde = Vec::with_capacity(32);
+        for hw in aqde_hws {
+            aqde.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert!(region_has_strict_code_signature(&aqde));
+        assert!(!validate_palette_candidate(&aqde, 0x10_0000, false));
+
+        // 2. 256 B unrolled Thumb str/strh + adds-strh init loop (AJWJ-like) rejected as tilemap
+        let mut ajwj = Vec::with_capacity(256);
+        let ajwj_head: [u16; 32] = [
+            0x6220, 0x6260, 0x2200, 0x8520, 0x8560, 0x85A0, 0x85E0, 0x8620,
+            0x8660, 0x86A0, 0x86E0, 0x8720, 0x8760, 0x87A0, 0x87E0, 0x1C21,
+            0x3140, 0x8008, 0x3108, 0x8008, 0x6460, 0x64E0, 0x3108, 0x8008,
+            0x6560, 0x65A0, 0x65E0, 0x6620, 0x6660, 0x66A0, 0x66E0, 0x6720,
+        ];
+        for hw in ajwj_head {
+            ajwj.extend_from_slice(&hw.to_le_bytes());
+        }
+        for _ in 0..48 {
+            ajwj.extend_from_slice(&0x3102u16.to_le_bytes());
+            ajwj.extend_from_slice(&0x8008u16.to_le_bytes());
+        }
+        assert!(region_has_strict_code_signature(&ajwj));
+        assert!(!validate_tilemap_candidate(
+            &ajwj,
+            0x10_0000,
+            Strictness::SameTypeSandwiched
+        ));
+
+        // 3. 256 B block with leading data + Thumb ldrh/ands/orrs/strh/ldr[pc] in tail (AMVJ-like)
+        let mut amvj = vec![0x00u8; 204];
+        let amvj_tail: [u16; 26] = [
+            0x8811, 0x1C28, 0x4008, 0x2190, 0x4308, 0x8010, 0x48FA, 0x181A,
+            0x7811, 0x2002, 0x4240, 0x4008, 0x7010, 0x8811, 0x48F7, 0x4008,
+            0x2124, 0x4308, 0x8010, 0x6810, 0x49F5, 0x4008, 0x2180, 0x02C9,
+            0x4308, 0x6010,
+        ];
+        for hw in amvj_tail {
+            amvj.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert_eq!(amvj.len(), 256);
+        assert!(region_has_strict_code_signature(&amvj));
+        assert!(!validate_4bpp_candidate(
+            &amvj,
             0x10_0000,
             Strictness::SameTypeSandwiched
         ));

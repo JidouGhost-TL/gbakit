@@ -359,7 +359,115 @@ pub(crate) fn le_block_has_code_signature(blk: &[u8]) -> bool {
     {
         return true;
     }
+
+    // 64-byte sliding sub-window Thumb-16 check so localized Thumb switch-case stubs,
+    // literal pools, BL calls, shift-extend pairs, or CMP+Bcc loops inside a 512..1024 B
+    // table candidate are never diluted by leading jump-table / data entries.
+    if blk.len() >= 64 {
+        const SUB_WIN: usize = 64;
+        const SUB_STEP: usize = 32;
+        let mut pos = 0usize;
+        while pos + SUB_WIN <= blk.len() {
+            if le_subwindow64_has_thumb_code(&blk[pos..pos + SUB_WIN]) {
+                return true;
+            }
+            pos += SUB_STEP;
+        }
+        if !blk.len().is_multiple_of(SUB_STEP)
+            && le_subwindow64_has_thumb_code(&blk[blk.len() - SUB_WIN..])
+        {
+            return true;
+        }
+    }
     false
+}
+
+/// High-precision 64-byte sub-window Thumb-16 code detector for `low_entropy_struct`.
+fn le_subwindow64_has_thumb_code(sub: &[u8]) -> bool {
+    let hws = sub.as_chunks::<2>().0;
+    if hws.len() < 32 {
+        return false;
+    }
+    let mut pc_ldr = 0usize;
+    let mut ldr_str_imm = 0usize;
+    let mut cond_br = 0usize;
+    let mut uncond_br = 0usize;
+    let mut bl_pairs = 0usize;
+    let mut shift_extend_pairs = 0usize;
+    let mut cmp_bcc_pairs = 0usize;
+    let mut core_thumb = 0usize;
+    let mut same_hw = 0usize;
+    let mut prev_hw: Option<u16> = None;
+
+    for i in 0..hws.len() {
+        let hw = u16::from_le_bytes(hws[i]);
+        if prev_hw == Some(hw) {
+            same_hw += 1;
+        }
+        prev_hw = Some(hw);
+
+        if (hw & 0xF800) == 0x4800 {
+            pc_ldr += 1;
+            core_thumb += 1;
+        } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
+            ldr_str_imm += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF000) == 0xD000 && (hw & 0x0F00) < 0x0E00 {
+            cond_br += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF800) == 0xE000 && hw != 0xE000 && hw != 0xE7FF {
+            uncond_br += 1;
+            core_thumb += 1;
+        } else if (hw & 0xF800) == 0x1800
+            || (hw & 0xE000) == 0x2000
+            || (hw & 0xF800) == 0x4000
+            || (hw & 0xF000) == 0x5000
+            || (hw & 0xF000) == 0x9000
+            || ((hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0)
+        {
+            core_thumb += 1;
+        }
+
+        if i + 1 < hws.len() {
+            let next = u16::from_le_bytes(hws[i + 1]);
+            let hi_off = hw & 0x07FF;
+            if (hw & 0xF800) == 0xF000
+                && (hi_off <= 0x01FF || hi_off >= 0x0600)
+                && (next & 0xF800) == 0xF800
+                && next != 0xFFFF
+                && !(hw == 0xF000 && next == 0xF800)
+            {
+                bl_pairs += 1;
+            }
+            if (hw & 0xFC00) == 0x0400 {
+                let rd = hw & 0x7;
+                let next_amt = (next >> 6) & 0x1F;
+                if ((next & 0xF800) == 0x0800 || (next & 0xF800) == 0x1000)
+                    && next_amt >= 8
+                    && ((next >> 3) & 0x7) == rd
+                {
+                    shift_extend_pairs += 1;
+                }
+            }
+            let is_cmp =
+                (hw & 0xF800) == 0x2800 || (hw & 0xFFC0) == 0x4280 || (hw & 0xFF00) == 0x4500;
+            if is_cmp && (next & 0xF000) == 0xD000 && (next & 0x0F00) < 0x0E00 {
+                cmp_bcc_pairs += 1;
+            }
+        }
+    }
+
+    if same_hw * 100 >= hws.len() * 15 {
+        return false;
+    }
+    (pc_ldr >= 4 && uncond_br >= 2 && ldr_str_imm >= 2)
+        || (bl_pairs >= 2 && (pc_ldr + uncond_br + cond_br + ldr_str_imm + shift_extend_pairs >= 4))
+        || (shift_extend_pairs >= 2
+            && (pc_ldr >= 2 || uncond_br + cond_br >= 2)
+            && core_thumb * 100 >= hws.len() * 55)
+        || (cmp_bcc_pairs >= 2
+            && (pc_ldr >= 2 || uncond_br >= 2 || ldr_str_imm >= 3)
+            && core_thumb * 100 >= hws.len() * 55)
 }
 
 /// Sliding-window strict code check over an entire candidate region.
@@ -3819,5 +3927,43 @@ mod tests {
             scan_pointer_anchored_solid_tiles_in_range(&rom_s, off_s, off_s + solid03.len(), &ptrs)
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn codex_c2_rejects_thumb_switch_stubs_and_tail_code_in_le_table() {
+        // 1. Switch jump table + inline Thumb ldr[pc]/ldr/b + literal-pool stubs (BF8E-like)
+        let mut bf8e = Vec::with_capacity(256);
+        for i in 0..16u32 {
+            bf8e.extend_from_slice(&(0x0800_6600u32 + i * 16).to_le_bytes());
+        }
+        let stub: [u16; 8] = [0x4801, 0x6801, 0x4C01, 0xE1B8, 0x51EC, 0x080D, 0xF1AC, 0xFFFF];
+        for _ in 0..12 {
+            for hw in stub {
+                bf8e.extend_from_slice(&hw.to_le_bytes());
+            }
+        }
+        assert!(le_region_has_code_signature(&bf8e));
+
+        // 2. Jump table + tail Thumb lsls/asrs/ldr[pc]/bl/cmp+bcc code (AWOE-like)
+        let mut awoe = Vec::with_capacity(1024);
+        for _ in 0..221 {
+            awoe.extend_from_slice(&0x0800_8E82u32.to_le_bytes());
+        }
+        let awoe_tail: [u16; 70] = [
+            0x0420, 0x1400, 0x0429, 0x1409, 0x041A, 0x4B03, 0x18D2, 0x1412,
+            0xF7FE, 0xFAAC, 0xE1EF, 0x0000, 0x0000, 0xFFED, 0x0420, 0x1400,
+            0x0429, 0x1409, 0x041A, 0x4B03, 0x18D2, 0x1412, 0xF7FA, 0xFDA6,
+            0xE1E1, 0x0000, 0x0000, 0xFFE9, 0x4804, 0x6800, 0x2800, 0xD000,
+            0xE1D9, 0x4903, 0x8E88, 0x3001, 0x8688, 0xE1D4, 0x4238, 0x0200,
+            0xB0D0, 0x0200, 0x480F, 0x2100, 0x5E40, 0x2802, 0xDC00, 0xE1CA,
+            0x0418, 0x4B0D, 0x18C0, 0x0C03, 0x480A, 0x2100, 0x5E40, 0x2801,
+            0xDC00, 0xE1C0, 0x0418, 0x4B08, 0x18C0, 0x0C03, 0x0421, 0x1409,
+            0x042A, 0x1412, 0x041B, 0x4805, 0x181B, 0x141B,
+        ];
+        for hw in awoe_tail {
+            awoe.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert_eq!(awoe.len(), 1024);
+        assert!(le_region_has_code_signature(&awoe));
     }
 }

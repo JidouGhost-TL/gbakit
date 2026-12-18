@@ -163,7 +163,7 @@ fn window_has_thumb_body_or_epilogue(sub: &[u8]) -> bool {
                 if (hw & 0xF800) == 0xF000
                     && (hi_off <= 0x01FF || hi_off >= 0x0600)
                     && (next & 0xF800) == 0xF800
-                    && next < 0xFF00
+                    && next != 0xFFFF
                     && !(hw == 0xF000 && next == 0xF800)
                 {
                     bl_pairs += 1;
@@ -407,11 +407,15 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
         let mut pop_pc = 0usize;
         let mut bx_lr = 0usize;
         let mut bl_pairs = 0usize;
+        let mut bl_pairs_all = 0usize;
         let mut pc_ldr_bx = 0usize;
         let mut pc_ldr = 0usize;
         let mut ldr_str = 0usize;
         let mut sp_ldr_str = 0usize;
+        let mut mov_reg = 0usize;
+        let mut shift_imm = 0usize;
         let mut shift_add_pairs = 0usize;
+        let mut cmp_bcc_pairs = 0usize;
         let mut uncond_b = 0usize;
         for i in 0..hws.len() {
             let hw = u16::from_le_bytes(hws[i]);
@@ -430,6 +434,10 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
                 bx_lr += 1;
             } else if (hw & 0xF800) == 0x4800 {
                 pc_ldr += 1;
+            } else if (hw & 0xFFC0) == 0x1C00 {
+                mov_reg += 1;
+            } else if (hw & 0xE000) == 0x0000 && hw != 0x0000 && (hw & 0x07C0) != 0 {
+                shift_imm += 1;
             } else if (hw & 0xE000) == 0x6000 || (hw & 0xF000) == 0x8000 {
                 ldr_str += 1;
             } else if (hw & 0xF000) == 0x9000 {
@@ -439,6 +447,11 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
             }
             if i + 1 < hws.len() {
                 let next = u16::from_le_bytes(hws[i + 1]);
+                let is_cmp =
+                    (hw & 0xF800) == 0x2800 || (hw & 0xFFC0) == 0x4280 || (hw & 0xFF00) == 0x4500;
+                if is_cmp && (next & 0xF000) == 0xD000 && (next & 0x0F00) < 0x0E00 {
+                    cmp_bcc_pairs += 1;
+                }
                 let shift_amt = (hw >> 6) & 0x1F;
                 if (hw & 0xF800) == 0x0000
                     && (1..=3).contains(&shift_amt)
@@ -461,10 +474,13 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
                 if (hw & 0xF800) == 0xF000
                     && (hi_off <= 0x01FF || hi_off >= 0x0600)
                     && (next & 0xF800) == 0xF800
-                    && next < 0xFF00
+                    && next != 0xFFFF
                     && !(hw == 0xF000 && next == 0xF800)
                 {
-                    bl_pairs += 1;
+                    bl_pairs_all += 1;
+                    if next < 0xFF00 {
+                        bl_pairs += 1;
+                    }
                 }
                 if (hw & 0xF800) == 0x4800 {
                     let reg = (hw >> 8) & 0x7;
@@ -474,11 +490,15 @@ fn text_window_has_code_signature(win: &[u8]) -> bool {
                 }
             }
         }
-        if (push_lr >= 1 && (pop_pc >= 1 || bx_lr >= 1 || bl_pairs >= 1))
+        if (push_lr >= 1 && (pop_pc >= 1 || bx_lr >= 1 || bl_pairs_all >= 1))
             || (push_lr + pop_pc >= 3)
             || bx_lr >= 2
             || pc_ldr_bx >= 1
             || bl_pairs >= 3
+            || (bl_pairs_all >= 3
+                && (mov_reg + shift_imm + ldr_str + pc_ldr >= 2 || bl_pairs_all >= 6))
+            || cmp_bcc_pairs >= 4
+            || (cmp_bcc_pairs >= 3 && (uncond_b >= 1 || ldr_str >= 2 || pc_ldr >= 1))
             || (pc_ldr >= 4 && ldr_str >= 8)
             || (pc_ldr >= 4 && sp_ldr_str >= 3)
             || (pc_ldr >= 4 && uncond_b >= 3)
@@ -2807,5 +2827,33 @@ mod tests {
             }
         }
         assert!(is_smooth_signed_pcm8_waveform(&pcm));
+    }
+
+    #[test]
+    fn codex_c2_rejects_thumb_bl_ffxx_and_cmp_bcc_in_custom_tbl_text() {
+        // 1. Thumb BL pairs with 0xFFxx low-halfword offsets (BI3E-like) rejected as custom_tbl_text
+        let bi3e_hws: [u16; 24] = [
+            0x2088, 0x0080, 0xF7D5, 0xFF2B, 0x1C29, 0x1C3A, 0xF7E6, 0xFF65,
+            0xF000, 0xFF50, 0x2086, 0x0080, 0xF7D5, 0xFF21, 0x1C29, 0x1C3A,
+            0xF7E6, 0xFC9B, 0xF000, 0xFF46, 0x2086, 0x0080, 0xF7D5, 0xFF17,
+        ];
+        let mut bi3e = Vec::with_capacity(48);
+        for hw in bi3e_hws {
+            bi3e.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert!(text_region_has_code_signature(&bi3e));
+
+        // 2. Thumb CMP + Bcc control-flow block (ALNE-like) rejected as custom_tbl_text
+        let alne_hws: [u16; 32] = [
+            0x0E01, 0x2B1F, 0xD900, 0x231F, 0x2A1F, 0xD900, 0x221F, 0x291F,
+            0xD900, 0x211F, 0x0150, 0x1818, 0x0289, 0x1840, 0x8028, 0x3502,
+            0xE004, 0x4905, 0x1C08, 0x8028, 0x3502, 0x3702, 0x1E70, 0x0400,
+            0x0C06, 0x2E00, 0xD1C5, 0xE125, 0x7FFF, 0x0000, 0x2E00, 0xD100,
+        ];
+        let mut alne = Vec::with_capacity(64);
+        for hw in alne_hws {
+            alne.extend_from_slice(&hw.to_le_bytes());
+        }
+        assert!(text_region_has_code_signature(&alne));
     }
 }
