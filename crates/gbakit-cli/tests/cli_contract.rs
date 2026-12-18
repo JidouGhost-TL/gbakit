@@ -1834,3 +1834,261 @@ fn asset_map_schema_kind_and_schema_ref_cli_roundtrip() {
     let patched = fs::read(&rom_out).unwrap();
     assert_eq!(u16::from_le_bytes([patched[table_off + 6], patched[table_off + 7]]), 999);
 }
+
+#[test]
+fn cli_contract_overwrite_refused_and_usage_exit_2_json_envelope() {
+    let dir = TempDir::new("contract_exit2");
+    let rom = make_synthetic_rom();
+    let rom_path = dir.path().join("test.gba");
+    fs::write(&rom_path, &rom).unwrap();
+
+    // 1. checksum --fix in-place without --force -> exit 2 + JSON stderr envelope
+    let out = run_cli(&["checksum", rom_path.to_str().unwrap(), "--fix", "--json"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty(), "stdout must be empty on exit 2");
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["code"], "cli_usage");
+    assert_eq!(err["error"]["exit_code"], 2);
+
+    // 2. checksum --output without --fix -> exit 2 + JSON stderr envelope
+    let out_path = dir.path().join("out.gba");
+    let out = run_cli(&[
+        "checksum",
+        rom_path.to_str().unwrap(),
+        "--output",
+        out_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["code"], "cli_usage");
+    assert_eq!(err["error"]["exit_code"], 2);
+
+    // 3. unknown `text` subcommand -> exit 2 + JSON stderr envelope
+    let out = run_cli(&["text", "bogus-subcmd", "--json"]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["code"], "cli_usage");
+    assert_eq!(err["error"]["exit_code"], 2);
+
+    // 4. assets export into non-empty output directory without --force -> exit 2 + JSON stderr envelope
+    let out_dir = dir.path().join("nonempty_export");
+    fs::create_dir_all(&out_dir).unwrap();
+    fs::write(out_dir.join("sentinel.txt"), b"keep").unwrap();
+    let out = run_cli(&[
+        "assets",
+        "export",
+        rom_path.to_str().unwrap(),
+        "-o",
+        out_dir.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(out.stdout.is_empty());
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["code"], "cli_usage");
+    assert_eq!(err["error"]["exit_code"], 2);
+}
+
+#[test]
+fn cli_contract_save_fix_strict_and_force_guard() {
+    let dir = TempDir::new("save_fix_strict");
+    let def = gbakit::saves::find("a4fe")
+        .expect("load a4fe save def")
+        .expect("a4fe save def present");
+
+    // 1. Corrupt-magic invalid save: fix_checksums cannot make magic valid; --strict MUST fail exit 1
+    let mut bad_magic = vec![0u8; def.size_bytes];
+    bad_magic[0..4].copy_from_slice(b"NOPE");
+    let bad_path = dir.path().join("bad_magic.sav");
+    fs::write(&bad_path, &bad_magic).unwrap();
+
+    let strict_out = dir.path().join("strict_out.sav");
+    let out = run_cli(&[
+        "save",
+        "fix",
+        &def.id,
+        bad_path.to_str().unwrap(),
+        "-o",
+        strict_out.to_str().unwrap(),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "save fix --strict must exit 1 on invalid save; stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(out.stdout.is_empty(), "stdout must be empty on --json error");
+    assert!(
+        !strict_out.exists(),
+        "save fix --strict must not write output on failure"
+    );
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["exit_code"], 1);
+
+    // 2. Valid magic + corrupted checksum: save fix --strict repairs and exits 0
+    let mut repairable = vec![0u8; def.size_bytes];
+    repairable[0..4].copy_from_slice(b"INTI");
+    gbakit::save::fix_checksums(&def, &mut repairable).expect("seed valid save");
+    repairable[def.checksums[0].stored_offset] ^= 0xFF;
+    let repairable_path = dir.path().join("repairable.sav");
+    fs::write(&repairable_path, &repairable).unwrap();
+
+    let fixed_path = dir.path().join("fixed.sav");
+    let out = run_cli(&[
+        "save",
+        "fix",
+        &def.id,
+        repairable_path.to_str().unwrap(),
+        "-o",
+        fixed_path.to_str().unwrap(),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "save fix --strict should succeed on repairable save; stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let fixed_bytes = fs::read(&fixed_path).unwrap();
+    assert!(gbakit::save::verify_save(&def, &fixed_bytes).unwrap().valid);
+
+    // 3. Overwrite guard on save fix without --force -> exit 2 + JSON stderr envelope
+    let refused = run_cli(&[
+        "save",
+        "fix",
+        &def.id,
+        repairable_path.to_str().unwrap(),
+        "-o",
+        fixed_path.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(refused.stdout.is_empty());
+    let err: Value = serde_json::from_slice(&refused.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["code"], "cli_usage");
+    assert_eq!(err["error"]["exit_code"], 2);
+}
+
+#[test]
+fn cli_contract_sound_and_assets_strict_modes() {
+    let dir = TempDir::new("sound_assets_strict");
+    let rom = make_synthetic_rom();
+    let rom_path = dir.path().join("empty_sound.gba");
+    fs::write(&rom_path, &rom).unwrap();
+
+    // 1. sound list --strict on a ROM with 0 tracks -> exit 1 + JSON stderr envelope
+    let out = run_cli(&[
+        "sound",
+        "list",
+        rom_path.to_str().unwrap(),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty());
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["exit_code"], 1);
+
+    // 2. sound render --strict rejects M4A track that falls back to synthetic voice waveforms
+    let mut m4a_rom = vec![0u8; 0x10000];
+    m4a_rom[0..4].copy_from_slice(&[0x00, 0x00, 0x00, 0xEA]);
+    m4a_rom[0xA0..0xAC].copy_from_slice(b"STRICTMA4   ");
+    m4a_rom[0xAC..0xB0].copy_from_slice(b"BSMA");
+    m4a_rom[0xB0..0xB2].copy_from_slice(b"01");
+    m4a_rom[0xB2] = 0x96;
+    m4a_rom[0xBD] = compute_header_complement(&m4a_rom[0xA0..0xBD]);
+    // Track 0 at 0x4000 (Tempo 120, NoteOn key 60 vel 100 dur 24, Fine)
+    m4a_rom[0x4000..0x4006].copy_from_slice(&[0xBB, 60, 0xE7, 60, 100, 0xB1]);
+    // Song 0 header at 0x3000 with voicegroup pointing to 0x0800_2000 (empty/PSG fallback voices)
+    m4a_rom[0x3000..0x3008].copy_from_slice(&[1, 0, 10, 0, 0x00, 0x20, 0x00, 0x08]);
+    m4a_rom[0x3008..0x300C].copy_from_slice(&0x0800_4000u32.to_le_bytes());
+    // Song table at 0x5000 (1 entry)
+    m4a_rom[0x5000..0x5004].copy_from_slice(&0x0800_3000u32.to_le_bytes());
+    // Thumb m4aSongNumStart signature at 0x800
+    m4a_rom[0x800..0x80C].copy_from_slice(&[
+        0x00, 0x04, 0x07, 0x4a, 0x08, 0x49, 0x40, 0x0b, 0x40, 0x18, 0x83, 0x88,
+    ]);
+    m4a_rom[0x828..0x82C].copy_from_slice(&0x0800_5000u32.to_le_bytes());
+    let m4a_path = dir.path().join("fallback_m4a.gba");
+    fs::write(&m4a_path, &m4a_rom).unwrap();
+
+    let wav_strict = dir.path().join("strict.wav");
+    let out = run_cli(&[
+        "sound",
+        "render",
+        m4a_path.to_str().unwrap(),
+        "--track",
+        "0",
+        "--seconds",
+        "0.5",
+        "-o",
+        wav_strict.to_str().unwrap(),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty());
+    assert!(!wav_strict.exists(), "strict render must not write degraded WAV");
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["exit_code"], 1);
+
+    // Without --strict, fallback render succeeds with exit 0
+    let out_ok = run_cli(&[
+        "sound",
+        "render",
+        m4a_path.to_str().unwrap(),
+        "--track",
+        "0",
+        "--seconds",
+        "0.5",
+        "-o",
+        wav_strict.to_str().unwrap(),
+        "--json",
+    ]);
+    assert_eq!(out_ok.status.code(), Some(0));
+    assert!(wav_strict.exists());
+
+    // 3. assets export --strict rejects map with skipped/unmapped entries (exit 1 + JSON stderr)
+    let map_path = dir.path().join("partial_map.json");
+    let gen = run_cli(&[
+        "map",
+        "generate",
+        rom_path.to_str().unwrap(),
+        "-o",
+        map_path.to_str().unwrap(),
+    ]);
+    assert_eq!(gen.status.code(), Some(0));
+
+    let export_dir = dir.path().join("strict_export");
+    let out = run_cli(&[
+        "assets",
+        "export",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        map_path.to_str().unwrap(),
+        "-o",
+        export_dir.to_str().unwrap(),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(out.stdout.is_empty());
+    let err: Value = serde_json::from_slice(&out.stderr).expect("valid json stderr");
+    assert_eq!(err["ok"], false);
+    assert_eq!(err["error"]["exit_code"], 1);
+}

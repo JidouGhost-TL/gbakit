@@ -40,6 +40,9 @@ pub enum SoundCommands {
     List {
         /// Path to the GBA ROM image
         rom: PathBuf,
+        /// Fail (exit 1) if no sound tracks are discovered
+        #[arg(long = "strict")]
+        strict: bool,
     },
     /// Render a discovered GBA sound track to PCM WAV
     Render {
@@ -69,6 +72,9 @@ pub enum SoundCommands {
         /// Allow overwriting an existing output WAV file
         #[arg(long = "force")]
         force: bool,
+        /// Fail (exit 1) if rendering would use fallback synthesis, placeholder tones, or omit channels
+        #[arg(long = "strict")]
+        strict: bool,
     },
     /// Render all discovered tracks in a ROM to <OUT_DIR>/track_<NNN>.wav
     #[command(name = "render-all")]
@@ -93,6 +99,9 @@ pub enum SoundCommands {
         /// Allow overwriting existing output WAV files
         #[arg(long = "force")]
         force: bool,
+        /// Fail (exit 1) if any track would use fallback synthesis, placeholder tones, or omit channels
+        #[arg(long = "strict")]
+        strict: bool,
     },
     /// Extract a raw GBA DirectSound WaveData sample at a ROM offset to 8-bit WAV (legacy)
     Wav {
@@ -138,11 +147,42 @@ struct RenderOptions {
     fade_seconds: f64,
     sample_rate: u32,
     mute_mask: u32,
+    strict: bool,
+}
+
+#[derive(Debug, Default, Clone, Copy)]
+struct RenderDiagnostics {
+    omitted_channels: usize,
+    fallback_voice_notes: usize,
+    used_placeholder_tone: bool,
+}
+
+impl RenderDiagnostics {
+    fn is_degraded(&self) -> bool {
+        self.omitted_channels > 0 || self.fallback_voice_notes > 0 || self.used_placeholder_tone
+    }
+
+    fn describe(&self) -> String {
+        let mut reasons = Vec::new();
+        if self.omitted_channels > 0 {
+            reasons.push(format!("{} omitted channel(s)", self.omitted_channels));
+        }
+        if self.fallback_voice_notes > 0 {
+            reasons.push(format!(
+                "{} note(s) used fallback synthetic waveforms",
+                self.fallback_voice_notes
+            ));
+        }
+        if self.used_placeholder_tone {
+            reasons.push("used placeholder chord tone (0 decoded notes)".to_string());
+        }
+        reasons.join(", ")
+    }
 }
 
 pub fn dispatch_sound(cmd: SoundCommands, as_json: bool) -> Result<(), String> {
     match cmd {
-        SoundCommands::List { rom } => cmd_sound_list(&rom, as_json),
+        SoundCommands::List { rom, strict } => cmd_sound_list(&rom, strict, as_json),
         SoundCommands::Render {
             rom,
             track,
@@ -153,6 +193,7 @@ pub fn dispatch_sound(cmd: SoundCommands, as_json: bool) -> Result<(), String> {
             mute_mask,
             channels,
             force,
+            strict,
         } => {
             validate_render_params(seconds, fade_seconds, sample_rate)?;
             let resolved_mask = resolve_mute_mask(mute_mask.as_deref(), channels.as_deref())?;
@@ -162,6 +203,7 @@ pub fn dispatch_sound(cmd: SoundCommands, as_json: bool) -> Result<(), String> {
                 fade_seconds,
                 sample_rate,
                 mute_mask: resolved_mask,
+                strict,
             };
             cmd_sound_render(&rom, track, &out_path, opts, force, as_json)
         }
@@ -173,6 +215,7 @@ pub fn dispatch_sound(cmd: SoundCommands, as_json: bool) -> Result<(), String> {
             sample_rate,
             limit,
             force,
+            strict,
         } => {
             validate_render_params(seconds, fade_seconds, sample_rate)?;
             let opts = RenderOptions {
@@ -180,6 +223,7 @@ pub fn dispatch_sound(cmd: SoundCommands, as_json: bool) -> Result<(), String> {
                 fade_seconds,
                 sample_rate,
                 mute_mask: 0,
+                strict,
             };
             cmd_sound_render_all(&rom, &output, opts, limit, force, as_json)
         }
@@ -503,6 +547,7 @@ fn render_m4a_song_pcm(rom: &[u8], header_offset: usize, opts: RenderOptions) ->
     let mut mix = vec![0.0f32; total_samples];
     let mut rendered_notes = 0usize;
     let mut unmuted_channels = 0usize;
+    let mut diag = RenderDiagnostics::default();
     let duration_f32 = opts.seconds as f32;
 
     for (ch_idx, &track_ptr) in song_hdr.track_ptrs.iter().enumerate() {
@@ -513,6 +558,7 @@ fn render_m4a_song_pcm(rom: &[u8], header_offset: usize, opts: RenderOptions) ->
         unmuted_channels += 1;
 
         let Ok(events) = decompile_track_to_midi_events(rom, track_ptr, ch_idx as u8, 4096) else {
+            diag.omitted_channels += 1;
             continue;
         };
 
@@ -606,6 +652,7 @@ fn render_m4a_song_pcm(rom: &[u8], header_offset: usize, opts: RenderOptions) ->
                 }
             }
 
+            diag.fallback_voice_notes += 1;
             let phase_inc = freq / sample_rate as f32;
             let mut phase = 0.0f32;
             for (i, out) in mix[s0..s1].iter_mut().enumerate() {
@@ -648,6 +695,7 @@ fn render_m4a_song_pcm(rom: &[u8], header_offset: usize, opts: RenderOptions) ->
     }
 
     if rendered_notes == 0 && unmuted_channels > 0 {
+        diag.used_placeholder_tone = true;
         let tone_samples = (sample_rate as usize / 2).min(total_samples);
         for (ch_idx, _) in song_hdr.track_ptrs.iter().enumerate() {
             let mask_bit = 1u32.checked_shl(ch_idx as u32).unwrap_or(0);
@@ -660,6 +708,13 @@ fn render_m4a_song_pcm(rom: &[u8], header_offset: usize, opts: RenderOptions) ->
                 *out += if phase < 0.5 { 0.2 } else { -0.2 };
             }
         }
+    }
+
+    if opts.strict && diag.is_degraded() {
+        return Err(format!(
+            "strict sound render failed for M4A song at 0x{header_offset:X}: {}",
+            diag.describe()
+        ));
     }
 
     let peak = mix.iter().fold(0.0f32, |acc, &v| acc.max(v.abs()));
@@ -727,12 +782,18 @@ fn ensure_writable(path: &Path, force: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_sound_list(rom_path: &Path, as_json: bool) -> Result<(), String> {
+fn cmd_sound_list(rom_path: &Path, strict: bool, as_json: bool) -> Result<(), String> {
     let rom = fs::read(rom_path).map_err(|e| format!("read {}: {e}", rom_path.display()))?;
     if rom.is_empty() {
         return Err(format!("ROM file {} is empty", rom_path.display()));
     }
     let (engines, tracks) = discover_all_tracks(&rom);
+    if strict && tracks.is_empty() {
+        return Err(format!(
+            "strict sound list failed: no sound tracks discovered in {}",
+            rom_path.display()
+        ));
+    }
 
     if as_json {
         let engines_json: Vec<JsonValue> = engines.iter().map(sound_engine_to_json).collect();
