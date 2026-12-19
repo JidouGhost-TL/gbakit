@@ -798,14 +798,22 @@ impl ViLz87Asset {
     /// Compress raw bytes into a new [`ViLz87Asset`].
     pub fn from_uncompressed(raw: &[u8]) -> Result<Self> {
         let compressed = encode_okumura_lzss(raw);
+        let csz = compressed.len();
+        let usz = raw.len();
+        if !(MIN_LZ87_COMP_SIZE..MAX_LZ87_SIZE).contains(&csz) || csz > usz || usz > MAX_LZ87_SIZE {
+            return Err(Error::InvalidField {
+                what: "vi_lz87_header_sizes",
+                value: csz as u64,
+            });
+        }
         let compressed_size =
-            u32::try_from(compressed.len()).map_err(|_| Error::InvalidField {
+            u32::try_from(csz).map_err(|_| Error::InvalidField {
                 what: "vi_lz87_comp_size_overflow",
-                value: compressed.len() as u64,
+                value: csz as u64,
             })?;
-        let unpacked_size = u32::try_from(raw.len()).map_err(|_| Error::InvalidField {
+        let unpacked_size = u32::try_from(usz).map_err(|_| Error::InvalidField {
             what: "vi_lz87_unpacked_size_overflow",
-            value: raw.len() as u64,
+            value: usz as u64,
         })?;
         let consumed_end = 12 + compressed.len();
         Ok(Self {

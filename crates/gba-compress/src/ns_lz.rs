@@ -205,7 +205,7 @@ pub fn decode_ns_lz(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
 
 /// Compress `data` using the `compress.ns-lz` 2-mode MSB-first bitstream LZSS format.
 pub fn encode_ns_lz(data: &[u8]) -> Result<Vec<u8>> {
-    if data.len() > NS_LZ_MAX_OUTPUT {
+    if data.is_empty() || data.len() > NS_LZ_MAX_OUTPUT {
         return Err(Error::InvalidField {
             what: "ns-lz input size",
             value: data.len() as u64,

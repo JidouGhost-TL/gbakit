@@ -229,10 +229,10 @@ pub fn decode_hudson80_with_stats(
     input: &[u8],
     max_output: usize,
 ) -> Result<(DecodeOutcome, Hudson80Stats)> {
-    if input.len() < HUDSON80_HEADER_LEN + 4 {
+    if input.len() < HUDSON80_HEADER_LEN + 3 {
         return Err(Error::Truncated {
             offset: 0,
-            needed: HUDSON80_HEADER_LEN + 4,
+            needed: HUDSON80_HEADER_LEN + 3,
             available: input.len(),
         });
     }
@@ -428,5 +428,14 @@ mod tests {
         assert_eq!(dec.consumed, enc.len());
         assert_eq!(stats.mode, Hudson80Mode::Lz16Only);
         assert!(stats.lz_matches > 0);
+    }
+
+    #[test]
+    fn roundtrip_hudson80_all_zero_64_bytes() {
+        let zeros = [0u8; 64];
+        let enc = encode_hudson80(&zeros).expect("encode 64 zeros");
+        let dec = decode_hudson80(&enc, HUDSON80_MAX_OUTPUT).expect("decode 64 zeros");
+        assert_eq!(dec.bytes, zeros);
+        assert_eq!(dec.consumed, enc.len());
     }
 }

@@ -1482,6 +1482,9 @@ pub fn encode_with_codec(codec: &str, data: &[u8]) -> Result<(&'static str, Vec<
             Ok(("compress.mobius-rle", bytes))
         }
         "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            if data.is_empty() {
+                return Err("compress.eighting-lz requires non-empty input".into());
+            }
             let bytes = encode_eighting_lz(data);
             Ok(("compress.eighting-lz", bytes))
         }

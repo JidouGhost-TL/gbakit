@@ -45,10 +45,10 @@ fn sign_extend(val: u32, bits: u8) -> i32 {
 /// Requires the decoded sample count `out.len()` to match the 4-byte `u32_le` header within
 /// `0..=3` trailing 4-byte block-alignment samples (`hdr <= out.len() <= hdr + 3`).
 pub fn decode_takara_dpcm(input: &[u8], max_output: usize) -> Result<DecodeOutcome> {
-    if input.len() < 8 {
+    if input.len() < 7 {
         return Err(Error::Truncated {
             offset: 0,
-            needed: 8,
+            needed: 7,
             available: input.len(),
         });
     }
@@ -318,6 +318,15 @@ mod tests {
         raw.extend_from_slice(&[0x00u8; 25]);
         let enc = encode_takara_dpcm(&raw).unwrap();
         let dec = decode_takara_dpcm(&enc, TAKARA_DPCM_MAX_OUTPUT).unwrap();
+        assert_eq!(dec.bytes, raw);
+        assert_eq!(dec.consumed, enc.len());
+    }
+
+    #[test]
+    fn roundtrip_takara_dpcm_single_byte() {
+        let raw = [0x42u8];
+        let enc = encode_takara_dpcm(&raw).expect("encode 1 byte");
+        let dec = decode_takara_dpcm(&enc, TAKARA_DPCM_MAX_OUTPUT).expect("decode 1 byte");
         assert_eq!(dec.bytes, raw);
         assert_eq!(dec.consumed, enc.len());
     }

@@ -5206,7 +5206,7 @@ fn collect_digital_eclipse_pcm_candidates(
                 );
                 for (po, l) in entries {
                     if seen_pcm.insert(po) {
-                        push_audio_sample(out, rlen, po, l, "pcm_a", "audio.pcm8-raw");
+                        push_unsigned_pcm8_sample(out, rlen, po, l, "pcm_a");
                     }
                 }
                 off = cur;
@@ -5297,7 +5297,7 @@ fn collect_digital_eclipse_pcm_candidates(
                 );
                 for (po, l) in entries {
                     if seen_pcm.insert(po) {
-                        push_audio_sample(out, rlen, po, l, "pcm_b", "audio.pcm8-raw");
+                        push_unsigned_pcm8_sample(out, rlen, po, l, "pcm_b");
                     }
                 }
                 off_b = cur;
@@ -5978,6 +5978,43 @@ fn collect_audio_candidates(rom: &[u8], base_bus_addr: u32, out: &mut Vec<Candid
             FORMAT_ID_ENGINE_SW_SFX,
             79,
         );
+    }
+}
+
+fn push_unsigned_pcm8_sample(
+    out: &mut Vec<CandidateExtent>,
+    rom_len: usize,
+    offset: usize,
+    size: usize,
+    prefix: &str,
+) {
+    if size > 0 && offset.checked_add(size).is_some_and(|end| end <= rom_len) {
+        let mut params = serde_json::Map::new();
+        params.insert(
+            "encoding".to_string(),
+            serde_json::Value::String("pcm8-u8".to_string()),
+        );
+        out.push(CandidateExtent {
+            priority: 80,
+            offset,
+            size,
+            id: format!("{prefix}_sample_{offset:08x}"),
+            status: AssetStatus::Identified,
+            format_id: Some("audio.pcm8-raw".to_string()),
+            reserved_capacity: None,
+            references: Vec::new(),
+            mapping: Some(AssetMapping {
+                kind: MappingKind::RawAudio,
+                schema_ref: None,
+                params: Some(params),
+                paired_with: None,
+                relations: BTreeMap::new(),
+                inner_format: None,
+                opaque_class: None,
+                evidence: Some("Digital Eclipse unsigned 8-bit PCM sample".to_string()),
+            }),
+            verified: Some(true),
+        });
     }
 }
 
@@ -9952,6 +9989,9 @@ pub fn encode_compressed_slice(codec: &str, raw: &[u8]) -> Result<Vec<u8>, Strin
                 .map_err(|e| e.to_string())
         }
         "eighting-lz" | "eighting_lz" | "compress.eighting-lz" => {
+            if raw.is_empty() {
+                return Err("compress.eighting-lz requires non-empty input".into());
+            }
             Ok(gba_compress::encode_eighting_lz(raw))
         }
         "stellvia-f2" | "stellvia_f2" | "f2" | "compress.stellvia-f2" => {
@@ -10096,7 +10136,7 @@ fn decode_raw_audio_slice(encoding: &str, sample_rate: u32, slice: &[u8]) -> Res
         "pcm8" | "s8" | "signed8" => {
             (sample_rate.max(1), slice.iter().map(|&b| b as i8).collect())
         }
-        "pcm8_unsigned" | "u8" | "unsigned8" => (
+        "pcm8_unsigned" | "pcm8-u8" | "u8" | "unsigned" | "unsigned8" => (
             sample_rate.max(1),
             slice.iter().map(|&b| b.wrapping_sub(0x80) as i8).collect(),
         ),
@@ -10437,7 +10477,7 @@ pub fn export_assets_with_map(
             let (pcm_slice, default_rate) = if is_explicit_raw || fmt == "audio.m4a-wavedata" {
                 (slice, 13_379u32)
             } else {
-                extract_pcm8_sample_payload(fmt, slice)
+                extract_pcm8_sample_payload(fmt, slice)?
             };
             let rate = entry
                 .mapping
@@ -10538,24 +10578,42 @@ fn is_structured_pcm8_audio_format(fmt: &str) -> bool {
 
 /// Strip any inline sample header for engine-specific `audio.*-sample` formats and return
 /// `(pcm8_slice, default_sample_rate_hz)`.
-fn extract_pcm8_sample_payload<'a>(fmt: &str, slice: &'a [u8]) -> (&'a [u8], u32) {
+fn extract_pcm8_sample_payload<'a>(fmt: &str, slice: &'a [u8]) -> Result<(&'a [u8], u32), String> {
     match fmt {
-        "audio.ead-sma-sample" if slice.len() > 16 => {
+        "audio.ead-sma-sample" => {
+            if slice.len() <= 16 {
+                return Err(format!(
+                    "{fmt} slice too short ({} bytes; need > 16)",
+                    slice.len()
+                ));
+            }
             let hdr_rate = u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
             let rate = if (4_000..=48_000).contains(&hdr_rate) {
                 hdr_rate
             } else {
                 13_379
             };
-            (&slice[16..], rate)
+            Ok((&slice[16..], rate))
         }
-        "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample"
-            if slice.len() > 16 =>
-        {
-            (&slice[16..], 13_379)
+        "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample" => {
+            if slice.len() <= 16 {
+                return Err(format!(
+                    "{fmt} slice too short ({} bytes; need > 16)",
+                    slice.len()
+                ));
+            }
+            Ok((&slice[16..], 13_379))
         }
-        "audio.hudson-jp-sample" if slice.len() > 6 => (&slice[6..], 13_379),
-        _ => (slice, 13_379),
+        "audio.hudson-jp-sample" => {
+            if slice.len() <= 6 {
+                return Err(format!(
+                    "{fmt} slice too short ({} bytes; need > 6)",
+                    slice.len()
+                ));
+            }
+            Ok((&slice[6..], 13_379))
+        }
+        _ => Ok((slice, 13_379)),
     }
 }
 
@@ -10619,11 +10677,14 @@ fn try_export_structured_studio(
                     .get(idx + 1)
                     .copied()
                     .unwrap_or(pack.sec2_off);
-                if f_end <= f_start + hdr_len || f_end > slice.len() {
+                let Some(hdr_end) = f_start.checked_add(hdr_len) else {
+                    continue;
+                };
+                if f_end <= hdr_end || f_end > slice.len() {
                     continue;
                 }
-                let hdr_bytes = &slice[f_start..f_start + hdr_len];
-                let comp_bytes = &slice[f_start + hdr_len..f_end];
+                let hdr_bytes = &slice[f_start..hdr_end];
+                let comp_bytes = &slice[hdr_end..f_end];
                 let hdr_name = format!("frame_{idx:04}.hdr.bin");
                 let hdr_dst = dir.join(&hdr_name);
                 fs::write(&hdr_dst, hdr_bytes)
@@ -10807,12 +10868,23 @@ fn try_export_structured_studio(
                     })
                 }
                 gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::SiroAt4p(siro) => {
-                    let dec = decode_at4p(&siro.at4p_raw, DEFAULT_MAX_OUTPUT)
-                        .map_err(|e| format!("decode AT4P for {:?}: {e}", entry.id))?;
-                    let dst = dir.join("payload.bin");
-                    fs::write(&dst, &dec.bytes)
-                        .map_err(|e| format!("write {}: {e}", dst.display()))?;
-                    files.push(format!("{safe_id}/payload.bin"));
+                    let (payload_file, decoded_bytes, decoded_ok) =
+                        match decode_at4p(&siro.at4p_raw, DEFAULT_MAX_OUTPUT) {
+                            Ok(dec) => {
+                                let dst = dir.join("payload.bin");
+                                fs::write(&dst, &dec.bytes)
+                                    .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                                files.push(format!("{safe_id}/payload.bin"));
+                                ("payload.bin", dec.bytes.len(), true)
+                            }
+                            Err(_) => {
+                                let dst = dir.join("payload.raw.bin");
+                                fs::write(&dst, &siro.at4p_raw)
+                                    .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                                files.push(format!("{safe_id}/payload.raw.bin"));
+                                ("payload.raw.bin", siro.at4p_raw.len(), false)
+                            }
+                        };
                     serde_json::json!({
                         "format_id": fmt,
                         "kind": "siro_at4p",
@@ -10821,23 +10893,36 @@ fn try_export_structured_studio(
                         "reloc_ptr": format!("0x{:08X}", siro.reloc_ptr),
                         "reserved": siro.reserved,
                         "compressed_bytes": siro.at4p_raw.len(),
-                        "decoded_bytes": dec.bytes.len(),
-                        "payload_file": "payload.bin",
+                        "decoded_bytes": decoded_bytes,
+                        "decoded": decoded_ok,
+                        "payload_file": payload_file,
                     })
                 }
                 gba_rom::formats::chunsoft_siro::ChunsoftSiroAsset::At4p(standalone) => {
-                    let dec = decode_at4p(&standalone.raw, DEFAULT_MAX_OUTPUT)
-                        .map_err(|e| format!("decode AT4P for {:?}: {e}", entry.id))?;
-                    let dst = dir.join("payload.bin");
-                    fs::write(&dst, &dec.bytes)
-                        .map_err(|e| format!("write {}: {e}", dst.display()))?;
-                    files.push(format!("{safe_id}/payload.bin"));
+                    let (payload_file, decoded_bytes, decoded_ok) =
+                        match decode_at4p(&standalone.raw, DEFAULT_MAX_OUTPUT) {
+                            Ok(dec) => {
+                                let dst = dir.join("payload.bin");
+                                fs::write(&dst, &dec.bytes)
+                                    .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                                files.push(format!("{safe_id}/payload.bin"));
+                                ("payload.bin", dec.bytes.len(), true)
+                            }
+                            Err(_) => {
+                                let dst = dir.join("payload.raw.bin");
+                                fs::write(&dst, &standalone.raw)
+                                    .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                                files.push(format!("{safe_id}/payload.raw.bin"));
+                                ("payload.raw.bin", standalone.raw.len(), false)
+                            }
+                        };
                     serde_json::json!({
                         "format_id": fmt,
                         "kind": "standalone_at4p",
                         "compressed_bytes": standalone.raw.len(),
-                        "decoded_bytes": dec.bytes.len(),
-                        "payload_file": "payload.bin",
+                        "decoded_bytes": decoded_bytes,
+                        "decoded": decoded_ok,
+                        "payload_file": payload_file,
                     })
                 }
             };
@@ -10889,12 +10974,17 @@ fn try_export_structured_studio(
             let w = u16::from_le_bytes([slice[0], slice[1]]) as usize;
             let h = u16::from_le_bytes([slice[2], slice[3]]) as usize;
             let table_check = u16::from_le_bytes([slice[4], slice[5]]);
-            let tab_end = 6 + w * h * 3;
+            let Some(cells) = w.checked_mul(h) else {
+                return Ok(None);
+            };
+            let Some(tab_end) = cells.checked_mul(3).and_then(|n| n.checked_add(6)) else {
+                return Ok(None);
+            };
             if tab_end > slice.len() {
                 return Ok(None);
             }
             let mut non_empty = 0usize;
-            for k in 0..(w * h) {
+            for k in 0..cells {
                 if slice[6 + k * 3 + 2] != 0xFF {
                     non_empty += 1;
                 }
@@ -10958,17 +11048,33 @@ fn try_export_structured_studio(
                 if start >= end {
                     continue;
                 }
-                let dec = gba_compress::decode_capcom_rmf_lz_raw(&rom[start..end], ent.decomp_size)
-                    .map_err(|e| format!("decode capcom-rmf entry {idx}: {e}"))?;
-                let name = format!("entry_{idx:04}.bin");
-                let dst = dir.join(&name);
-                fs::write(&dst, &dec.bytes).map_err(|e| format!("write {}: {e}", dst.display()))?;
-                files.push(format!("{safe_id}/{name}"));
+                let (name, decoded_bytes, decoded_ok) =
+                    match gba_compress::decode_capcom_rmf_lz_raw(&rom[start..end], ent.decomp_size)
+                    {
+                        Ok(dec) => {
+                            let name = format!("entry_{idx:04}.bin");
+                            let dst = dir.join(&name);
+                            fs::write(&dst, &dec.bytes)
+                                .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                            files.push(format!("{safe_id}/{name}"));
+                            (name, dec.bytes.len(), true)
+                        }
+                        Err(_) => {
+                            let name = format!("entry_{idx:04}.raw.bin");
+                            let dst = dir.join(&name);
+                            fs::write(&dst, &rom[start..end])
+                                .map_err(|e| format!("write {}: {e}", dst.display()))?;
+                            files.push(format!("{safe_id}/{name}"));
+                            (name, end - start, false)
+                        }
+                    };
                 entries_meta.push(serde_json::json!({
                     "index": idx,
                     "rel_offset": ent.rel_offset,
                     "comp_size": ent.comp_size,
                     "decomp_size": ent.decomp_size,
+                    "decoded_bytes": decoded_bytes,
+                    "decoded": decoded_ok,
                     "file": name,
                 }));
             }
@@ -14268,6 +14374,92 @@ mod tests {
                 "expected decode-only error for {decode_only}, got: {err}"
             );
         }
+
+        // Edge-case payloads across ALL 83+3 encoders: if encode returns Ok(enc),
+        // decode_compressed_slice(&enc) MUST return Ok and match!
+        let mut prng_256 = Vec::with_capacity(256);
+        let mut state: u32 = 0x1234_5678;
+        for _ in 0..256 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            prng_256.push((state & 0xFF) as u8);
+        }
+        let edge_cases: [(&str, &[u8]); 4] = [
+            ("empty", &[]),
+            ("single_byte", &[0x42u8]),
+            ("zeros_64", &[0x00u8; 64]),
+            ("incompressible_256", &prng_256),
+        ];
+
+        for (label, edge) in edge_cases {
+            for codec in lossless_codecs
+                .iter()
+                .copied()
+                .chain(["compress.namco-dict13", "compress.srw-affine"])
+            {
+                if let Ok(enc) = encode_compressed_slice(codec, edge) {
+                    let dec = decode_compressed_slice(codec, &enc).unwrap_or_else(|e| {
+                        panic!(
+                            "edge case {label:?} ({}B): encode({codec}) returned Ok({}B) but decode failed: {e}",
+                            edge.len(),
+                            enc.len()
+                        )
+                    });
+                    assert_eq!(
+                        dec, edge,
+                        "edge case {label:?} round-trip mismatch for codec {codec}"
+                    );
+                }
+            }
+            if let Ok(enc) = encode_compressed_slice("audio.exient-dpcm4", edge) {
+                let dec = decode_compressed_slice("audio.exient-dpcm4", &enc).unwrap_or_else(|e| {
+                    panic!(
+                        "edge case {label:?}: encode(audio.exient-dpcm4) returned Ok({}B) but decode failed: {e}",
+                        enc.len()
+                    )
+                });
+                let expected_len = (edge.len() + 1) & !1;
+                assert_eq!(
+                    dec.len(),
+                    expected_len,
+                    "edge case {label:?} length mismatch for audio.exient-dpcm4"
+                );
+            }
+        }
+
+        // Explicitly verify previously broken edge cases round-trip cleanly.
+        let h80_enc = encode_compressed_slice("compress.hudson-80", &[0x00u8; 64])
+            .expect("hudson-80 should encode 64 zeros");
+        assert_eq!(
+            decode_compressed_slice("compress.hudson-80", &h80_enc).expect("hudson-80 decode"),
+            vec![0x00u8; 64]
+        );
+        let takara_enc = encode_compressed_slice("compress.takara-dpcm", &[0x42u8])
+            .expect("takara-dpcm should encode 1 byte");
+        assert_eq!(
+            decode_compressed_slice("compress.takara-dpcm", &takara_enc)
+                .expect("takara-dpcm decode"),
+            vec![0x42u8]
+        );
+    }
+
+    #[test]
+    fn decode_raw_audio_slice_supports_pcm8_u8_and_rejects_short_headers() {
+        let wav = decode_raw_audio_slice("pcm8-u8", 13_379, &[0x80, 0x00, 0xFF])
+            .expect("decode pcm8-u8");
+        assert!(wav.len() >= 44 + 6);
+        let s0 = i16::from_le_bytes([wav[44], wav[45]]);
+        let s1 = i16::from_le_bytes([wav[46], wav[47]]);
+        let s2 = i16::from_le_bytes([wav[48], wav[49]]);
+        assert_eq!(s0, 0);
+        assert_eq!(s1, i16::MIN);
+        assert_eq!(s2, 127 << 8);
+
+        assert!(extract_pcm8_sample_payload("audio.ead-sma-sample", &[0u8; 16]).is_err());
+        assert!(extract_pcm8_sample_payload("audio.musyx-sample", &[0u8; 16]).is_err());
+        assert!(extract_pcm8_sample_payload("audio.hudson-jp-sample", &[0u8; 6]).is_err());
+        assert!(extract_pcm8_sample_payload("audio.hudson-jp-sample", &[0u8; 7]).is_ok());
     }
 
     #[test]

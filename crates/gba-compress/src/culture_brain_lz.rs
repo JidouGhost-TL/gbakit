@@ -188,17 +188,14 @@ pub fn decode_culture_brain_lz(input: &[u8], max_output: usize) -> Result<Decode
 
 /// Compress raw bytes into a Culture Brain MSB-flag LZ77 stream.
 pub fn encode_culture_brain_lz(raw: &[u8]) -> Result<Vec<u8>> {
-    if raw.len() > CULTURE_BRAIN_LZ_MAX_OUTPUT {
+    if raw.is_empty() || raw.len() > CULTURE_BRAIN_LZ_MAX_OUTPUT {
         return Err(Error::InvalidField {
-            what: "culture_brain_lz_encode_input_too_large",
+            what: "culture_brain_lz_encode_len",
             value: raw.len() as u64,
         });
     }
     let mut out = Vec::with_capacity(CULTURE_BRAIN_LZ_HEADER_LEN + raw.len());
     out.extend_from_slice(&(raw.len() as u32).to_le_bytes());
-    if raw.is_empty() {
-        return Ok(out);
-    }
 
     let mut pos = 0usize;
     while pos < raw.len() {
