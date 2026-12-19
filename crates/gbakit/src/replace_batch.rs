@@ -1237,8 +1237,21 @@ fn write_entry_bytes(
     };
     let rep = replace_extent_in_rom(rom, off, capacity, new_bytes, opts)
         .map_err(|e| format!("replace extent {id:?}: {e}"))?;
-    let written_end = rep.written_offset + rep.written_bytes;
-    written_spans.push((id.to_string(), rep.written_offset, written_end));
+    let written_end = rep.written_offset.saturating_add(rep.written_bytes);
+    let recorded_end = if rep.relocated {
+        written_end
+    } else {
+        rep.written_offset
+            .saturating_add(capacity.max(rep.written_bytes))
+    };
+    written_spans.push((id.to_string(), rep.written_offset, recorded_end));
+    for &ptr_off in &rep.patched_pointer_offsets {
+        written_spans.push((
+            format!("{id}:ptr@{ptr_off:#x}"),
+            ptr_off,
+            ptr_off.saturating_add(4),
+        ));
+    }
 
     // Update map entry metadata.
     let updated = &mut map.entries[entry_idx];
@@ -1371,7 +1384,6 @@ fn apply_one_asset_replacement(
                         .as_ref()
                         .and_then(|p| p.get("codec"))
                         .and_then(|v| v.as_str())
-                        .or(entry.format_id.as_deref())
                         .unwrap_or("lz77")
                 });
             let decoded_buf;
@@ -1428,40 +1440,36 @@ fn apply_one_asset_replacement(
             })
         }
         BatchReplaceInput::Strings { bundle, base_dir } => {
-            let studio_codec: Option<&str> = if entry
+            let compressed_codec: Option<&str> = if let Some(mapping) = entry
+                .mapping
+                .as_ref()
+                .filter(|m| m.kind == MappingKind::Compressed)
+            {
+                Some(
+                    mapping
+                        .params
+                        .as_ref()
+                        .and_then(|p| p.get("codec"))
+                        .and_then(|v| v.as_str())
+                        .or_else(|| {
+                            entry
+                                .format_id
+                                .as_deref()
+                                .filter(|f| f.starts_with("compress."))
+                        })
+                        .unwrap_or("lz77"),
+                )
+            } else if entry
                 .format_id
                 .as_deref()
-                .is_some_and(|f| f.starts_with("compress.") && !f.starts_with("compress.bios-"))
+                .is_some_and(|f| f.starts_with("compress."))
             {
                 entry.format_id.as_deref()
             } else {
-                entry
-                    .mapping
-                    .as_ref()
-                    .filter(|m| m.kind == MappingKind::Compressed)
-                    .and_then(|m| {
-                        m.params
-                            .as_ref()
-                            .and_then(|p| p.get("codec"))
-                            .and_then(|v| v.as_str())
-                    })
-                    .filter(|c| {
-                        !matches!(
-                            c.to_ascii_lowercase().as_str(),
-                            "lz77"
-                                | "bios-lz77"
-                                | "compress.bios-lz77"
-                                | "rle"
-                                | "bios-rle"
-                                | "compress.bios-rle"
-                                | "huffman"
-                                | "bios-huffman"
-                                | "compress.bios-huffman"
-                        )
-                    })
+                None
             };
 
-            let stored = if let Some(codec) = studio_codec {
+            let stored = if let Some(codec) = compressed_codec {
                 let off = entry
                     .offset
                     .ok_or_else(|| format!("entry {:?} is missing offset", rep.id))?
@@ -1584,11 +1592,11 @@ pub fn replace_batch_with_code_mods(
             {
                 if let Some(ts) = map.entries.iter().find(|e| e.id == ts_id) {
                     if let Some(ts_off) = ts.offset {
-                        queued_asset_spans.push((
-                            ts.id.clone(),
-                            ts_off as usize,
-                            (ts_off + ts.size) as usize,
-                        ));
+                        let ts_end = ts_off
+                            .checked_add(ts.size)
+                            .and_then(|v| usize::try_from(v).ok())
+                            .ok_or_else(|| format!("tileset {:?} span overflow", ts.id))?;
+                        queued_asset_spans.push((ts.id.clone(), ts_off as usize, ts_end));
                     }
                 }
             }
@@ -2214,5 +2222,270 @@ mod tests {
             outcome.rom[0xBD],
             compute_header_complement(&outcome.rom[0xA0..0xBD])
         );
+    }
+
+    #[test]
+    fn batch_replace_strings_compressed_mapping_lz77_and_diff_without_format_id() {
+        for codec in ["lz77", "diff"] {
+            let mut rom = vec![0xFFu8; 0x2000];
+            rom[0..4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+            rom[0xA0..0xAC].copy_from_slice(b"STRCOMP_TEST");
+            rom[0xAC..0xB0].copy_from_slice(b"STRC");
+            rom[0xB0..0xB2].copy_from_slice(b"01");
+            rom[0xB2] = 0x96;
+            rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+            let plain = b"HELLO!\0WORLD!\0".to_vec();
+            let comp = encode_compressed_slice(codec, &plain).expect("encode strings payload");
+            let off = 0x400usize;
+            rom[off..off + comp.len()].copy_from_slice(&comp);
+
+            let mut params = serde_json::Map::new();
+            params.insert("codec".to_string(), serde_json::json!(codec));
+
+            let map = AssetMap {
+                schema: crate::asset_map::ASSET_MAP_SCHEMA.to_string(),
+                schema_version: 1,
+                kit: crate::asset_map::ASSET_MAP_KIT.to_string(),
+                media: crate::asset_map::MediaDescriptor {
+                    kind: crate::asset_map::MediaKind::FlatRom,
+                    total_bytes: Some(rom.len() as u64),
+                    file_count: None,
+                    fingerprint: crate::asset_map::MediaFingerprint {
+                        rom_sha256: Some(sha256_hex(&rom)),
+                        ..crate::asset_map::MediaFingerprint::default()
+                    },
+                },
+                shared: None,
+                free_space: Vec::new(),
+                entries: vec![AssetEntry {
+                    id: "dialogue_pool".to_string(),
+                    path: None,
+                    offset: Some(off as u64),
+                    lba: None,
+                    size: comp.len() as u64,
+                    reserved_capacity: Some(256),
+                    sha256: Some(sha256_hex(&comp)),
+                    status: AssetStatus::Mapped,
+                    format_id: None,
+                    entropy: None,
+                    code_refs: Vec::new(),
+                    references: Vec::new(),
+                    mapping: Some(AssetMapping {
+                        kind: MappingKind::Compressed,
+                        inner_format: Some("text.string-pool".to_string()),
+                        paired_with: None,
+                        relations: std::collections::BTreeMap::new(),
+                        params: Some(params),
+                        opaque_class: None,
+                        schema_ref: None,
+                        evidence: None,
+                    }),
+                    verified: Some(true),
+                }],
+            };
+
+            let bundle: crate::strings_bundle::StringsBundle = serde_json::from_value(
+                serde_json::json!({
+                    "schema": crate::strings_bundle::STRINGS_BUNDLE_SCHEMA,
+                    "entry_id": "dialogue_pool",
+                    "table": "ascii",
+                    "terminator": "00",
+                    "strings": [
+                        { "index": 0, "offset": 0, "capacity": 7, "text": "HIYA!!" },
+                        { "index": 1, "offset": 7, "capacity": 7, "text": "EARTH!" }
+                    ]
+                }),
+            )
+            .expect("parse bundle");
+
+            let outcome = replace_batch_with_code_mods(
+                &rom,
+                &map,
+                &[BatchReplacement {
+                    id: "dialogue_pool".to_string(),
+                    input: BatchReplaceInput::Strings {
+                        bundle,
+                        base_dir: None,
+                    },
+                }],
+                &[],
+                BatchOrder::CodeModsFirst,
+                &BatchReplaceOptions::default(),
+            )
+            .unwrap_or_else(|e| panic!("replace compressed strings ({codec}) failed: {e}"));
+
+            let new_entry = &outcome.map.entries[0];
+            let new_off = new_entry.offset.unwrap() as usize;
+            let new_slice = &outcome.rom[new_off..new_off + new_entry.size as usize];
+            let decoded = decode_compressed_slice(codec, new_slice)
+                .unwrap_or_else(|e| panic!("decode patched strings ({codec}) failed: {e}"));
+            assert_eq!(
+                decoded, b"HIYA!!\0EARTH!\0",
+                "compressed strings round-trip failed for codec {codec}"
+            );
+        }
+    }
+
+    #[test]
+    fn batch_replace_compressed_schema_defaults_to_lz77_and_detects_shrunk_and_ptr_collisions() {
+        let mut rom = vec![0xFFu8; 0x2000];
+        rom[0..4].copy_from_slice(&0xEA00_002Eu32.to_le_bytes());
+        rom[0xA0..0xAC].copy_from_slice(b"SCHEMADFLT  ");
+        rom[0xAC..0xB0].copy_from_slice(b"SDFL");
+        rom[0xB0..0xB2].copy_from_slice(b"01");
+        rom[0xB2] = 0x96;
+        rom[0xBD] = compute_header_complement(&rom[0xA0..0xBD]);
+
+        let mut framed = Vec::new();
+        framed.extend_from_slice(&[0x11, 0x22]); // 2-byte header
+        framed.extend_from_slice(&100u16.to_le_bytes());
+        framed.push(10);
+        framed.push(0);
+        framed.extend_from_slice(&[0x33]); // 1-byte trailer
+        let comp = encode_compressed_slice("lz77", &framed).expect("lz77 encode");
+        let off = 0x400usize;
+        rom[off..off + comp.len()].copy_from_slice(&comp);
+
+        // Pointer at 0x300 pointing to `off` (for relocation pointer-patch collision test).
+        let ptr_off = 0x300usize;
+        rom[ptr_off..ptr_off + 4].copy_from_slice(&(0x0800_0000u32 + off as u32).to_le_bytes());
+
+        let schema = serde_json::json!({
+            "schema_version": "formatkit.schema/1",
+            "id": "demo.default_lz77",
+            "endian": "little",
+            "coverage": "sparse",
+            "body": {
+                "kind": "record_table",
+                "stride": 4,
+                "count": { "kind": "fixed", "count": 1 },
+                "fields": [
+                    { "name": "hp", "offset": 0, "field_type": { "kind": "u16" } },
+                    { "name": "atk", "offset": 2, "field_type": { "kind": "u8" } }
+                ]
+            }
+        });
+        let mut params = serde_json::Map::new();
+        params.insert("schema".to_string(), schema);
+        params.insert("header_bytes".to_string(), serde_json::json!(2));
+        params.insert("trailer_bytes".to_string(), serde_json::json!(1));
+        // Deliberately omit `codec` to verify default `"lz77"` instead of `"gba.data.schema"`.
+
+        let map = AssetMap {
+            schema: crate::asset_map::ASSET_MAP_SCHEMA.to_string(),
+            schema_version: 1,
+            kit: crate::asset_map::ASSET_MAP_KIT.to_string(),
+            media: crate::asset_map::MediaDescriptor {
+                kind: crate::asset_map::MediaKind::FlatRom,
+                total_bytes: Some(rom.len() as u64),
+                file_count: None,
+                fingerprint: crate::asset_map::MediaFingerprint {
+                    rom_sha256: Some(sha256_hex(&rom)),
+                    ..crate::asset_map::MediaFingerprint::default()
+                },
+            },
+            shared: None,
+            free_space: Vec::new(),
+            entries: vec![AssetEntry {
+                id: "hero_stats".to_string(),
+                path: None,
+                offset: Some(off as u64),
+                lba: None,
+                size: comp.len() as u64,
+                reserved_capacity: Some(64),
+                sha256: Some(sha256_hex(&comp)),
+                status: AssetStatus::Mapped,
+                format_id: Some(crate::schema_data::FORMAT_ID_DATA_SCHEMA.to_string()),
+                entropy: None,
+                code_refs: Vec::new(),
+                references: vec![crate::asset_map::PointerReference {
+                    at: ptr_off as u64,
+                    width: 4,
+                    endian: crate::asset_map::Endian::Le,
+                    form: "rom_bus_u32".to_string(),
+                    shift: None,
+                    add: None,
+                    bank: None,
+                    note: None,
+                }],
+                mapping: Some(AssetMapping {
+                    kind: MappingKind::Compressed,
+                    inner_format: Some(crate::schema_data::FORMAT_ID_DATA_SCHEMA.to_string()),
+                    paired_with: None,
+                    relations: std::collections::BTreeMap::new(),
+                    params: Some(params),
+                    opaque_class: None,
+                    schema_ref: None,
+                    evidence: None,
+                }),
+                verified: Some(true),
+            }],
+        };
+
+        // 1. Default codec ("lz77") works without specifying `codec` param.
+        let outcome = replace_batch_with_code_mods(
+            &rom,
+            &map,
+            &[BatchReplacement {
+                id: "hero_stats".to_string(),
+                input: BatchReplaceInput::Json(serde_json::json!({
+                    "rows": [{ "hp": 555, "atk": 77 }]
+                })),
+            }],
+            &[],
+            BatchOrder::CodeModsFirst,
+            &BatchReplaceOptions::default(),
+        )
+        .expect("default lz77 schema replace");
+        let new_slice = &outcome.rom[off..off + outcome.map.entries[0].size as usize];
+        let dec = decode_compressed_slice("lz77", new_slice).expect("decode lz77");
+        assert_eq!(&dec[..2], &[0x11, 0x22]);
+        assert_eq!(u16::from_le_bytes([dec[2], dec[3]]), 555);
+        assert_eq!(dec[4], 77);
+        assert_eq!(dec[6], 0x33);
+
+        // 2. Collision detection catches a code mod inside the zero-padded shrunk capacity tail.
+        let tail_err = replace_batch_with_code_mods(
+            &rom,
+            &map,
+            &[BatchReplacement {
+                id: "hero_stats".to_string(),
+                input: BatchReplaceInput::Bytes(vec![0xAA; 4]),
+            }],
+            &[CodeMod::Raw {
+                label: "tail_hit".to_string(),
+                offset: off + 40,
+                bytes: vec![0x00, 0x00],
+                expected: None,
+            }],
+            BatchOrder::ReplacementsFirst,
+            &BatchReplaceOptions::default(),
+        )
+        .expect_err("must detect collision in shrunk capacity tail");
+        assert!(tail_err.contains("collision"), "unexpected err: {tail_err}");
+
+        // 3. Collision detection catches a code mod overlapping a relocated pointer patch site.
+        let ptr_err = replace_batch_with_code_mods(
+            &rom,
+            &map,
+            &[BatchReplacement {
+                id: "hero_stats".to_string(),
+                input: BatchReplaceInput::Bytes(vec![0xBB; 80]),
+            }],
+            &[CodeMod::Raw {
+                label: "ptr_hit".to_string(),
+                offset: ptr_off,
+                bytes: vec![0x00, 0x00, 0x00, 0x00],
+                expected: None,
+            }],
+            BatchOrder::ReplacementsFirst,
+            &BatchReplaceOptions {
+                allow_relocate: true,
+                ..BatchReplaceOptions::default()
+            },
+        )
+        .expect_err("must detect collision at relocated pointer patch site");
+        assert!(ptr_err.contains("collision"), "unexpected err: {ptr_err}");
     }
 }

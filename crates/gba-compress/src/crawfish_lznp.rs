@@ -285,6 +285,12 @@ pub fn encode_crawfish_lznp_raw(plain: &[u8]) -> Result<Vec<u8>> {
 
 /// Encode `plain` into a framed `"LZNP"` stream (`b"LZNP"` + `u32_be` length + raw bitstream).
 pub fn encode_crawfish_lznp(plain: &[u8]) -> Result<Vec<u8>> {
+    if plain.is_empty() {
+        return Err(Error::InvalidField {
+            what: "crawfish_lznp_encode_len",
+            value: 0,
+        });
+    }
     let raw = encode_crawfish_lznp_raw(plain)?;
     let mut out = Vec::with_capacity(CRAWFISH_LZNP_HEADER_LEN + raw.len());
     out.extend_from_slice(MAGIC_CRAWFISH_LZNP);

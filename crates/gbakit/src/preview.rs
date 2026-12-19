@@ -1537,7 +1537,13 @@ pub fn preview_audio_asset_wav(
         | "audio.webfoot-sample"
         | "audio.torus-gba-sample" => {
             let (payload, default_rate, enc) = match fmt.as_str() {
-                "audio.ead-sma-sample" if slice.len() > 16 => {
+                "audio.ead-sma-sample" => {
+                    if slice.len() <= 16 {
+                        return Err(format!(
+                            "{fmt} slice too short ({} bytes; need > 16)",
+                            slice.len()
+                        ));
+                    }
                     let hdr_rate =
                         u32::from_le_bytes([slice[4], slice[5], slice[6], slice[7]]);
                     let rate = if (4_000..=48_000).contains(&hdr_rate) {
@@ -1547,12 +1553,22 @@ pub fn preview_audio_asset_wav(
                     };
                     (&slice[16..], rate, "pcm-s8-ead-sma")
                 }
-                "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample"
-                    if slice.len() > 16 =>
-                {
+                "audio.musyx-sample" | "audio.natsume-sample" | "audio.fullfat-sample" => {
+                    if slice.len() <= 16 {
+                        return Err(format!(
+                            "{fmt} slice too short ({} bytes; need > 16)",
+                            slice.len()
+                        ));
+                    }
                     (&slice[16..], 13_379, "pcm-s8-headered")
                 }
-                "audio.hudson-jp-sample" if slice.len() > 6 => {
+                "audio.hudson-jp-sample" => {
+                    if slice.len() <= 6 {
+                        return Err(format!(
+                            "{fmt} slice too short ({} bytes; need > 6)",
+                            slice.len()
+                        ));
+                    }
                     (&slice[6..], 13_379, "pcm-s8-hudson-jp")
                 }
                 _ => (slice, 13_379, "pcm-s8-sample"),
@@ -2534,7 +2550,7 @@ pub fn inspect_studio_asset(
                         .min(slice.len());
                     let frame_size = f_end.saturating_sub(f_start);
                     let comp_size = frame_size.saturating_sub(hdr_len);
-                    let abs_off = base + f_start;
+                    let abs_off = base.saturating_add(f_start);
                     json!({
                         "index": idx,
                         "name": format!("frame_{idx:04}"),
@@ -2625,7 +2641,7 @@ pub fn inspect_studio_asset(
                             let decomp_size =
                                 u16::from_le_bytes([slice[eoff + 4], slice[eoff + 5]]);
                             let flags = u16::from_le_bytes([slice[eoff + 6], slice[eoff + 7]]);
-                            let abs_off = base + eoff;
+                            let abs_off = base.saturating_add(eoff);
                             json!({
                                 "index": idx,
                                 "name": format!("entry_{idx:04}"),
@@ -2710,7 +2726,7 @@ pub fn inspect_studio_asset(
                     let abs_off = if ent.raw_offset >= gba_rom::ROM_BUS_BASE {
                         ent.raw_offset.saturating_sub(gba_rom::ROM_BUS_BASE) as usize
                     } else {
-                        base + payload_base.saturating_add(ent.raw_offset as usize)
+                        base.saturating_add(payload_base.saturating_add(ent.raw_offset as usize))
                     };
                     json!({
                         "index": idx,
@@ -2751,7 +2767,7 @@ pub fn inspect_studio_asset(
                 .take(MAX_INSPECT_SUBENTRIES)
                 .map(|idx| {
                     let rel_off = bank.offsets[idx] as usize;
-                    let abs_off = base + rel_off;
+                    let abs_off = base.saturating_add(rel_off);
                     let sz = bank.entry_bytes(idx).map_or(0, |b| b.len());
                     json!({
                         "index": idx,
@@ -2796,7 +2812,7 @@ pub fn inspect_studio_asset(
                         .enumerate()
                         .take(MAX_INSPECT_SUBENTRIES)
                         .map(|(idx, ent)| {
-                            let abs_off = base + ent.data_offset;
+                            let abs_off = base.saturating_add(ent.data_offset);
                             json!({
                                 "index": idx,
                                 "name": ent.name,
@@ -3009,5 +3025,36 @@ mod tests {
                 .unwrap_or_else(|e| panic!("extract_asset_bytes({fmt:?}, len=0) failed: {e}"));
             assert_eq!(out_auto, plain, "zlib auto-length mismatch for {fmt:?}");
         }
+    }
+
+    #[test]
+    fn preview_audio_asset_wav_unsigned_pcm8_and_short_header_rejection() {
+        let rom = [0x80u8, 0x00, 0xFF, 0x40];
+        for fmt in ["pcm8-u8", "u8", "unsigned"] {
+            let out = preview_audio_asset_wav(&rom, 0, 4, fmt, 13_379)
+                .unwrap_or_else(|e| panic!("preview_audio_asset_wav({fmt:?}) failed: {e}"));
+            assert_eq!(out.sample_count, 4);
+            assert_eq!(i16::from_le_bytes([out.wav[44], out.wav[45]]), 0);
+            assert_eq!(i16::from_le_bytes([out.wav[46], out.wav[47]]), i16::MIN);
+            assert_eq!(i16::from_le_bytes([out.wav[48], out.wav[49]]), 127 << 8);
+        }
+
+        let short16 = [0u8; 16];
+        for fmt in [
+            "audio.ead-sma-sample",
+            "audio.musyx-sample",
+            "audio.natsume-sample",
+            "audio.fullfat-sample",
+        ] {
+            assert!(
+                preview_audio_asset_wav(&short16, 0, 16, fmt, 0).is_err(),
+                "{fmt} should reject <= 16-byte slice"
+            );
+        }
+        let short6 = [0u8; 6];
+        assert!(
+            preview_audio_asset_wav(&short6, 0, 6, "audio.hudson-jp-sample", 0).is_err(),
+            "audio.hudson-jp-sample should reject <= 6-byte slice"
+        );
     }
 }

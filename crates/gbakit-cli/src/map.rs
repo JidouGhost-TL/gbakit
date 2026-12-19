@@ -7,8 +7,9 @@ use std::path::{Path, PathBuf};
 use clap::Subcommand;
 use formatkit_patch::ips;
 use gbakit::asset_map::{
-    decode_compressed_slice, export_assets_with_map, generate_asset_map, is_schema_entry,
-    render_asset_map_markdown, schema_entry_params, verify_asset_map, AssetMap, GenerateOptions,
+    decode_compressed_slice, encode_compressed_slice, export_assets_with_map, generate_asset_map,
+    is_schema_entry, render_asset_map_markdown, schema_entry_params, verify_asset_map, AssetMap,
+    AssetStatus, GenerateOptions, MappingKind,
 };
 use gbakit::gfx::decode_image_rgba;
 use gbakit::replace_batch::{
@@ -399,7 +400,11 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
             };
             let report = export_assets_with_map(&rom_bytes, &map, &output, force)?;
             if strict {
-                let total = map.entries.len();
+                let total = map
+                    .entries
+                    .iter()
+                    .filter(|e| matches!(e.status, AssetStatus::Identified | AssetStatus::Mapped))
+                    .count();
                 let skipped = total.saturating_sub(report.exported_entries);
                 if report.exported_entries == 0 || skipped > 0 {
                     return Err(format!(
@@ -457,13 +462,32 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 if is_schema_entry(entry) {
                     let (schema_val, header_bytes, trailer_bytes) =
                         schema_entry_params(entry, map.shared.as_ref())?;
-                    if header_bytes.saturating_add(trailer_bytes) > slice.len() {
+                    let decoded_buf;
+                    let raw_bytes: &[u8] = if let Some(mapping) = entry
+                        .mapping
+                        .as_ref()
+                        .filter(|m| m.kind == MappingKind::Compressed)
+                    {
+                        let codec = mapping
+                            .params
+                            .as_ref()
+                            .and_then(|p| p.get("codec"))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("lz77");
+                        decoded_buf = decode_compressed_slice(codec, slice).map_err(|e| {
+                            format!("{target_id}: decode compressed schema ({codec}): {e}")
+                        })?;
+                        &decoded_buf
+                    } else {
+                        slice
+                    };
+                    if header_bytes.saturating_add(trailer_bytes) > raw_bytes.len() {
                         return Err(format!(
                             "entry {target_id:?} framing exceeds slice length {}",
-                            slice.len()
+                            raw_bytes.len()
                         ));
                     }
-                    let body = &slice[header_bytes..slice.len() - trailer_bytes];
+                    let body = &raw_bytes[header_bytes..raw_bytes.len() - trailer_bytes];
                     let (schema_id, value, claimed_bytes) = decode_schema_json(schema_val, body)
                         .map_err(|e| format!("{target_id}: {e}"))?;
                     let payload = serde_json::json!({
@@ -540,7 +564,11 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
 
             let report = export_assets_with_map(&rom_bytes, &map, &output, force)?;
             if strict {
-                let total = map.entries.len();
+                let total = map
+                    .entries
+                    .iter()
+                    .filter(|e| matches!(e.status, AssetStatus::Identified | AssetStatus::Mapped))
+                    .count();
                 let skipped = total.saturating_sub(report.exported_entries);
                 if report.exported_entries == 0 || skipped > 0 {
                     return Err(format!(
@@ -713,13 +741,32 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
             let new_bytes: Vec<u8> = if is_schema_entry(entry) {
                 let (schema_val, header_bytes, trailer_bytes) =
                     schema_entry_params(entry, map.shared.as_ref())?;
-                if header_bytes.saturating_add(trailer_bytes) > old_slice.len() {
+                let compressed_codec: Option<&str> = entry
+                    .mapping
+                    .as_ref()
+                    .filter(|m| m.kind == MappingKind::Compressed)
+                    .map(|m| {
+                        m.params
+                            .as_ref()
+                            .and_then(|p| p.get("codec"))
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("lz77")
+                    });
+                let decoded_buf;
+                let uncomp_slice: &[u8] = if let Some(codec) = compressed_codec {
+                    decoded_buf = decode_compressed_slice(codec, old_slice)
+                        .map_err(|e| format!("{id}: decode compressed schema ({codec}): {e}"))?;
+                    &decoded_buf
+                } else {
+                    old_slice
+                };
+                if header_bytes.saturating_add(trailer_bytes) > uncomp_slice.len() {
                     return Err(format!(
                         "entry {id:?} framing exceeds slice length {}",
-                        old_slice.len()
+                        uncomp_slice.len()
                     ));
                 }
-                let body = &old_slice[header_bytes..old_slice.len() - trailer_bytes];
+                let body = &uncomp_slice[header_bytes..uncomp_slice.len() - trailer_bytes];
                 let input_text = std::str::from_utf8(&raw_input)
                     .map_err(|e| format!("read {}: {e}", input.display()))?;
                 let input_json: serde_json::Value = serde_json::from_str(input_text)
@@ -731,10 +778,15 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 let mut framed = Vec::with_capacity(
                     header_bytes + patched_body.len() + trailer_bytes,
                 );
-                framed.extend_from_slice(&old_slice[..header_bytes]);
+                framed.extend_from_slice(&uncomp_slice[..header_bytes]);
                 framed.extend_from_slice(&patched_body);
-                framed.extend_from_slice(&old_slice[old_slice.len() - trailer_bytes..]);
-                framed
+                framed.extend_from_slice(&uncomp_slice[uncomp_slice.len() - trailer_bytes..]);
+                if let Some(codec) = compressed_codec {
+                    encode_compressed_slice(codec, &framed)
+                        .map_err(|e| format!("{id}: recompress schema ({codec}): {e}"))?
+                } else {
+                    framed
+                }
             } else {
                 raw_input
             };

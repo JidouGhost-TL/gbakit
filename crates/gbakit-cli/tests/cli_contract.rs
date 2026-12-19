@@ -2063,7 +2063,8 @@ fn cli_contract_sound_and_assets_strict_modes() {
     assert_eq!(out_ok.status.code(), Some(0));
     assert!(wav_strict.exists());
 
-    // 3. assets export --strict rejects map with skipped/unmapped entries (exit 1 + JSON stderr)
+    // 3. assets export --strict succeeds when all exportable (Identified/Mapped) entries export,
+    // even when Opaque/Unknown padding entries exist in the map.
     let map_path = dir.path().join("partial_map.json");
     let gen = run_cli(&[
         "map",
@@ -2075,7 +2076,7 @@ fn cli_contract_sound_and_assets_strict_modes() {
     assert_eq!(gen.status.code(), Some(0));
 
     let export_dir = dir.path().join("strict_export");
-    let out = run_cli(&[
+    let out_ok = run_cli(&[
         "assets",
         "export",
         rom_path.to_str().unwrap(),
@@ -2083,6 +2084,37 @@ fn cli_contract_sound_and_assets_strict_modes() {
         map_path.to_str().unwrap(),
         "-o",
         export_dir.to_str().unwrap(),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(out_ok.status.code(), Some(0));
+
+    // 4. assets export --strict rejects a map with 0 exportable entries (exit 1 + JSON stderr).
+    let mut empty_map: Value =
+        serde_json::from_str(&fs::read_to_string(&map_path).unwrap()).unwrap();
+    if let Some(entries) = empty_map["entries"].as_array_mut() {
+        entries.retain(|e| {
+            matches!(
+                e["status"].as_str(),
+                Some("opaque" | "unknown")
+            )
+        });
+    }
+    let empty_map_path = dir.path().join("opaque_only_map.json");
+    fs::write(
+        &empty_map_path,
+        serde_json::to_string_pretty(&empty_map).unwrap(),
+    )
+    .unwrap();
+    let empty_export_dir = dir.path().join("strict_export_empty");
+    let out = run_cli(&[
+        "assets",
+        "export",
+        rom_path.to_str().unwrap(),
+        "--asset-map",
+        empty_map_path.to_str().unwrap(),
+        "-o",
+        empty_export_dir.to_str().unwrap(),
         "--strict",
         "--json",
     ]);

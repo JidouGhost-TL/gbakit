@@ -4438,6 +4438,7 @@ fn classify_error(msg: &str) -> (&'static str, u8) {
         || msg.starts_with("invalid target size:")
         || msg.starts_with("invalid vpk0 method")
         || msg.starts_with("refusing to overwrite ")
+        || msg.starts_with("refusing to write file output to existing directory")
         || msg.starts_with("in-place --fix requires --force")
         || msg.starts_with("--output requires --fix")
         || msg.starts_with("--write-palette requires --palette-offset")

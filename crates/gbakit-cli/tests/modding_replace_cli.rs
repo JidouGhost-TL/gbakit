@@ -632,3 +632,150 @@ fn cli_audio_scan_detects_cosmigo_sonix_revisions() {
         String::from_utf8_lossy(&export.stderr)
     );
 }
+
+#[test]
+fn cli_assets_compressed_schema_single_entry_extract_replace_and_strict_export() {
+    let dir = TempDir::new("compressed_schema_cli");
+    let mut rom = blank_rom();
+
+    let mut framed = Vec::new();
+    framed.extend_from_slice(&[0xAA, 0xBB, 0xCC, 0xDD]); // 4-byte header
+    framed.extend_from_slice(&123u16.to_le_bytes());
+    framed.push(45);
+    framed.push(0);
+    framed.extend_from_slice(&[0xEE, 0xFF]); // 2-byte trailer
+    let comp = gbakit::asset_map::encode_compressed_slice("lz77", &framed).expect("lz77 encode");
+    let off = 0x400usize;
+    rom[off..off + comp.len()].copy_from_slice(&comp);
+    let rom_path = dir.path.join("in.gba");
+    fs::write(&rom_path, &rom).unwrap();
+
+    let map_json = serde_json::json!({
+        "schema": "formatkit.asset-map.v1",
+        "schema_version": 1,
+        "kit": "gbakit",
+        "media": {
+            "kind": "flat-rom",
+            "total_bytes": rom.len(),
+            "fingerprint": {}
+        },
+        "entries": [
+            {
+                "id": "boss_stats",
+                "offset": off,
+                "size": comp.len(),
+                "reserved_capacity": 128,
+                "status": "mapped",
+                "format_id": "gba.data.schema",
+                "mapping": {
+                    "kind": "compressed",
+                    "inner_format": "gba.data.schema",
+                    "params": {
+                        "header_bytes": 4,
+                        "trailer_bytes": 2,
+                        "schema": {
+                            "schema_version": "formatkit.schema/1",
+                            "id": "demo.boss",
+                            "endian": "little",
+                            "coverage": "sparse",
+                            "body": {
+                                "kind": "record_table",
+                                "stride": 4,
+                                "count": { "kind": "fixed", "count": 1 },
+                                "fields": [
+                                    { "name": "hp", "offset": 0, "field_type": { "kind": "u16" } },
+                                    { "name": "atk", "offset": 2, "field_type": { "kind": "u8" } }
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "id": "trailing_pad",
+                "offset": 0x1000,
+                "size": 0x1000,
+                "status": "opaque"
+            },
+            {
+                "id": "unknown_gap",
+                "offset": 0x2000,
+                "size": 0x1000,
+                "status": "unknown"
+            }
+        ]
+    });
+    let map_path = dir.path.join("map.json");
+    fs::write(&map_path, serde_json::to_string_pretty(&map_json).unwrap()).unwrap();
+
+    // 1. `assets export --strict` succeeds even with opaque/unknown entries present.
+    let exp_dir = dir.path.join("exported");
+    let exp_json = run_ok_json(&[
+        "assets",
+        "export",
+        p(&rom_path),
+        "--asset-map",
+        p(&map_path),
+        "-o",
+        p(&exp_dir),
+        "--strict",
+        "--json",
+    ]);
+    assert_eq!(exp_json["exported_entries"], 1);
+
+    // 2. Single-entry `assets extract --id` decodes compressed + framed schema.
+    let extracted_path = dir.path.join("boss.json");
+    let ext_json = run_ok_json(&[
+        "assets",
+        "extract",
+        p(&rom_path),
+        "--asset-map",
+        p(&map_path),
+        "--id",
+        "boss_stats",
+        "-o",
+        p(&extracted_path),
+        "--json",
+    ]);
+    assert_eq!(ext_json["id"], "boss_stats");
+    let extracted: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&extracted_path).unwrap()).unwrap();
+    assert_eq!(extracted["value"]["rows"][0]["hp"], 123);
+    assert_eq!(extracted["value"]["rows"][0]["atk"], 45);
+
+    // 3. Single-entry `assets replace --id` patches, re-frames, and recompresses.
+    let patched_json_path = dir.path.join("boss_patched.json");
+    fs::write(
+        &patched_json_path,
+        serde_json::to_string_pretty(&serde_json::json!({
+            "rows": [{ "hp": 777, "atk": 88 }]
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    let out_rom_path = dir.path.join("out.gba");
+    let rep_json = run_ok_json(&[
+        "assets",
+        "replace",
+        p(&rom_path),
+        "--asset-map",
+        p(&map_path),
+        "--id",
+        "boss_stats",
+        "--input",
+        p(&patched_json_path),
+        "-o",
+        p(&out_rom_path),
+        "--json",
+    ]);
+    assert_eq!(rep_json["id"], "boss_stats");
+
+    let out_rom = fs::read(&out_rom_path).unwrap();
+    let written_bytes = rep_json["written_bytes"].as_u64().unwrap() as usize;
+    let decoded = gbakit::asset_map::decode_compressed_slice("lz77", &out_rom[off..off + written_bytes])
+        .expect("decode replaced compressed schema");
+    assert_eq!(&decoded[..4], &[0xAA, 0xBB, 0xCC, 0xDD]);
+    assert_eq!(u16::from_le_bytes([decoded[4], decoded[5]]), 777);
+    assert_eq!(decoded[6], 88);
+    assert_eq!(&decoded[8..10], &[0xEE, 0xFF]);
+}

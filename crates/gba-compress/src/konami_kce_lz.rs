@@ -156,6 +156,12 @@ pub fn decode_konami_kce_lz(input: &[u8], max_output: usize) -> Result<DecodeOut
 
 /// Compress `input` into a `compress.konami-kce-lz` (KCE Codec 3) stream.
 pub fn encode_konami_kce_lz(input: &[u8]) -> Result<Vec<u8>> {
+    if input.is_empty() {
+        return Err(Error::InvalidField {
+            what: "konami_kce_lz_encode_len",
+            value: 0,
+        });
+    }
     if input.len() > KONAMI_KCE_LZ_MAX_OUTPUT {
         return Err(Error::ResourceLimit {
             resource: "konami_kce_lz_max_output",
