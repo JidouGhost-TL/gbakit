@@ -40,7 +40,10 @@ def is_safe_relative(name: str) -> bool:
     p = PurePosixPath(name)
     if p.is_absolute():
         return False
-    return all(part not in ("", ".", "..") for part in name.split("/"))
+    trimmed = name[:-1] if name.endswith("/") else name
+    if not trimmed:
+        return False
+    return all(part not in ("", ".", "..") for part in trimmed.split("/"))
 
 
 def scan_text_privacy(label: str, raw: bytes, findings: list):

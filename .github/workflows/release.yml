@@ -19,6 +19,11 @@ on:
         description: Owner sign-off receipt path on main (e.g. release-approvals/v0.2.9.json)
         required: true
         type: string
+      publish_crates:
+        description: Also publish workspace crates to crates.io in 6-tier topological order
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -34,11 +39,14 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      source_commit: ${{ steps.validate_bundle.outputs.source_commit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Validate tag, owner sign-off receipt, and candidate bundle
+        id: validate_bundle
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -62,18 +70,40 @@ jobs:
           unzip -q "$RUNNER_TEMP/candidate.zip" -d "$RUNNER_TEMP/candidate"
           python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/candidate" --json
           python3 - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
-          manifest = json.loads((Path(os.environ["RUNNER_TEMP"]) / "candidate" / "candidate-manifest.json").read_text())
+
+          manifest = json.loads((Path(os.environ["RUNNER_TEMP"]) / "candidate" / "candidate-manifest.json").read_text(encoding="utf-8"))
           if str(manifest.get("run_id")) != str(os.environ["RUN_ID"]):
               raise SystemExit(f"run_id mismatch: manifest={manifest.get('run_id')} input={os.environ['RUN_ID']}")
+          source_commit = str(manifest.get("source_commit", ""))
+          if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
+              raise SystemExit(f"invalid candidate-manifest.json source_commit: {source_commit!r}")
           if len(manifest.get("archives", [])) != 4:
               raise SystemExit("candidate-manifest.json must contain all 4 target archives")
           tag = os.environ["RELEASE_TAG"]
           for a in manifest["archives"]:
               if f"gbakit-{tag}-" not in a["name"]:
                   raise SystemExit(f"Archive {a['name']} does not match tag {tag}")
-          print("Validated candidate manifest for", tag)
+
+          receipt = json.loads(Path(os.environ["RECEIPT"]).read_text(encoding="utf-8"))
+          if receipt.get("tag") != tag:
+              raise SystemExit(f"receipt tag mismatch: receipt={receipt.get('tag')!r} expected={tag!r}")
+          if str(receipt.get("run_id")) != str(os.environ["RUN_ID"]):
+              raise SystemExit(f"receipt run_id mismatch: receipt={receipt.get('run_id')!r} expected={os.environ['RUN_ID']!r}")
+          if str(receipt.get("artifact_id")) != str(os.environ["ARTIFACT_ID"]):
+              raise SystemExit(f"receipt artifact_id mismatch: receipt={receipt.get('artifact_id')!r} expected={os.environ['ARTIFACT_ID']!r}")
+          if receipt.get("source_commit") != source_commit:
+              raise SystemExit(f"receipt source_commit mismatch: receipt={receipt.get('source_commit')!r} expected={source_commit!r}")
+          if receipt.get("approved") is not True:
+              raise SystemExit(f"receipt approved must be boolean true, got {receipt.get('approved')!r}")
+          native_run_id = receipt.get("native_consumer_run_id")
+          if isinstance(native_run_id, bool) or native_run_id is None or not str(native_run_id).strip():
+              raise SystemExit("receipt missing non-empty native_consumer_run_id")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"source_commit={source_commit}\n")
+          print("Validated candidate manifest and owner sign-off receipt for", tag, "at", source_commit)
           PY
 
   publish:
@@ -93,24 +123,30 @@ jobs:
           ARTIFACT_ID: ${{ inputs.artifact_id }}
           RELEASE_TAG: ${{ inputs.tag }}
           RECEIPT: ${{ inputs.receipt }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.source_commit }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/candidate"
           gh api "repos/${REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" > "$RUNNER_TEMP/candidate.zip"
           unzip -q "$RUNNER_TEMP/candidate.zip" -d "$RUNNER_TEMP/candidate"
           python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/candidate" --json
+          MANIFEST_COMMIT="$(python3 -c 'import json, os; from pathlib import Path; print(json.loads((Path(os.environ["RUNNER_TEMP"]) / "candidate" / "candidate-manifest.json").read_text())["source_commit"])')"
+          if [ "$MANIFEST_COMMIT" != "$SOURCE_COMMIT" ]; then
+            echo "error: candidate manifest commit ($MANIFEST_COMMIT) != validated source_commit ($SOURCE_COMMIT)" >&2
+            exit 1
+          fi
           gh release create "$RELEASE_TAG" \
             "$RUNNER_TEMP/candidate/"*.tar.gz \
             "$RUNNER_TEMP/candidate/"*.zip \
             "$RUNNER_TEMP/candidate/SHA256SUMS" \
             "$RUNNER_TEMP/candidate/candidate-manifest.json" \
             --repo "$REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --target "$SOURCE_COMMIT" \
             --title "gbakit ${RELEASE_TAG}" \
-            --notes "Verified release promoted from immutable candidate artifact ${ARTIFACT_ID} (receipt: ${RECEIPT})."
+            --notes "Verified release promoted from immutable candidate artifact ${ARTIFACT_ID} at ${SOURCE_COMMIT} (receipt: ${RECEIPT})."
 
   verify:
-    needs: publish
+    needs: [validate, publish]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -118,13 +154,65 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Verify published release assets and SHA256SUMS
+      - name: Verify published release assets, SHA256SUMS, and tag target commit
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.tag }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.source_commit }}
         run: |
           set -euo pipefail
+          TAG_COMMIT="$(gh api "repos/${REPOSITORY}/commits/${RELEASE_TAG}" --jq '.sha')"
+          if [ "$TAG_COMMIT" != "$SOURCE_COMMIT" ]; then
+            echo "error: published tag ${RELEASE_TAG} resolves to ${TAG_COMMIT}, expected ${SOURCE_COMMIT}" >&2
+            exit 1
+          fi
+          echo "Verified tag ${RELEASE_TAG} resolves to ${SOURCE_COMMIT}"
           mkdir -p "$RUNNER_TEMP/published"
           gh release download "$RELEASE_TAG" --repo "$REPOSITORY" --dir "$RUNNER_TEMP/published"
           python3 -B tools/check-release.py --dist-dir "$RUNNER_TEMP/published" --json
+
+  publish-crates:
+    needs: [validate, verify]
+    if: ${{ inputs.publish_crates }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.validate.outputs.source_commit }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Publish workspace crates to crates.io in 6-tier topological order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CARGO_REGISTRY_TOKEN:-}" ]; then
+            echo "error: CARGO_REGISTRY_TOKEN secret is required when publish_crates=true" >&2
+            exit 1
+          fi
+          # Tier 1: leaf crates (formatkit-* only)
+          cargo publish --locked -p gba-compress
+          cargo publish --locked -p gba-save
+          sleep 20
+          # Tier 2: depends on Tier 1
+          cargo publish --locked -p gba-rom
+          cargo publish --locked -p gba-saves
+          sleep 20
+          # Tier 3: depends on Tier 1-2
+          cargo publish --locked -p gba-gfx
+          cargo publish --locked -p gba-sound
+          cargo publish --locked -p gba-patches
+          sleep 20
+          # Tier 4: depends on Tier 1-3
+          cargo publish --locked -p gba-text
+          sleep 20
+          # Tier 5: facade crate
+          cargo publish --locked -p gbakit
+          sleep 20
+          # Tier 6: CLI and WASM crates
+          cargo publish --locked -p gbakit-cli
+          cargo publish --locked -p gbakit-wasm

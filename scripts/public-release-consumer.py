@@ -134,7 +134,7 @@ def exercise_binary(exe: Path, work: Path) -> tuple[str, list[str]]:
 
     res = run_cli(exe, ["compress", "list", "--json"], sandbox)
     codecs = json.loads(res.stdout)
-    if int(codecs.get("count", 0)) < 20:
+    if int(codecs.get("count", 0)) < 85:
         raise RuntimeError(f"Unexpectedly low codec count: {codecs.get('count')}")
     checks.append("compress-list-json")
 
