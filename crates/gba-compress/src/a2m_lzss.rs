@@ -216,16 +216,11 @@ pub fn decode_a2m_lzss_with_stats(
                         value: dist as u64,
                     });
                 }
-                if out.len() + len > cap {
-                    return Err(Error::InvalidField {
+                formatkit_codec::sliding_window::append_match(&mut out, &[], dist, len, cap)
+                    .map_err(|_| Error::InvalidField {
                         what: "A2M-LZSS max_output limit",
-                        value: (out.len() + len) as u64,
-                    });
-                }
-                for _ in 0..len {
-                    let b = out[out.len() - dist];
-                    out.push(b);
-                }
+                        value: (out.len().saturating_add(len)) as u64,
+                    })?;
                 backref_tokens += 1;
             }
             toks += 1;

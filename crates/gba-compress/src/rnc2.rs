@@ -14,7 +14,7 @@
 
 use formatkit_codec::rnc::{rnc2_decompress_with_limit, rnc2_identifies, Rnc2Header as FkRnc2Header};
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, MsbInterleavedBitWriter, Result};
 
 /// Compute the standard RNC CRC-16 (polynomial `0xA001`, reflected, initial value `0`).
 pub use formatkit_codec::rnc::rnc_crc16;
@@ -189,82 +189,37 @@ pub fn decode_rnc2_with_stats(
     Ok((outcome, stats))
 }
 
-/// Interleaved MSB-first bit writer matching the RNC2 bitstream refill order.
-struct Rnc2BitWriter {
-    body: Vec<u8>,
-    bitbuf_idx: usize,
-    bits_used: u8,
-}
-
-impl Rnc2BitWriter {
-    fn new(cap: usize) -> Self {
-        Self {
-            body: Vec::with_capacity(cap),
-            bitbuf_idx: 0,
-            bits_used: 0,
+fn put_dist_hi(w: &mut MsbInterleavedBitWriter, dist_hi: usize) {
+    match dist_hi {
+        0 => w.write_bit(false),
+        1 => {
+            w.write_bit(true);
+            w.write_bit(true);
+            w.write_bit(false);
         }
-    }
-
-    fn put_bit(&mut self, bit: u8) {
-        if self.bits_used == 0 {
-            self.bitbuf_idx = self.body.len();
-            self.body.push(0);
+        2..=3 => {
+            w.write_bit(true);
+            w.write_bit(false);
+            w.write_bit(false);
+            w.write_bit((dist_hi & 1) != 0);
         }
-        let shift = 7 - self.bits_used;
-        if (bit & 1) != 0 {
-            self.body[self.bitbuf_idx] |= 1 << shift;
+        4..=7 => {
+            w.write_bit(true);
+            w.write_bit(((dist_hi >> 1) & 1) != 0);
+            w.write_bit(true);
+            w.write_bit((dist_hi & 1) != 0);
+            w.write_bit(true);
         }
-        self.bits_used += 1;
-        if self.bits_used == 8 {
-            self.bits_used = 0;
+        8..=15 => {
+            let top = dist_hi >> 1; // 4..=7
+            w.write_bit(true);
+            w.write_bit(((top >> 1) & 1) != 0);
+            w.write_bit(true);
+            w.write_bit((top & 1) != 0);
+            w.write_bit(false);
+            w.write_bit((dist_hi & 1) != 0);
         }
-    }
-
-    fn put_byte(&mut self, b: u8) {
-        self.body.push(b);
-    }
-
-    #[cfg(test)]
-    fn put_slice(&mut self, bytes: &[u8]) {
-        self.body.extend_from_slice(bytes);
-    }
-
-    fn put_dist_hi(&mut self, dist_hi: usize) {
-        match dist_hi {
-            0 => self.put_bit(0),
-            1 => {
-                self.put_bit(1);
-                self.put_bit(1);
-                self.put_bit(0);
-            }
-            2..=3 => {
-                self.put_bit(1);
-                self.put_bit(0);
-                self.put_bit(0);
-                self.put_bit((dist_hi & 1) as u8);
-            }
-            4..=7 => {
-                self.put_bit(1);
-                self.put_bit(((dist_hi >> 1) & 1) as u8);
-                self.put_bit(1);
-                self.put_bit((dist_hi & 1) as u8);
-                self.put_bit(1);
-            }
-            8..=15 => {
-                let top = dist_hi >> 1; // 4..=7
-                self.put_bit(1);
-                self.put_bit(((top >> 1) & 1) as u8);
-                self.put_bit(1);
-                self.put_bit((top & 1) as u8);
-                self.put_bit(0);
-                self.put_bit((dist_hi & 1) as u8);
-            }
-            _ => unreachable!("dist_hi out of 0..=15"),
-        }
-    }
-
-    fn finish(self) -> Vec<u8> {
-        self.body
+        _ => unreachable!("dist_hi out of 0..=15"),
     }
 }
 
@@ -277,10 +232,10 @@ pub fn encode_rnc2(data: &[u8]) -> Result<Vec<u8>> {
         });
     }
 
-    let mut w = Rnc2BitWriter::new(data.len() + 16);
+    let mut w = MsbInterleavedBitWriter::with_capacity(data.len() + 16);
     // 2 dummy bits
-    w.put_bit(0);
-    w.put_bit(0);
+    w.write_bit(false);
+    w.write_bit(false);
 
     let mut idx = 0usize;
     while idx < data.len() {
@@ -289,10 +244,10 @@ pub fn encode_rnc2(data: &[u8]) -> Result<Vec<u8>> {
         if let Some((dist, len)) = best {
             if len == 2 && dist <= 256 {
                 // Token: 1, 1, 0 -> length 2, short 8-bit distance
-                w.put_bit(1);
-                w.put_bit(1);
-                w.put_bit(0);
-                w.put_byte((dist - 1) as u8);
+                w.write_bit(true);
+                w.write_bit(true);
+                w.write_bit(false);
+                w.write_byte((dist - 1) as u8);
                 idx += 2;
                 continue;
             }
@@ -302,56 +257,56 @@ pub fn encode_rnc2(data: &[u8]) -> Result<Vec<u8>> {
                 let dist_lo = (dist_m1 & 0xFF) as u8;
                 match len {
                     3 => {
-                        w.put_bit(1);
-                        w.put_bit(1);
-                        w.put_bit(1);
-                        w.put_bit(0);
+                        w.write_bit(true);
+                        w.write_bit(true);
+                        w.write_bit(true);
+                        w.write_bit(false);
                     }
                     4..=5 => {
-                        w.put_bit(1);
-                        w.put_bit(0);
-                        w.put_bit((len - 4) as u8);
-                        w.put_bit(0);
+                        w.write_bit(true);
+                        w.write_bit(false);
+                        w.write_bit((len - 4) != 0);
+                        w.write_bit(false);
                     }
                     6..=8 => {
                         let base = (len >> 1) + 1; // 4 for 6..7, 5 for 8
-                        w.put_bit(1);
-                        w.put_bit(0);
-                        w.put_bit((base - 4) as u8);
-                        w.put_bit(1);
-                        w.put_bit((len & 1) as u8);
+                        w.write_bit(true);
+                        w.write_bit(false);
+                        w.write_bit((base - 4) != 0);
+                        w.write_bit(true);
+                        w.write_bit((len & 1) != 0);
                     }
                     9..=263 => {
-                        w.put_bit(1);
-                        w.put_bit(1);
-                        w.put_bit(1);
-                        w.put_bit(1);
-                        w.put_byte((len - 8) as u8);
+                        w.write_bit(true);
+                        w.write_bit(true);
+                        w.write_bit(true);
+                        w.write_bit(true);
+                        w.write_byte((len - 8) as u8);
                     }
                     _ => unreachable!(),
                 }
-                w.put_dist_hi(dist_hi);
-                w.put_byte(dist_lo);
+                put_dist_hi(&mut w, dist_hi);
+                w.write_byte(dist_lo);
                 idx += len;
                 continue;
             }
         }
 
         // Single literal byte: bit 0 + byte
-        w.put_bit(0);
-        w.put_byte(data[idx]);
+        w.write_bit(false);
+        w.write_byte(data[idx]);
         idx += 1;
     }
 
     // End of stream: 1, 1, 1, 1, byte 0x00, bit 0
-    w.put_bit(1);
-    w.put_bit(1);
-    w.put_bit(1);
-    w.put_bit(1);
-    w.put_byte(0);
-    w.put_bit(0);
+    w.write_bit(true);
+    w.write_bit(true);
+    w.write_bit(true);
+    w.write_bit(true);
+    w.write_byte(0);
+    w.write_bit(false);
 
-    let body = w.finish();
+    let body = w.into_bytes();
     if body.len() > RNC2_MAX_COMP {
         return Err(Error::ResourceLimit {
             resource: "rnc2_compressed_bytes",
@@ -447,38 +402,38 @@ mod tests {
         // 2) Chunk boundary (1, 1, 1, 1, byte 0x00, bit 1 -> continue)
         // 3) Single literal byte (0 + '!')
         // 4) End of stream (1, 1, 1, 1, byte 0x00, bit 0 -> break)
-        let mut w = Rnc2BitWriter::new(32);
-        w.put_bit(0);
-        w.put_bit(0);
+        let mut w = MsbInterleavedBitWriter::with_capacity(32);
+        w.write_bit(false);
+        w.write_bit(false);
         // Raw literal block: 1, 0, 1 (len=5), 1 (len=4 -> 8|1=9), n4=0000 -> 12 bytes
-        w.put_bit(1);
-        w.put_bit(0);
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_bit(1);
+        w.write_bit(true);
+        w.write_bit(false);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_bit(true);
         for _ in 0..4 {
-            w.put_bit(0);
+            w.write_bit(false);
         }
-        w.put_slice(b"ABCDEFGHIJKL");
+        w.write_bytes(b"ABCDEFGHIJKL");
         // Chunk boundary: 1, 1, 1, 1, 0x00, 1
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_byte(0);
-        w.put_bit(1);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_byte(0);
+        w.write_bit(true);
         // Literal '!'
-        w.put_bit(0);
-        w.put_byte(b'!');
+        w.write_bit(false);
+        w.write_byte(b'!');
         // End of stream: 1, 1, 1, 1, 0x00, 0
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_bit(1);
-        w.put_byte(0);
-        w.put_bit(0);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_bit(true);
+        w.write_byte(0);
+        w.write_bit(false);
 
-        let body = w.finish();
+        let body = w.into_bytes();
         let expected = b"ABCDEFGHIJKL!";
         let mut stream = Vec::new();
         stream.extend_from_slice(&MAGIC_RNC2);

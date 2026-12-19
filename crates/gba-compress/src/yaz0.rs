@@ -10,8 +10,11 @@
 //!   - If `b0 >= 0x10`: 2-byte token, `length = (b0 >> 4) + 2` (`3..=17`).
 //!   - If `b0 < 0x10`: 3-byte token, `length = b2 + 0x12` (`18..=273`).
 
+use formatkit_codec::flag_lzss::{
+    decode_flag_lzss, FlagLzssConfig, FlagLzssMatch, FlagPolarity, FlagWidth, OvershootPolicy,
+};
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{BitOrder, Error, Result};
 
 /// Hard upper bound on decoded output size (16 MiB) to guard against OOM on malformed inputs.
 pub const YAZ0_MAX_OUTPUT: usize = 16 * 1024 * 1024;
@@ -54,65 +57,49 @@ pub fn decode_yaz0_raw(
         });
     }
 
-    let mut out = Vec::with_capacity(expected_len.min(PREALLOC_CAP));
-    let mut pos: usize = 0;
+    let config = FlagLzssConfig::new(
+        FlagWidth::U8,
+        BitOrder::MsbFirst,
+        FlagPolarity::LiteralIsOne,
+    )
+    .with_overshoot(OvershootPolicy::ClampToDecodedSize);
 
-    while out.len() < expected_len {
-        let flags = *input.get(pos).ok_or_else(|| trunc(pos, 1, input.len()))?;
-        pos = pos
-            .checked_add(1)
-            .ok_or_else(|| Error::Malformed("yaz0 input cursor overflow".into()))?;
-
-        for bit in 0..8u8 {
-            if out.len() >= expected_len {
-                break;
-            }
-            if (flags & (0x80 >> bit)) != 0 {
-                let lit = *input.get(pos).ok_or_else(|| trunc(pos, 1, input.len()))?;
-                pos = pos
-                    .checked_add(1)
-                    .ok_or_else(|| Error::Malformed("yaz0 input cursor overflow".into()))?;
-                out.push(lit);
+    let outcome = decode_flag_lzss(
+        input,
+        &[],
+        expected_len,
+        effective_limit,
+        config,
+        |src, pos| {
+            let b0 = *src.get(pos).ok_or_else(|| trunc(pos, 2, src.len()))?;
+            let b1 = *src.get(pos + 1).ok_or_else(|| trunc(pos, 2, src.len()))?;
+            let disp = ((((b0 & 0x0F) as usize) << 8) | (b1 as usize)) + 1;
+            if b0 >= 0x10 {
+                let length = ((b0 >> 4) as usize) + 2;
+                Ok((
+                    FlagLzssMatch {
+                        distance: disp,
+                        length,
+                    },
+                    2,
+                ))
             } else {
-                let b0 = *input.get(pos).ok_or_else(|| trunc(pos, 2, input.len()))?;
-                let b1 = *input
-                    .get(pos + 1)
-                    .ok_or_else(|| trunc(pos, 2, input.len()))?;
-                pos = pos
-                    .checked_add(2)
-                    .ok_or_else(|| Error::Malformed("yaz0 input cursor overflow".into()))?;
-
-                let length = if b0 >= 0x10 {
-                    ((b0 >> 4) as usize) + 2
-                } else {
-                    let b2 = *input.get(pos).ok_or_else(|| trunc(pos, 1, input.len()))?;
-                    pos = pos
-                        .checked_add(1)
-                        .ok_or_else(|| Error::Malformed("yaz0 input cursor overflow".into()))?;
-                    (b2 as usize) + 0x12
-                };
-
-                let disp = ((((b0 & 0x0F) as usize) << 8) | (b1 as usize)) + 1;
-                if disp > out.len() {
-                    return Err(Error::Malformed(format!(
-                        "yaz0 back-reference disp {disp} exceeds output length {} at offset {pos}",
-                        out.len()
-                    )));
-                }
-
-                let copy_len = length.min(expected_len - out.len());
-                for _ in 0..copy_len {
-                    let src_idx = out.len() - disp;
-                    let byte = out[src_idx];
-                    out.push(byte);
-                }
+                let b2 = *src.get(pos + 2).ok_or_else(|| trunc(pos + 2, 1, src.len()))?;
+                let length = (b2 as usize) + 0x12;
+                Ok((
+                    FlagLzssMatch {
+                        distance: disp,
+                        length,
+                    },
+                    3,
+                ))
             }
-        }
-    }
+        },
+    )?;
 
     Ok(DecodeOutcome {
-        bytes: out,
-        consumed: pos,
+        bytes: outcome.output,
+        consumed: outcome.bytes_consumed,
     })
 }
 

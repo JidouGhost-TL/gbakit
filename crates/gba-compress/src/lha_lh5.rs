@@ -101,18 +101,7 @@ pub struct LhaStats {
 /// Compute CRC-16-IBM / ARC (reflected polynomial `0xA001`, init `0x0000`) used by LHA.
 #[must_use]
 pub fn lha_crc16(data: &[u8]) -> u16 {
-    let mut crc: u16 = 0;
-    for &b in data {
-        crc ^= u16::from(b);
-        for _ in 0..8 {
-            if (crc & 1) != 0 {
-                crc = (crc >> 1) ^ 0xA001;
-            } else {
-                crc >>= 1;
-            }
-        }
-    }
-    crc
+    formatkit_core::checksum::Crc16Params::ARC.compute(data)
 }
 
 /// Parse and strictly validate a Level-0 LHA (`-lh5-` / `-lh4-` / `-lh0-`) header at `input[0]`.

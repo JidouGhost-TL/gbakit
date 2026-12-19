@@ -21,12 +21,7 @@ fn align_up_checked(value: usize, align: usize) -> Option<usize> {
     if align <= 1 {
         return Some(value);
     }
-    let rem = value % align;
-    if rem == 0 {
-        Some(value)
-    } else {
-        value.checked_add(align - rem)
-    }
+    formatkit_core::checked_align_up_multiple(value, align)
 }
 
 /// Find a contiguous run of `needed_len` bytes matching any fill byte in `fill_bytes`

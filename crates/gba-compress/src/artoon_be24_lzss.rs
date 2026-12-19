@@ -21,8 +21,9 @@
 
 #![forbid(unsafe_code)]
 
+use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, LsbInterleavedBitReader, LsbInterleavedBitWriter, Result};
 
 /// Fixed 3-byte header length (`u24` big-endian uncompressed size).
 pub const ARTOON_BE24_LZSS_HEADER_LEN: usize = 3;
@@ -89,38 +90,37 @@ pub fn decode_artoon_be24_lzss_with_stats(
         });
     }
 
-    let mut pos = ARTOON_BE24_LZSS_HEADER_LEN;
-    let mut flags = 0u8;
-    let mut bits_left = 0u8;
+    let mut reader =
+        LsbInterleavedBitReader::at(input, ARTOON_BE24_LZSS_HEADER_LEN).ok_or(Error::Truncated {
+            offset: 0,
+            needed: ARTOON_BE24_LZSS_HEADER_LEN,
+            available: input.len(),
+        })?;
     let mut out = Vec::with_capacity(header.uncomp_size.min(64 * 1024));
     let mut literals = 0usize;
     let mut short_matches = 0usize;
     let mut long_matches = 0usize;
 
-    let read_bit = |pos: &mut usize, flags: &mut u8, bits_left: &mut u8| -> Result<u8> {
-        if *bits_left == 0 {
-            *flags = *input.get(*pos).ok_or(Error::Truncated {
-                offset: *pos,
-                needed: 1,
-                available: 0,
-            })?;
-            *pos += 1;
-            *bits_left = 8;
-        }
-        let bit = *flags & 1;
-        *flags >>= 1;
-        *bits_left -= 1;
-        Ok(bit)
+    let next_bit = |r: &mut LsbInterleavedBitReader<'_>| -> Result<bool> {
+        let pos = r.position();
+        r.read_bit().ok_or(Error::Truncated {
+            offset: pos,
+            needed: 1,
+            available: 0,
+        })
+    };
+    let next_byte = |r: &mut LsbInterleavedBitReader<'_>| -> Result<u8> {
+        let pos = r.position();
+        r.read_byte().ok_or(Error::Truncated {
+            offset: pos,
+            needed: 1,
+            available: 0,
+        })
     };
 
     loop {
-        if read_bit(&mut pos, &mut flags, &mut bits_left)? == 1 {
-            let b = *input.get(pos).ok_or(Error::Truncated {
-                offset: pos,
-                needed: 1,
-                available: 0,
-            })?;
-            pos += 1;
+        if next_bit(&mut reader)? {
+            let b = next_byte(&mut reader)?;
             if out.len() >= header.uncomp_size {
                 return Err(Error::InvalidField {
                     what: "artoon_be24_lzss_output_overflow",
@@ -130,27 +130,20 @@ pub fn decode_artoon_be24_lzss_with_stats(
             out.push(b);
             literals += 1;
         } else {
-            let (dist, len) = if read_bit(&mut pos, &mut flags, &mut bits_left)? == 0 {
-                let hi = read_bit(&mut pos, &mut flags, &mut bits_left)? as usize;
-                let lo = read_bit(&mut pos, &mut flags, &mut bits_left)? as usize;
-                let off_byte = *input.get(pos).ok_or(Error::Truncated {
-                    offset: pos,
-                    needed: 1,
-                    available: 0,
-                })? as usize;
-                pos += 1;
+            let (dist, len) = if !next_bit(&mut reader)? {
+                let hi = usize::from(next_bit(&mut reader)?);
+                let lo = usize::from(next_bit(&mut reader)?);
+                let off_byte = usize::from(next_byte(&mut reader)?);
                 short_matches += 1;
                 (256 - off_byte, ((hi << 1) | lo) + 2)
             } else {
-                if pos + 2 > input.len() {
-                    return Err(Error::Truncated {
-                        offset: pos,
-                        needed: 2,
-                        available: input.len().saturating_sub(pos),
-                    });
-                }
-                let word = u16::from_le_bytes([input[pos], input[pos + 1]]) as usize;
-                pos += 2;
+                let pos = reader.position();
+                let pair = reader.read_bytes(2).ok_or(Error::Truncated {
+                    offset: pos,
+                    needed: 2,
+                    available: input.len().saturating_sub(pos),
+                })?;
+                let word = u16::from_le_bytes([pair[0], pair[1]]) as usize;
                 if word == 0 {
                     break;
                 }
@@ -159,13 +152,7 @@ pub fn decode_artoon_be24_lzss_with_stats(
                 let len = if len_bits != 0 {
                     len_bits + 2
                 } else {
-                    let ext = *input.get(pos).ok_or(Error::Truncated {
-                        offset: pos,
-                        needed: 1,
-                        available: 0,
-                    })? as usize;
-                    pos += 1;
-                    ext + 1
+                    usize::from(next_byte(&mut reader)?) + 1
                 };
                 long_matches += 1;
                 (dist, len)
@@ -177,16 +164,12 @@ pub fn decode_artoon_be24_lzss_with_stats(
                     value: dist as u64,
                 });
             }
-            if out.len().saturating_add(len) > header.uncomp_size {
-                return Err(Error::InvalidField {
+            append_match(&mut out, &[], dist, len, header.uncomp_size).map_err(|_| {
+                Error::InvalidField {
                     what: "artoon_be24_lzss_output_overflow",
                     value: (out.len().saturating_add(len)) as u64,
-                });
-            }
-            for _ in 0..len {
-                let b = out[out.len() - dist];
-                out.push(b);
-            }
+                }
+            })?;
         }
     }
 
@@ -197,15 +180,16 @@ pub fn decode_artoon_be24_lzss_with_stats(
         });
     }
 
+    let consumed = reader.position();
     let stats = ArtoonBe24LzssStats {
         header,
-        consumed: pos,
+        consumed,
         output_len: out.len(),
         literals,
         short_matches,
         long_matches,
     };
-    Ok((DecodeOutcome { bytes: out, consumed: pos }, stats))
+    Ok((DecodeOutcome { bytes: out, consumed }, stats))
 }
 
 /// Decompress one Artoon BE24 LZSS stream starting at `input[0]`.
@@ -223,25 +207,12 @@ pub fn encode_artoon_be24_lzss(data: &[u8]) -> Result<Vec<u8>> {
         });
     }
 
-    let mut out = Vec::with_capacity(data.len() + 16);
-    out.push(((data.len() >> 16) & 0xFF) as u8);
-    out.push(((data.len() >> 8) & 0xFF) as u8);
-    out.push((data.len() & 0xFF) as u8);
-
-    let mut flag_idx = 0usize;
-    let mut bit_pos = 8u8; // forces allocation of first flag byte on first push_bit
-
-    let push_bit = |out: &mut Vec<u8>, flag_idx: &mut usize, bit_pos: &mut u8, bit: u8| {
-        if *bit_pos == 8 {
-            *flag_idx = out.len();
-            out.push(0);
-            *bit_pos = 0;
-        }
-        if bit != 0 {
-            out[*flag_idx] |= 1u8 << *bit_pos;
-        }
-        *bit_pos += 1;
-    };
+    let mut writer = LsbInterleavedBitWriter::with_capacity(data.len() + 16);
+    writer.write_bytes(&[
+        ((data.len() >> 16) & 0xFF) as u8,
+        ((data.len() >> 8) & 0xFF) as u8,
+        (data.len() & 0xFF) as u8,
+    ]);
 
     let mut i = 0usize;
     while i < data.len() {
@@ -275,39 +246,39 @@ pub fn encode_artoon_be24_lzss(data: &[u8]) -> Result<Vec<u8>> {
         }
 
         if (2..=5).contains(&best_len) && best_dist <= 256 {
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, 0);
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, 0);
+            writer.write_bit(false);
+            writer.write_bit(false);
             let n = best_len - 2;
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, ((n >> 1) & 1) as u8);
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, (n & 1) as u8);
-            out.push((256 - best_dist) as u8);
+            writer.write_bit(((n >> 1) & 1) != 0);
+            writer.write_bit((n & 1) != 0);
+            writer.write_byte((256 - best_dist) as u8);
             i += best_len;
         } else if best_len >= 3 {
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, 0);
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, 1);
+            writer.write_bit(false);
+            writer.write_bit(true);
             let dist_code = 8192 - best_dist;
             if best_len <= 9 {
                 let word = ((dist_code << 3) | (best_len - 2)) as u16;
-                out.extend_from_slice(&word.to_le_bytes());
+                writer.write_bytes(&word.to_le_bytes());
             } else {
                 let word = (dist_code << 3) as u16;
-                out.extend_from_slice(&word.to_le_bytes());
-                out.push((best_len - 1) as u8);
+                writer.write_bytes(&word.to_le_bytes());
+                writer.write_byte((best_len - 1) as u8);
             }
             i += best_len;
         } else {
-            push_bit(&mut out, &mut flag_idx, &mut bit_pos, 1);
-            out.push(data[i]);
+            writer.write_bit(true);
+            writer.write_byte(data[i]);
             i += 1;
         }
     }
 
     // EOF sentinel: flag bits `0`, `1`, followed by `0x0000`.
-    push_bit(&mut out, &mut flag_idx, &mut bit_pos, 0);
-    push_bit(&mut out, &mut flag_idx, &mut bit_pos, 1);
-    out.extend_from_slice(&0u16.to_le_bytes());
+    writer.write_bit(false);
+    writer.write_bit(true);
+    writer.write_bytes(&0u16.to_le_bytes());
 
-    Ok(out)
+    Ok(writer.into_bytes())
 }
 
 #[cfg(test)]

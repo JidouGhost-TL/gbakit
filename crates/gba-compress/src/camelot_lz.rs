@@ -8,8 +8,9 @@
 //!   offsets in Thumb `BL` instruction pairs (`0xF000..=0xF7FF`, `0xF800..=0xFFFF`) back to
 //!   PC-relative targets.
 
+use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, LsbBitCursor, LsbBitWriter, Result};
 
 /// Default maximum decompressed output size (2 MiB) for Camelot compressed streams.
 pub const CAMELOT_LZ_MAX_OUTPUT: usize = 2 * 1024 * 1024;
@@ -75,136 +76,29 @@ pub struct CamelotLzStats {
     pub matches: usize,
 }
 
-/// LSB-first bitstream reader matching Camelot Format 0 / Format 2.
-struct LsbBitReader<'a> {
-    data: &'a [u8],
-    pos: usize,
-    buf: u32,
-    nbits: u32,
-}
-
-impl<'a> LsbBitReader<'a> {
-    fn new(data: &'a [u8], offset: usize) -> Self {
-        Self {
-            data,
-            pos: offset,
-            buf: 0,
-            nbits: 0,
-        }
-    }
-
-    #[inline]
-    fn read_bit(&mut self) -> Result<u32> {
-        if self.nbits == 0 {
-            let Some(&b) = self.data.get(self.pos) else {
-                return Err(Error::Truncated {
-                    offset: self.pos,
-                    needed: 1,
-                    available: 0,
-                });
-            };
-            self.pos += 1;
-            self.buf = u32::from(b);
-            self.nbits = 8;
-        }
-        let bit = self.buf & 1;
-        self.buf >>= 1;
-        self.nbits -= 1;
-        Ok(bit)
-    }
-
-    #[inline]
-    fn read_bits(&mut self, n: u32) -> Result<u32> {
-        if n == 0 {
-            return Ok(0);
-        }
-        debug_assert!(n <= 12);
-        while self.nbits < n {
-            let Some(&b) = self.data.get(self.pos) else {
-                return Err(Error::Truncated {
-                    offset: self.pos,
-                    needed: 1,
-                    available: 0,
-                });
-            };
-            self.pos += 1;
-            self.buf |= u32::from(b) << self.nbits;
-            self.nbits += 8;
-        }
-        let val = self.buf & ((1u32 << n) - 1);
-        self.buf >>= n;
-        self.nbits -= n;
-        Ok(val)
-    }
-
-    /// Exact number of bytes from which at least 1 bit has been consumed.
-    #[inline]
-    fn bytes_consumed(&self) -> usize {
-        self.pos.saturating_sub((self.nbits / 8) as usize)
-    }
-}
-
-/// LSB-first bitstream writer for Format 0 / Format 2 encoding.
-struct LsbBitWriter {
-    out: Vec<u8>,
-    buf: u32,
-    nbits: u32,
-}
-
-impl LsbBitWriter {
-    fn with_header(header: u8) -> Self {
-        Self {
-            out: vec![header],
-            buf: 0,
-            nbits: 0,
-        }
-    }
-
-    #[inline]
-    fn write_bits(&mut self, val: u32, n: u32) {
-        if n == 0 {
-            return;
-        }
-        self.buf |= (val & ((1u32 << n) - 1)) << self.nbits;
-        self.nbits += n;
-        while self.nbits >= 8 {
-            self.out.push((self.buf & 0xFF) as u8);
-            self.buf >>= 8;
-            self.nbits -= 8;
-        }
-    }
-
-    fn finish(mut self) -> Vec<u8> {
-        if self.nbits > 0 {
-            self.out.push((self.buf & 0xFF) as u8);
-        }
-        self.out
-    }
-}
-
 /// Read Format 0 / Format 2 back-reference length. Returns `Ok(None)` on EOF marker.
 #[inline]
-fn read_fmt02_length(br: &mut LsbBitReader<'_>) -> Result<Option<usize>> {
-    if br.read_bit()? == 0 {
+fn read_fmt02_length(br: &mut LsbBitCursor<'_>) -> Result<Option<usize>> {
+    if br.read_checked(1)? == 0 {
         return Ok(Some(2));
     }
-    if br.read_bit()? == 0 {
+    if br.read_checked(1)? == 0 {
         return Ok(Some(3));
     }
-    if br.read_bit()? == 0 {
+    if br.read_checked(1)? == 0 {
         return Ok(Some(4));
     }
-    if br.read_bit()? == 0 {
+    if br.read_checked(1)? == 0 {
         return Ok(Some(5));
     }
-    if br.read_bit()? == 0 {
-        return Ok(Some(if br.read_bit()? == 0 { 6 } else { 7 }));
+    if br.read_checked(1)? == 0 {
+        return Ok(Some(if br.read_checked(1)? == 0 { 6 } else { 7 }));
     }
-    let v = br.read_bits(2)?;
+    let v = br.read_checked(2)?;
     if v != 0 {
         return Ok(Some((v as usize) + 7));
     }
-    let w = br.read_bits(7)?;
+    let w = br.read_checked(7)?;
     if w == 0 {
         return Ok(None);
     }
@@ -213,16 +107,16 @@ fn read_fmt02_length(br: &mut LsbBitReader<'_>) -> Result<Option<usize>> {
 
 /// Read Format 0 / Format 2 adaptive 1-based back-reference distance.
 #[inline]
-fn read_fmt02_dist(br: &mut LsbBitReader<'_>, out_len: usize) -> Result<usize> {
-    if br.read_bit()? == 1 {
-        return Ok((br.read_bits(5)? as usize) + 1);
+fn read_fmt02_dist(br: &mut LsbBitCursor<'_>, out_len: usize) -> Result<usize> {
+    if br.read_checked(1)? == 1 {
+        return Ok((br.read_checked(5)? as usize) + 1);
     }
     let bits = match out_len.checked_sub(0x21) {
         None => 12,
         Some(avail) if avail >= 0x800 => 12,
         Some(avail) => usize::BITS - avail.leading_zeros(),
     };
-    Ok((br.read_bits(bits)? as usize) + 0x21)
+    Ok((br.read_checked(bits)? as usize) + 0x21)
 }
 
 #[inline]
@@ -237,18 +131,10 @@ fn copy_overlap(out: &mut Vec<u8>, dist: usize, length: usize, max_output: usize
         what: "Camelot LZ output length overflow",
         value: length as u64,
     })?;
-    if new_len > max_output {
-        return Err(Error::InvalidField {
-            what: "Camelot LZ output exceeds max_output",
-            value: new_len as u64,
-        });
-    }
-    let start = out.len() - dist;
-    for src in start..start + length {
-        let b = out[src];
-        out.push(b);
-    }
-    Ok(())
+    append_match(out, &[], dist, length, max_output).map_err(|_| Error::InvalidField {
+        what: "Camelot LZ output exceeds max_output",
+        value: new_len as u64,
+    })
 }
 
 /// Decode a Camelot **Format 0** (`0x00`, LSB-first adaptive-distance LZSS) stream.
@@ -271,20 +157,20 @@ pub fn decode_camelot_format0_with_stats(
     }
 
     let cap = max_output.min(CAMELOT_LZ_MAX_OUTPUT);
-    let mut br = LsbBitReader::new(input, 1);
+    let mut br = LsbBitCursor::new(&input[1..]);
     let mut out = Vec::with_capacity(input.len().min(cap).min(65536));
     let mut literals = 0usize;
     let mut matches = 0usize;
 
     loop {
-        if br.read_bit()? == 1 {
+        if br.read_checked(1)? == 1 {
             if out.len() >= cap {
                 return Err(Error::InvalidField {
                     what: "Camelot Format 0 output exceeds max_output",
                     value: (out.len() + 1) as u64,
                 });
             }
-            out.push(br.read_bits(8)? as u8);
+            out.push(br.read_checked(8)? as u8);
             literals += 1;
         } else {
             let Some(length) = read_fmt02_length(&mut br)? else {
@@ -296,7 +182,7 @@ pub fn decode_camelot_format0_with_stats(
         }
     }
 
-    let consumed = br.bytes_consumed();
+    let consumed = 1 + br.byte_extent();
     let stats = CamelotLzStats {
         format: CamelotLzFormat::Format0,
         consumed,
@@ -468,29 +354,29 @@ pub fn decode_camelot_format2_with_stats(
     }
 
     let cap = max_output.min(CAMELOT_LZ_MAX_OUTPUT);
-    let mut br = LsbBitReader::new(input, 1);
+    let mut br = LsbBitCursor::new(&input[1..]);
     let mut mtf: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     let mut out = Vec::with_capacity(input.len().min(cap).min(65536));
     let mut literals = 0usize;
     let mut matches = 0usize;
 
     loop {
-        if br.read_bit()? == 1 {
+        if br.read_checked(1)? == 1 {
             if out.len() >= cap {
                 return Err(Error::InvalidField {
                     what: "Camelot Format 2 output exceeds max_output",
                     value: (out.len() + 1) as u64,
                 });
             }
-            let bits = if br.read_bit()? == 1 {
+            let bits = if br.read_checked(1)? == 1 {
                 2
-            } else if br.read_bit()? == 1 {
+            } else if br.read_checked(1)? == 1 {
                 3
             } else {
                 4
             };
-            let lo = mtf_get(&mut mtf, br.read_bits(bits)? as usize);
-            let hi = mtf_get(&mut mtf, br.read_bits(bits)? as usize);
+            let lo = mtf_get(&mut mtf, br.read_checked(bits)? as usize);
+            let hi = mtf_get(&mut mtf, br.read_checked(bits)? as usize);
             out.push((hi << 4) | lo);
             literals += 1;
         } else {
@@ -503,7 +389,7 @@ pub fn decode_camelot_format2_with_stats(
         }
     }
 
-    let consumed = br.bytes_consumed();
+    let consumed = 1 + br.byte_extent();
     let stats = CamelotLzStats {
         format: CamelotLzFormat::Format2,
         consumed,
@@ -638,64 +524,67 @@ fn find_best_match(data: &[u8], pos: usize, max_dist: usize, max_len: usize) -> 
     }
 }
 
-fn write_fmt02_length(bw: &mut LsbBitWriter, length: usize) {
+fn write_fmt02_length(bw: &mut LsbBitWriter, length: usize) -> Result<()> {
     match length {
-        2 => bw.write_bits(0, 1),
+        2 => bw.write_bit(false),
         3 => {
-            bw.write_bits(1, 1);
-            bw.write_bits(0, 1);
+            bw.write_bit(true);
+            bw.write_bit(false);
         }
         4 => {
-            bw.write_bits(0b11, 2);
-            bw.write_bits(0, 1);
+            bw.write_bits(0b11, 2)?;
+            bw.write_bit(false);
         }
         5 => {
-            bw.write_bits(0b111, 3);
-            bw.write_bits(0, 1);
+            bw.write_bits(0b111, 3)?;
+            bw.write_bit(false);
         }
         6 => {
-            bw.write_bits(0b1111, 4);
-            bw.write_bits(0, 1);
-            bw.write_bits(0, 1);
+            bw.write_bits(0b1111, 4)?;
+            bw.write_bit(false);
+            bw.write_bit(false);
         }
         7 => {
-            bw.write_bits(0b1111, 4);
-            bw.write_bits(0, 1);
-            bw.write_bits(1, 1);
+            bw.write_bits(0b1111, 4)?;
+            bw.write_bit(false);
+            bw.write_bit(true);
         }
         8..=10 => {
-            bw.write_bits(0b11111, 5);
-            bw.write_bits((length - 7) as u32, 2);
+            bw.write_bits(0b11111, 5)?;
+            bw.write_bits((length - 7) as u32, 2)?;
         }
         11..=FMT02_MAX_MATCH_LEN => {
-            bw.write_bits(0b11111, 5);
-            bw.write_bits(0, 2);
-            bw.write_bits((length - 10) as u32, 7);
+            bw.write_bits(0b11111, 5)?;
+            bw.write_bits(0, 2)?;
+            bw.write_bits((length - 10) as u32, 7)?;
         }
         _ => unreachable!("length out of Format 0/2 range"),
     }
+    Ok(())
 }
 
-fn write_fmt02_eof(bw: &mut LsbBitWriter) {
-    bw.write_bits(0, 1); // match flag
-    bw.write_bits(0b11111, 5);
-    bw.write_bits(0, 2);
-    bw.write_bits(0, 7);
+fn write_fmt02_eof(bw: &mut LsbBitWriter) -> Result<()> {
+    bw.write_bit(false); // match flag
+    bw.write_bits(0b11111, 5)?;
+    bw.write_bits(0, 2)?;
+    bw.write_bits(0, 7)?;
+    Ok(())
 }
 
-fn write_fmt02_dist(bw: &mut LsbBitWriter, dist: usize, out_len: usize) {
+fn write_fmt02_dist(bw: &mut LsbBitWriter, dist: usize, out_len: usize) -> Result<()> {
     if dist <= 32 {
-        bw.write_bits(1, 1);
-        bw.write_bits((dist - 1) as u32, 5);
+        bw.write_bit(true);
+        bw.write_bits((dist - 1) as u32, 5)?;
     } else {
-        bw.write_bits(0, 1);
+        bw.write_bit(false);
         let bits = match out_len.checked_sub(0x21) {
             None => 12,
             Some(avail) if avail >= 0x800 => 12,
             Some(avail) => usize::BITS - avail.leading_zeros(),
         };
-        bw.write_bits((dist - 0x21) as u32, bits);
+        bw.write_bits((dist - 0x21) as u32, bits)?;
     }
+    Ok(())
 }
 
 /// Encode bytes into a valid Camelot **Format 0** (`0x00`) compressed stream.
@@ -706,7 +595,8 @@ pub fn encode_camelot_format0(data: &[u8]) -> Result<Vec<u8>> {
             value: data.len() as u64,
         });
     }
-    let mut bw = LsbBitWriter::with_header(0x00);
+    let mut bw = LsbBitWriter::new();
+    bw.write_bits(0x00, 8)?;
     let mut pos = 0usize;
     while pos < data.len() {
         if let Some((dist, len)) = find_best_match(data, pos, FMT02_MAX_DIST, FMT02_MAX_MATCH_LEN) {
@@ -720,18 +610,18 @@ pub fn encode_camelot_format0(data: &[u8]) -> Result<Vec<u8>> {
                 }
             };
             if dist <= 32 || dist <= max_long_dist {
-                bw.write_bits(0, 1);
-                write_fmt02_length(&mut bw, len);
-                write_fmt02_dist(&mut bw, dist, pos);
+                bw.write_bit(false);
+                write_fmt02_length(&mut bw, len)?;
+                write_fmt02_dist(&mut bw, dist, pos)?;
                 pos += len;
                 continue;
             }
         }
-        bw.write_bits(1, 1);
-        bw.write_bits(u32::from(data[pos]), 8);
+        bw.write_bit(true);
+        bw.write_bits(u32::from(data[pos]), 8)?;
         pos += 1;
     }
-    write_fmt02_eof(&mut bw);
+    write_fmt02_eof(&mut bw)?;
     Ok(bw.finish())
 }
 
@@ -807,7 +697,8 @@ pub fn encode_camelot_format2(data: &[u8]) -> Result<Vec<u8>> {
             value: data.len() as u64,
         });
     }
-    let mut bw = LsbBitWriter::with_header(0x02);
+    let mut bw = LsbBitWriter::new();
+    bw.write_bits(0x02, 8)?;
     let mut mtf: [u8; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
     let mut pos = 0usize;
 
@@ -822,9 +713,9 @@ pub fn encode_camelot_format2(data: &[u8]) -> Result<Vec<u8>> {
                 }
             };
             if dist <= 32 || dist <= max_long_dist {
-                bw.write_bits(0, 1);
-                write_fmt02_length(&mut bw, len);
-                write_fmt02_dist(&mut bw, dist, pos);
+                bw.write_bit(false);
+                write_fmt02_length(&mut bw, len)?;
+                write_fmt02_dist(&mut bw, dist, pos)?;
                 pos += len;
                 continue;
             }
@@ -838,25 +729,25 @@ pub fn encode_camelot_format2(data: &[u8]) -> Result<Vec<u8>> {
         let _ = mtf_get(&mut mtf, hi_idx);
 
         let max_idx = lo_idx.max(hi_idx);
-        bw.write_bits(1, 1); // literal flag
+        bw.write_bit(true); // literal flag
         let bits = if max_idx < 4 {
-            bw.write_bits(1, 1);
+            bw.write_bit(true);
             2
         } else if max_idx < 8 {
-            bw.write_bits(0, 1);
-            bw.write_bits(1, 1);
+            bw.write_bit(false);
+            bw.write_bit(true);
             3
         } else {
-            bw.write_bits(0, 1);
-            bw.write_bits(0, 1);
+            bw.write_bit(false);
+            bw.write_bit(false);
             4
         };
-        bw.write_bits(lo_idx as u32, bits);
-        bw.write_bits(hi_idx as u32, bits);
+        bw.write_bits(lo_idx as u32, bits)?;
+        bw.write_bits(hi_idx as u32, bits)?;
         pos += 1;
     }
 
-    write_fmt02_eof(&mut bw);
+    write_fmt02_eof(&mut bw)?;
     Ok(bw.finish())
 }
 

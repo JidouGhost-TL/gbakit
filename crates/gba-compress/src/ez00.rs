@@ -22,8 +22,9 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
+use formatkit_codec::sliding_window::append_match;
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{BitOrder, Endian, Error, LsbBitCursor, Result, WordBitWidth, WordBitWriter};
 
 /// 4-byte magic tag for EZ00 streams.
 pub const MAGIC_EZ00: [u8; 4] = *b"EZ00";
@@ -130,109 +131,6 @@ pub fn detect_ez00(input: &[u8]) -> bool {
         .is_some_and(|end| end <= input.len())
 }
 
-/// LSB-first 16-bit LE halfword bit-reader for EZ00 Stream 1.
-struct HalfwordBitReader<'a> {
-    data: &'a [u8],
-    pos: usize,
-    buf: u64,
-    nbits: u32,
-    total_bits: usize,
-}
-
-impl<'a> HalfwordBitReader<'a> {
-    fn new(data: &'a [u8]) -> Self {
-        Self {
-            data,
-            pos: 0,
-            buf: 0,
-            nbits: 0,
-            total_bits: 0,
-        }
-    }
-
-    fn read_bits(&mut self, n: u32) -> Result<u32> {
-        if n == 0 {
-            return Ok(0);
-        }
-        while self.nbits < n {
-            if self.pos + 2 <= self.data.len() {
-                let w = u64::from(u16::from_le_bytes([
-                    self.data[self.pos],
-                    self.data[self.pos + 1],
-                ]));
-                self.pos += 2;
-                self.buf |= w << self.nbits;
-                self.nbits += 16;
-            } else if self.pos + 1 == self.data.len() {
-                let b = u64::from(self.data[self.pos]);
-                self.pos += 1;
-                self.buf |= b << self.nbits;
-                self.nbits += 8;
-            } else {
-                return Err(Error::Truncated {
-                    offset: self.pos,
-                    needed: 1,
-                    available: 0,
-                });
-            }
-        }
-        let mask = (1u64 << n) - 1;
-        let val = (self.buf & mask) as u32;
-        self.buf >>= n;
-        self.nbits -= n;
-        self.total_bits += n as usize;
-        Ok(val)
-    }
-
-    fn consumed_bytes(&self) -> usize {
-        self.total_bits.div_ceil(8)
-    }
-}
-
-/// LSB-first bit-writer that pads to a 16-bit LE halfword boundary.
-struct HalfwordBitWriter {
-    out: Vec<u8>,
-    buf: u64,
-    nbits: u32,
-}
-
-impl HalfwordBitWriter {
-    fn new() -> Self {
-        Self {
-            out: Vec::new(),
-            buf: 0,
-            nbits: 0,
-        }
-    }
-
-    fn write_bits(&mut self, val: u32, n: u32) {
-        if n == 0 {
-            return;
-        }
-        let mask = if n == 32 {
-            u64::from(u32::MAX)
-        } else {
-            (1u64 << n) - 1
-        };
-        self.buf |= (u64::from(val) & mask) << self.nbits;
-        self.nbits += n;
-        while self.nbits >= 16 {
-            let w = (self.buf & 0xFFFF) as u16;
-            self.out.extend_from_slice(&w.to_le_bytes());
-            self.buf >>= 16;
-            self.nbits -= 16;
-        }
-    }
-
-    fn finish(mut self) -> Vec<u8> {
-        if self.nbits > 0 {
-            let w = (self.buf & 0xFFFF) as u16;
-            self.out.extend_from_slice(&w.to_le_bytes());
-        }
-        self.out
-    }
-}
-
 fn bit_reverse(mut v: u32, len: u8) -> u16 {
     let mut r = 0u32;
     for _ in 0..len {
@@ -250,14 +148,14 @@ struct CanonTable {
 }
 
 impl CanonTable {
-    fn read(br: &mut HalfwordBitReader<'_>) -> Result<Self> {
-        let n = br.read_bits(5)? as usize;
+    fn read(br: &mut LsbBitCursor<'_>) -> Result<Self> {
+        let n = br.read_checked(5)? as usize;
         let mut lens = [0u8; MAX_SYMS];
         let mut bl_count = [0u32; MAX_CODE_LEN + 1];
         let mut max_len = 0u8;
 
         for len_slot in lens.iter_mut().take(n) {
-            let l = br.read_bits(4)? as u8;
+            let l = br.read_checked(4)? as u8;
             *len_slot = l;
             if l > 0 {
                 bl_count[l as usize] += 1;
@@ -304,7 +202,7 @@ impl CanonTable {
         Ok(Self { max_len, buckets })
     }
 
-    fn decode_sym(&self, br: &mut HalfwordBitReader<'_>) -> Result<u8> {
+    fn decode_sym(&self, br: &mut LsbBitCursor<'_>) -> Result<u8> {
         if self.max_len == 0 {
             return Err(Error::InvalidField {
                 what: "EZ00 empty Huffman table",
@@ -313,7 +211,7 @@ impl CanonTable {
         }
         let mut code: u16 = 0;
         for len in 1..=self.max_len {
-            let bit = br.read_bits(1)? as u16;
+            let bit = br.read_checked(1)? as u16;
             code |= bit << (len - 1);
             for &(rc, sym) in &self.buckets[len as usize] {
                 if rc == code {
@@ -328,7 +226,7 @@ impl CanonTable {
     }
 }
 
-fn decode_val(br: &mut HalfwordBitReader<'_>, sym: u8) -> Result<usize> {
+fn decode_val(br: &mut LsbBitCursor<'_>, sym: u8) -> Result<usize> {
     if sym < 2 {
         Ok(usize::from(sym))
     } else {
@@ -339,7 +237,7 @@ fn decode_val(br: &mut HalfwordBitReader<'_>, sym: u8) -> Result<usize> {
                 value: u64::from(sym),
             });
         }
-        let extra = br.read_bits(extra_bits)? as usize;
+        let extra = br.read_checked(extra_bits)? as usize;
         Ok((1usize << extra_bits) | extra)
     }
 }
@@ -370,8 +268,8 @@ pub fn decode_ez00_with_stats(
             available: input.len().saturating_sub(EZ00_HEADER_LEN),
         })?;
 
-    let mut br = HalfwordBitReader::new(&input[EZ00_HEADER_LEN..lit_start]);
-    let hdr2 = br.read_bits(2)?;
+    let mut br = LsbBitCursor::new(&input[EZ00_HEADER_LEN..lit_start]);
+    let hdr2 = br.read_checked(2)?;
     if hdr2 != 0 {
         return Err(Error::InvalidField {
             what: "EZ00 bitstream header",
@@ -389,7 +287,7 @@ pub fn decode_ez00_with_stats(
         let t_lit = CanonTable::read(&mut br)?;
         let t_dist = CanonTable::read(&mut br)?;
         let t_mlen = CanonTable::read(&mut br)?;
-        let token_count = br.read_bits(16)? as usize;
+        let token_count = br.read_checked(16)? as usize;
         total_tokens = total_tokens.saturating_add(token_count);
 
         for iter_idx in 0..token_count {
@@ -405,16 +303,12 @@ pub fn decode_ez00_with_stats(
                         value: dist as u64,
                     });
                 }
-                if out.len().saturating_add(mlen) > uncomp {
-                    return Err(Error::InvalidField {
+                append_match(&mut out, &[], dist, mlen, uncomp).map_err(|_| {
+                    Error::InvalidField {
                         what: "EZ00 match overshoot",
                         value: (out.len().saturating_add(mlen)) as u64,
-                    });
-                }
-                for _ in 0..mlen {
-                    let b = out[out.len() - dist];
-                    out.push(b);
-                }
+                    }
+                })?;
                 match_count += 1;
             }
 
@@ -451,8 +345,13 @@ pub fn decode_ez00_with_stats(
 
     // Strict bitstream consumption check: all halfwords in Stream 1 must be consumed
     // (at most 1 byte of trailing halfword padding).
-    let bs_consumed = br.consumed_bytes();
-    if bs_consumed > bs_size || bs_size - bs_consumed > 1 || br.pos != bs_size {
+    let bs_consumed = br.byte_extent();
+    let halfword_loaded_pos = if bs_consumed % 2 == 1 && bs_consumed < bs_size {
+        bs_consumed + 1
+    } else {
+        bs_consumed
+    };
+    if bs_consumed > bs_size || bs_size - bs_consumed > 1 || halfword_loaded_pos != bs_size {
         return Err(Error::InvalidField {
             what: "EZ00 bitstream length mismatch",
             value: bs_consumed as u64,
@@ -733,8 +632,8 @@ pub fn encode_ez00(data: &[u8]) -> Result<Vec<u8>> {
         });
     }
 
-    let mut bw = HalfwordBitWriter::new();
-    bw.write_bits(0, 2); // 2-bit stream header == 0
+    let mut bw = WordBitWriter::new(WordBitWidth::U16, Endian::Little, BitOrder::LsbFirst);
+    bw.write(0, 2)?; // 2-bit stream header == 0
 
     for block in &blocks {
         let mut f_lit = [0u32; MAX_SYMS];
@@ -760,31 +659,32 @@ pub fn encode_ez00(data: &[u8]) -> Result<Vec<u8>> {
         let c_dist = build_canonical_rev_codes(n_dist, &l_dist);
         let c_mlen = build_canonical_rev_codes(n_mlen, &l_mlen);
 
-        let write_table = |bw: &mut HalfwordBitWriter, n: usize, lens: &[u8; MAX_SYMS]| {
-            bw.write_bits(n as u32, 5);
+        let write_table = |bw: &mut WordBitWriter, n: usize, lens: &[u8; MAX_SYMS]| -> Result<()> {
+            bw.write(n as u32, 5)?;
             for &l in lens.iter().take(n) {
-                bw.write_bits(u32::from(l), 4);
+                bw.write(u32::from(l), 4)?;
             }
+            Ok(())
         };
-        write_table(&mut bw, n_lit, &l_lit);
-        write_table(&mut bw, n_dist, &l_dist);
-        write_table(&mut bw, n_mlen, &l_mlen);
+        write_table(&mut bw, n_lit, &l_lit)?;
+        write_table(&mut bw, n_dist, &l_dist)?;
+        write_table(&mut bw, n_mlen, &l_mlen)?;
 
-        bw.write_bits(block.len() as u32, 16);
+        bw.write(block.len() as u32, 16)?;
 
         for tok in block {
             if let Some((d, m)) = tok.backref {
                 let (ds, db, dv) = encode_val(d);
-                bw.write_bits(u32::from(c_dist[ds as usize]), u32::from(l_dist[ds as usize]));
-                bw.write_bits(dv, db);
+                bw.write(u32::from(c_dist[ds as usize]), u32::from(l_dist[ds as usize]))?;
+                bw.write(dv, db)?;
 
                 let (ms, mb, mv) = encode_val(m);
-                bw.write_bits(u32::from(c_mlen[ms as usize]), u32::from(l_mlen[ms as usize]));
-                bw.write_bits(mv, mb);
+                bw.write(u32::from(c_mlen[ms as usize]), u32::from(l_mlen[ms as usize]))?;
+                bw.write(mv, mb)?;
             }
             let (ls, lb, lv) = encode_val(tok.lit_len);
-            bw.write_bits(u32::from(c_lit[ls as usize]), u32::from(l_lit[ls as usize]));
-            bw.write_bits(lv, lb);
+            bw.write(u32::from(c_lit[ls as usize]), u32::from(l_lit[ls as usize]))?;
+            bw.write(lv, lb)?;
         }
     }
 

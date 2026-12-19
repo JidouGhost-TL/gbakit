@@ -36,7 +36,8 @@
 
 #![forbid(unsafe_code)]
 
-use formatkit_core::{u32_at, Error, Result};
+use formatkit_codec::sliding_window::append_match;
+use formatkit_core::{u32_at, Error, Result, WordBitReader, WordBitWriter};
 
 use crate::DecodeOutcome;
 
@@ -89,71 +90,23 @@ pub fn parse_pocket_aplib_header(input: &[u8]) -> Result<PocketAplibHeader> {
     })
 }
 
-struct BitReader<'a> {
-    buf: &'a [u8],
-    pos: usize,
-    end: usize,
-    bitbuf: u32,
-}
-
-impl<'a> BitReader<'a> {
-    fn new(buf: &'a [u8], start: usize, end: usize) -> Self {
-        Self {
-            buf,
-            pos: start,
-            end,
-            bitbuf: 0x8000_0000,
+#[inline]
+fn get_gamma(reader: &mut WordBitReader<'_>, limit: usize) -> Result<usize> {
+    let mut v = 1usize;
+    loop {
+        let bit = reader.read_checked(1)? as usize;
+        v = v
+            .checked_shl(1)
+            .and_then(|x| x.checked_add(bit))
+            .ok_or_else(|| Error::Malformed("pocket-aplib: gamma overflow".into()))?;
+        if v > limit {
+            return Err(Error::Malformed("pocket-aplib: gamma exceeds limit".into()));
+        }
+        if reader.read_checked(1)? == 0 {
+            break;
         }
     }
-
-    #[inline]
-    fn get_bit(&mut self) -> Result<u32> {
-        let carry = self.bitbuf >> 31;
-        self.bitbuf <<= 1;
-        if self.bitbuf == 0 {
-            if self.pos + 4 > self.end {
-                return Err(Error::Truncated {
-                    offset: self.pos,
-                    needed: 4,
-                    available: self.end.saturating_sub(self.pos),
-                });
-            }
-            let w = u32_at(self.buf, self.pos)?;
-            self.pos += 4;
-            let bit = w >> 31;
-            self.bitbuf = (w << 1) | 1;
-            return Ok(bit);
-        }
-        Ok(carry)
-    }
-
-    #[inline]
-    fn get_bits(&mut self, count: usize) -> Result<u32> {
-        let mut v = 0u32;
-        for _ in 0..count {
-            v = (v << 1) | self.get_bit()?;
-        }
-        Ok(v)
-    }
-
-    #[inline]
-    fn get_gamma(&mut self, limit: usize) -> Result<usize> {
-        let mut v = 1usize;
-        loop {
-            let bit = self.get_bit()? as usize;
-            v = v
-                .checked_shl(1)
-                .and_then(|x| x.checked_add(bit))
-                .ok_or_else(|| Error::Malformed("pocket-aplib: gamma overflow".into()))?;
-            if v > limit {
-                return Err(Error::Malformed("pocket-aplib: gamma exceeds limit".into()));
-            }
-            if self.get_bit()? == 0 {
-                break;
-            }
-        }
-        Ok(v)
-    }
+    Ok(v)
 }
 
 /// Decode a `compress.pocket-aplib` stream, verifying exact uncompressed and compressed lengths.
@@ -166,29 +119,29 @@ pub fn decode_pocket_aplib(input: &[u8], max_output: usize) -> Result<DecodeOutc
         )));
     }
 
-    let mut reader = BitReader::new(input, POCKET_APLIB_HEADER_LEN, hdr.total_size);
+    let mut reader = WordBitReader::u32_le_msb(&input[POCKET_APLIB_HEADER_LEN..hdr.total_size]);
     let mut out = Vec::with_capacity(hdr.uncompressed_size.min(64 * 1024));
     let mut last_off = 1usize;
     let mut off_bits = 8usize;
-    let mut lit_bits = 8usize;
+    let mut lit_bits = 8u32;
     let mut lit_base = 0u8;
     let gamma_limit = hdr.uncompressed_size.saturating_add(16);
 
     loop {
-        if reader.get_bit()? != 0 {
+        if reader.read_checked(1)? != 0 {
             if out.len() >= hdr.uncompressed_size {
                 return Err(Error::Malformed("pocket-aplib: literal overflow".into()));
             }
-            let raw_lit = reader.get_bits(lit_bits)? as u8;
+            let raw_lit = reader.read_checked(lit_bits)? as u8;
             out.push(raw_lit.wrapping_add(lit_base));
-        } else if reader.get_bit()? != 0 {
-            let g_raw = reader.get_gamma(gamma_limit)?;
+        } else if reader.read_checked(1)? != 0 {
+            let g_raw = get_gamma(&mut reader, gamma_limit)?;
             if g_raw < 2 {
                 return Err(Error::Malformed("pocket-aplib: invalid gamma < 2".into()));
             }
             let g = g_raw - 2;
             let (dist, length) = if g == 0 {
-                let len = reader.get_gamma(gamma_limit)?;
+                let len = get_gamma(&mut reader, gamma_limit)?;
                 (last_off, len)
             } else {
                 if off_bits > 24 {
@@ -196,10 +149,10 @@ pub fn decode_pocket_aplib(input: &[u8], max_output: usize) -> Result<DecodeOutc
                         "pocket-aplib: invalid off_bits {off_bits}"
                     )));
                 }
-                let low = reader.get_bits(off_bits)? as usize;
+                let low = reader.read_checked(off_bits as u32)? as usize;
                 let dist = ((g - 1) << off_bits) | low;
                 last_off = dist;
-                let mut len = reader.get_gamma(gamma_limit)?;
+                let mut len = get_gamma(&mut reader, gamma_limit)?;
                 if dist >= 0x1_0000 {
                     len += 3;
                 } else if dist >= 0x37FF {
@@ -217,15 +170,10 @@ pub fn decode_pocket_aplib(input: &[u8], max_output: usize) -> Result<DecodeOutc
                     out.len()
                 )));
             }
-            if out.len().saturating_add(length) > hdr.uncompressed_size {
-                return Err(Error::Malformed("pocket-aplib: match overflow".into()));
-            }
-            for _ in 0..length {
-                let b = out[out.len() - dist];
-                out.push(b);
-            }
-        } else if reader.get_bit()? != 0 {
-            let v = reader.get_bits(4)? as usize;
+            append_match(&mut out, &[], dist, length, hdr.uncompressed_size)
+                .map_err(|_| Error::Malformed("pocket-aplib: match overflow".into()))?;
+        } else if reader.read_checked(1)? != 0 {
+            let v = reader.read_checked(4)? as usize;
             if v == 1 {
                 if out.len() >= hdr.uncompressed_size {
                     return Err(Error::Malformed("pocket-aplib: zero literal overflow".into()));
@@ -238,42 +186,37 @@ pub fn decode_pocket_aplib(input: &[u8], max_output: usize) -> Result<DecodeOutc
                 }
                 let b = out[out.len() - dist];
                 out.push(b);
-            } else if reader.get_bit()? != 0 {
+            } else if reader.read_checked(1)? != 0 {
                 loop {
                     if out.len().saturating_add(256) > hdr.uncompressed_size {
                         return Err(Error::Malformed("pocket-aplib: raw block overflow".into()));
                     }
                     for _ in 0..256 {
-                        out.push(reader.get_bits(8)? as u8);
+                        out.push(reader.read_checked(8)? as u8);
                     }
-                    if reader.get_bit()? == 0 {
+                    if reader.read_checked(1)? == 0 {
                         break;
                     }
                 }
             } else {
-                lit_bits = (reader.get_bits(1)? as usize) + 7;
+                lit_bits = reader.read_checked(1)? + 7;
                 lit_base = if lit_bits == 8 {
                     0
                 } else {
-                    reader.get_bits(8)? as u8
+                    reader.read_checked(8)? as u8
                 };
             }
         } else {
-            let dist = reader.get_bits(7)? as usize;
-            let len = (reader.get_bits(2)? as usize) + 2;
+            let dist = reader.read_checked(7)? as usize;
+            let len = (reader.read_checked(2)? as usize) + 2;
             if dist != 0 {
                 last_off = dist;
-                if dist > out.len() || out.len().saturating_add(len) > hdr.uncompressed_size {
-                    return Err(Error::Malformed("pocket-aplib: short match out of bounds".into()));
-                }
-                for _ in 0..len {
-                    let b = out[out.len() - dist];
-                    out.push(b);
-                }
+                append_match(&mut out, &[], dist, len, hdr.uncompressed_size)
+                    .map_err(|_| Error::Malformed("pocket-aplib: short match out of bounds".into()))?;
             } else if len == 2 {
                 break;
             } else {
-                off_bits = reader.get_bits(len + 1)? as usize;
+                off_bits = reader.read_checked((len + 1) as u32)? as usize;
             }
         }
     }
@@ -285,10 +228,11 @@ pub fn decode_pocket_aplib(input: &[u8], max_output: usize) -> Result<DecodeOutc
             hdr.uncompressed_size
         )));
     }
-    if reader.pos != hdr.total_size {
+    let consumed_pos = POCKET_APLIB_HEADER_LEN + reader.byte_extent();
+    if consumed_pos != hdr.total_size {
         return Err(Error::Malformed(format!(
             "pocket-aplib: consumed {} bytes, header total_size={}",
-            reader.pos, hdr.total_size
+            consumed_pos, hdr.total_size
         )));
     }
 
@@ -298,50 +242,6 @@ pub fn decode_pocket_aplib(input: &[u8], max_output: usize) -> Result<DecodeOutc
     })
 }
 
-struct BitWriter {
-    words: Vec<u32>,
-    cur: u32,
-    bits_used: u32,
-}
-
-impl BitWriter {
-    fn new() -> Self {
-        Self {
-            words: Vec::new(),
-            cur: 0,
-            bits_used: 0,
-        }
-    }
-
-    fn put_bit(&mut self, bit: u32) {
-        self.cur = (self.cur << 1) | (bit & 1);
-        self.bits_used += 1;
-        if self.bits_used == 32 {
-            self.words.push(self.cur);
-            self.cur = 0;
-            self.bits_used = 0;
-        }
-    }
-
-    fn put_bits(&mut self, val: u32, count: usize) {
-        for shift in (0..count).rev() {
-            self.put_bit((val >> shift) & 1);
-        }
-    }
-
-    fn finish(mut self) -> Vec<u8> {
-        if self.bits_used > 0 {
-            self.cur <<= 32 - self.bits_used;
-            self.words.push(self.cur);
-        }
-        let mut out = Vec::with_capacity(self.words.len() * 4);
-        for w in self.words {
-            out.extend_from_slice(&w.to_le_bytes());
-        }
-        out
-    }
-}
-
 /// Encode raw bytes into a valid `compress.pocket-aplib` stream.
 pub fn encode_pocket_aplib(raw: &[u8]) -> Result<Vec<u8>> {
     if raw.is_empty() {
@@ -349,9 +249,9 @@ pub fn encode_pocket_aplib(raw: &[u8]) -> Result<Vec<u8>> {
             "pocket-aplib: cannot encode empty input".into(),
         ));
     }
-    let mut bw = BitWriter::new();
+    let mut bw = WordBitWriter::u32_le_msb();
     // Emit standard `001 0000 0 1` header setting lit_bits = 8, lit_base = 0
-    bw.put_bits(0b0_0100_0001, 9);
+    bw.write(0b0_0100_0001, 9)?;
 
     let mut i = 0usize;
     while i < raw.len() {
@@ -380,22 +280,22 @@ pub fn encode_pocket_aplib(raw: &[u8]) -> Result<Vec<u8>> {
         }
 
         if best_len >= 2 {
-            bw.put_bits(0b000, 3);
-            bw.put_bits(best_dist as u32, 7);
-            bw.put_bits((best_len - 2) as u32, 2);
+            bw.write(0b000, 3)?;
+            bw.write(best_dist as u32, 7)?;
+            bw.write((best_len - 2) as u32, 2)?;
             i += best_len;
         } else if raw[i] == 0 {
-            bw.put_bits(0b0001_0001, 7);
+            bw.write(0b0001_0001, 7)?;
             i += 1;
         } else {
-            bw.put_bit(1);
-            bw.put_bits(u32::from(raw[i]), 8);
+            bw.write_bit(true);
+            bw.write(u32::from(raw[i]), 8)?;
             i += 1;
         }
     }
 
     // EOF: `000` + dist=0 (7 bits) + l=0 (2 bits)
-    bw.put_bits(0, 12);
+    bw.write(0, 12)?;
 
     let payload = bw.finish();
     let total_size = POCKET_APLIB_HEADER_LEN + payload.len();

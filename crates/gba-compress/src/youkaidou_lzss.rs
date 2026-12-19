@@ -16,7 +16,7 @@
 #![forbid(unsafe_code)]
 
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, Result};
+use formatkit_core::{Error, MsbBitCursor, MsbBitWriter, Result};
 
 /// Maximum uncompressed output accepted by [`decode_youkaidou_lzss`] (`512 KiB`).
 pub const YOUKAIDOU_LZSS_MAX_OUTPUT: usize = 512 * 1024;
@@ -43,46 +43,22 @@ pub fn decode_youkaidou_lzss(input: &[u8], max_output: usize) -> Result<DecodeOu
         });
     }
 
-    let mut pos = 4usize;
-    let mut bit_buf: u8 = 0;
-    let mut bit_cnt: u8 = 0;
-
-    let read_bits =
-        |n: u8, pos: &mut usize, bit_buf: &mut u8, bit_cnt: &mut u8| -> Result<usize> {
-            let mut val = 0usize;
-            for _ in 0..n {
-                if *bit_cnt == 0 {
-                    if *pos >= input.len() {
-                        return Err(Error::Truncated {
-                            offset: *pos,
-                            needed: 1,
-                            available: 0,
-                        });
-                    }
-                    *bit_buf = input[*pos];
-                    *pos += 1;
-                    *bit_cnt = 8;
-                }
-                *bit_cnt -= 1;
-                val = (val << 1) | (((*bit_buf >> *bit_cnt) & 1) as usize);
-            }
-            Ok(val)
-        };
+    let mut br = MsbBitCursor::new(&input[4..]);
 
     let mut ring = [0u8; RING_SIZE];
     let mut r = RING_INIT_POS;
     let mut out = Vec::with_capacity(uncomp_len);
 
     while out.len() < uncomp_len {
-        let flag = read_bits(1, &mut pos, &mut bit_buf, &mut bit_cnt)?;
+        let flag = br.read_checked(1)?;
         if flag == 0 {
-            let b = read_bits(8, &mut pos, &mut bit_buf, &mut bit_cnt)? as u8;
+            let b = br.read_checked(8)? as u8;
             out.push(b);
             ring[r] = b;
             r = (r + 1) & RING_MASK;
         } else {
-            let mpos = read_bits(12, &mut pos, &mut bit_buf, &mut bit_cnt)?;
-            let mlen = read_bits(4, &mut pos, &mut bit_buf, &mut bit_cnt)? + 3;
+            let mpos = br.read_checked(12)? as usize;
+            let mlen = br.read_checked(4)? as usize + 3;
             for j in 0..mlen {
                 let b = ring[(mpos + j) & RING_MASK];
                 out.push(b);
@@ -98,7 +74,7 @@ pub fn decode_youkaidou_lzss(input: &[u8], max_output: usize) -> Result<DecodeOu
 
     Ok(DecodeOutcome {
         bytes: out,
-        consumed: pos,
+        consumed: 4 + br.byte_extent(),
     })
 }
 
@@ -111,22 +87,8 @@ pub fn encode_youkaidou_lzss(raw: &[u8]) -> Result<Vec<u8>> {
         });
     }
 
-    let mut out = Vec::with_capacity(raw.len() + 16);
-    out.extend_from_slice(&(raw.len() as u32).to_be_bytes());
-
-    let mut bit_buf: u8 = 0;
-    let mut bit_cnt: u8 = 0;
-    let mut push_bits = |val: usize, n: u8, out: &mut Vec<u8>| {
-        for shift in (0..n).rev() {
-            bit_buf = (bit_buf << 1) | (((val >> shift) & 1) as u8);
-            bit_cnt += 1;
-            if bit_cnt == 8 {
-                out.push(bit_buf);
-                bit_buf = 0;
-                bit_cnt = 0;
-            }
-        }
-    };
+    let mut bw = MsbBitWriter::with_capacity(raw.len() + 16);
+    bw.write_bits(raw.len() as u32, 32)?;
 
     let mut ring = [0u8; RING_SIZE];
     let mut r = RING_INIT_POS;
@@ -160,9 +122,9 @@ pub fn encode_youkaidou_lzss(raw: &[u8]) -> Result<Vec<u8>> {
         }
 
         if best_len >= 3 {
-            push_bits(1, 1, &mut out);
-            push_bits(best_pos, 12, &mut out);
-            push_bits(best_len - 3, 4, &mut out);
+            bw.write_bit(true);
+            bw.write_bits(best_pos as u32, 12)?;
+            bw.write_bits((best_len - 3) as u32, 4)?;
             for j in 0..best_len {
                 let b = ring[(best_pos + j) & RING_MASK];
                 ring[r] = b;
@@ -171,19 +133,15 @@ pub fn encode_youkaidou_lzss(raw: &[u8]) -> Result<Vec<u8>> {
             i += best_len;
         } else {
             let b = raw[i];
-            push_bits(0, 1, &mut out);
-            push_bits(b as usize, 8, &mut out);
+            bw.write_bit(false);
+            bw.write_bits(u32::from(b), 8)?;
             ring[r] = b;
             r = (r + 1) & RING_MASK;
             i += 1;
         }
     }
 
-    if bit_cnt > 0 {
-        out.push(bit_buf << (8 - bit_cnt));
-    }
-
-    Ok(out)
+    Ok(bw.finish())
 }
 
 #[cfg(test)]
