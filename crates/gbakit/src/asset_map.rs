@@ -203,11 +203,21 @@ use mobiclip::{scan_mobiclip_streams, scan_vxgb_streams, MobiclipStreamView, Vxg
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-/// Canonical schema identifier for declarative asset maps.
-pub const ASSET_MAP_SCHEMA: &str = "formatkit.asset-map.v1";
+/// Canonical schema identifier for declarative asset maps (`"formatkit.asset-map.v1"`).
+pub use formatkit_asset_map::FORMATKIT_ASSET_MAP_SCHEMA as ASSET_MAP_SCHEMA;
 
-/// Canonical schema version for declarative asset maps.
-pub const ASSET_MAP_SCHEMA_VERSION: u32 = 1;
+/// Canonical schema version for declarative asset maps (`1`).
+pub use formatkit_asset_map::FORMATKIT_ASSET_MAP_VERSION as ASSET_MAP_SCHEMA_VERSION;
+
+/// Canonical `formatkit.asset-map.v1` schema types re-exported from `formatkit-asset-map`.
+pub use formatkit_asset_map::{
+    AssetMapValue, FormatkitAssetMapV1 as AssetMap, FormatkitEndian as Endian,
+    FormatkitEntry as AssetEntry, FormatkitFingerprint as MediaFingerprint,
+    FormatkitFreeSpace as FreeSpaceRegion, FormatkitMapping as AssetMapping,
+    FormatkitMedia as MediaDescriptor, FormatkitMediaKind as MediaKind,
+    FormatkitOpaqueClass as OpaqueClass, FormatkitReference as PointerReference,
+    FormatkitStatus as AssetStatus, MappingKind, StringOrVec,
+};
 
 /// Kit name written into generated asset maps.
 pub const ASSET_MAP_KIT: &str = "gbakit";
@@ -281,204 +291,21 @@ const ALT_NOISY_PAD_MIN_PAGES: usize = 4;
 const ALT_NOISY_PAD_DOMINANT_MIN: usize = (ALT_NOISY_PAD_PAGE_SIZE * 3) / 4;
 const ALT_NOISY_PAD_OPPOSITE_MAX_EXCL: usize = 82;
 
-/// Root document conforming to `formatkit.asset-map.v1`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AssetMap {
-    pub schema: String,
-    pub schema_version: u32,
-    pub kit: String,
-    pub media: MediaDescriptor,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub free_space: Vec<FreeSpaceRegion>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shared: Option<serde_json::Map<String, serde_json::Value>>,
-    pub entries: Vec<AssetEntry>,
-}
-
-/// Declared safe relocation region when a re-encoded asset grows beyond its original allocation.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FreeSpaceRegion {
-    pub offset: u64,
-    pub size: u64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub bank: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-}
-
-/// Single companion entry ID or list of companion entry IDs.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(untagged)]
-pub enum StringOrVec {
-    One(String),
-    Many(Vec<String>),
-}
-
-impl StringOrVec {
-    /// Return the first entry ID, if any.
-    pub fn first(&self) -> Option<&str> {
-        match self {
-            Self::One(s) => Some(s.as_str()),
-            Self::Many(v) => v.first().map(String::as_str),
-        }
-    }
-
-    /// Iterate over all referenced entry IDs.
-    pub fn as_slice_iter(&self) -> std::slice::Iter<'_, String> {
-        match self {
-            Self::One(s) => std::slice::from_ref(s).iter(),
-            Self::Many(v) => v.iter(),
-        }
+/// Extract a `u64` from an [`AssetMapValue`] (`UInt` or non-negative `Int`).
+pub fn asset_value_as_u64(v: &AssetMapValue) -> Option<u64> {
+    match v {
+        AssetMapValue::UInt(u) => Some(*u),
+        AssetMapValue::Int(i) => u64::try_from(*i).ok(),
+        _ => None,
     }
 }
 
-/// Byte order for structured pointer/offset references.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Endian {
-    Le,
-    Be,
-}
-
-/// Structured pointer/offset reference descriptor for automated relocation patching.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PointerReference {
-    pub at: u64,
-    pub width: u32,
-    pub endian: Endian,
-    pub form: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub shift: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub add: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub bank: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub note: Option<String>,
-}
-
-/// Media classification for `formatkit.asset-map.v1`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum MediaKind {
-    FlatRom,
-    FilesystemDisc,
-    FilesystemRom,
-}
-
-/// Media descriptor block.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MediaDescriptor {
-    pub kind: MediaKind,
-    pub fingerprint: MediaFingerprint,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub total_bytes: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub file_count: Option<u64>,
-}
-
-/// Neutral cryptographic fingerprint identifying the target media.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct MediaFingerprint {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub rom_sha256: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pvd_sha256: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub main_exe_sha256: Option<String>,
-}
-
-/// Classification status of an asset map entry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum AssetStatus {
-    Identified,
-    Mapped,
-    Opaque,
-    Unknown,
-}
-
-/// Single extent or file entry in `formatkit.asset-map.v1`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AssetEntry {
-    pub id: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub path: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub offset: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub lba: Option<u64>,
-    pub size: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reserved_capacity: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub sha256: Option<String>,
-    pub status: AssetStatus,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub format_id: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub entropy: Option<f64>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub code_refs: Vec<String>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub references: Vec<PointerReference>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub mapping: Option<AssetMapping>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub verified: Option<bool>,
-}
-
-/// Mapping kind for `mapped` or `opaque` entries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum MappingKind {
-    RawImage,
-    RawAudio,
-    Compressed,
-    ExeIndexed,
-    Companion,
-    Opaque,
-    #[serde(rename = "schema")]
-    Schema,
-}
-
-/// Sub-classification for `opaque` entries.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum OpaqueClass {
-    Script,
-    Collision,
-    Table,
-    Padding,
-    Bytecode,
-    Other,
-}
-
-/// Declarative mapping definition attached to `mapped` or `opaque` entries.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AssetMapping {
-    pub kind: MappingKind,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub schema_ref: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub params: Option<serde_json::Map<String, serde_json::Value>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub paired_with: Option<StringOrVec>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub relations: BTreeMap<String, StringOrVec>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub inner_format: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub opaque_class: Option<OpaqueClass>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub evidence: Option<String>,
+/// Extract a `&str` from an [`AssetMapValue::String`].
+pub fn asset_value_as_str(v: &AssetMapValue) -> Option<&str> {
+    match v {
+        AssetMapValue::String(s) => Some(s.as_str()),
+        _ => None,
+    }
 }
 
 /// Options controlling [`generate_asset_map`].
@@ -1072,8 +899,10 @@ fn generate_asset_map_inner(
                     paired_with: None,
                     relations: BTreeMap::new(),
                     inner_format: None,
+                    codec: None,
                     opaque_class: Some(OpaqueClass::Padding),
                     evidence: Some(format!("uniform trailing ROM padding ({:?})", pad.kind)),
+                    notes: None,
                 }),
                 verified: Some(true),
             });
@@ -1114,11 +943,13 @@ fn generate_asset_map_inner(
                         paired_with: None,
                         relations: BTreeMap::new(),
                         inner_format: None,
+                        codec: None,
                         opaque_class: Some(OpaqueClass::Padding),
                         evidence: Some(format!(
                             "uniform pre-subrom bank padding ({:?})",
                             pad.kind
                         )),
+                        notes: None,
                     }),
                     verified: Some(true),
                 });
@@ -1661,7 +1492,7 @@ fn generate_asset_map_inner(
                 status: AssetStatus::Unknown,
                 format_id: None,
                 entropy: Some(shannon_entropy(gap_slice)),
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: Vec::new(),
                 mapping: None,
                 verified: None,
@@ -1681,7 +1512,7 @@ fn generate_asset_map_inner(
             status: cand.status,
             format_id: cand.format_id,
             entropy: Some(shannon_entropy(slice)),
-            code_refs: Vec::new(),
+            code_refs: None,
             references: cand.references,
             mapping: cand.mapping,
             verified: cand.verified,
@@ -1703,7 +1534,7 @@ fn generate_asset_map_inner(
             status: AssetStatus::Unknown,
             format_id: None,
             entropy: Some(shannon_entropy(gap_slice)),
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: None,
@@ -1739,11 +1570,14 @@ fn generate_asset_map_inner(
         for entry in &mut entries {
             if let Some(off) = entry.offset {
                 if let Some(refs) = ptr_refs.get(&(off as usize)) {
-                    entry.code_refs = refs
+                    let collected: Vec<String> = refs
                         .iter()
                         .take(MAX_CODE_REFS_PER_ENTRY)
                         .map(|addr| format!("0x{addr:08x}"))
                         .collect();
+                    if !collected.is_empty() {
+                        entry.code_refs = Some(collected);
+                    }
                     for &addr in refs.iter().take(MAX_CODE_REFS_PER_ENTRY) {
                         let at = u64::from(addr.saturating_sub(base_bus_addr));
                         if !entry.references.iter().any(|r| r.at == at) {
@@ -1892,10 +1726,12 @@ fn collect_prng_padding_candidates(
                     paired_with: None,
                     relations: BTreeMap::new(),
                     inner_format: None,
+                    codec: None,
                     opaque_class: Some(OpaqueClass::Padding),
                     evidence: Some(format!(
                         "deterministic LCG PRNG ROM padding ({matched} bytes)"
                     )),
+                    notes: None,
                 }),
                 verified: Some(true),
             });
@@ -1982,10 +1818,12 @@ fn collect_periodic_trailing_padding_candidate(
             paired_with: None,
             relations: BTreeMap::new(),
             inner_format: None,
+            codec: None,
             opaque_class: Some(OpaqueClass::Padding),
             evidence: Some(format!(
                 "deterministic periodic ROM padding (period {period}, {size} bytes)"
             )),
+            notes: None,
         }),
         verified: Some(true),
     });
@@ -2107,10 +1945,12 @@ fn collect_classic_nes_padding_candidates(
                     paired_with: None,
                     relations: BTreeMap::new(),
                     inner_format: None,
+                    codec: None,
                     opaque_class: Some(OpaqueClass::Padding),
                     evidence: Some(format!(
                         "deterministic Classic NES quadratic-polynomial ROM padding ({matched} bytes)"
                     )),
+                    notes: None,
                 }),
                 verified: Some(true),
             });
@@ -2268,10 +2108,12 @@ fn collect_alternating_noisy_padding_in_gaps(
                         paired_with: None,
                         relations: BTreeMap::new(),
                         inner_format: None,
+                        codec: None,
                         opaque_class: Some(OpaqueClass::Padding),
                         evidence: Some(format!(
                             "alternating 4 KiB 0xFF/0x00 noisy mask-ROM padding ({pages} pages)"
                         )),
+                        notes: None,
                     }),
                     verified: Some(true),
                 },
@@ -2640,8 +2482,10 @@ fn collect_interior_uniform_padding_in_gaps(
                         paired_with: None,
                         relations: BTreeMap::new(),
                         inner_format: None,
+                        codec: None,
                         opaque_class: Some(OpaqueClass::Padding),
                         evidence: Some(evidence),
+                        notes: None,
                     }),
                     verified: Some(true),
                 },
@@ -5989,10 +5833,10 @@ fn push_unsigned_pcm8_sample(
     prefix: &str,
 ) {
     if size > 0 && offset.checked_add(size).is_some_and(|end| end <= rom_len) {
-        let mut params = serde_json::Map::new();
+        let mut params = BTreeMap::new();
         params.insert(
             "encoding".to_string(),
-            serde_json::Value::String("pcm8-u8".to_string()),
+            AssetMapValue::String("pcm8-u8".to_string()),
         );
         out.push(CandidateExtent {
             priority: 80,
@@ -6010,8 +5854,10 @@ fn push_unsigned_pcm8_sample(
                 paired_with: None,
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("Digital Eclipse unsigned 8-bit PCM sample".to_string()),
+                notes: None,
             }),
             verified: Some(true),
         });
@@ -7809,8 +7655,8 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
     for (entry_idx, codec) in compressed_pal_updates {
         let entry = &mut map.entries[entry_idx];
         let mapping = entry.mapping.get_or_insert_with(|| {
-            let mut params = serde_json::Map::new();
-            params.insert("codec".to_string(), serde_json::json!(codec));
+            let mut params = BTreeMap::new();
+            params.insert("codec".to_string(), AssetMapValue::String(codec.to_string()));
             AssetMapping {
                 kind: MappingKind::Compressed,
                 schema_ref: None,
@@ -7818,8 +7664,10 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                 paired_with: None,
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("auto-classified compressed BGR555 palette".to_string()),
+                notes: None,
             }
         });
         if mapping.inner_format.is_none() {
@@ -7836,9 +7684,9 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
         let entry = &mut map.entries[tile.entry_idx];
 
         let mapping = entry.mapping.get_or_insert_with(|| {
-            let mut params = serde_json::Map::new();
+            let mut params = BTreeMap::new();
             if let Some(ref c) = tile.codec {
-                params.insert("codec".to_string(), serde_json::json!(c));
+                params.insert("codec".to_string(), AssetMapValue::String(c.clone()));
             }
             AssetMapping {
                 kind: if tile.is_compressed {
@@ -7851,8 +7699,10 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                 paired_with: None,
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("auto-enriched tile geometry and palette relation".to_string()),
+                notes: None,
             }
         });
 
@@ -7865,25 +7715,25 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
             mapping.inner_format = Some(fmt.to_string());
         }
 
-        let params = mapping.params.get_or_insert_with(serde_json::Map::new);
+        let params = mapping.params.get_or_insert_with(BTreeMap::new);
         if tile.is_compressed && !params.contains_key("codec") {
             if let Some(ref c) = tile.codec {
-                params.insert("codec".to_string(), serde_json::json!(c));
+                params.insert("codec".to_string(), AssetMapValue::String(c.clone()));
             }
         }
         if !params.contains_key("bpp") {
-            params.insert("bpp".to_string(), serde_json::json!(tile.bpp));
+            params.insert("bpp".to_string(), AssetMapValue::UInt(tile.bpp));
         }
 
         if !params.contains_key("width") {
             let w = params
                 .get("tiles_per_row")
-                .and_then(serde_json::Value::as_u64)
+                .and_then(asset_value_as_u64)
                 .filter(|&v| v >= 1)
                 .unwrap_or(tile.inferred_width);
-            params.insert("width".to_string(), serde_json::json!(w));
+            params.insert("width".to_string(), AssetMapValue::UInt(w));
             if !params.contains_key("tiles_per_row") {
-                params.insert("tiles_per_row".to_string(), serde_json::json!(w));
+                params.insert("tiles_per_row".to_string(), AssetMapValue::UInt(w));
             }
             report.widths_added += 1;
         }
@@ -7894,7 +7744,7 @@ pub fn enrich_asset_map(rom: &[u8], map: &mut AssetMap) -> EnrichReport {
                     .relations
                     .insert("palette".to_string(), StringOrVec::One(pid));
                 if tile.bpp == 4 && !params.contains_key("palette_index") {
-                    params.insert("palette_index".to_string(), serde_json::json!(0));
+                    params.insert("palette_index".to_string(), AssetMapValue::UInt(0));
                 }
                 report.palette_relations_added += 1;
             }
@@ -8492,10 +8342,10 @@ pub fn is_schema_entry(entry: &AssetEntry) -> bool {
 /// Prefers `mapping.schema_ref` resolved against `shared["schemas"]` (per
 /// `formatkit.asset-map.v1`), falling back to inline `mapping.params["schema"]`
 /// for backward compatibility.
-pub fn schema_entry_params<'a>(
-    entry: &'a AssetEntry,
-    shared: Option<&'a serde_json::Map<String, serde_json::Value>>,
-) -> Result<(&'a serde_json::Value, usize, usize), String> {
+pub fn schema_entry_params(
+    entry: &AssetEntry,
+    shared: Option<&BTreeMap<String, AssetMapValue>>,
+) -> Result<(serde_json::Value, usize, usize), String> {
     let mapping = entry.mapping.as_ref().ok_or_else(|| {
         format!(
             "entry {:?} ({FORMAT_ID_DATA_SCHEMA}) requires mapping.schema_ref or mapping.params.schema",
@@ -8503,15 +8353,15 @@ pub fn schema_entry_params<'a>(
         )
     })?;
     let schema_val = if let Some(ref_key) = mapping.schema_ref.as_deref() {
-        let schemas = shared
-            .and_then(|s| s.get("schemas"))
-            .and_then(serde_json::Value::as_object)
-            .ok_or_else(|| {
-                format!(
+        let schemas = match shared.and_then(|s| s.get("schemas")) {
+            Some(AssetMapValue::Object(map)) => map,
+            _ => {
+                return Err(format!(
                     "entry {:?} schema_ref {ref_key:?} requires asset map shared.schemas",
                     entry.id
-                )
-            })?;
+                ));
+            }
+        };
         let resolved_key = ref_key
             .strip_prefix("#/shared/schemas/")
             .or_else(|| ref_key.strip_prefix("schemas/"))
@@ -8538,7 +8388,7 @@ pub fn schema_entry_params<'a>(
         .params
         .as_ref()
         .and_then(|p| p.get("header_bytes"))
-        .and_then(serde_json::Value::as_u64)
+        .and_then(asset_value_as_u64)
         .unwrap_or(0);
     let header_bytes = usize::try_from(header_bytes_u64).map_err(|_| {
         format!(
@@ -8550,7 +8400,7 @@ pub fn schema_entry_params<'a>(
         .params
         .as_ref()
         .and_then(|p| p.get("trailer_bytes"))
-        .and_then(serde_json::Value::as_u64)
+        .and_then(asset_value_as_u64)
         .unwrap_or(0);
     let trailer_bytes = usize::try_from(trailer_bytes_u64).map_err(|_| {
         format!(
@@ -8558,7 +8408,7 @@ pub fn schema_entry_params<'a>(
             entry.id
         )
     })?;
-    Ok((schema_val, header_bytes, trailer_bytes))
+    Ok((schema_val.to_json(), header_bytes, trailer_bytes))
 }
 
 fn strip_framing<'a>(
@@ -8582,7 +8432,7 @@ fn test_decode_entry(
     entry: &AssetEntry,
     slice: &[u8],
     entry_by_id: &HashMap<&str, &AssetEntry>,
-    shared: Option<&serde_json::Map<String, serde_json::Value>>,
+    shared: Option<&BTreeMap<String, AssetMapValue>>,
     strided_dir_index: &mut Option<gba_rom::formats::strided_dir_archive::StridedDirIndex>,
 ) -> Result<(), String> {
     let off = entry.offset.unwrap_or(0) as usize;
@@ -8597,10 +8447,10 @@ fn test_decode_entry(
             let codec = param_str(mapping, "codec").unwrap_or("lz77");
             let decompressed = decode_compressed_slice(codec, slice)?;
             let body = strip_framing(&decompressed, header_bytes, trailer_bytes, &entry.id)?;
-            verify_schema_data(schema_val, body).map_err(|e| e.to_string())?;
+            verify_schema_data(&schema_val, body).map_err(|e| e.to_string())?;
         } else {
             let body = strip_framing(slice, header_bytes, trailer_bytes, &entry.id)?;
-            verify_schema_data(schema_val, body).map_err(|e| e.to_string())?;
+            verify_schema_data(&schema_val, body).map_err(|e| e.to_string())?;
         }
         return Ok(());
     }
@@ -9378,11 +9228,11 @@ fn decode_entry_palette(rom: &[u8], pal_entry: &AssetEntry) -> Result<Vec<[u8; 4
 }
 
 fn param_u64(mapping: &AssetMapping, key: &str) -> Option<u64> {
-    mapping.params.as_ref()?.get(key)?.as_u64()
+    asset_value_as_u64(mapping.params.as_ref()?.get(key)?)
 }
 
 fn param_str<'a>(mapping: &'a AssetMapping, key: &str) -> Option<&'a str> {
-    mapping.params.as_ref()?.get(key)?.as_str()
+    asset_value_as_str(mapping.params.as_ref()?.get(key)?)
 }
 
 /// Decompress a ROM slice using any supported `compress.*` format ID or short codec alias.
@@ -10273,10 +10123,11 @@ pub fn render_asset_map_markdown(map: &AssetMap, verify: Option<&VerifyReport>) 
             .entropy
             .map(|h| format!("{h:.3}"))
             .unwrap_or_else(|| "-".to_string());
-        let refs_str = if e.code_refs.is_empty() {
+        let refs_slice = e.code_refs.as_deref().unwrap_or(&[]);
+        let refs_str = if refs_slice.is_empty() {
             "-".to_string()
         } else {
-            e.code_refs
+            refs_slice
                 .iter()
                 .take(4)
                 .map(|r| format!("`{r}`"))
@@ -10358,7 +10209,7 @@ pub fn export_assets_with_map(
             };
             let body = strip_framing(raw_bytes, header_bytes, trailer_bytes, &entry.id)?;
             let (schema_id, value, claimed_bytes) =
-                decode_schema_json(schema_val, body).map_err(|e| format!("{}: {e}", entry.id))?;
+                decode_schema_json(&schema_val, body).map_err(|e| format!("{}: {e}", entry.id))?;
             let payload = serde_json::json!({
                 "schema_id": schema_id,
                 "claimed_bytes": claimed_bytes,
@@ -11249,7 +11100,11 @@ mod tests {
             .iter()
             .find(|e| e.offset == Some(0x200))
             .expect("palette at 0x200");
-        assert!(pal.code_refs.contains(&"0x08000100".to_string()));
+        assert!(pal
+            .code_refs
+            .as_deref()
+            .unwrap_or(&[])
+            .contains(&"0x08000100".to_string()));
         assert_eq!(pal.references.len(), 1);
         assert_eq!(
             pal.references[0],
@@ -11285,9 +11140,9 @@ mod tests {
 
         // Add a curated mapped raw-image entry paired with the palette and merge
         let mut curated = map.clone();
-        let mut params = serde_json::Map::new();
-        params.insert("bpp".to_string(), serde_json::json!(4));
-        params.insert("tiles_per_row".to_string(), serde_json::json!(1));
+        let mut params = BTreeMap::new();
+        params.insert("bpp".to_string(), AssetMapValue::UInt(4));
+        params.insert("tiles_per_row".to_string(), AssetMapValue::UInt(1));
         curated.entries.push(AssetEntry {
             id: "hero_tile".to_string(),
             path: None,
@@ -11299,7 +11154,7 @@ mod tests {
             status: AssetStatus::Mapped,
             format_id: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
@@ -11308,8 +11163,10 @@ mod tests {
                 paired_with: Some(StringOrVec::One(pal.id.clone())),
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("manual unit test tile".to_string()),
+                notes: None,
             }),
             verified: None,
         });
@@ -11367,14 +11224,14 @@ mod tests {
             bank: Some(0),
             note: Some("curated scratch slack".to_string()),
         });
-        let mut shared = serde_json::Map::new();
+        let mut shared = BTreeMap::new();
         shared.insert(
             "charmaps".to_string(),
-            serde_json::json!({ "default": { "0x00": " " } }),
+            AssetMapValue::from_json(&serde_json::json!({ "default": { "0x00": " " } })),
         );
         shared.insert(
             "palettes".to_string(),
-            serde_json::json!({ "ui": "pal16_00000200" }),
+            AssetMapValue::from_json(&serde_json::json!({ "ui": "pal16_00000200" })),
         );
         map.shared = Some(shared.clone());
 
@@ -11443,14 +11300,11 @@ mod tests {
     fn multi_companion_relations_and_paired_with_resolution() {
         let one = StringOrVec::One("pal_a".to_string());
         assert_eq!(one.first(), Some("pal_a"));
-        assert_eq!(one.as_slice_iter().collect::<Vec<_>>(), vec!["pal_a"]);
+        assert_eq!(one.as_slice(), &["pal_a".to_string()]);
 
         let many = StringOrVec::Many(vec!["pal_a".to_string(), "pal_b".to_string()]);
         assert_eq!(many.first(), Some("pal_a"));
-        assert_eq!(
-            many.as_slice_iter().collect::<Vec<_>>(),
-            vec!["pal_a", "pal_b"]
-        );
+        assert_eq!(many.as_slice(), &["pal_a".to_string(), "pal_b".to_string()]);
 
         // JSON untagged roundtrip
         assert_eq!(serde_json::to_string(&one).unwrap(), "\"pal_a\"");
@@ -11485,9 +11339,9 @@ mod tests {
             StringOrVec::Many(vec!["tm_a".to_string(), "tm_b".to_string()]),
         );
 
-        let mut params = serde_json::Map::new();
-        params.insert("bpp".to_string(), serde_json::json!(4));
-        params.insert("tiles_per_row".to_string(), serde_json::json!(1));
+        let mut params = BTreeMap::new();
+        params.insert("bpp".to_string(), AssetMapValue::UInt(4));
+        params.insert("tiles_per_row".to_string(), AssetMapValue::UInt(1));
 
         map.entries.push(AssetEntry {
             id: "rel_tile".to_string(),
@@ -11500,7 +11354,7 @@ mod tests {
             status: AssetStatus::Mapped,
             format_id: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
@@ -11513,8 +11367,10 @@ mod tests {
                 ])),
                 relations,
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("relations precedence test".to_string()),
+                notes: None,
             }),
             verified: None,
         });
@@ -11531,7 +11387,7 @@ mod tests {
             status: AssetStatus::Mapped,
             format_id: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
@@ -11543,8 +11399,10 @@ mod tests {
                 ])),
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("paired_with Many fallback test".to_string()),
+                notes: None,
             }),
             verified: None,
         });
@@ -12112,10 +11970,10 @@ mod tests {
 
         // Inject curated padding barrier + curated raw-image with explicit width=7 and explicit palette_index=3
         // plus a second raw-image behind the padding barrier without a palette.
-        let mut curated_params = serde_json::Map::new();
-        curated_params.insert("bpp".to_string(), serde_json::json!(4));
-        curated_params.insert("width".to_string(), serde_json::json!(7));
-        curated_params.insert("palette_index".to_string(), serde_json::json!(3));
+        let mut curated_params = BTreeMap::new();
+        curated_params.insert("bpp".to_string(), AssetMapValue::UInt(4));
+        curated_params.insert("width".to_string(), AssetMapValue::UInt(7));
+        curated_params.insert("palette_index".to_string(), AssetMapValue::UInt(3));
         let mut curated_rels = BTreeMap::new();
         curated_rels.insert(
             "palette".to_string(),
@@ -12133,7 +11991,7 @@ mod tests {
             status: AssetStatus::Opaque,
             format_id: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::Opaque,
@@ -12142,8 +12000,10 @@ mod tests {
                 paired_with: None,
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: Some(OpaqueClass::Padding),
                 evidence: Some("barrier test".to_string()),
+                notes: None,
             }),
             verified: Some(true),
         });
@@ -12158,7 +12018,7 @@ mod tests {
             status: AssetStatus::Mapped,
             format_id: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
@@ -12167,8 +12027,10 @@ mod tests {
                 paired_with: None,
                 relations: curated_rels,
                 inner_format: Some("gfx.gba-tiles-4bpp".to_string()),
+                codec: None,
                 opaque_class: None,
                 evidence: Some("curated".to_string()),
+                notes: None,
             }),
             verified: Some(true),
         });
@@ -12183,7 +12045,7 @@ mod tests {
             status: AssetStatus::Mapped,
             format_id: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: Some(AssetMapping {
                 kind: MappingKind::RawImage,
@@ -12192,8 +12054,10 @@ mod tests {
                 paired_with: None,
                 relations: BTreeMap::new(),
                 inner_format: None,
+                codec: None,
                 opaque_class: None,
                 evidence: Some("isolated".to_string()),
+                notes: None,
             }),
             verified: None,
         });
@@ -13005,7 +12869,7 @@ mod tests {
             { "path": "rows[1].power", "value": 250 }
         ]);
         let patched_slice =
-            crate::schema_data::patch_schema_json(schema_val, &rom[0x740..0x748], &edits)
+            crate::schema_data::patch_schema_json(&schema_val, &rom[0x740..0x748], &edits)
                 .expect("patch_schema_json");
         let mut patched_rom = rom.clone();
         gba_rom::replace_extent_in_rom(
@@ -13647,7 +13511,7 @@ mod tests {
             mapping: None,
             verified: None,
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
         };
         map.entries = vec![
             mk_unk("unknown_00000000", 0, pcm1_off),
@@ -13665,7 +13529,7 @@ mod tests {
                 mapping: None,
                 verified: Some(true),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
             },
             mk_unk("unknown_00000500", pcm1_off + pcm1_len, pcm2_off - (pcm1_off + pcm1_len)),
             AssetEntry {
@@ -13682,7 +13546,7 @@ mod tests {
                 mapping: None,
                 verified: Some(true),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
             },
             mk_unk("unknown_000008c0", pcm2_off + pcm2_len, rom.len() - (pcm2_off + pcm2_len)),
         ];
@@ -13804,8 +13668,10 @@ mod tests {
                         paired_with: None,
                         relations: BTreeMap::new(),
                         inner_format: None,
+                        codec: None,
                         opaque_class: Some(OpaqueClass::Padding),
                         evidence: Some("test pad".to_string()),
+                        notes: None,
                     }),
                     verified: Some(true),
                 },
@@ -14009,7 +13875,7 @@ mod tests {
                 status: AssetStatus::Identified,
                 format_id: Some(format_id.to_string()),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: Vec::new(),
                 mapping: None,
                 verified: Some(true),
@@ -14206,7 +14072,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some(FORMAT_ID_STRIDED_DIR_ARCHIVE.to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),
@@ -14501,7 +14367,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some("studio.ns-pack".to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),
@@ -14529,7 +14395,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some("studio.chunsoft-siro-at4p".to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),
@@ -14570,7 +14436,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some("studio.vv-headered-bank".to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),
@@ -14615,7 +14481,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some("studio.dimps-bg".to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),
@@ -14636,7 +14502,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some("audio.gax-sample".to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),
@@ -14661,7 +14527,7 @@ mod tests {
             status: AssetStatus::Identified,
             format_id: Some("audio.ead-sma-sample".to_string()),
             entropy: None,
-            code_refs: Vec::new(),
+            code_refs: None,
             references: Vec::new(),
             mapping: None,
             verified: Some(true),

@@ -9,6 +9,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
+use formatkit_layout::text::string_bank::{
+    splice_terminated_records, split_terminated_records, StringRecordPad, StringRecordPatch,
+    StringSpliceMode,
+};
+use formatkit_layout::{format_hex_bytes, parse_hex_bytes, LayoutError};
 use gba_text::Charmap;
 use serde::{Deserialize, Serialize};
 
@@ -101,12 +106,7 @@ pub struct StringsBundle {
 }
 
 fn format_hex_upper(bytes: &[u8]) -> String {
-    let mut out = String::with_capacity(bytes.len() * 2);
-    for &b in bytes {
-        use std::fmt::Write as _;
-        let _ = write!(&mut out, "{b:02X}");
-    }
-    out
+    format_hex_bytes(bytes).to_ascii_uppercase()
 }
 
 /// Parse a hex byte sequence such as `"00"`, `"0xFF"`, `"00FF"`, or `"00 FF"`.
@@ -135,11 +135,10 @@ pub fn parse_terminator_hex(spec: &str) -> Result<Vec<u8>, String> {
         ));
     }
     let mut out = Vec::with_capacity(digits.len() / 2);
-    for pair in digits.as_bytes().as_chunks::<2>().0 {
-        let pair_str = std::str::from_utf8(pair).map_err(|_| "invalid hex utf8".to_string())?;
-        let byte = u8::from_str_radix(pair_str, 16)
-            .map_err(|e| format!("invalid hex byte {pair_str:?}: {e}"))?;
-        out.push(byte);
+    for chunk in digits.as_bytes().chunks(32) {
+        let chunk_str = std::str::from_utf8(chunk).map_err(|_| "invalid hex utf8".to_string())?;
+        let bytes = parse_hex_bytes(chunk_str).map_err(|e| format!("invalid hex: {e}"))?;
+        out.extend_from_slice(&bytes);
     }
     Ok(out)
 }
@@ -207,56 +206,69 @@ pub fn extract_strings_bundle(
     };
 
     let term_len = term.len();
-    let step = if term_len > 1 && slice.len().is_multiple_of(term_len) {
-        term_len
+    let aligned_multibyte = term_len > 1 && slice.len().is_multiple_of(term_len);
+
+    let strings = if !aligned_multibyte {
+        let records = split_terminated_records(slice, &term)
+            .map_err(|e| format!("split strings: {e}"))?;
+        records
+            .into_iter()
+            .map(|rec| {
+                let end = rec.offset + rec.len;
+                StringRecord {
+                    index: rec.index,
+                    offset: rec.offset,
+                    rom_offset: entry_rom_offset.map(|base| base + rec.offset),
+                    capacity: rec.len,
+                    text: charmap.decode(rec.raw_bytes),
+                    raw_hex: format_hex_upper(&slice[rec.offset..end]),
+                    terminated: rec.terminator_count > 0,
+                }
+            })
+            .collect()
     } else {
-        1
-    };
-
-    let mut strings = Vec::new();
-    let mut pos = 0usize;
-    let mut index = 0usize;
-
-    while pos < slice.len() {
-        let start = pos;
-        let mut scan = pos;
-        let mut found_term = false;
-        while scan + term_len <= slice.len() {
-            if &slice[scan..scan + term_len] == term.as_slice() {
-                found_term = true;
-                break;
+        // Multi-byte aligned terminators (e.g. UTF-16LE 0x0000 or 16-bit LE 0xFF00)
+        // must step by `term_len` to avoid matching across code-unit boundaries.
+        let mut out = Vec::new();
+        let mut pos = 0usize;
+        let mut index = 0usize;
+        while pos < slice.len() {
+            let start = pos;
+            let mut scan = pos;
+            let mut found_term = false;
+            while scan + term_len <= slice.len() {
+                if &slice[scan..scan + term_len] == term.as_slice() {
+                    found_term = true;
+                    break;
+                }
+                scan += term_len;
             }
-            scan += step;
+            let (body, end, terminated) = if found_term {
+                let body = &slice[start..scan];
+                let mut end = scan + term_len;
+                while end + term_len <= slice.len()
+                    && &slice[end..end + term_len] == term.as_slice()
+                {
+                    end += term_len;
+                }
+                (body, end, true)
+            } else {
+                (&slice[start..], slice.len(), false)
+            };
+            out.push(StringRecord {
+                index,
+                offset: start,
+                rom_offset: entry_rom_offset.map(|base| base + start),
+                capacity: end - start,
+                text: charmap.decode(body),
+                raw_hex: format_hex_upper(&slice[start..end]),
+                terminated,
+            });
+            index += 1;
+            pos = end;
         }
-
-        let (body, end, terminated) = if found_term {
-            let body = &slice[start..scan];
-            let mut end = scan + term_len;
-            // Absorb consecutive trailing copies of the terminator into the slot capacity
-            // (handles fixed-width nul/FF-padded string slots cleanly).
-            while end + term_len <= slice.len() && &slice[end..end + term_len] == term.as_slice() {
-                end += term_len;
-            }
-            (body, end, true)
-        } else {
-            (&slice[start..], slice.len(), false)
-        };
-
-        let text = charmap.decode(body);
-        let raw_hex = format_hex_upper(&slice[start..end]);
-        strings.push(StringRecord {
-            index,
-            offset: start,
-            rom_offset: entry_rom_offset.map(|base| base + start),
-            capacity: end - start,
-            text,
-            raw_hex,
-            terminated,
-        });
-
-        index += 1;
-        pos = end;
-    }
+        out
+    };
 
     Ok(StringsBundle {
         schema: STRINGS_BUNDLE_SCHEMA.to_string(),
@@ -311,6 +323,82 @@ pub fn patch_strings_bundle(
         &bundle.table,
         Some(&term),
     )?;
+
+    let aligned_multibyte = term.len() > 1 && original_slice.len().is_multiple_of(term.len());
+    let can_delegate_splice = !aligned_multibyte
+        && match bundle.mode {
+            StringsPatchMode::InPlace => bundle.pad == StringsPadKind::Terminator,
+            StringsPatchMode::Packed => true,
+        }
+        && bundle.strings.iter().all(|rec| {
+            orig_bundle
+                .strings
+                .get(rec.index)
+                .is_some_and(|o| rec.terminated == o.terminated)
+                && !rec.text.ends_with("{END}")
+        });
+
+    if can_delegate_splice {
+        let mut encoded_patches: Vec<(usize, Vec<u8>)> = Vec::new();
+        for rec in &bundle.strings {
+            let o = &orig_bundle.strings[rec.index];
+            if rec.text == o.text && rec.terminated == o.terminated {
+                continue;
+            }
+            let encoded = charmap
+                .encode(&rec.text)
+                .map_err(|e| format!("string[{}] encode failed: {e}", rec.index))?;
+            encoded_patches.push((rec.index, encoded));
+        }
+
+        let patches: Vec<StringRecordPatch<'_>> = encoded_patches
+            .iter()
+            .map(|(idx, bytes)| StringRecordPatch {
+                index: *idx,
+                bytes: bytes.as_slice(),
+                pad: None,
+            })
+            .collect();
+        let splice_mode = match bundle.mode {
+            StringsPatchMode::InPlace => StringSpliceMode::InPlace,
+            StringsPatchMode::Packed => StringSpliceMode::Repack,
+        };
+        let default_pad = match bundle.pad {
+            StringsPadKind::Terminator => StringRecordPad::Terminator,
+            StringsPadKind::Nul => StringRecordPad::Byte(0x00),
+            StringsPadKind::Space => StringRecordPad::Byte(0x20),
+        };
+        match splice_terminated_records(original_slice, &term, splice_mode, default_pad, &patches) {
+            Ok(spliced) => return Ok(spliced.bytes),
+            Err(LayoutError::SizeMismatch {
+                index,
+                expected,
+                actual,
+            }) => {
+                let slot_off = orig_bundle.strings.get(index).map_or(0, |o| o.offset);
+                let slot_cap = orig_bundle
+                    .strings
+                    .get(index)
+                    .map_or(expected as usize + term.len(), |o| o.capacity);
+                return Err(format!(
+                    "string[{index}] overflows slot capacity: encoded {} bytes > capacity {} bytes \
+                     (at entry offset 0x{:X}); shorten text or set \"mode\": \"packed\" with --allow-relocate",
+                    actual as usize + term.len(),
+                    slot_cap,
+                    slot_off
+                ));
+            }
+            Err(LayoutError::InvalidInput { index, reason })
+                if reason.contains("duplicate") =>
+            {
+                return Err(format!("duplicate string index {index} in strings bundle"));
+            }
+            Err(_) => {
+                // Fall through to legacy path for payloads containing embedded terminators
+                // or non-multiple terminator padding lengths.
+            }
+        }
+    }
 
     match bundle.mode {
         StringsPatchMode::InPlace => {

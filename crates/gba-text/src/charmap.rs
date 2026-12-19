@@ -4,7 +4,13 @@
 
 use std::collections::HashMap;
 
+use formatkit_core::text::{
+    decode_utf16_le, encode_utf16_le, is_shift_jis_lead, is_shift_jis_trail,
+};
 use formatkit_core::{Error, Result};
+use formatkit_layout::{
+    parse_hex_bytes as fk_parse_hex_bytes, Charmap as FkCharmap, CharmapEntry,
+};
 use serde::{Deserialize, Serialize};
 
 /// Metadata describing a built-in charmap preset.
@@ -62,18 +68,17 @@ pub const BUILTIN_CHARMAPS: &[BuiltinCharmapInfo] = &[
     },
 ];
 
-/// A bidirectional byte-sequence <-> UTF-8 text mapping table (`.tbl`).
+/// A bidirectional byte-sequence <-> UTF-8 text mapping table (`.tbl`),
+/// backed by [`formatkit_layout::Charmap`].
 #[derive(Debug, Clone)]
 pub struct Charmap {
     name: String,
     description: String,
-    byte_to_text: HashMap<Vec<u8>, String>,
-    single_byte_to_text: [Option<Box<str>>; 256],
+    inner: FkCharmap,
+    single_byte_entry: [Option<usize>; 256],
+    multibyte_entry: HashMap<Vec<u8>, usize>,
     has_multibyte_prefix: [bool; 256],
-    text_to_bytes: HashMap<String, Vec<u8>>,
-    text_first_byte_max_len: [usize; 256],
     max_byte_len: usize,
-    max_text_len: usize,
     default_terminator: Option<Vec<u8>>,
     shift_jis_fallback: bool,
     utf16_le: bool,
@@ -83,19 +88,53 @@ impl Charmap {
     /// Create an empty charmap with the given name and description.
     #[must_use]
     pub fn new(name: impl Into<String>, description: impl Into<String>) -> Self {
-        Self {
+        Self::from_entries(name, description, Vec::new(), false, false)
+            .expect("empty charmap is always valid")
+    }
+
+    fn from_entries(
+        name: impl Into<String>,
+        description: impl Into<String>,
+        entries: Vec<CharmapEntry>,
+        shift_jis_fallback: bool,
+        utf16_le: bool,
+    ) -> Result<Self> {
+        let mut default_terminator = None;
+        for entry in &entries {
+            if entry.text == "{END}" && default_terminator.is_none() {
+                default_terminator = Some(entry.bytes.clone());
+            }
+        }
+        let inner = FkCharmap::new(entries, Vec::new())?;
+        let mut cm = Self {
             name: name.into(),
             description: description.into(),
-            byte_to_text: HashMap::new(),
-            single_byte_to_text: std::array::from_fn(|_| None),
+            inner,
+            single_byte_entry: [None; 256],
+            multibyte_entry: HashMap::new(),
             has_multibyte_prefix: [false; 256],
-            text_to_bytes: HashMap::new(),
-            text_first_byte_max_len: [0; 256],
             max_byte_len: 0,
-            max_text_len: 0,
-            default_terminator: None,
-            shift_jis_fallback: false,
-            utf16_le: false,
+            default_terminator,
+            shift_jis_fallback,
+            utf16_le,
+        };
+        cm.rebuild_byte_index();
+        Ok(cm)
+    }
+
+    fn rebuild_byte_index(&mut self) {
+        self.single_byte_entry = [None; 256];
+        self.multibyte_entry.clear();
+        self.has_multibyte_prefix = [false; 256];
+        self.max_byte_len = 0;
+        for (idx, entry) in self.inner.entries().iter().enumerate() {
+            self.max_byte_len = self.max_byte_len.max(entry.bytes.len());
+            if entry.bytes.len() == 1 {
+                self.single_byte_entry[entry.bytes[0] as usize] = Some(idx);
+            } else if !entry.bytes.is_empty() {
+                self.has_multibyte_prefix[entry.bytes[0] as usize] = true;
+                self.multibyte_entry.insert(entry.bytes.clone(), idx);
+            }
         }
     }
 
@@ -114,13 +153,13 @@ impl Charmap {
     /// Number of byte-sequence -> text mappings in this charmap.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.byte_to_text.len()
+        self.inner.entries().len()
     }
 
     /// Returns `true` if this charmap has no mappings.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.byte_to_text.is_empty()
+        self.inner.entries().is_empty()
     }
 
     /// Default string terminator byte sequence, if defined (e.g. `[0x00]` or `[0xFF]`).
@@ -147,20 +186,18 @@ impl Charmap {
         if text == "{END}" && self.default_terminator.is_none() {
             self.default_terminator = Some(bytes.clone());
         }
-        self.max_byte_len = self.max_byte_len.max(bytes.len());
-        self.max_text_len = self.max_text_len.max(text.len());
-        if bytes.len() == 1 {
-            self.single_byte_to_text[bytes[0] as usize] = Some(text.clone().into_boxed_str());
-        } else {
-            self.has_multibyte_prefix[bytes[0] as usize] = true;
+        let mut entries: Vec<CharmapEntry> = self
+            .inner
+            .entries()
+            .iter()
+            .filter(|e| e.bytes != bytes)
+            .cloned()
+            .collect();
+        entries.push(CharmapEntry::new(bytes, text));
+        if let Ok(rebuilt) = FkCharmap::new(entries, Vec::new()) {
+            self.inner = rebuilt;
+            self.rebuild_byte_index();
         }
-        let first_text_byte = text.as_bytes()[0] as usize;
-        self.text_first_byte_max_len[first_text_byte] =
-            self.text_first_byte_max_len[first_text_byte].max(text.len());
-        self.text_to_bytes
-            .entry(text.clone())
-            .or_insert_with(|| bytes.clone());
-        self.byte_to_text.insert(bytes, text);
     }
 
     /// Load a built-in charmap by name (`ascii`, `pokemon-gen3-en`, `shift-jis`,
@@ -192,16 +229,20 @@ impl Charmap {
     /// Built-in standard ASCII charmap (`0x20..=0x7E`, `0x0A` = `\n`, `0x00` = `{END}`).
     #[must_use]
     pub fn ascii() -> Self {
-        let mut cm = Self::new(
+        let mut entries = Vec::with_capacity(97);
+        entries.push(CharmapEntry::new(vec![0x00], "{END}"));
+        entries.push(CharmapEntry::new(vec![0x0A], "\n"));
+        for b in 0x20u8..=0x7Eu8 {
+            entries.push(CharmapEntry::new(vec![b], (b as char).to_string()));
+        }
+        Self::from_entries(
             "ascii",
             "Standard printable ASCII (0x20..=0x7E, 0x0A=\\n, 0x00={END})",
-        );
-        cm.insert(vec![0x00], "{END}".to_string());
-        cm.insert(vec![0x0A], "\n".to_string());
-        for b in 0x20u8..=0x7Eu8 {
-            cm.insert(vec![b], (b as char).to_string());
-        }
-        cm
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin ascii charmap is valid")
     }
 
     /// Build a custom ASCII-offset charmap where printable ASCII bytes (`0x20..=0x7E`) are
@@ -211,67 +252,87 @@ impl Charmap {
     /// are skipped.
     #[must_use]
     pub fn ascii_offset(delta: i16, terminator: u8) -> Self {
-        let mut cm = Self::new(
-            format!("ascii-offset:{delta}"),
-            format!("Printable ASCII shifted by {delta} (terminator 0x{terminator:02X})"),
-        );
-        cm.insert(vec![terminator], "{END}".to_string());
+        let mut entries = Vec::with_capacity(97);
+        let mut has_0a = terminator == 0x0A;
+        entries.push(CharmapEntry::new(vec![terminator], "{END}"));
         for b in 0x20u8..=0x7Eu8 {
             let shifted = i16::from(b) + delta;
             if (0..=0xFF).contains(&shifted) {
                 let sb = shifted as u8;
                 if sb != terminator {
-                    cm.insert(vec![sb], (b as char).to_string());
+                    if sb == 0x0A {
+                        has_0a = true;
+                    }
+                    entries.push(CharmapEntry::new(vec![sb], (b as char).to_string()));
                 }
             }
         }
-        if 0x0Au8 != terminator && !cm.byte_to_text.contains_key(&vec![0x0A]) {
-            cm.insert(vec![0x0A], "\n".to_string());
+        if !has_0a {
+            entries.push(CharmapEntry::new(vec![0x0A], "\n"));
         }
-        cm
+        Self::from_entries(
+            format!("ascii-offset:{delta}"),
+            format!("Printable ASCII shifted by {delta} (terminator 0x{terminator:02X})"),
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin ascii-offset charmap is valid")
     }
 
     /// Built-in Pokemon Gen 3 (Ruby/Sapphire/FireRed/LeafGreen/Emerald) English charmap.
     #[must_use]
     pub fn pokemon_gen3_en() -> Self {
-        let mut cm = Self::new(
-            "pokemon-gen3-en",
-            "Pokemon Ruby/Sapphire/FireRed/LeafGreen/Emerald English table (0xFF={END})",
-        );
-        cm.insert(vec![0x00], " ".to_string());
-        cm.insert(vec![0x1B], "é".to_string());
+        let mut entries = Vec::with_capacity(90);
+        entries.push(CharmapEntry::new(vec![0x00], " "));
+        entries.push(CharmapEntry::new(vec![0x1B], "é"));
         for (i, ch) in ('0'..='9').enumerate() {
-            cm.insert(vec![0xA1 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0xA1 + i as u8], ch.to_string()));
         }
-        cm.insert(vec![0xAB], "!".to_string());
-        cm.insert(vec![0xAC], "?".to_string());
-        cm.insert(vec![0xAD], ".".to_string());
-        cm.insert(vec![0xAE], "-".to_string());
-        cm.insert(vec![0xB0], "…".to_string());
-        cm.insert(vec![0xB1], "“".to_string());
-        cm.insert(vec![0xB2], "”".to_string());
-        cm.insert(vec![0xB3], "‘".to_string());
-        cm.insert(vec![0xB4], "’".to_string());
-        cm.insert(vec![0xB5], "♂".to_string());
-        cm.insert(vec![0xB6], "♀".to_string());
-        cm.insert(vec![0xB7], "¥".to_string());
-        cm.insert(vec![0xB8], ",".to_string());
-        cm.insert(vec![0xB9], "×".to_string());
-        cm.insert(vec![0xBA], "/".to_string());
+        for (b, s) in [
+            (0xAB, "!"),
+            (0xAC, "?"),
+            (0xAD, "."),
+            (0xAE, "-"),
+            (0xB0, "…"),
+            (0xB1, "“"),
+            (0xB2, "”"),
+            (0xB3, "‘"),
+            (0xB4, "’"),
+            (0xB5, "♂"),
+            (0xB6, "♀"),
+            (0xB7, "¥"),
+            (0xB8, ","),
+            (0xB9, "×"),
+            (0xBA, "/"),
+        ] {
+            entries.push(CharmapEntry::new(vec![b], s));
+        }
         for (i, ch) in ('A'..='Z').enumerate() {
-            cm.insert(vec![0xBB + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0xBB + i as u8], ch.to_string()));
         }
         for (i, ch) in ('a'..='z').enumerate() {
-            cm.insert(vec![0xD5 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0xD5 + i as u8], ch.to_string()));
         }
-        cm.insert(vec![0xF0], ":".to_string());
-        cm.insert(vec![0xFA], "{SCROLL}".to_string());
-        cm.insert(vec![0xFB], "{PAGE}".to_string());
-        cm.insert(vec![0xFC], "{CTRL}".to_string());
-        cm.insert(vec![0xFD], "{VAR}".to_string());
-        cm.insert(vec![0xFE], "\n".to_string());
-        cm.insert(vec![0xFF], "{END}".to_string());
-        cm
+        for (b, s) in [
+            (0xF0, ":"),
+            (0xFA, "{SCROLL}"),
+            (0xFB, "{PAGE}"),
+            (0xFC, "{CTRL}"),
+            (0xFD, "{VAR}"),
+            (0xFE, "\n"),
+            (0xFF, "{END}"),
+        ] {
+            entries.push(CharmapEntry::new(vec![b], s));
+        }
+        Self::from_entries(
+            "pokemon-gen3-en",
+            "Pokemon Ruby/Sapphire/FireRed/LeafGreen/Emerald English table (0xFF={END})",
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin pokemon-gen3-en charmap is valid")
     }
 
     /// Built-in Shift-JIS charmap covering ASCII, half-width Katakana, common JIS X 0208
@@ -279,23 +340,19 @@ impl Charmap {
     /// 2-byte `<$XXXX>` fallback for rarer kanji.
     #[must_use]
     pub fn shift_jis() -> Self {
-        let mut cm = Self::new(
-            "shift-jis",
-            "Shift-JIS (ASCII, half-width Katakana, JIS X 0208 Hiragana/Katakana/full-width, 0x00={END})",
-        );
-        cm.shift_jis_fallback = true;
-        cm.insert(vec![0x00], "{END}".to_string());
-        cm.insert(vec![0x0A], "\n".to_string());
+        let mut entries = Vec::with_capacity(420);
+        entries.push(CharmapEntry::new(vec![0x00], "{END}"));
+        entries.push(CharmapEntry::new(vec![0x0A], "\n"));
 
         // Printable ASCII
         for b in 0x20u8..=0x7Eu8 {
-            cm.insert(vec![b], (b as char).to_string());
+            entries.push(CharmapEntry::new(vec![b], (b as char).to_string()));
         }
 
         // Half-width Katakana (0xA1..=0xDF -> U+FF61..=U+FF9F)
         for b in 0xA1u8..=0xDFu8 {
             if let Some(ch) = char::from_u32(0xFF61 + u32::from(b - 0xA1)) {
-                cm.insert(vec![b], ch.to_string());
+                entries.push(CharmapEntry::new(vec![b], ch.to_string()));
             }
         }
 
@@ -350,47 +407,57 @@ impl Charmap {
             (0x81AB, '↓'),
         ];
         for &(code, ch) in PUNCT {
-            cm.insert(code.to_be_bytes().to_vec(), ch.to_string());
+            entries.push(CharmapEntry::new(
+                code.to_be_bytes().to_vec(),
+                ch.to_string(),
+            ));
         }
 
         // Full-width digits 0-9 (0x824F..=0x8258 -> U+FF10..=U+FF19)
         for i in 0u8..10 {
             if let Some(ch) = char::from_u32(0xFF10 + u32::from(i)) {
-                cm.insert(vec![0x82, 0x4F + i], ch.to_string());
+                entries.push(CharmapEntry::new(vec![0x82, 0x4F + i], ch.to_string()));
             }
         }
         // Full-width uppercase A-Z (0x8260..=0x8279 -> U+FF21..=U+FF3A)
         for i in 0u8..26 {
             if let Some(ch) = char::from_u32(0xFF21 + u32::from(i)) {
-                cm.insert(vec![0x82, 0x60 + i], ch.to_string());
+                entries.push(CharmapEntry::new(vec![0x82, 0x60 + i], ch.to_string()));
             }
         }
         // Full-width lowercase a-z (0x8281..=0x829A -> U+FF41..=U+FF5A)
         for i in 0u8..26 {
             if let Some(ch) = char::from_u32(0xFF41 + u32::from(i)) {
-                cm.insert(vec![0x82, 0x81 + i], ch.to_string());
+                entries.push(CharmapEntry::new(vec![0x82, 0x81 + i], ch.to_string()));
             }
         }
         // Hiragana ぁ..=ん (0x829F..=0x82F1 -> U+3041..=U+3093)
         for i in 0u8..=0x52 {
             if let Some(ch) = char::from_u32(0x3041 + u32::from(i)) {
-                cm.insert(vec![0x82, 0x9F + i], ch.to_string());
+                entries.push(CharmapEntry::new(vec![0x82, 0x9F + i], ch.to_string()));
             }
         }
         // Katakana ァ..=ミ (0x8340..=0x837E -> U+30A1..=U+30DF)
         for i in 0u8..=0x3E {
             if let Some(ch) = char::from_u32(0x30A1 + u32::from(i)) {
-                cm.insert(vec![0x83, 0x40 + i], ch.to_string());
+                entries.push(CharmapEntry::new(vec![0x83, 0x40 + i], ch.to_string()));
             }
         }
         // Katakana ム..=ヶ (0x8380..=0x8396 -> U+30E0..=U+30F6)
         for i in 0u8..=0x16 {
             if let Some(ch) = char::from_u32(0x30E0 + u32::from(i)) {
-                cm.insert(vec![0x83, 0x80 + i], ch.to_string());
+                entries.push(CharmapEntry::new(vec![0x83, 0x80 + i], ch.to_string()));
             }
         }
 
-        cm
+        Self::from_entries(
+            "shift-jis",
+            "Shift-JIS (ASCII, half-width Katakana, JIS X 0208 Hiragana/Katakana/full-width, 0x00={END})",
+            entries,
+            true,
+            false,
+        )
+        .expect("builtin shift-jis charmap is valid")
     }
 
     /// Built-in Capcom Mega Man Zero / Battle Network English charmap.
@@ -401,28 +468,36 @@ impl Charmap {
     /// `'\n'=0xFC`, `{END}=0xFF`.
     #[must_use]
     pub fn capcom_megaman_en() -> Self {
-        let mut cm = Self::new(
-            "capcom-megaman-en",
-            "Capcom Mega Man Zero / Battle Network English table (0x00=' ', 0x01='0', 0x0B='A', 0x25='a', 0xFF={END})",
-        );
-        cm.insert(vec![0x00], " ".to_string());
+        let mut entries = Vec::with_capacity(72);
+        entries.push(CharmapEntry::new(vec![0x00], " "));
         for (i, ch) in ('0'..='9').enumerate() {
-            cm.insert(vec![0x01 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x01 + i as u8], ch.to_string()));
         }
         for (i, ch) in ('A'..='Z').enumerate() {
-            cm.insert(vec![0x0B + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x0B + i as u8], ch.to_string()));
         }
         for (i, ch) in ('a'..='z').enumerate() {
-            cm.insert(vec![0x25 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x25 + i as u8], ch.to_string()));
         }
-        cm.insert(vec![0xE5], "!".to_string());
-        cm.insert(vec![0xE6], "?".to_string());
-        cm.insert(vec![0xE9], ".".to_string());
-        cm.insert(vec![0xEB], "'".to_string());
-        cm.insert(vec![0xEC], ",".to_string());
-        cm.insert(vec![0xFC], "\n".to_string());
-        cm.insert(vec![0xFF], "{END}".to_string());
-        cm
+        for (b, s) in [
+            (0xE5, "!"),
+            (0xE6, "?"),
+            (0xE9, "."),
+            (0xEB, "'"),
+            (0xEC, ","),
+            (0xFC, "\n"),
+            (0xFF, "{END}"),
+        ] {
+            entries.push(CharmapEntry::new(vec![b], s));
+        }
+        Self::from_entries(
+            "capcom-megaman-en",
+            "Capcom Mega Man Zero / Battle Network English table (0x00=' ', 0x01='0', 0x0B='A', 0x25='a', 0xFF={END})",
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin capcom-megaman-en charmap is valid")
     }
 
     /// Built-in Capcom *Breath of Fire* 1/2 English charmap.
@@ -432,25 +507,29 @@ impl Charmap {
     /// `'A'..='Z'=0x2A..=0x43`, `'.'=0x45`, `'a'..='z'=0x48..=0x61`, `','=0x63`.
     #[must_use]
     pub fn breath_of_fire_en() -> Self {
-        let mut cm = Self::new(
-            "breath-of-fire-en",
-            "Capcom Breath of Fire 1/2 English table (0x02=' ', 0x2A='A', 0x48='a', 0x00={END})",
-        );
-        cm.insert(vec![0x00], "{END}".to_string());
-        cm.insert(vec![0x02], " ".to_string());
-        cm.insert(vec![0x03], "\n".to_string());
+        let mut entries = Vec::with_capacity(68);
+        entries.push(CharmapEntry::new(vec![0x00], "{END}"));
+        entries.push(CharmapEntry::new(vec![0x02], " "));
+        entries.push(CharmapEntry::new(vec![0x03], "\n"));
         for (i, ch) in ('0'..='9').enumerate() {
-            cm.insert(vec![0x20 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x20 + i as u8], ch.to_string()));
         }
         for (i, ch) in ('A'..='Z').enumerate() {
-            cm.insert(vec![0x2A + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x2A + i as u8], ch.to_string()));
         }
-        cm.insert(vec![0x45], ".".to_string());
+        entries.push(CharmapEntry::new(vec![0x45], "."));
         for (i, ch) in ('a'..='z').enumerate() {
-            cm.insert(vec![0x48 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x48 + i as u8], ch.to_string()));
         }
-        cm.insert(vec![0x63], ",".to_string());
-        cm
+        entries.push(CharmapEntry::new(vec![0x63], ","));
+        Self::from_entries(
+            "breath-of-fire-en",
+            "Capcom Breath of Fire 1/2 English table (0x02=' ', 0x2A='A', 0x48='a', 0x00={END})",
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin breath-of-fire-en charmap is valid")
     }
 
     /// Built-in *Tactics Ogre: The Knight of Lodis* English charmap.
@@ -460,22 +539,26 @@ impl Charmap {
     /// `' '=0x89`, `{END}=0xFF`.
     #[must_use]
     pub fn tactics_ogre_en() -> Self {
-        let mut cm = Self::new(
-            "tactics-ogre-en",
-            "Tactics Ogre: The Knight of Lodis English table (0x00='A', 0x1A='a', 0x89=' ', 0xFF={END})",
-        );
+        let mut entries = Vec::with_capacity(64);
         for (i, ch) in ('A'..='Z').enumerate() {
-            cm.insert(vec![i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![i as u8], ch.to_string()));
         }
         for (i, ch) in ('a'..='z').enumerate() {
-            cm.insert(vec![0x1A + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x1A + i as u8], ch.to_string()));
         }
         for (i, ch) in ('0'..='9').enumerate() {
-            cm.insert(vec![0x34 + i as u8], ch.to_string());
+            entries.push(CharmapEntry::new(vec![0x34 + i as u8], ch.to_string()));
         }
-        cm.insert(vec![0x89], " ".to_string());
-        cm.insert(vec![0xFF], "{END}".to_string());
-        cm
+        entries.push(CharmapEntry::new(vec![0x89], " "));
+        entries.push(CharmapEntry::new(vec![0xFF], "{END}"));
+        Self::from_entries(
+            "tactics-ogre-en",
+            "Tactics Ogre: The Knight of Lodis English table (0x00='A', 0x1A='a', 0x89=' ', 0xFF={END})",
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin tactics-ogre-en charmap is valid")
     }
 
     /// Built-in *Metroid Fusion* 16-bit little-endian English charmap.
@@ -487,31 +570,54 @@ impl Charmap {
     /// `{PAGE}=0xFD00`, `'\n'=0xFE00`, `{END}=0xFF00`.
     #[must_use]
     pub fn metroid_fusion_en() -> Self {
-        let mut cm = Self::new(
-            "metroid-fusion-en",
-            "Metroid Fusion 16-bit LE English table (0x0040=' ', 0x0081='A', 0x00C1='a', 0xFF00={END})",
-        );
-        cm.insert(0x0040u16.to_le_bytes().to_vec(), " ".to_string());
-        cm.insert(0x0041u16.to_le_bytes().to_vec(), "!".to_string());
-        cm.insert(0x0047u16.to_le_bytes().to_vec(), "'".to_string());
-        cm.insert(0x004Cu16.to_le_bytes().to_vec(), ",".to_string());
-        cm.insert(0x004Du16.to_le_bytes().to_vec(), "-".to_string());
-        cm.insert(0x004Eu16.to_le_bytes().to_vec(), ".".to_string());
-        for (i, ch) in ('0'..='9').enumerate() {
-            cm.insert((0x0050u16 + i as u16).to_le_bytes().to_vec(), ch.to_string());
+        let mut entries = Vec::with_capacity(75);
+        for (code, s) in [
+            (0x0040u16, " "),
+            (0x0041, "!"),
+            (0x0047, "'"),
+            (0x004C, ","),
+            (0x004D, "-"),
+            (0x004E, "."),
+        ] {
+            entries.push(CharmapEntry::new(code.to_le_bytes().to_vec(), s));
         }
-        cm.insert(0x005Au16.to_le_bytes().to_vec(), ":".to_string());
-        cm.insert(0x005Fu16.to_le_bytes().to_vec(), "?".to_string());
+        for (i, ch) in ('0'..='9').enumerate() {
+            entries.push(CharmapEntry::new(
+                (0x0050u16 + i as u16).to_le_bytes().to_vec(),
+                ch.to_string(),
+            ));
+        }
+        entries.push(CharmapEntry::new(0x005Au16.to_le_bytes().to_vec(), ":"));
+        entries.push(CharmapEntry::new(0x005Fu16.to_le_bytes().to_vec(), "?"));
         for (i, ch) in ('A'..='Z').enumerate() {
-            cm.insert((0x0081u16 + i as u16).to_le_bytes().to_vec(), ch.to_string());
+            entries.push(CharmapEntry::new(
+                (0x0081u16 + i as u16).to_le_bytes().to_vec(),
+                ch.to_string(),
+            ));
         }
         for (i, ch) in ('a'..='z').enumerate() {
-            cm.insert((0x00C1u16 + i as u16).to_le_bytes().to_vec(), ch.to_string());
+            entries.push(CharmapEntry::new(
+                (0x00C1u16 + i as u16).to_le_bytes().to_vec(),
+                ch.to_string(),
+            ));
         }
-        cm.insert(0xFD00u16.to_le_bytes().to_vec(), "{PAGE}".to_string());
-        cm.insert(0xFE00u16.to_le_bytes().to_vec(), "\n".to_string());
-        cm.insert(0xFF00u16.to_le_bytes().to_vec(), "{END}".to_string());
-        cm
+        entries.push(CharmapEntry::new(
+            0xFD00u16.to_le_bytes().to_vec(),
+            "{PAGE}",
+        ));
+        entries.push(CharmapEntry::new(0xFE00u16.to_le_bytes().to_vec(), "\n"));
+        entries.push(CharmapEntry::new(
+            0xFF00u16.to_le_bytes().to_vec(),
+            "{END}",
+        ));
+        Self::from_entries(
+            "metroid-fusion-en",
+            "Metroid Fusion 16-bit LE English table (0x0040=' ', 0x0081='A', 0x00C1='a', 0xFF00={END})",
+            entries,
+            false,
+            false,
+        )
+        .expect("builtin metroid-fusion-en charmap is valid")
     }
 
     /// Built-in standard UTF-16LE null-terminated Unicode charmap (`0x0000` = `{END}`).
@@ -520,21 +626,23 @@ impl Charmap {
     /// *Gunstar Super Heroes* (`BHGE`) and other 16-bit localized GBA titles.
     #[must_use]
     pub fn utf16_le() -> Self {
-        let mut cm = Self::new(
+        Self::from_entries(
             "utf16-le",
             "Standard UTF-16LE null-terminated Unicode (full BMP decode/encode, 0x0000={END})",
-        );
-        cm.utf16_le = true;
-        cm.insert(vec![0x00, 0x00], "{END}".to_string());
-        cm
+            vec![CharmapEntry::new(vec![0x00, 0x00], "{END}")],
+            false,
+            true,
+        )
+        .expect("builtin utf16-le charmap is valid")
     }
 
     /// Parse a standard fan-translation `.tbl` file (`HEX=TEXT`, multi-byte sequences,
     /// `#` and `//` comments, blank lines, `\n`/`\r`/`\t`/`\\` escapes).
     pub fn parse_tbl(name: impl Into<String>, input: &str) -> Result<Self> {
         let name = name.into();
-        let mut cm = Self::new(name.clone(), format!("Custom .tbl charmap ({name})"));
         let input = input.strip_prefix('\u{FEFF}').unwrap_or(input);
+        let mut entries: Vec<CharmapEntry> = Vec::new();
+        let mut key_positions: HashMap<Vec<u8>, usize> = HashMap::new();
 
         for (line_idx, raw_line) in input.lines().enumerate() {
             let line = raw_line.strip_suffix('\r').unwrap_or(raw_line);
@@ -553,8 +661,8 @@ impl Charmap {
                 .strip_prefix("0x")
                 .or_else(|| hex_clean.strip_prefix("0X"))
                 .unwrap_or(hex_clean);
-            let bytes = parse_hex_bytes(hex_clean).map_err(|msg| {
-                Error::Malformed(format!(".tbl line {}: {msg}", line_idx + 1))
+            let bytes = fk_parse_hex_bytes(hex_clean).map_err(|e| {
+                Error::Malformed(format!(".tbl line {}: {e}", line_idx + 1))
             })?;
             let text = unescape_tbl_value(val_part);
             if text.is_empty() {
@@ -563,16 +671,22 @@ impl Charmap {
                     line_idx + 1
                 )));
             }
-            cm.insert(bytes, text);
+            if let Some(&pos) = key_positions.get(&bytes) {
+                entries[pos].text = text;
+            } else {
+                key_positions.insert(bytes.clone(), entries.len());
+                entries.push(CharmapEntry::new(bytes, text));
+            }
         }
 
-        if cm.is_empty() {
+        if entries.is_empty() {
             return Err(Error::Malformed(
                 ".tbl file contains no valid HEX=TEXT entries".into(),
             ));
         }
 
-        Ok(cm)
+        let desc = format!("Custom .tbl charmap ({name})");
+        Self::from_entries(name, desc, entries, false, false)
     }
 
     /// Check if `bytes` starts with this charmap's string terminator, returning its byte length.
@@ -593,16 +707,17 @@ impl Charmap {
             return None;
         }
         let b0 = bytes[0] as usize;
+        let entries = self.inner.entries();
         if self.max_byte_len > 1 && self.has_multibyte_prefix[b0] {
             let max_try = self.max_byte_len.min(bytes.len());
             for len in (2..=max_try).rev() {
-                if let Some(text) = self.byte_to_text.get(&bytes[..len]) {
-                    return Some((text.clone(), len, true));
+                if let Some(&idx) = self.multibyte_entry.get(&bytes[..len]) {
+                    return Some((entries[idx].text.clone(), len, true));
                 }
             }
         }
-        if let Some(ref text) = self.single_byte_to_text[b0] {
-            return Some((text.to_string(), 1, true));
+        if let Some(idx) = self.single_byte_entry[b0] {
+            return Some((entries[idx].text.clone(), 1, true));
         }
         if self.utf16_le {
             if bytes.len() >= 2 {
@@ -611,18 +726,12 @@ impl Charmap {
                     return Some(("{END}".to_string(), 2, true));
                 }
                 if (0xD800..=0xDBFF).contains(&code) && bytes.len() >= 4 {
-                    let low = u16::from_le_bytes([bytes[2], bytes[3]]);
-                    if (0xDC00..=0xDFFF).contains(&low) {
-                        let cp = 0x1_0000
-                            + ((u32::from(code) - 0xD800) << 10)
-                            + (u32::from(low) - 0xDC00);
-                        if let Some(ch) = char::from_u32(cp) {
-                            return Some((ch.to_string(), 4, true));
-                        }
+                    if let Ok(s) = decode_utf16_le(&bytes[..4]) {
+                        return Some((s, 4, true));
                     }
                 }
-                if let Some(ch) = char::from_u32(u32::from(code)) {
-                    return Some((ch.to_string(), 2, true));
+                if let Ok(s) = decode_utf16_le(&bytes[..2]) {
+                    return Some((s, 2, true));
                 }
                 return Some((format!("<${:02X}{:02X}>", bytes[0], bytes[1]), 2, false));
             }
@@ -630,8 +739,8 @@ impl Charmap {
         }
         if self.shift_jis_fallback
             && bytes.len() >= 2
-            && is_sjis_lead(bytes[0])
-            && is_sjis_trail(bytes[1])
+            && is_shift_jis_lead(bytes[0])
+            && is_shift_jis_trail(bytes[1])
         {
             return Some((format!("<${:02X}{:02X}>", bytes[0], bytes[1]), 2, false));
         }
@@ -643,6 +752,11 @@ impl Charmap {
     /// Unmapped bytes are emitted as `<$XX>` (or `<$XXXX>` for unmapped 2-byte Shift-JIS kanji).
     #[must_use]
     pub fn decode(&self, bytes: &[u8]) -> String {
+        if !self.utf16_le && !self.shift_jis_fallback {
+            if let Ok(text) = self.inner.decode_text(bytes) {
+                return text;
+            }
+        }
         let mut out = String::new();
         let mut pos = 0usize;
         while pos < bytes.len() {
@@ -678,57 +792,68 @@ impl Charmap {
                         && hex_str.len().is_multiple_of(2)
                         && hex_str.bytes().all(|b| b.is_ascii_hexdigit())
                     {
-                        let raw = parse_hex_bytes(hex_str).map_err(Error::Malformed)?;
-                        out.extend_from_slice(&raw);
+                        for chunk in hex_str.as_bytes().chunks(32) {
+                            let chunk_str = std::str::from_utf8(chunk)
+                                .map_err(|_| Error::Malformed(format!("invalid hex {hex_str:?}")))?;
+                            out.extend_from_slice(&fk_parse_hex_bytes(chunk_str)?);
+                        }
                         pos += 2 + close_idx + 1;
                         continue;
                     }
                 }
             }
 
-            // Longest-match greedy lookup in text_to_bytes, bounded by first-byte max length.
-            let first_byte_max = self.text_first_byte_max_len[rest.as_bytes()[0] as usize];
-            let max_end = rest.len().min(first_byte_max);
-            let mut matched = None;
-            for end in (1..=max_end).rev() {
-                if !rest.is_char_boundary(end) {
-                    continue;
-                }
-                if let Some(bytes) = self.text_to_bytes.get(&rest[..end]) {
-                    matched = Some((bytes, end));
-                    break;
-                }
-            }
-
-            if let Some((bytes, consumed)) = matched {
-                out.extend_from_slice(bytes);
-                pos += consumed;
-            } else if self.utf16_le {
-                let ch = rest.chars().next().unwrap_or('\0');
-                let mut units = [0u16; 2];
-                for &u in ch.encode_utf16(&mut units).iter() {
-                    out.extend_from_slice(&u.to_le_bytes());
-                }
-                pos += ch.len_utf8();
+            // Find the next valid `<$...>` hex escape boundary so we can batch-encode the prefix.
+            let seg_end = next_hex_escape_offset(rest).unwrap_or(rest.len());
+            let segment = &rest[..seg_end];
+            if self.utf16_le {
+                encode_utf16_le_segment(segment, &mut out);
             } else {
-                let ch = rest.chars().next().unwrap_or('\0');
-                return Err(Error::Malformed(format!(
-                    "unmapped character {ch:?} at byte offset {pos} in charmap '{}'",
-                    self.name
-                )));
+                let encoded = self.inner.encode_without_terminator(segment).map_err(|e| {
+                    Error::Malformed(format!(
+                        "encode failed in charmap '{}' at byte offset {pos}: {e}",
+                        self.name
+                    ))
+                })?;
+                out.extend_from_slice(&encoded);
             }
+            pos += seg_end;
         }
 
         Ok(out)
     }
 }
 
-fn is_sjis_lead(b: u8) -> bool {
-    (0x81..=0x9F).contains(&b) || (0xE0..=0xEF).contains(&b)
+fn next_hex_escape_offset(s: &str) -> Option<usize> {
+    let mut search_from = 0usize;
+    while let Some(rel) = s[search_from..].find("<$") {
+        let start = search_from + rel;
+        let after = &s[start + 2..];
+        if let Some(close_idx) = after.find('>') {
+            let hex_str = &after[..close_idx];
+            if !hex_str.is_empty()
+                && hex_str.len().is_multiple_of(2)
+                && hex_str.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return Some(start);
+            }
+        }
+        search_from = start + 2;
+    }
+    None
 }
 
-fn is_sjis_trail(b: u8) -> bool {
-    (0x40..=0x7E).contains(&b) || (0x80..=0xFC).contains(&b)
+fn encode_utf16_le_segment(mut segment: &str, out: &mut Vec<u8>) {
+    while let Some(idx) = segment.find("{END}") {
+        if idx > 0 {
+            out.extend_from_slice(&encode_utf16_le(&segment[..idx]));
+        }
+        out.extend_from_slice(&[0x00, 0x00]);
+        segment = &segment[idx + 5..];
+    }
+    if !segment.is_empty() {
+        out.extend_from_slice(&encode_utf16_le(segment));
+    }
 }
 
 fn parse_signed_offset(s: &str) -> Result<i16> {
@@ -748,22 +873,6 @@ fn parse_signed_offset(s: &str) -> Result<i16> {
             .map_err(|_| Error::Malformed(format!("invalid integer offset {s:?}")))?
     };
     Ok(if neg { -mag } else { mag })
-}
-
-fn parse_hex_bytes(hex: &str) -> std::result::Result<Vec<u8>, String> {
-    if hex.is_empty() || !hex.len().is_multiple_of(2) {
-        return Err(format!(
-            "hex key {hex:?} must be a non-empty even-length hex string"
-        ));
-    }
-    let mut out = Vec::with_capacity(hex.len() / 2);
-    for pair in hex.as_bytes().as_chunks::<2>().0 {
-        let s = std::str::from_utf8(pair).map_err(|_| format!("non-ASCII hex key {hex:?}"))?;
-        let byte =
-            u8::from_str_radix(s, 16).map_err(|_| format!("invalid hex byte {s:?} in {hex:?}"))?;
-        out.push(byte);
-    }
-    Ok(out)
 }
 
 fn unescape_tbl_value(val: &str) -> String {

@@ -91,18 +91,20 @@ pub fn decode_hex_bytes(raw: &str) -> Result<Vec<u8>, String> {
         .chars()
         .filter(|c| !c.is_ascii_whitespace() && *c != '_' && *c != ':' && *c != '-')
         .collect();
-    if !cleaned.len().is_multiple_of(2) {
+    if cleaned.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !cleaned.is_ascii() || !cleaned.len().is_multiple_of(2) {
         return Err(format!(
             "hex byte value {raw:?} must have an even number of hex digits"
         ));
     }
     let mut out = Vec::with_capacity(cleaned.len() / 2);
-    let (pairs, _) = cleaned.as_bytes().as_chunks::<2>();
-    for pair in pairs {
-        let pair_str = std::str::from_utf8(pair).map_err(|_| format!("invalid hex {raw:?}"))?;
-        let byte = u8::from_str_radix(pair_str, 16)
-            .map_err(|_| format!("invalid hex byte {pair_str:?} in {raw:?}"))?;
-        out.push(byte);
+    for chunk in cleaned.as_bytes().chunks(32) {
+        let chunk_str = std::str::from_utf8(chunk).map_err(|_| format!("invalid hex {raw:?}"))?;
+        let bytes = formatkit_layout::parse_hex_bytes(chunk_str)
+            .map_err(|e| format!("invalid hex byte in {raw:?}: {e}"))?;
+        out.extend_from_slice(&bytes);
     }
     Ok(out)
 }

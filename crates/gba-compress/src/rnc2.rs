@@ -12,8 +12,12 @@
 //! - Compressed body (`src[18..18 + comp_size]`): interleaved MSB-first 8-bit control bitbuffer
 //!   and raw literal / distance-low bytes, starting with 2 discarded dummy bits.
 
+use formatkit_codec::rnc::{rnc2_decompress_with_limit, rnc2_identifies, Rnc2Header as FkRnc2Header};
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{Error, Result};
+
+/// Compute the standard RNC CRC-16 (polynomial `0xA001`, reflected, initial value `0`).
+pub use formatkit_codec::rnc::rnc_crc16;
 
 /// 4-byte magic tag for Rob Northen Compression Method 2 streams.
 pub const MAGIC_RNC2: [u8; 4] = *b"RNC\x02";
@@ -26,9 +30,6 @@ pub const RNC2_MAX_OUTPUT: usize = 0x0040_0000;
 
 /// Maximum accepted compressed bitstream size (4 MiB).
 pub const RNC2_MAX_COMP: usize = 0x0040_0000;
-
-/// Tight cap on initial output buffer pre-allocation before streaming growth.
-const RNC2_INITIAL_CAP_LIMIT: usize = 64 * 1024;
 
 /// Parsed 18-byte big-endian `RNC\x02` stream header.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +46,19 @@ pub struct Rnc2Header {
     pub leeway: u8,
     /// Chunk count byte.
     pub chunks: u8,
+}
+
+impl From<FkRnc2Header> for Rnc2Header {
+    fn from(h: FkRnc2Header) -> Self {
+        Self {
+            uncomp_size: h.unpacked_size,
+            comp_size: h.packed_size,
+            uncomp_crc: h.unpacked_crc16,
+            comp_crc: h.packed_crc16,
+            leeway: h.leeway,
+            chunks: h.chunks,
+        }
+    }
 }
 
 impl Rnc2Header {
@@ -64,38 +78,6 @@ pub struct Rnc2Stats {
     pub consumed: usize,
     /// Exact decoded output byte length (`uncomp_size`).
     pub decoded: usize,
-}
-
-const fn make_rnc_crc16_table() -> [u16; 256] {
-    let mut table = [0u16; 256];
-    let mut i = 0usize;
-    while i < 256 {
-        let mut crc = i as u16;
-        let mut bit = 0;
-        while bit < 8 {
-            if (crc & 1) != 0 {
-                crc = (crc >> 1) ^ 0xA001;
-            } else {
-                crc >>= 1;
-            }
-            bit += 1;
-        }
-        table[i] = crc;
-        i += 1;
-    }
-    table
-}
-
-const RNC_CRC16_TABLE: [u16; 256] = make_rnc_crc16_table();
-
-/// Compute the standard RNC CRC-16 (polynomial `0xA001`, reflected, initial value `0`).
-#[must_use]
-pub fn rnc_crc16(data: &[u8]) -> u16 {
-    let mut crc = 0u16;
-    for &b in data {
-        crc = (crc >> 8) ^ RNC_CRC16_TABLE[((crc ^ u16::from(b)) & 0xFF) as usize];
-    }
-    crc
 }
 
 /// Parse and validate an 18-byte big-endian `RNC\x02` header at `input[0..18]`.
@@ -145,7 +127,7 @@ pub fn parse_rnc2_header(input: &[u8]) -> Result<Rnc2Header> {
     })
 }
 
-/// Fast structural + compressed CRC-16 detector for an `RNC\x02` stream at `input[0..]`.
+/// Fast structural + CRC-16 detector for an `RNC\x02` stream at `input[0..]`.
 #[must_use]
 pub fn detect_rnc2(input: &[u8]) -> bool {
     let Ok(header) = parse_rnc2_header(input) else {
@@ -154,81 +136,10 @@ pub fn detect_rnc2(input: &[u8]) -> bool {
     let Some(total) = header.total_size() else {
         return false;
     };
-    if total > input.len() {
+    let Some(framed) = input.get(..total) else {
         return false;
-    }
-    rnc_crc16(&input[RNC2_HEADER_LEN..total]) == header.comp_crc
-}
-
-/// Interleaved MSB-first bit reader over `src[pos..end]`.
-struct Rnc2BitReader<'a> {
-    src: &'a [u8],
-    pos: usize,
-    end: usize,
-    bitbuf: u8,
-    bits_left: u8,
-}
-
-impl<'a> Rnc2BitReader<'a> {
-    fn new(src: &'a [u8], start: usize, end: usize) -> Self {
-        Self {
-            src,
-            pos: start,
-            end,
-            bitbuf: 0,
-            bits_left: 0,
-        }
-    }
-
-    #[inline]
-    fn get_bit(&mut self) -> Result<usize> {
-        if self.bits_left == 0 {
-            if self.pos >= self.end {
-                return Err(Error::Truncated {
-                    offset: self.pos,
-                    needed: 1,
-                    available: 0,
-                });
-            }
-            self.bitbuf = self.src[self.pos];
-            self.pos += 1;
-            self.bits_left = 8;
-        }
-        self.bits_left -= 1;
-        Ok(usize::from((self.bitbuf >> self.bits_left) & 1))
-    }
-
-    #[inline]
-    fn read_byte(&mut self) -> Result<u8> {
-        if self.pos >= self.end {
-            return Err(Error::Truncated {
-                offset: self.pos,
-                needed: 1,
-                available: 0,
-            });
-        }
-        let b = self.src[self.pos];
-        self.pos += 1;
-        Ok(b)
-    }
-
-    #[inline]
-    fn read_slice(&mut self, len: usize) -> Result<&'a [u8]> {
-        let next = self.pos.checked_add(len).ok_or(Error::InvalidField {
-            what: "rnc2_literal_block_offset_overflow",
-            value: len as u64,
-        })?;
-        if next > self.end {
-            return Err(Error::Truncated {
-                offset: self.pos,
-                needed: len,
-                available: self.end.saturating_sub(self.pos),
-            });
-        }
-        let slice = &self.src[self.pos..next];
-        self.pos = next;
-        Ok(slice)
-    }
+    };
+    rnc2_identifies(framed)
 }
 
 /// Decode an `RNC\x02` stream starting at `input[0]`, verifying both compressed and uncompressed
@@ -260,163 +171,25 @@ pub fn decode_rnc2_with_stats(
         what: "rnc2_total_size_overflow",
         value: u64::from(header.comp_size),
     })?;
-    if end > input.len() {
-        return Err(Error::Truncated {
-            offset: RNC2_HEADER_LEN,
-            needed: comp_size,
-            available: input.len().saturating_sub(RNC2_HEADER_LEN),
-        });
-    }
+    let framed = input.get(..end).ok_or(Error::Truncated {
+        offset: RNC2_HEADER_LEN,
+        needed: comp_size,
+        available: input.len().saturating_sub(RNC2_HEADER_LEN),
+    })?;
 
-    let actual_comp_crc = rnc_crc16(&input[RNC2_HEADER_LEN..end]);
-    if actual_comp_crc != header.comp_crc {
-        return Err(Error::Malformed(format!(
-            "RNC2 compressed CRC-16 mismatch: expected 0x{:04X}, got 0x{:04X}",
-            header.comp_crc, actual_comp_crc
-        )));
-    }
-
-    let initial_cap = uncomp_size
-        .min(comp_size.saturating_mul(16))
-        .min(RNC2_INITIAL_CAP_LIMIT);
-    let mut out = Vec::with_capacity(initial_cap);
-    let mut reader = Rnc2BitReader::new(input, RNC2_HEADER_LEN, end);
-
-    // Discard initial 2 dummy bits.
-    let _ = reader.get_bit()?;
-    let _ = reader.get_bit()?;
-
-    loop {
-        while reader.get_bit()? == 0 {
-            if out.len() >= uncomp_size {
-                return Err(Error::Malformed(format!(
-                    "RNC2 literal overflow past declared uncomp_size {uncomp_size}"
-                )));
-            }
-            out.push(reader.read_byte()?);
-        }
-
-        let mut length: usize = 2;
-        let mut dist_hi: usize = 0;
-        let decode_dist_hi: bool;
-
-        if reader.get_bit()? == 0 {
-            length = (length << 1) | reader.get_bit()?; // 4 or 5
-            if reader.get_bit()? == 1 {
-                length -= 1;
-                length = (length << 1) | reader.get_bit()?; // 6..=9
-                if length == 9 {
-                    let mut n4 = 0usize;
-                    for _ in 0..4 {
-                        n4 = (n4 << 1) | reader.get_bit()?;
-                    }
-                    let lit_len = (n4 + 3) * 4; // 12..=72
-                    let next_out = out.len().checked_add(lit_len).ok_or(Error::InvalidField {
-                        what: "rnc2_output_overflow",
-                        value: lit_len as u64,
-                    })?;
-                    if next_out > uncomp_size {
-                        return Err(Error::Malformed(format!(
-                            "RNC2 raw literal block ({lit_len} B) overflows uncomp_size {uncomp_size}"
-                        )));
-                    }
-                    out.extend_from_slice(reader.read_slice(lit_len)?);
-                    continue;
-                }
-            }
-            decode_dist_hi = true;
-        } else if reader.get_bit()? == 0 {
-            // Short length-2 match with 8-bit distance (dist_hi = 0).
-            decode_dist_hi = false;
-        } else {
-            length += 1; // 3
-            if reader.get_bit()? == 0 {
-                decode_dist_hi = true;
-            } else {
-                let b = usize::from(reader.read_byte()?);
-                if b == 0 {
-                    // Chunk or stream boundary.
-                    if reader.get_bit()? == 1 {
-                        continue;
-                    }
-                    break;
-                }
-                length = b + 8;
-                decode_dist_hi = true;
-            }
-        }
-
-        if decode_dist_hi && reader.get_bit()? == 1 {
-            dist_hi = (dist_hi << 1) | reader.get_bit()?;
-            if reader.get_bit()? == 1 {
-                dist_hi = ((dist_hi << 1) | reader.get_bit()?) | 4;
-                if reader.get_bit()? == 0 {
-                    dist_hi = (dist_hi << 1) | reader.get_bit()?;
-                }
-            } else if dist_hi == 0 {
-                dist_hi = 2 | reader.get_bit()?;
-            }
-        }
-
-        let dist = (dist_hi << 8) + usize::from(reader.read_byte()?) + 1;
-        if dist > out.len() {
-            return Err(Error::Malformed(format!(
-                "RNC2 invalid back-reference dist={dist} > produced={}",
-                out.len()
-            )));
-        }
-        let next_out = out.len().checked_add(length).ok_or(Error::InvalidField {
-            what: "rnc2_match_output_overflow",
-            value: length as u64,
-        })?;
-        if next_out > uncomp_size {
-            return Err(Error::Malformed(format!(
-                "RNC2 match ({length} B) overflows uncomp_size {uncomp_size}"
-            )));
-        }
-
-        if dist == 1 {
-            let fill = out[out.len() - 1];
-            out.resize(next_out, fill);
-        } else {
-            let start = out.len() - dist;
-            for copy_pos in (start..).take(length) {
-                let b = out[copy_pos];
-                out.push(b);
-            }
-        }
-    }
-
-    if out.len() != uncomp_size {
-        return Err(Error::Malformed(format!(
-            "RNC2 decoded size mismatch: expected {uncomp_size}, got {}",
-            out.len()
-        )));
-    }
-
-    let actual_uncomp_crc = rnc_crc16(&out);
-    if actual_uncomp_crc != header.uncomp_crc {
-        return Err(Error::Malformed(format!(
-            "RNC2 uncompressed CRC-16 mismatch: expected 0x{:04X}, got 0x{:04X}",
-            header.uncomp_crc, actual_uncomp_crc
-        )));
-    }
-
+    let fk_header = FkRnc2Header::parse(framed)
+        .ok_or_else(|| Error::Malformed("invalid RNC2 envelope".into()))?;
+    let outcome = rnc2_decompress_with_limit(framed, max_output)?;
+    let header = Rnc2Header::from(fk_header);
     let stats = Rnc2Stats {
         header,
-        consumed: end,
-        decoded: uncomp_size,
+        consumed: outcome.consumed,
+        decoded: outcome.bytes.len(),
     };
-    Ok((
-        DecodeOutcome {
-            bytes: out,
-            consumed: end,
-        },
-        stats,
-    ))
+    Ok((outcome, stats))
 }
 
-/// Interleaved MSB-first bit writer matching [`Rnc2BitReader`]'s refill order.
+/// Interleaved MSB-first bit writer matching the RNC2 bitstream refill order.
 struct Rnc2BitWriter {
     body: Vec<u8>,
     bitbuf_idx: usize,

@@ -11,6 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use formatkit_patch::bps::BpsSpliceOptions;
 use formatkit_patch::ips::{ApplyOptions as IpsApplyOptions, Patch as IpsPatch};
 use formatkit_pixel::{nearest_palette_index, PaletteDistanceMetric};
 use gba_compress::{decode_huffman, decode_lz77, decode_rle, DEFAULT_MAX_OUTPUT};
@@ -26,8 +27,9 @@ use gba_rom::{
 use serde::{Deserialize, Serialize};
 
 use crate::asset_map::{
-    decode_compressed_slice, encode_compressed_slice, is_schema_entry, schema_entry_params,
-    sha256_hex, AssetEntry, AssetMap, MappingKind,
+    asset_value_as_str, asset_value_as_u64, decode_compressed_slice, encode_compressed_slice,
+    is_schema_entry, schema_entry_params, sha256_hex, AssetEntry, AssetMap, AssetMapValue,
+    MappingKind,
 };
 use crate::schema_data::{patch_schema_json, verify_schema_data};
 use crate::strings_bundle::{patch_strings_bundle, StringsBundle};
@@ -397,7 +399,7 @@ fn param_usize(entry: &AssetEntry, key: &str) -> Option<usize> {
         .as_ref()
         .and_then(|m| m.params.as_ref())
         .and_then(|p| p.get(key))
-        .and_then(|v| v.as_u64())
+        .and_then(asset_value_as_u64)
         .map(|n| n as usize)
 }
 
@@ -512,23 +514,28 @@ fn parse_free_tiles(entry: &AssetEntry, tile_count: usize) -> Option<Vec<usize>>
         .params
         .as_ref()?
         .get("free_tiles")?;
-    let arr = val.as_array()?;
+    let AssetMapValue::Array(arr) = val else {
+        return None;
+    };
     let mut slots = Vec::new();
     for item in arr {
-        if let Some(n) = item.as_u64() {
+        if let Some(n) = asset_value_as_u64(item) {
             let idx = n as usize;
             if idx < tile_count {
                 slots.push(idx);
             }
-        } else if let Some(obj) = item.as_object() {
-            let first = obj.get("first").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
-            let count = obj.get("count").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+        } else if let AssetMapValue::Object(obj) = item {
+            let first = obj.get("first").and_then(asset_value_as_u64).unwrap_or(0) as usize;
+            let count = obj.get("count").and_then(asset_value_as_u64).unwrap_or(0) as usize;
             for idx in first..first.saturating_add(count).min(tile_count) {
                 slots.push(idx);
             }
-        } else if let Some(pair) = item.as_array() {
+        } else if let AssetMapValue::Array(pair) = item {
             if pair.len() == 2 {
-                if let (Some(f), Some(c)) = (pair[0].as_u64(), pair[1].as_u64()) {
+                if let (Some(f), Some(c)) = (
+                    asset_value_as_u64(&pair[0]),
+                    asset_value_as_u64(&pair[1]),
+                ) {
                     let first = f as usize;
                     let count = c as usize;
                     for idx in first..first.saturating_add(count).min(tile_count) {
@@ -552,19 +559,19 @@ fn consume_free_tiles_in_map(map: &mut AssetMap, tileset_id: &str, consumed: &BT
     let Some(params) = entry.mapping.as_mut().and_then(|m| m.params.as_mut()) else {
         return;
     };
-    let Some(existing) = params.get("free_tiles").and_then(|v| v.as_array()) else {
+    let Some(AssetMapValue::Array(existing)) = params.get("free_tiles") else {
         return;
     };
     let mut remaining: Vec<usize> = Vec::new();
     for item in existing {
-        if let Some(n) = item.as_u64() {
+        if let Some(n) = asset_value_as_u64(item) {
             let idx = n as usize;
             if !consumed.contains(&idx) {
                 remaining.push(idx);
             }
-        } else if let Some(obj) = item.as_object() {
-            let first = obj.get("first").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
-            let count = obj.get("count").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+        } else if let AssetMapValue::Object(obj) = item {
+            let first = obj.get("first").and_then(asset_value_as_u64).unwrap_or(0) as usize;
+            let count = obj.get("count").and_then(asset_value_as_u64).unwrap_or(0) as usize;
             for idx in first..first.saturating_add(count) {
                 if !consumed.contains(&idx) {
                     remaining.push(idx);
@@ -581,17 +588,23 @@ fn consume_free_tiles_in_map(map: &mut AssetMap, tileset_id: &str, consumed: &BT
         let mut ranges = Vec::new();
         let mut start = remaining[0];
         let mut prev = remaining[0];
+        let make_range = |first: usize, count: usize| {
+            let mut m = BTreeMap::new();
+            m.insert("first".to_string(), AssetMapValue::UInt(first as u64));
+            m.insert("count".to_string(), AssetMapValue::UInt(count as u64));
+            AssetMapValue::Object(m)
+        };
         for &idx in &remaining[1..] {
             if idx == prev + 1 {
                 prev = idx;
             } else {
-                ranges.push(serde_json::json!({ "first": start, "count": prev - start + 1 }));
+                ranges.push(make_range(start, prev - start + 1));
                 start = idx;
                 prev = idx;
             }
         }
-        ranges.push(serde_json::json!({ "first": start, "count": prev - start + 1 }));
-        params.insert("free_tiles".to_string(), serde_json::Value::Array(ranges));
+        ranges.push(make_range(start, prev - start + 1));
+        params.insert("free_tiles".to_string(), AssetMapValue::Array(ranges));
     }
 }
 
@@ -1127,54 +1140,63 @@ fn apply_code_mods_with_base(
                             }
                             Err(direct_err) if before.as_slice() != base_rom => {
                                 // BPS source CRC failed after earlier edits: apply against `base_rom`
-                                // and splice changed spans onto the working ROM.
-                                let bps_target = patch.apply(base_rom, max_out).map_err(|_| {
-                                    format!("{tag}: BPS apply failed: {direct_err}")
-                                })?;
-                                if bps_target.len() < HEADER_SIZE {
+                                // and splice changed spans onto the working ROM via FormatKit.
+                                if patch.target_size < HEADER_SIZE {
                                     return Err(format!(
                                         "{tag}: patched ROM size {} is smaller than GBA header ({HEADER_SIZE})",
-                                        bps_target.len()
+                                        patch.target_size
                                     ));
                                 }
-                                if bps_target.len() < before.len() {
+                                if patch.target_size < before.len() {
                                     return Err(format!(
                                         "{tag}: BPS base-ROM splice cannot shrink ROM from {} to {} bytes",
                                         before.len(),
-                                        bps_target.len()
+                                        patch.target_size
                                     ));
                                 }
-                                let spans = diff_spans_excluding_header_checksum(base_rom, &bps_target);
-                                if !allow_overlap {
-                                    for &(cs, ce) in &spans {
-                                        for (asset_id, as_, ae) in prior_asset_spans {
-                                            if ranges_overlap((cs, ce), (*as_, *ae)) {
-                                                return Err(format!(
-                                                    "{tag}: byte-range collision during BPS splice ({cs:#x}..{ce:#x}) with asset {asset_id:?} ({as_:#x}..{ae:#x}); \
-                                                     pass --allow-overlap to permit overlapping writes"
-                                                ));
-                                            }
+                                let ignored_checksum = GBA_CHECKSUM_OFFSET..GBA_CHECKSUM_OFFSET + 1;
+                                let excluded: Vec<std::ops::Range<usize>> = if allow_overlap {
+                                    Vec::new()
+                                } else {
+                                    prior_asset_spans
+                                        .iter()
+                                        .map(|(_, s, e)| *s..*e)
+                                        .chain(
+                                            reports.iter().flat_map(|prev| {
+                                                prev.spans.iter().map(|&(s, e)| s..e)
+                                            }),
+                                        )
+                                        .collect()
+                                };
+                                let report = patch
+                                    .splice_against_base_with(
+                                        base_rom,
+                                        &before,
+                                        BpsSpliceOptions {
+                                            excluded: &excluded,
+                                            ignored: std::slice::from_ref(&ignored_checksum),
+                                            reject_target_conflicts: !allow_overlap,
+                                        },
+                                        max_out,
+                                    )
+                                    .map_err(|e| {
+                                        let msg = e.to_string();
+                                        if msg.contains("overlaps excluded range")
+                                            || msg.contains("conflict")
+                                        {
+                                            format!(
+                                                "{tag}: byte-range collision during BPS splice: {msg}; \
+                                                 pass --allow-overlap to permit overlapping writes"
+                                            )
+                                        } else {
+                                            format!("{tag}: BPS apply failed: {direct_err} ({msg})")
                                         }
-                                        for prev in &reports {
-                                            for &(ps, pe) in &prev.spans {
-                                                if ranges_overlap((cs, ce), (ps, pe)) {
-                                                    return Err(format!(
-                                                        "{tag}: byte-range collision during BPS splice ({cs:#x}..{ce:#x}) with code mod {:?} ({ps:#x}..{pe:#x}); \
-                                                         pass --allow-overlap to permit overlapping writes",
-                                                        prev.label
-                                                    ));
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                if bps_target.len() > rom.len() {
-                                    rom.extend_from_slice(&bps_target[rom.len()..]);
-                                }
-                                for &(s, e) in &spans {
-                                    rom[s..e].copy_from_slice(&bps_target[s..e]);
-                                }
-                                let bytes_written: usize = spans.iter().map(|(s, e)| e - s).sum();
+                                    })?;
+                                let spans: Vec<(usize, usize)> =
+                                    report.spans.iter().map(|s| (s.start, s.end)).collect();
+                                let bytes_written: usize =
+                                    spans.iter().map(|(s, e)| e - s).sum();
+                                *rom = report.bytes;
                                 reports.push(CodeModReport {
                                     label: tag,
                                     kind: "bps",
@@ -1383,7 +1405,7 @@ fn apply_one_asset_replacement(
                     m.params
                         .as_ref()
                         .and_then(|p| p.get("codec"))
-                        .and_then(|v| v.as_str())
+                        .and_then(asset_value_as_str)
                         .unwrap_or("lz77")
                 });
             let decoded_buf;
@@ -1403,9 +1425,9 @@ fn apply_one_asset_replacement(
                 ));
             }
             let body = &old_slice[header_bytes..old_slice.len() - trailer_bytes];
-            let patched_body = patch_schema_json(schema_val, body, val)
+            let patched_body = patch_schema_json(&schema_val, body, val)
                 .map_err(|e| format!("{}: {e}", rep.id))?;
-            verify_schema_data(schema_val, &patched_body)
+            verify_schema_data(&schema_val, &patched_body)
                 .map_err(|e| format!("{}: post-patch verification failed: {e}", rep.id))?;
             let mut framed =
                 Vec::with_capacity(header_bytes + patched_body.len() + trailer_bytes);
@@ -1450,7 +1472,7 @@ fn apply_one_asset_replacement(
                         .params
                         .as_ref()
                         .and_then(|p| p.get("codec"))
-                        .and_then(|v| v.as_str())
+                        .and_then(asset_value_as_str)
                         .or_else(|| {
                             entry
                                 .format_id
@@ -1788,18 +1810,18 @@ mod tests {
             rom[tm_off + i * 2..tm_off + i * 2 + 2].copy_from_slice(&e.to_u16().to_le_bytes());
         }
 
-        let mut tm_params = serde_json::Map::new();
-        tm_params.insert("width".into(), serde_json::json!(2));
-        tm_params.insert("height".into(), serde_json::json!(2));
+        let mut tm_params = BTreeMap::new();
+        tm_params.insert("width".into(), AssetMapValue::UInt(2));
+        tm_params.insert("height".into(), AssetMapValue::UInt(2));
         let mut tm_rels = BTreeMap::new();
         tm_rels.insert("tiles".into(), StringOrVec::One("tiles_0".into()));
         tm_rels.insert("palette".into(), StringOrVec::One("pal_0".into()));
 
-        let mut ts_params = serde_json::Map::new();
-        ts_params.insert("bpp".into(), serde_json::json!(4));
+        let mut ts_params = BTreeMap::new();
+        ts_params.insert("bpp".into(), AssetMapValue::UInt(4));
         ts_params.insert(
             "free_tiles".into(),
-            serde_json::json!([{ "first": 2, "count": 2 }]),
+            AssetMapValue::from_json(&serde_json::json!([{ "first": 2, "count": 2 }])),
         );
 
         let map = AssetMap {
@@ -1829,7 +1851,7 @@ mod tests {
                     status: AssetStatus::Mapped,
                     format_id: Some("gfx.gba-palette".into()),
                     entropy: None,
-                    code_refs: Vec::new(),
+                    code_refs: None,
                     references: Vec::new(),
                     mapping: None,
                     verified: None,
@@ -1845,7 +1867,7 @@ mod tests {
                     status: AssetStatus::Mapped,
                     format_id: Some("gfx.gba-tiles-4bpp".into()),
                     entropy: None,
-                    code_refs: Vec::new(),
+                    code_refs: None,
                     references: Vec::new(),
                     mapping: Some(AssetMapping {
                         kind: MappingKind::RawImage,
@@ -1854,8 +1876,10 @@ mod tests {
                         paired_with: None,
                         relations: BTreeMap::new(),
                         inner_format: None,
+                        codec: None,
                         opaque_class: None,
                         evidence: None,
+                        notes: None,
                     }),
                     verified: None,
                 },
@@ -1870,7 +1894,7 @@ mod tests {
                     status: AssetStatus::Mapped,
                     format_id: Some("gfx.gba-tilemap".into()),
                     entropy: None,
-                    code_refs: Vec::new(),
+                    code_refs: None,
                     references: Vec::new(),
                     mapping: Some(AssetMapping {
                         kind: MappingKind::RawImage,
@@ -1879,8 +1903,10 @@ mod tests {
                         paired_with: None,
                         relations: tm_rels,
                         inner_format: None,
+                        codec: None,
                         opaque_class: None,
                         evidence: None,
+                        notes: None,
                     }),
                     verified: None,
                 },
@@ -1970,7 +1996,7 @@ mod tests {
             .unwrap()
             .get("free_tiles")
             .unwrap();
-        assert_eq!(ft, &serde_json::json!([{ "first": 3, "count": 1 }]));
+        assert_eq!(ft.to_json(), serde_json::json!([{ "first": 3, "count": 1 }]));
     }
 
     #[test]
@@ -2142,11 +2168,11 @@ mod tests {
             }
         });
 
-        let mut params = serde_json::Map::new();
-        params.insert("codec".to_string(), serde_json::json!("at4p"));
-        params.insert("header_bytes".to_string(), serde_json::json!(4));
-        params.insert("trailer_bytes".to_string(), serde_json::json!(2));
-        params.insert("schema".to_string(), schema_json);
+        let mut params = BTreeMap::new();
+        params.insert("codec".to_string(), AssetMapValue::String("at4p".to_string()));
+        params.insert("header_bytes".to_string(), AssetMapValue::UInt(4));
+        params.insert("trailer_bytes".to_string(), AssetMapValue::UInt(2));
+        params.insert("schema".to_string(), AssetMapValue::from_json(&schema_json));
 
         let map = AssetMap {
             schema: crate::asset_map::ASSET_MAP_SCHEMA.to_string(),
@@ -2174,7 +2200,7 @@ mod tests {
                 status: AssetStatus::Mapped,
                 format_id: Some(FORMAT_ID_DATA_SCHEMA.to_string()),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: Vec::new(),
                 mapping: Some(AssetMapping {
                     kind: MappingKind::Compressed,
@@ -2182,9 +2208,11 @@ mod tests {
                     paired_with: None,
                     relations: std::collections::BTreeMap::new(),
                     params: Some(params),
+                    codec: None,
                     opaque_class: None,
                     schema_ref: None,
                     evidence: None,
+                    notes: None,
                 }),
                 verified: Some(true),
             }],
@@ -2240,8 +2268,8 @@ mod tests {
             let off = 0x400usize;
             rom[off..off + comp.len()].copy_from_slice(&comp);
 
-            let mut params = serde_json::Map::new();
-            params.insert("codec".to_string(), serde_json::json!(codec));
+            let mut params = BTreeMap::new();
+            params.insert("codec".to_string(), AssetMapValue::String(codec.to_string()));
 
             let map = AssetMap {
                 schema: crate::asset_map::ASSET_MAP_SCHEMA.to_string(),
@@ -2269,7 +2297,7 @@ mod tests {
                     status: AssetStatus::Mapped,
                     format_id: None,
                     entropy: None,
-                    code_refs: Vec::new(),
+                    code_refs: None,
                     references: Vec::new(),
                     mapping: Some(AssetMapping {
                         kind: MappingKind::Compressed,
@@ -2277,9 +2305,11 @@ mod tests {
                         paired_with: None,
                         relations: std::collections::BTreeMap::new(),
                         params: Some(params),
+                        codec: None,
                         opaque_class: None,
                         schema_ref: None,
                         evidence: None,
+                        notes: None,
                     }),
                     verified: Some(true),
                 }],
@@ -2366,10 +2396,10 @@ mod tests {
                 ]
             }
         });
-        let mut params = serde_json::Map::new();
-        params.insert("schema".to_string(), schema);
-        params.insert("header_bytes".to_string(), serde_json::json!(2));
-        params.insert("trailer_bytes".to_string(), serde_json::json!(1));
+        let mut params = BTreeMap::new();
+        params.insert("schema".to_string(), AssetMapValue::from_json(&schema));
+        params.insert("header_bytes".to_string(), AssetMapValue::UInt(2));
+        params.insert("trailer_bytes".to_string(), AssetMapValue::UInt(1));
         // Deliberately omit `codec` to verify default `"lz77"` instead of `"gba.data.schema"`.
 
         let map = AssetMap {
@@ -2398,7 +2428,7 @@ mod tests {
                 status: AssetStatus::Mapped,
                 format_id: Some(crate::schema_data::FORMAT_ID_DATA_SCHEMA.to_string()),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: vec![crate::asset_map::PointerReference {
                     at: ptr_off as u64,
                     width: 4,
@@ -2415,9 +2445,11 @@ mod tests {
                     paired_with: None,
                     relations: std::collections::BTreeMap::new(),
                     params: Some(params),
+                    codec: None,
                     opaque_class: None,
                     schema_ref: None,
                     evidence: None,
+                    notes: None,
                 }),
                 verified: Some(true),
             }],

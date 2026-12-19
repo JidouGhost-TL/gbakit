@@ -86,32 +86,19 @@ pub fn encode_act_palette(palette: &[[u8; 4]]) -> Vec<u8> {
 /// For a 16-color palette, renders a 256x16 swatch image (16 swatches of 16x16 pixels).
 /// For a 256-color palette, renders a 256x256 swatch image (16x16 grid of 16x16 pixels).
 pub fn render_palette_swatch_rgba(palette: &[[u8; 4]]) -> (u32, u32, Vec<u8>) {
-    let is_16 = palette.len() <= 16;
-    let (width, height, cols, rows) = if is_16 {
-        (256u32, 16u32, 16usize, 1usize)
+    let layout = formatkit_pixel::palette::PaletteSwatchLayout::new(16, 16)
+        .with_background([0, 0, 0, 255]);
+    let target_len = if palette.len() <= 16 { 16 } else { 256 };
+    let img = if palette.len() == target_len {
+        formatkit_pixel::palette::render_palette_swatch(palette, layout)
     } else {
-        (256u32, 256u32, 16usize, 16usize)
-    };
-
-    let swatch_size = 16usize;
-    let mut rgba = vec![0u8; (width as usize) * (height as usize) * 4];
-
-    for r in 0..rows {
-        for c in 0..cols {
-            let color_idx = r * cols + c;
-            let col = palette.get(color_idx).copied().unwrap_or([0, 0, 0, 255]);
-            for sy in 0..swatch_size {
-                let py = r * swatch_size + sy;
-                for sx in 0..swatch_size {
-                    let px = c * swatch_size + sx;
-                    let out_idx = (py * (width as usize) + px) * 4;
-                    rgba[out_idx..out_idx + 4].copy_from_slice(&col);
-                }
-            }
-        }
+        let mut padded = [[0u8, 0, 0, 255]; 256];
+        let copy_len = palette.len().min(target_len);
+        padded[..copy_len].copy_from_slice(&palette[..copy_len]);
+        formatkit_pixel::palette::render_palette_swatch(&padded[..target_len], layout)
     }
-
-    (width, height, rgba)
+    .expect("16x16 palette swatch layout is always valid");
+    (img.width, img.height, img.rgba)
 }
 
 // -----------------------------------------------------------------------------

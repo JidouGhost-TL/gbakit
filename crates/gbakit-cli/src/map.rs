@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use clap::Subcommand;
 use formatkit_patch::ips;
 use gbakit::asset_map::{
-    decode_compressed_slice, encode_compressed_slice, export_assets_with_map, generate_asset_map,
-    is_schema_entry, render_asset_map_markdown, schema_entry_params, verify_asset_map, AssetMap,
-    AssetStatus, GenerateOptions, MappingKind,
+    asset_value_as_str, decode_compressed_slice, encode_compressed_slice, export_assets_with_map,
+    generate_asset_map, is_schema_entry, render_asset_map_markdown, schema_entry_params,
+    verify_asset_map, AssetMap, AssetStatus, GenerateOptions, MappingKind,
 };
 use gbakit::gfx::decode_image_rgba;
 use gbakit::replace_batch::{
@@ -472,7 +472,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                             .params
                             .as_ref()
                             .and_then(|p| p.get("codec"))
-                            .and_then(|v| v.as_str())
+                            .and_then(asset_value_as_str)
                             .unwrap_or("lz77");
                         decoded_buf = decode_compressed_slice(codec, slice).map_err(|e| {
                             format!("{target_id}: decode compressed schema ({codec}): {e}")
@@ -488,7 +488,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                         ));
                     }
                     let body = &raw_bytes[header_bytes..raw_bytes.len() - trailer_bytes];
-                    let (schema_id, value, claimed_bytes) = decode_schema_json(schema_val, body)
+                    let (schema_id, value, claimed_bytes) = decode_schema_json(&schema_val, body)
                         .map_err(|e| format!("{target_id}: {e}"))?;
                     let payload = serde_json::json!({
                         "schema_id": schema_id,
@@ -749,7 +749,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                         m.params
                             .as_ref()
                             .and_then(|p| p.get("codec"))
-                            .and_then(|v| v.as_str())
+                            .and_then(asset_value_as_str)
                             .unwrap_or("lz77")
                     });
                 let decoded_buf;
@@ -771,9 +771,9 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                     .map_err(|e| format!("read {}: {e}", input.display()))?;
                 let input_json: serde_json::Value = serde_json::from_str(input_text)
                     .map_err(|e| format!("parse {}: {e}", input.display()))?;
-                let patched_body = patch_schema_json(schema_val, body, &input_json)
+                let patched_body = patch_schema_json(&schema_val, body, &input_json)
                     .map_err(|e| format!("{id}: {e}"))?;
-                verify_schema_data(schema_val, &patched_body)
+                verify_schema_data(&schema_val, &patched_body)
                     .map_err(|e| format!("{id}: post-patch verification failed: {e}"))?;
                 let mut framed = Vec::with_capacity(
                     header_bytes + patched_body.len() + trailer_bytes,
@@ -1082,7 +1082,7 @@ pub fn dispatch_assets(cmd: AssetsCommands, as_json: bool) -> Result<(), String>
                 .and_then(|p| {
                     p.get("table")
                         .or_else(|| p.get("charmap"))
-                        .and_then(|v| v.as_str())
+                        .and_then(asset_value_as_str)
                 });
             let effective_table = table.as_deref().or(table_from_map);
             let map_dir = map.parent();

@@ -106,18 +106,18 @@ fn make_tilemap_rom_and_map() -> (Vec<u8>, AssetMap) {
         rom[tm_off + i * 2..tm_off + i * 2 + 2].copy_from_slice(&e.to_u16().to_le_bytes());
     }
 
-    let mut tm_params = serde_json::Map::new();
-    tm_params.insert("width".into(), serde_json::json!(2));
-    tm_params.insert("height".into(), serde_json::json!(2));
+    let mut tm_params = BTreeMap::new();
+    tm_params.insert("width".into(), gbakit::asset_map::AssetMapValue::UInt(2));
+    tm_params.insert("height".into(), gbakit::asset_map::AssetMapValue::UInt(2));
     let mut tm_rels = BTreeMap::new();
     tm_rels.insert("tiles".into(), StringOrVec::One("tiles_0".into()));
     tm_rels.insert("palette".into(), StringOrVec::One("pal_0".into()));
 
-    let mut ts_params = serde_json::Map::new();
-    ts_params.insert("bpp".into(), serde_json::json!(4));
+    let mut ts_params = BTreeMap::new();
+    ts_params.insert("bpp".into(), gbakit::asset_map::AssetMapValue::UInt(4));
     ts_params.insert(
         "free_tiles".into(),
-        serde_json::json!([{ "first": 2, "count": 2 }]),
+        gbakit::asset_map::AssetMapValue::from_json(&serde_json::json!([{ "first": 2, "count": 2 }])),
     );
 
     let map = AssetMap {
@@ -147,7 +147,7 @@ fn make_tilemap_rom_and_map() -> (Vec<u8>, AssetMap) {
                 status: AssetStatus::Mapped,
                 format_id: Some("gfx.gba-palette".into()),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: Vec::new(),
                 mapping: None,
                 verified: None,
@@ -163,7 +163,7 @@ fn make_tilemap_rom_and_map() -> (Vec<u8>, AssetMap) {
                 status: AssetStatus::Mapped,
                 format_id: Some("gfx.gba-tiles-4bpp".into()),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: Vec::new(),
                 mapping: Some(AssetMapping {
                     kind: MappingKind::RawImage,
@@ -172,8 +172,10 @@ fn make_tilemap_rom_and_map() -> (Vec<u8>, AssetMap) {
                     paired_with: None,
                     relations: BTreeMap::new(),
                     inner_format: None,
+                    codec: None,
                     opaque_class: None,
                     evidence: None,
+                    notes: None,
                 }),
                 verified: None,
             },
@@ -188,7 +190,7 @@ fn make_tilemap_rom_and_map() -> (Vec<u8>, AssetMap) {
                 status: AssetStatus::Mapped,
                 format_id: Some("gfx.gba-tilemap".into()),
                 entropy: None,
-                code_refs: Vec::new(),
+                code_refs: None,
                 references: Vec::new(),
                 mapping: Some(AssetMapping {
                     kind: MappingKind::RawImage,
@@ -197,8 +199,10 @@ fn make_tilemap_rom_and_map() -> (Vec<u8>, AssetMap) {
                     paired_with: None,
                     relations: tm_rels,
                     inner_format: None,
+                    codec: None,
                     opaque_class: None,
                     evidence: None,
+                    notes: None,
                 }),
                 verified: None,
             },

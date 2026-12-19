@@ -200,6 +200,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6baa66c612094e5b6d1c6341e2585d506c7786fed5ccb107abf9cdcc831e8b6"
 
 [[package]]
+name = "formatkit-asset-map"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "059950709df6f9e06ff6f38417cb7c7efd8f1d39d941d429f1d7df8d35ee455b"
+dependencies = [
+ "formatkit-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "formatkit-audio"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -427,6 +438,7 @@ name = "gba-text"
 version = "0.2.9"
 dependencies = [
  "formatkit-core",
+ "formatkit-layout",
  "formatkit-pixel",
  "gba-compress",
  "gba-gfx",
@@ -438,6 +450,7 @@ dependencies = [
 name = "gbakit"
 version = "0.2.9"
 dependencies = [
+ "formatkit-asset-map",
  "formatkit-core",
  "formatkit-layout",
  "formatkit-patch",
