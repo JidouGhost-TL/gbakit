@@ -133,7 +133,7 @@ def exercise_binary(exe: Path, work: Path) -> tuple[str, list[str]]:
     # 3. Codec registry
     res = run_cli(exe, ["compress", "list", "--json"], sandbox)
     codecs = json.loads(res.stdout)
-    if int(codecs.get("count", 0)) < 20:
+    if int(codecs.get("count", 0)) < 85:
         raise RuntimeError(f"Unexpectedly low codec count: {codecs.get('count')}")
     checks.append("compress-list-json")
 
@@ -225,6 +225,18 @@ def cmd_replay(args: argparse.Namespace) -> int:
 
     exe = extract_archive(archive, work / "bin", exe_name)
     exe_sha = sha256_file(exe)
+    manifest_path = unpacked / "candidate-manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for entry in manifest.get("archives", []):
+            if entry.get("name") == archive.name:
+                expected_exe_sha = entry.get("executable_sha256")
+                if expected_exe_sha and expected_exe_sha.lower() != exe_sha:
+                    raise SystemExit(
+                        f"Executable SHA-256 mismatch for {archive.name}: "
+                        f"expected={expected_exe_sha} actual={exe_sha}"
+                    )
+                break
     version_str, checks = exercise_binary(exe, work)
 
     receipt: dict[str, Any] = {

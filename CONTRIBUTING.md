@@ -25,7 +25,7 @@ For Browser Workbench WASM + Playwright E2E testing, see [Release & Verification
 
 ## FormatKit Architectural Boundaries
 
-`gbakit` builds on pinned `formatkit-*` crates (`=0.2.3`, resolved from `crates.io` via `Cargo.lock`; see [FORMATKIT-CHEATSHEET.md](FORMATKIT-CHEATSHEET.md)):
+`gbakit` builds on pinned `formatkit-*` crates (`=0.2.4`, resolved from `crates.io` via `Cargo.lock`; see [FORMATKIT-CHEATSHEET.md](FORMATKIT-CHEATSHEET.md)):
 
 - **`gbakit` owns** GBA-specific format grammars, hardware rules, studio codecs/archives, save definitions, asset-map scanners, and CLI/WASM presentation.
 - **`formatkit-*` owns** reusable checked binary readers (`formatkit-core`), layout/edit helpers (`formatkit-layout`), pixel/palette packing (`formatkit-pixel`), codec primitives (`formatkit-codec`), image encoders (`formatkit-image`), audio helpers (`formatkit-audio`), IPS/BPS/UPS patching (`formatkit-patch`), and declarative binary schemas (`formatkit-schema`).

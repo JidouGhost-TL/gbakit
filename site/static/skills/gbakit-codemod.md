@@ -30,7 +30,7 @@ curl -fsSL "https://jidoughost-tl.github.io/gbakit/data/asset-maps/$SLUG.json.gz
 ```bash
 gbakit analyze trace game.gba --json
 gbakit analyze callgraph game.gba --json
-gbakit rom tables game.gba --min-entries 8
+gbakit table scan game.gba --kind all --json
 ```
 
 - GBA ROM is mapped at Wait State 0 `0x08000000` (file offset `0x000000`). Thumb branch targets have bit 0 set (`addr | 1`) in pointer tables and `BX` targets.

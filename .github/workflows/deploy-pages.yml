@@ -38,18 +38,42 @@ jobs:
         run: npm --prefix web ci
       - name: Build GBA Browser Workbench
         run: npm --prefix web run build
-      - name: Overlay static skills and agent guides
+      - name: Stage existing gh-pages site and overlay workbench, skills, and guides
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          rm -rf _pages_stage
+          mkdir -p _pages_stage
+          if git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --depth=1 origin gh-pages || true; then
+            if git rev-parse --verify FETCH_HEAD >/dev/null 2>&1; then
+              git archive FETCH_HEAD | tar -x -C _pages_stage
+            else
+              echo "warn: origin/gh-pages branch not found; staging fresh _pages_stage/"
+            fi
+          fi
+          rm -rf _pages_stage/workbench
+          mkdir -p _pages_stage/workbench
+          cp -a web/dist/. _pages_stage/workbench/
           if [ -d site/static/skills ]; then
-            mkdir -p web/dist/skills
-            cp -a site/static/skills/. web/dist/skills/
+            mkdir -p _pages_stage/skills
+            cp -a site/static/skills/. _pages_stage/skills/
           fi
           if [ -d site/static/guides ]; then
-            mkdir -p web/dist/guides
-            cp -a site/static/guides/. web/dist/guides/
+            mkdir -p _pages_stage/guides
+            cp -a site/static/guides/. _pages_stage/guides/
           fi
-      - name: Built-site HTML audit (audit-site.mjs)
-        run: node site/scripts/audit-site.mjs web/dist --base /gbakit --json
+      - name: Built-site HTML audit and skills verification
+        run: |
+          set -euo pipefail
+          node site/scripts/audit-site.mjs _pages_stage/workbench --base /gbakit/workbench --json
+          shopt -s nullglob
+          skill_files=(_pages_stage/skills/gbakit-*.md)
+          if [ "${#skill_files[@]}" -eq 0 ]; then
+            echo "error: expected _pages_stage/skills/gbakit-*.md files" >&2
+            exit 1
+          fi
+          echo "Verified ${#skill_files[@]} skill files in _pages_stage/skills/"
       - name: Install Playwright Chromium
         run: npx --prefix web playwright-core install chromium --with-deps
       - name: Run Multi-Persona Playwright E2E Suite
@@ -57,7 +81,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: _pages_stage
 
   deploy:
     needs: build-and-audit
