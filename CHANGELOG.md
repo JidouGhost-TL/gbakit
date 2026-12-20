@@ -2,6 +2,31 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.3.0] - 2026-12-19
+
+### Added
+- **305 Registered Formats & 85 CLI Codecs (`95.003%` Strictly-Honest Corpus Coverage):**
+  - Expanded format coverage to `305` registered formats (`0` capabilities drift) and `85` `gbakit compress` CLI codecs (`83/83` encodable codecs + 3 legacy codecs wired into `encode_compressed_slice` with round-trip verification and `AssetFraming` preservation).
+  - Added Wave 8–12+ structured CLI extraction (`export_assets_with_map`) for 8 studio containers (`ns-pack`, `will-sprite-pack`, `strided-dir-archive`, `vv-headered-bank`, `chunsoft-siro-at4p`, `dimps-bg`, `fluid-tilemap-bank`, `capcom-rmf-bank`) and 20 `audio.*-sample` PCM8 WAV formats, plus matching `gbakit-wasm` Browser Workbench previews.
+  - Added `studio.strided-dir-archive` per-entry gap slicing with strict fail-closed parent-ROM validation and ARM non-LR leaf-function code guards.
+- **Translation-Grade CLI Primitives & Hardened CLI Contract:**
+  - Added `gbakit checksum`, `gbakit assets replace-batch --spec` (with `expected`-byte-guarded `code_mods`, collision tracking for relocated pointer sites & shrunk tails, and compressed schema/string round-trips), `gbakit assets tile-usage` + `--allocate`, and `gbakit ppu split` (CLI + WASM).
+  - Enforced canonical exit codes `{0, 1, 2}`, structured JSON `stderr` error envelope when `--json` is set, `--strict` flags on `save fix`/`sound`/`assets`, and `--force` overwrite guards.
+- **Fail-Closed `gbakit map verify`:**
+  - Replaced wildcard verification passthrough with fail-closed validation across all 305 formats, exact `consumed_end() == slice.len()` extent checks, and parent-ROM GBA bus bounds verification.
+- **Documentation, AI Agent Skills & 4-Stage Zero-Trust CI:**
+  - Completed full Diataxis `docs/` suite, 3 JSON Schemas, 11 crate READMEs, per-crate `LICENSE-MIT`/`LICENSE-APACHE`/`NOTICE`, and crates.io metadata (`publish = true`, `repository`, `homepage`, `readme`).
+  - Added 4 pure-tool-reference AI Agent Skills (`site/static/skills/gbakit-{explore,translate,saves,codemod}.md`), `scripts/build_public_api.py`, `site/scripts/audit-site.mjs`, and 4-stage zero-trust release/consumer workflows.
+
+### Changed
+- **FormatKit `=0.2.5` Alignment:**
+  - Upgraded all 9 `formatkit-*` workspace dependencies (including `formatkit-asset-map`) to exact `=0.2.5` pins and adopted shared `flag_lzss`, bitstreams, `append_match`, ARC CRC-16, charmap, RNC2, BPS splice, string-bank, and palette swatch primitives.
+- **Saves Ecosystem Polish:**
+  - Deduplicated all 14 exact `(offset, size)` duplicate fields across `1,451` embedded save definitions (`17,866` fields, `0` exact duplicates, `0` OOB, `0` editable magic/checksum overlaps) and fixed save-schema conditions.
+
+### Fixed
+- Hardened 8 edge-case compression encoders (`visual-impact-lz87`, `hudson-80`, `takara-dpcm`, `crawfish-lznp`, `culture-brain-lz`, `eighting-lz`, `konami-kce-lz`, `ns-lz`), unified compressed schema handling across single-entry and batch CLI paths, preserved Digital Eclipse unsigned PCM8 signedness (`pcm8-u8`), eliminated unchecked multicart extent arithmetic and `VvHeaderedBank::to_bytes()` panic paths, and enforced `#![forbid(unsafe_code)]` across all 11 workspace crates.
+
 ## [0.2.9] - 2026-12-13
 
 ### Changed
