@@ -258,7 +258,6 @@ pub fn cmd_video_export(
                 let mut prev = vec![0u16; pixel_count];
                 let mut cur = vec![0u16; pixel_count];
                 let mut rgb = vec![0u8; pixel_count * 3];
-                let ppm_hdr = format!("P6\n{w} {h}\n255\n");
 
                 for (f_idx, frame) in view.video_frames().enumerate() {
                     if f_idx >= frame_cap {
@@ -273,9 +272,13 @@ pub fn cmd_video_export(
                     bgr555_to_rgb888(&cur, &mut rgb)
                         .map_err(|e| format!("bgr555->rgb888 frame {f_idx}: {e}"))?;
 
-                    let mut ppm = Vec::with_capacity(ppm_hdr.len() + rgb.len());
-                    ppm.extend_from_slice(ppm_hdr.as_bytes());
-                    ppm.extend_from_slice(&rgb);
+                    let ppm = formatkit_image::encode_ppm_p6_rgb(
+                        w,
+                        h,
+                        &rgb,
+                        rgb.len().saturating_add(64),
+                    )
+                    .map_err(|e| format!("encode ppm frame {f_idx}: {e}"))?;
                     let ppm_path = out_dir.join(format!("stream_v1_{idx:02}_frame_{f_idx:04}.ppm"));
                     fs::write(&ppm_path, &ppm)
                         .map_err(|e| format!("write {}: {e}", ppm_path.display()))?;

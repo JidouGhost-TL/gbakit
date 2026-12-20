@@ -9,8 +9,7 @@
 //!   (`"gba.xor_key_mask_from_offset"` and `"gba.dynamic_byte_rotate"`).
 //! - [`SaveDefinition::to_schema_doc`]: high-fidelity conversion of any validated
 //!   [`SaveDefinition`] into a [`formatkit_schema::SchemaDoc`] (note: `formatkit.schema/1`
-//!   IR omits `Bitmask` mask bits, `AsciiCharset`, and `Gt`/`Gte`/`Lt`/`Lte`/`BitClear`
-//!   field conditions).
+//!   IR omits `Bitmask` mask bits and `AsciiCharset` constraints).
 //! - [`verify_save_via_schema`], [`decode_save_via_schema`], and
 //!   [`patch_save_via_schema`]: convenience wrappers executing `formatkit-schema`
 //!   with [`GbaSchemaHooks`].
@@ -191,6 +190,7 @@ impl GbaDigestProvider {
         let mut seed: Option<u32> = None;
         let mut xor_out: Option<u32> = None;
         let mut zero_ranges: Vec<(usize, usize)> = Vec::new();
+        let mut gap_ranges: Vec<(usize, usize)> = Vec::new();
 
         if let Some(q) = query {
             for pair in q.split('&').filter(|p| !p.is_empty()) {
@@ -244,6 +244,36 @@ impl GbaDigestProvider {
                             zero_ranges.push((start, end));
                         }
                     }
+                    "gap" => {
+                        if v.is_empty() {
+                            return Err(Error::Malformed(
+                                "empty GBA digest `gap` parameter".into(),
+                            ));
+                        }
+                        for span in v.split(',') {
+                            if span.is_empty() {
+                                return Err(Error::Malformed(format!(
+                                    "empty gap range segment in `{v}`"
+                                )));
+                            }
+                            let (s_str, e_str) = span.split_once("..").ok_or_else(|| {
+                                Error::Malformed(format!("malformed gap range `{span}`"))
+                            })?;
+                            let start = s_str.parse::<usize>().map_err(|_| {
+                                Error::Malformed(format!("invalid gap range start `{s_str}`"))
+                            })?;
+                            let end = e_str.parse::<usize>().map_err(|_| {
+                                Error::Malformed(format!("invalid gap range end `{e_str}`"))
+                            })?;
+                            if start >= end {
+                                return Err(Error::InvalidField {
+                                    what: "digest_gap_range",
+                                    value: end as u64,
+                                });
+                            }
+                            gap_ranges.push((start, end));
+                        }
+                    }
                     other => {
                         return Err(Error::Malformed(format!(
                             "unknown GBA digest parameter `{other}`"
@@ -253,8 +283,60 @@ impl GbaDigestProvider {
             }
         }
 
-        let value = if zero_ranges.is_empty() {
+        let value = if gap_ranges.is_empty() && zero_ranges.is_empty() {
             algo.compute_with_key(data, seed, xor_out, key)
+        } else if !gap_ranges.is_empty() {
+            gap_ranges.sort_unstable();
+            let mut total_gap = 0usize;
+            let mut prev_end = 0usize;
+            for &(gs, ge) in &gap_ranges {
+                if gs < prev_end {
+                    return Err(Error::Malformed(
+                        "overlapping GBA digest `gap` ranges".into(),
+                    ));
+                }
+                total_gap = total_gap
+                    .checked_add(ge - gs)
+                    .ok_or(Error::InvalidField {
+                        what: "digest_gap_len",
+                        value: ge as u64,
+                    })?;
+                prev_end = ge;
+            }
+            let full_len = data
+                .len()
+                .checked_add(total_gap)
+                .ok_or(Error::InvalidField {
+                    what: "digest_gap_total_len",
+                    value: total_gap as u64,
+                })?;
+            if full_len > crate::MAX_SAVE_SIZE || prev_end > full_len {
+                return Err(Error::InvalidField {
+                    what: "digest_gap_range",
+                    value: prev_end as u64,
+                });
+            }
+            let mut full = vec![0u8; full_len];
+            let mut src_pos = 0usize;
+            let mut dst_pos = 0usize;
+            for &(gs, ge) in &gap_ranges {
+                let copy_len = gs - dst_pos;
+                full[dst_pos..gs].copy_from_slice(&data[src_pos..src_pos + copy_len]);
+                src_pos += copy_len;
+                dst_pos = ge;
+            }
+            let tail_len = full_len - dst_pos;
+            full[dst_pos..full_len].copy_from_slice(&data[src_pos..src_pos + tail_len]);
+            for (s, e) in zero_ranges {
+                if e > full.len() {
+                    return Err(Error::InvalidField {
+                        what: "digest_zero_range",
+                        value: e as u64,
+                    });
+                }
+                full[s..e].fill(0);
+            }
+            algo.compute_with_key(&full, seed, xor_out, key)
         } else {
             let mut masked = data.to_vec();
             for (s, e) in zero_ranges {
@@ -754,31 +836,69 @@ fn convert_field(field: &FieldSpec, editable: bool) -> Result<SchemaFieldSpec> {
         }
     };
 
-    let condition = field.condition.as_ref().and_then(|cond| match cond.op {
-        ConditionOp::Eq => cond.value.as_i64().map(|value| SchemaFieldCondition::Equals {
-            field: cond.field.clone(),
-            value,
-        }),
-        ConditionOp::Ne => cond
-            .value
-            .as_i64()
-            .map(|value| SchemaFieldCondition::NotEquals {
+    let condition = field.condition.as_ref().and_then(|cond| {
+        let as_i64 = || {
+            cond.value
+                .as_i64()
+                .or_else(|| cond.value.as_u64().and_then(|u| i64::try_from(u).ok()))
+                .or_else(|| cond.value.as_bool().map(|b| if b { 1 } else { 0 }))
+        };
+        let as_u64 = || {
+            cond.value
+                .as_u64()
+                .or_else(|| cond.value.as_i64().and_then(|i| u64::try_from(i).ok()))
+                .or_else(|| cond.value.as_bool().map(|b| if b { 1 } else { 0 }))
+        };
+        match cond.op {
+            ConditionOp::Eq => as_i64().map(|value| SchemaFieldCondition::Equals {
                 field: cond.field.clone(),
                 value,
             }),
-        ConditionOp::BitSet => cond
-            .value
-            .as_u64()
-            .map(|mask| SchemaFieldCondition::BitSet {
+            ConditionOp::Ne => as_i64().map(|value| SchemaFieldCondition::NotEquals {
+                field: cond.field.clone(),
+                value,
+            }),
+            ConditionOp::Gt => as_i64().map(|value| SchemaFieldCondition::GreaterThan {
+                field: cond.field.clone(),
+                value,
+            }),
+            ConditionOp::Gte => as_i64().map(|value| {
+                SchemaFieldCondition::any(vec![
+                    SchemaFieldCondition::GreaterThan {
+                        field: cond.field.clone(),
+                        value,
+                    },
+                    SchemaFieldCondition::Equals {
+                        field: cond.field.clone(),
+                        value,
+                    },
+                ])
+            }),
+            ConditionOp::Lt => as_i64().map(|value| SchemaFieldCondition::LessThan {
+                field: cond.field.clone(),
+                value,
+            }),
+            ConditionOp::Lte => as_i64().map(|value| {
+                SchemaFieldCondition::any(vec![
+                    SchemaFieldCondition::LessThan {
+                        field: cond.field.clone(),
+                        value,
+                    },
+                    SchemaFieldCondition::Equals {
+                        field: cond.field.clone(),
+                        value,
+                    },
+                ])
+            }),
+            ConditionOp::BitSet => as_u64().map(|mask| SchemaFieldCondition::BitSet {
                 field: cond.field.clone(),
                 mask,
             }),
-        // Inequality / BitClear conditions are not representable in formatkit.schema/1 IR.
-        ConditionOp::Gt
-        | ConditionOp::Gte
-        | ConditionOp::Lt
-        | ConditionOp::Lte
-        | ConditionOp::BitClear => None,
+            ConditionOp::BitClear => as_u64().map(|mask| SchemaFieldCondition::BitClear {
+                field: cond.field.clone(),
+                mask,
+            }),
+        }
     });
 
     let confidence_str = field.confidence.map(|c| {
@@ -824,6 +944,7 @@ fn convert_field(field: &FieldSpec, editable: bool) -> Result<SchemaFieldSpec> {
 fn build_digest_spec(
     cs: &ChecksumSpec,
     covered_ranges: Vec<ByteRange>,
+    relative_gap_ranges: &[(usize, usize)],
     relative_zero_ranges: &[(usize, usize)],
 ) -> SchemaChecksumSpec {
     let mut algo_id = format!("gba.{}", checksum_algorithm_name(cs.algorithm));
@@ -833,6 +954,14 @@ fn build_digest_spec(
     }
     if let Some(xor_out) = cs.xor_out {
         q_parts.push(format!("xor_out={xor_out}"));
+    }
+    if !relative_gap_ranges.is_empty() {
+        let joined = relative_gap_ranges
+            .iter()
+            .map(|(s, e)| format!("{s}..{e}"))
+            .collect::<Vec<_>>()
+            .join(",");
+        q_parts.push(format!("gap={joined}"));
     }
     if !relative_zero_ranges.is_empty() {
         let joined = relative_zero_ranges
@@ -876,17 +1005,46 @@ fn convert_checksum(cs: &ChecksumSpec) -> SchemaChecksumSpec {
     let total_covered_len: usize = covered_ranges.iter().map(|r| r.end - r.start).sum();
 
     // Map any exclude_ranges that overlap the concatenated covered_ranges into
-    // relative byte spans within the collected covered stream.
+    // merged relative byte spans, and subtract them from covered_ranges so
+    // formatkit-schema's checksum DAG does not report false cycles between
+    // mutually-excluding sibling checksums.
     let mut relative_zero_ranges: Vec<(usize, usize)> = Vec::new();
+    let mut effective_covered_ranges: Vec<ByteRange> = Vec::with_capacity(covered_ranges.len());
     if !cs.exclude_ranges.is_empty() {
+        let mut sorted_ex: Vec<(usize, usize)> = cs
+            .exclude_ranges
+            .iter()
+            .copied()
+            .filter(|&(s, e)| s < e)
+            .collect();
+        sorted_ex.sort_unstable();
+        let mut merged_ex: Vec<(usize, usize)> = Vec::with_capacity(sorted_ex.len());
+        for (s, e) in sorted_ex {
+            if let Some(last) = merged_ex.last_mut() {
+                if s <= last.1 {
+                    last.1 = last.1.max(e);
+                    continue;
+                }
+            }
+            merged_ex.push((s, e));
+        }
+
         let mut cursor = 0usize;
         for r in &covered_ranges {
-            for &(ex_s, ex_e) in &cs.exclude_ranges {
+            let mut seg_pos = r.start;
+            for &(ex_s, ex_e) in &merged_ex {
                 let ov_s = r.start.max(ex_s);
                 let ov_e = r.end.min(ex_e);
                 if ov_s < ov_e {
+                    if seg_pos < ov_s {
+                        effective_covered_ranges.push(ByteRange::new(seg_pos, ov_s));
+                    }
                     relative_zero_ranges.push((cursor + (ov_s - r.start), cursor + (ov_e - r.start)));
+                    seg_pos = ov_e;
                 }
+            }
+            if seg_pos < r.end {
+                effective_covered_ranges.push(ByteRange::new(seg_pos, r.end));
             }
             cursor += r.end - r.start;
         }
@@ -894,8 +1052,14 @@ fn convert_checksum(cs: &ChecksumSpec) -> SchemaChecksumSpec {
 
     // If any exclude_ranges overlap covered bytes or a repeating xor_key is present,
     // use the GBA digest hook so masked bytes are zeroed (not omitted) bit-identically.
-    if !relative_zero_ranges.is_empty() || cs.xor_key.is_some() {
-        return build_digest_spec(cs, covered_ranges, &relative_zero_ranges);
+    if !relative_zero_ranges.is_empty() {
+        if !effective_covered_ranges.is_empty() {
+            return build_digest_spec(cs, effective_covered_ranges, &relative_zero_ranges, &[]);
+        }
+        return build_digest_spec(cs, covered_ranges, &[], &relative_zero_ranges);
+    }
+    if cs.xor_key.is_some() {
+        return build_digest_spec(cs, covered_ranges, &[], &[]);
     }
 
     struct NativeChecksumMapping {
@@ -1073,7 +1237,7 @@ fn convert_checksum(cs: &ChecksumSpec) -> SchemaChecksumSpec {
             xor_out,
             condition: None,
         },
-        None => build_digest_spec(cs, covered_ranges, &relative_zero_ranges),
+        None => build_digest_spec(cs, covered_ranges, &[], &relative_zero_ranges),
     }
 }
 
@@ -1377,5 +1541,98 @@ mod tests {
         assert!(hooks
             .transform_reverse(TRANSFORM_XOR_KEY_MASK, &raw, &left_overlap)
             .is_err());
+    }
+
+    #[test]
+    fn all_condition_ops_preserved_in_schema_doc_and_evaluated() {
+        let def_json = serde_json::json!({
+            "id": "tst1",
+            "schema_version": 1,
+            "game_code": "TST1",
+            "title": "Condition Test",
+            "media": "sram",
+            "size_bytes": 32,
+            "fields": [
+                { "name": "mode", "offset": 0, "size": 1, "type": "u8" },
+                { "name": "f_eq", "offset": 1, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "eq", "value": 5 } },
+                { "name": "f_ne", "offset": 2, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "ne", "value": 5 } },
+                { "name": "f_gt", "offset": 3, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "gt", "value": 5 } },
+                { "name": "f_gte", "offset": 4, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "gte", "value": 5 } },
+                { "name": "f_lt", "offset": 5, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "lt", "value": 5 } },
+                { "name": "f_lte", "offset": 6, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "lte", "value": 5 } },
+                { "name": "f_bitset", "offset": 7, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "bit_set", "value": 4 } },
+                { "name": "f_bitclear", "offset": 8, "size": 1, "type": "u8",
+                  "condition": { "field": "mode", "op": "bit_clear", "value": 4 } }
+            ]
+        });
+        let def: SaveDefinition = serde_json::from_value(def_json).unwrap();
+        let doc = def.to_schema_doc().unwrap();
+
+        // None of the 8 conditional fields may have their condition discarded.
+        let BodySpec::SparseFields { fields } = &doc.body else {
+            panic!("expected sparse fields body");
+        };
+        assert_eq!(fields.len(), 9);
+        for f in &fields[1..] {
+            assert!(
+                f.condition.is_some(),
+                "condition for field `{}` was discarded",
+                f.name
+            );
+        }
+
+        // Check decode parity with crate::evaluate_condition across representative mode values.
+        for mode in [0u8, 4, 5, 6, 8] {
+            let mut buf = vec![0x11u8; 32];
+            buf[0] = mode;
+            for (i, slot) in buf.iter_mut().enumerate().take(9).skip(1) {
+                *slot = 10 + i as u8;
+            }
+            let decoded = decode_save_via_schema(&def, &buf).unwrap();
+            let SchemaValue::Object(map) = &decoded.value else {
+                panic!("expected object decoded value");
+            };
+            for field in &def.fields[1..] {
+                let cond = field.condition.as_ref().unwrap();
+                let expected_active = crate::evaluate_condition(cond, &def, &buf);
+                let schema_present = map.contains_key(&field.name);
+                assert_eq!(
+                    schema_present, expected_active,
+                    "mismatch for {} when mode={}",
+                    field.name, mode
+                );
+            }
+        }
+
+        // Patching an inactive conditional field (e.g. f_gt when mode=5) must fail,
+        // while patching an active one (f_gte when mode=5) must succeed.
+        let mut buf = vec![0x11u8; 32];
+        buf[0] = 5;
+        assert!(patch_save_via_schema(
+            &def,
+            &buf,
+            &[FieldEdit {
+                path: "f_gt".into(),
+                value: SchemaValue::UInt(99),
+            }],
+        )
+        .is_err());
+        let patched = patch_save_via_schema(
+            &def,
+            &buf,
+            &[FieldEdit {
+                path: "f_gte".into(),
+                value: SchemaValue::UInt(99),
+            }],
+        )
+        .unwrap();
+        assert_eq!(patched[4], 99);
     }
 }

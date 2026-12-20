@@ -26,6 +26,9 @@
 
 #![forbid(unsafe_code)]
 
+use formatkit_codec::refpack::{
+    decode_refpack as fk_decode_refpack, encode_refpack_into, RefpackConfig, RefpackEncoderScratch,
+};
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{Error, Result};
 
@@ -127,122 +130,23 @@ pub fn decode_refpack(input: &[u8], max_output: usize) -> Result<DecodeOutcome> 
         });
     }
 
-    let target_len = hdr.uncompressed_size;
-    let mut pos = hdr.header_len;
-    let mut out = Vec::with_capacity(target_len.min(64 * 1024));
-
-    while pos < input.len() {
-        let b0 = input[pos];
-        pos += 1;
-
-        if (b0 & 0x80) == 0 {
-            if pos >= input.len() {
-                return Err(trunc(pos, 1, input.len()));
-            }
-            let b1 = input[pos];
-            pos += 1;
-            let lit = (b0 & 0x03) as usize;
-            let clen = (((b0 & 0x1C) >> 2) as usize) + 3;
-            let dist = (((b0 & 0x60) as usize) << 3) + (b1 as usize) + 1;
-            copy_lit_and_match(input, &mut pos, &mut out, lit, clen, dist, target_len)?;
-        } else if (b0 & 0x40) == 0 {
-            if pos + 2 > input.len() {
-                return Err(trunc(pos, 2, input.len()));
-            }
-            let b1 = input[pos];
-            let b2 = input[pos + 1];
-            pos += 2;
-            let lit = ((b1 >> 6) & 0x03) as usize;
-            let clen = ((b0 & 0x3F) as usize) + 4;
-            let dist = (((b1 & 0x3F) as usize) << 8) + (b2 as usize) + 1;
-            copy_lit_and_match(input, &mut pos, &mut out, lit, clen, dist, target_len)?;
-        } else if (b0 & 0x20) == 0 {
-            if pos + 3 > input.len() {
-                return Err(trunc(pos, 3, input.len()));
-            }
-            let b1 = input[pos];
-            let b2 = input[pos + 1];
-            let b3 = input[pos + 2];
-            pos += 3;
-            let lit = (b0 & 0x03) as usize;
-            let clen = (((b0 & 0x0C) as usize) << 6) + (b3 as usize) + 5;
-            let dist = (((b0 & 0x10) as usize) << 12)
-                + ((b1 as usize) << 8)
-                + (b2 as usize)
-                + 1;
-            copy_lit_and_match(input, &mut pos, &mut out, lit, clen, dist, target_len)?;
-        } else if b0 >= 0xFC {
-            let lit = (b0 & 0x03) as usize;
-            if pos + lit > input.len() {
-                return Err(trunc(pos, lit, input.len()));
-            }
-            if out.len() + lit != target_len {
-                return Err(Error::Malformed(format!(
-                    "refpack stop length mismatch: decoded {} != header {}",
-                    out.len() + lit,
-                    target_len
-                )));
-            }
-            out.extend_from_slice(&input[pos..pos + lit]);
-            pos += lit;
-            if let Some(decl_comp) = hdr.compressed_size {
-                if decl_comp != pos && decl_comp != pos - hdr.header_len {
-                    return Err(Error::Malformed(format!(
-                        "refpack compressed size mismatch: consumed {pos} != declared {decl_comp}"
-                    )));
-                }
-            }
-            return Ok(DecodeOutcome {
-                bytes: out,
-                consumed: pos,
-            });
-        } else {
-            let lit = (((b0 & 0x1F) as usize) + 1) * 4;
-            if pos + lit > input.len() {
-                return Err(trunc(pos, lit, input.len()));
-            }
-            if out.len() + lit > target_len {
-                return Err(Error::Malformed("refpack literal run overflows target".into()));
-            }
-            out.extend_from_slice(&input[pos..pos + lit]);
-            pos += lit;
+    let decoded = fk_decode_refpack(
+        &input[hdr.header_len..],
+        hdr.uncompressed_size,
+        &RefpackConfig::new(limit),
+    )?;
+    let consumed = hdr.header_len + decoded.consumed;
+    if let Some(decl_comp) = hdr.compressed_size {
+        if decl_comp != consumed && decl_comp != decoded.consumed {
+            return Err(Error::Malformed(format!(
+                "refpack compressed size mismatch: consumed {consumed} != declared {decl_comp}"
+            )));
         }
     }
-
-    Err(Error::Malformed(
-        "refpack stream ended without 0xFC..=0xFF stop opcode".into(),
-    ))
-}
-
-#[inline]
-fn copy_lit_and_match(
-    input: &[u8],
-    pos: &mut usize,
-    out: &mut Vec<u8>,
-    lit: usize,
-    clen: usize,
-    dist: usize,
-    target_len: usize,
-) -> Result<()> {
-    if *pos + lit > input.len() {
-        return Err(trunc(*pos, lit, input.len()));
-    }
-    if out.len() + lit + clen > target_len {
-        return Err(Error::Malformed("refpack match overflows target size".into()));
-    }
-    out.extend_from_slice(&input[*pos..*pos + lit]);
-    *pos += lit;
-    if dist == 0 || dist > out.len() {
-        return Err(Error::Malformed(format!(
-            "refpack backreference out of bounds: dist={dist} > out_len={}",
-            out.len()
-        )));
-    }
-    for _ in 0..clen {
-        let b = out[out.len() - dist];
-        out.push(b);
-    }
-    Ok(())
+    Ok(DecodeOutcome {
+        bytes: decoded.bytes,
+        consumed,
+    })
 }
 
 /// Encode `data` into a canonical `0x10 0xFB` (or `0x90 0xFB` if `>= 16 MiB`) RefPack stream.
@@ -267,93 +171,8 @@ pub fn encode_refpack(data: &[u8]) -> Result<Vec<u8>> {
         out.extend_from_slice(&(data.len() as u32).to_be_bytes());
     }
 
-    let mut pos = 0usize;
-    let mut lit_start = 0usize;
-
-    let flush_literals = |out: &mut Vec<u8>, lits: &[u8]| {
-        let mut p = 0usize;
-        while lits.len() - p >= 4 {
-            let blocks = ((lits.len() - p) / 4).min(28); // 0xE0..=0xFB -> 1..=28 blocks of 4
-            out.push(0xE0 | ((blocks - 1) as u8));
-            out.extend_from_slice(&lits[p..p + blocks * 4]);
-            p += blocks * 4;
-        }
-        p
-    };
-
-    while pos < data.len() {
-        // Greedy search for best LZ77 match within 16 KiB window (2-byte or 3-byte opcode).
-        let mut best_len = 0usize;
-        let mut best_dist = 0usize;
-        if pos + 3 <= data.len() {
-            let win_start = pos.saturating_sub(16384);
-            let max_len = (data.len() - pos).min(67);
-            let mut cand = pos;
-            let mut steps = 0usize;
-            while cand > win_start && steps < 256 {
-                cand -= 1;
-                if data[cand] == data[pos]
-                    && data[cand + 1] == data[pos + 1]
-                    && data[cand + 2] == data[pos + 2]
-                {
-                    let mut mlen = 3usize;
-                    while mlen < max_len && data[cand + mlen] == data[pos + mlen] {
-                        mlen += 1;
-                    }
-                    let dist = pos - cand;
-                    let valid = (dist <= 1024 && mlen >= 3) || (dist <= 16384 && mlen >= 4);
-                    if valid && mlen > best_len {
-                        best_len = mlen;
-                        best_dist = dist;
-                        if mlen == max_len {
-                            break;
-                        }
-                    }
-                }
-                steps += 1;
-            }
-        }
-
-        if best_len >= 3 {
-            let pending = &data[lit_start..pos];
-            let consumed_lits = flush_literals(&mut out, pending);
-            let rem_lits = &pending[consumed_lits..];
-            debug_assert!(rem_lits.len() <= 3);
-
-            if best_dist <= 1024 && best_len <= 10 {
-                let d = best_dist - 1;
-                let b0 = (((d >> 8) as u8 & 0x03) << 5)
-                    | ((((best_len - 3) as u8) & 0x07) << 2)
-                    | (rem_lits.len() as u8);
-                let b1 = (d & 0xFF) as u8;
-                out.push(b0);
-                out.push(b1);
-                out.extend_from_slice(rem_lits);
-            } else {
-                let d = best_dist - 1;
-                let clen = best_len.min(67);
-                let b0 = 0x80 | (((clen - 4) as u8) & 0x3F);
-                let b1 = ((rem_lits.len() as u8) << 6) | (((d >> 8) as u8) & 0x3F);
-                let b2 = (d & 0xFF) as u8;
-                out.push(b0);
-                out.push(b1);
-                out.push(b2);
-                out.extend_from_slice(rem_lits);
-                best_len = clen;
-            }
-            pos += best_len;
-            lit_start = pos;
-        } else {
-            pos += 1;
-        }
-    }
-
-    let pending = &data[lit_start..];
-    let consumed_lits = flush_literals(&mut out, pending);
-    let tail = &pending[consumed_lits..];
-    debug_assert!(tail.len() <= 3);
-    out.push(0xFC | (tail.len() as u8));
-    out.extend_from_slice(tail);
+    let mut scratch = RefpackEncoderScratch::new();
+    encode_refpack_into(data, &mut scratch, &mut out)?;
     Ok(out)
 }
 

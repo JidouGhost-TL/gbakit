@@ -363,14 +363,12 @@ pub fn dump_font_sheet(
     let img = dump_font_sheet_rgba(rom, offset, config)?;
     match format {
         FontImageFormat::Png => RawPngEncoder::encode_rgba8(img.width, img.height, &img.rgba),
-        FontImageFormat::Ppm => {
-            let mut out = format!("P6\n{} {}\n255\n", img.width, img.height).into_bytes();
-            out.reserve((img.width as usize) * (img.height as usize) * 3);
-            for px in img.rgba.as_chunks::<4>().0 {
-                out.extend_from_slice(&px[..3]);
-            }
-            Ok(out)
-        }
+        FontImageFormat::Ppm => formatkit_image::encode_ppm_p6_rgba(
+            img.width,
+            img.height,
+            &img.rgba,
+            usize::MAX,
+        ),
     }
 }
 

@@ -12,10 +12,9 @@
 //!   distances `1..=4096`, 4-bit literal runs of `(n + 3) * 4` bytes, terminated cleanly by
 //!   the `1111 + 0x00 + 0` end-of-stream marker).
 
+use formatkit_codec::rnc::encode_rnc2_raw;
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{Error, Result};
-
-use crate::rnc2::{encode_rnc2, RNC2_HEADER_LEN};
 
 /// 4-byte little-endian prefix magic (`0x12345678`) preceding Visual Impact headerless RNC2 streams.
 pub const MAGIC_VISUAL_IMPACT_RNC2: [u8; 4] = [0x78, 0x56, 0x34, 0x12];
@@ -254,11 +253,10 @@ pub fn encode_visual_impact_rnc2(data: &[u8]) -> Result<Vec<u8>> {
             value: data.len() as u64,
         });
     }
-    let full_rnc2 = encode_rnc2(data)?;
-    let body = &full_rnc2[RNC2_HEADER_LEN..];
+    let body = encode_rnc2_raw(data)?;
     let mut out = Vec::with_capacity(4 + body.len());
     out.extend_from_slice(&MAGIC_VISUAL_IMPACT_RNC2);
-    out.extend_from_slice(body);
+    out.extend_from_slice(&body);
     Ok(out)
 }
 

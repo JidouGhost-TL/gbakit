@@ -12,6 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use formatkit_patch::bps::BpsSpliceOptions;
+use formatkit_patch::diff::{changed_ranges_excluding, DiffExtent};
 use formatkit_patch::ips::{ApplyOptions as IpsApplyOptions, Patch as IpsPatch};
 use formatkit_pixel::{nearest_palette_index, PaletteDistanceMetric};
 use gba_compress::{decode_huffman, decode_lz77, decode_rle, DEFAULT_MAX_OUTPUT};
@@ -937,50 +938,18 @@ fn fmt_hex_preview(bytes: &[u8]) -> String {
     s
 }
 
-fn diff_spans(before: &[u8], after: &[u8]) -> Vec<(usize, usize)> {
-    let common = before.len().min(after.len());
-    let mut spans = Vec::new();
-    let mut start: Option<usize> = None;
-    for i in 0..common {
-        if before[i] != after[i] {
-            if start.is_none() {
-                start = Some(i);
-            }
-        } else if let Some(s) = start.take() {
-            spans.push((s, i));
-        }
-    }
-    if let Some(s) = start.take() {
-        spans.push((s, common));
-    }
-    if after.len() > common {
-        if let Some(last) = spans.last_mut().filter(|(_, e)| *e == common) {
-            last.1 = after.len();
-        } else {
-            spans.push((common, after.len()));
-        }
-    }
-    spans
-}
-
 /// Compute changed byte spans between `before` and `after`, excluding the GBA
 /// header complement checksum byte at `0xBD`.
 fn diff_spans_excluding_header_checksum(before: &[u8], after: &[u8]) -> Vec<(usize, usize)> {
-    let raw = diff_spans(before, after);
-    let mut out = Vec::with_capacity(raw.len());
-    for (s, e) in raw {
-        if s <= GBA_CHECKSUM_OFFSET && GBA_CHECKSUM_OFFSET < e {
-            if s < GBA_CHECKSUM_OFFSET {
-                out.push((s, GBA_CHECKSUM_OFFSET));
-            }
-            if GBA_CHECKSUM_OFFSET + 1 < e {
-                out.push((GBA_CHECKSUM_OFFSET + 1, e));
-            }
-        } else {
-            out.push((s, e));
-        }
-    }
-    out
+    changed_ranges_excluding(
+        before,
+        after,
+        DiffExtent::Target,
+        std::slice::from_ref(&(GBA_CHECKSUM_OFFSET..GBA_CHECKSUM_OFFSET + 1)),
+    )
+    .into_iter()
+    .map(|r| (r.start, r.end))
+    .collect()
 }
 
 fn ranges_overlap(a: (usize, usize), b: (usize, usize)) -> bool {

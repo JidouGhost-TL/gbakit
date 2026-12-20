@@ -4009,12 +4009,7 @@ fn encode_ppm_rgb_8x8(rgba: &[u8]) -> Result<Vec<u8>, String> {
             rgba.len()
         ));
     }
-    let mut out = Vec::with_capacity(11 + 64 * 3);
-    out.extend_from_slice(b"P6\n8 8\n255\n");
-    for px in rgba.as_chunks::<4>().0 {
-        out.extend_from_slice(&px[..3]);
-    }
-    Ok(out)
+    formatkit_image::encode_ppm_p6_rgba(8, 8, rgba, 11 + 64 * 3).map_err(|e| e.to_string())
 }
 
 fn cmd_gfx_tile4(

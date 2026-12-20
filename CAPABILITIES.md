@@ -1,4 +1,4 @@
-gbakit 0.2.9 (FormatKit 0.2.4)
+gbakit 0.2.9 (FormatKit 0.2.5)
 Schema: formatkit.capabilities.v1
 
 Formats:

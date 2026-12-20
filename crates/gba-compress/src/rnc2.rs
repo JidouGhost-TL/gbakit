@@ -12,9 +12,12 @@
 //! - Compressed body (`src[18..18 + comp_size]`): interleaved MSB-first 8-bit control bitbuffer
 //!   and raw literal / distance-low bytes, starting with 2 discarded dummy bits.
 
-use formatkit_codec::rnc::{rnc2_decompress_with_limit, rnc2_identifies, Rnc2Header as FkRnc2Header};
+use formatkit_codec::rnc::{
+    encode_rnc2 as fk_encode_rnc2, rnc2_decompress_with_limit, rnc2_identifies,
+    Rnc2Header as FkRnc2Header,
+};
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{Error, MsbInterleavedBitWriter, Result};
+use formatkit_core::{Error, Result};
 
 /// Compute the standard RNC CRC-16 (polynomial `0xA001`, reflected, initial value `0`).
 pub use formatkit_codec::rnc::rnc_crc16;
@@ -189,40 +192,6 @@ pub fn decode_rnc2_with_stats(
     Ok((outcome, stats))
 }
 
-fn put_dist_hi(w: &mut MsbInterleavedBitWriter, dist_hi: usize) {
-    match dist_hi {
-        0 => w.write_bit(false),
-        1 => {
-            w.write_bit(true);
-            w.write_bit(true);
-            w.write_bit(false);
-        }
-        2..=3 => {
-            w.write_bit(true);
-            w.write_bit(false);
-            w.write_bit(false);
-            w.write_bit((dist_hi & 1) != 0);
-        }
-        4..=7 => {
-            w.write_bit(true);
-            w.write_bit(((dist_hi >> 1) & 1) != 0);
-            w.write_bit(true);
-            w.write_bit((dist_hi & 1) != 0);
-            w.write_bit(true);
-        }
-        8..=15 => {
-            let top = dist_hi >> 1; // 4..=7
-            w.write_bit(true);
-            w.write_bit(((top >> 1) & 1) != 0);
-            w.write_bit(true);
-            w.write_bit((top & 1) != 0);
-            w.write_bit(false);
-            w.write_bit((dist_hi & 1) != 0);
-        }
-        _ => unreachable!("dist_hi out of 0..=15"),
-    }
-}
-
 /// Encode raw bytes into a valid CRC-16-verified `RNC\x02` stream.
 pub fn encode_rnc2(data: &[u8]) -> Result<Vec<u8>> {
     if data.is_empty() || data.len() > RNC2_MAX_OUTPUT {
@@ -231,108 +200,22 @@ pub fn encode_rnc2(data: &[u8]) -> Result<Vec<u8>> {
             value: data.len() as u64,
         });
     }
-
-    let mut w = MsbInterleavedBitWriter::with_capacity(data.len() + 16);
-    // 2 dummy bits
-    w.write_bit(false);
-    w.write_bit(false);
-
-    let mut idx = 0usize;
-    while idx < data.len() {
-        // Greedy LZ77 search in 4096-byte window, max length 263 (255 + 8).
-        let best = formatkit_codec::find_longest_match(data, idx, 1, 4096, 2, 263);
-        if let Some((dist, len)) = best {
-            if len == 2 && dist <= 256 {
-                // Token: 1, 1, 0 -> length 2, short 8-bit distance
-                w.write_bit(true);
-                w.write_bit(true);
-                w.write_bit(false);
-                w.write_byte((dist - 1) as u8);
-                idx += 2;
-                continue;
-            }
-            if len >= 3 {
-                let dist_m1 = dist - 1;
-                let dist_hi = dist_m1 >> 8;
-                let dist_lo = (dist_m1 & 0xFF) as u8;
-                match len {
-                    3 => {
-                        w.write_bit(true);
-                        w.write_bit(true);
-                        w.write_bit(true);
-                        w.write_bit(false);
-                    }
-                    4..=5 => {
-                        w.write_bit(true);
-                        w.write_bit(false);
-                        w.write_bit((len - 4) != 0);
-                        w.write_bit(false);
-                    }
-                    6..=8 => {
-                        let base = (len >> 1) + 1; // 4 for 6..7, 5 for 8
-                        w.write_bit(true);
-                        w.write_bit(false);
-                        w.write_bit((base - 4) != 0);
-                        w.write_bit(true);
-                        w.write_bit((len & 1) != 0);
-                    }
-                    9..=263 => {
-                        w.write_bit(true);
-                        w.write_bit(true);
-                        w.write_bit(true);
-                        w.write_bit(true);
-                        w.write_byte((len - 8) as u8);
-                    }
-                    _ => unreachable!(),
-                }
-                put_dist_hi(&mut w, dist_hi);
-                w.write_byte(dist_lo);
-                idx += len;
-                continue;
-            }
-        }
-
-        // Single literal byte: bit 0 + byte
-        w.write_bit(false);
-        w.write_byte(data[idx]);
-        idx += 1;
-    }
-
-    // End of stream: 1, 1, 1, 1, byte 0x00, bit 0
-    w.write_bit(true);
-    w.write_bit(true);
-    w.write_bit(true);
-    w.write_bit(true);
-    w.write_byte(0);
-    w.write_bit(false);
-
-    let body = w.into_bytes();
-    if body.len() > RNC2_MAX_COMP {
+    let out = fk_encode_rnc2(data)?;
+    let comp_len = out.len().saturating_sub(RNC2_HEADER_LEN);
+    if comp_len > RNC2_MAX_COMP {
         return Err(Error::ResourceLimit {
             resource: "rnc2_compressed_bytes",
-            requested: body.len() as u64,
+            requested: comp_len as u64,
             limit: RNC2_MAX_COMP as u64,
         });
     }
-
-    let uncomp_crc = rnc_crc16(data);
-    let comp_crc = rnc_crc16(&body);
-
-    let mut out = Vec::with_capacity(RNC2_HEADER_LEN + body.len());
-    out.extend_from_slice(&MAGIC_RNC2);
-    out.extend_from_slice(&(data.len() as u32).to_be_bytes());
-    out.extend_from_slice(&(body.len() as u32).to_be_bytes());
-    out.extend_from_slice(&uncomp_crc.to_be_bytes());
-    out.extend_from_slice(&comp_crc.to_be_bytes());
-    out.push(0); // leeway
-    out.push(1); // chunks
-    out.extend_from_slice(&body);
     Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use formatkit_core::MsbInterleavedBitWriter;
 
     fn rnc_crc16_bitwise(data: &[u8]) -> u16 {
         let mut crc = 0u16;

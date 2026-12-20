@@ -11,10 +11,11 @@
 //!   - If `b0 < 0x10`: 3-byte token, `length = b2 + 0x12` (`18..=273`).
 
 use formatkit_codec::flag_lzss::{
-    decode_flag_lzss, FlagLzssConfig, FlagLzssMatch, FlagPolarity, FlagWidth, OvershootPolicy,
+    decode_flag_lzss, decode_yaz0_match_token, encode_yaz0_match_token, FlagLzssConfig,
+    FlagLzssMatch, FlagPolarity, FlagWidth, OvershootPolicy,
 };
 use formatkit_codec::DecodeOutcome;
-use formatkit_core::{BitOrder, Error, Result};
+use formatkit_core::{BitOrder, Error, Reader, Result};
 
 /// Hard upper bound on decoded output size (16 MiB) to guard against OOM on malformed inputs.
 pub const YAZ0_MAX_OUTPUT: usize = 16 * 1024 * 1024;
@@ -33,14 +34,6 @@ const HASH_BITS: usize = 12;
 const HASH_SIZE: usize = 1 << HASH_BITS;
 const HASH_MASK: usize = HASH_SIZE - 1;
 const MAX_CHAIN_STEPS: usize = 4096;
-
-fn trunc(offset: usize, needed: usize, total: usize) -> Error {
-    Error::Truncated {
-        offset,
-        needed,
-        available: total.saturating_sub(offset),
-    }
-}
 
 /// Decode a raw (headerless) Yaz0-style LZSS stream of known `expected_len` bytes.
 pub fn decode_yaz0_raw(
@@ -71,29 +64,15 @@ pub fn decode_yaz0_raw(
         effective_limit,
         config,
         |src, pos| {
-            let b0 = *src.get(pos).ok_or_else(|| trunc(pos, 2, src.len()))?;
-            let b1 = *src.get(pos + 1).ok_or_else(|| trunc(pos, 2, src.len()))?;
-            let disp = ((((b0 & 0x0F) as usize) << 8) | (b1 as usize)) + 1;
-            if b0 >= 0x10 {
-                let length = ((b0 >> 4) as usize) + 2;
-                Ok((
-                    FlagLzssMatch {
-                        distance: disp,
-                        length,
-                    },
-                    2,
-                ))
-            } else {
-                let b2 = *src.get(pos + 2).ok_or_else(|| trunc(pos + 2, 1, src.len()))?;
-                let length = (b2 as usize) + 0x12;
-                Ok((
-                    FlagLzssMatch {
-                        distance: disp,
-                        length,
-                    },
-                    3,
-                ))
-            }
+            let mut cursor = Reader::new(&src[pos..]);
+            let m = decode_yaz0_match_token(&mut cursor)?;
+            Ok((
+                FlagLzssMatch {
+                    distance: m.distance,
+                    length: m.length,
+                },
+                cursor.pos(),
+            ))
         },
     )?;
 
@@ -215,20 +194,7 @@ pub fn encode_yaz0_raw(data: &[u8]) -> Vec<u8> {
                     pos += 1;
                 } else {
                     // Emit back-reference token (flag bit = 0).
-                    let d = disp - 1;
-                    if len <= 17 {
-                        let b0 = (((len - 2) as u8) << 4) | (((d >> 8) as u8) & 0x0F);
-                        let b1 = (d & 0xFF) as u8;
-                        out.push(b0);
-                        out.push(b1);
-                    } else {
-                        let b0 = ((d >> 8) as u8) & 0x0F;
-                        let b1 = (d & 0xFF) as u8;
-                        let b2 = (len - 0x12) as u8;
-                        out.push(b0);
-                        out.push(b1);
-                        out.push(b2);
-                    }
+                    let _ = encode_yaz0_match_token(disp, len, &mut out);
                     // Insert skipped positions into the hash chain.
                     for p in (pos + 1)..(pos + len) {
                         insert_hash(data, p, &mut head, &mut prev);

@@ -6,7 +6,9 @@
 
 use std::collections::BTreeSet;
 
-use formatkit_core::Endian;
+use formatkit_core::{
+    scan_u32_pointer_tables_with_options, Endian, SparsePointerTableOptions,
+};
 use formatkit_schema::{
     BodySpec, CountSpec, CoverageMode, PointerEncoding, PointerIndexSpec, RelayoutPolicy,
     ScalarWidth, SchemaDoc, SchemaMetadata, SegmentMapping, TargetPayloadSpec,
@@ -177,20 +179,6 @@ fn build_pointer_table_schema(
     doc
 }
 
-#[inline]
-fn decode_valid_rom_ptr(raw: u32, effective_len: usize) -> Option<usize> {
-    let min_bus = ROM_BUS_BASE.checked_add(HEADER_SIZE as u32)?;
-    if raw < min_bus {
-        return None;
-    }
-    let off = (raw - ROM_BUS_BASE) as usize;
-    if off < effective_len {
-        Some(off)
-    } else {
-        None
-    }
-}
-
 /// Scan `rom` for validated, non-overlapping 4-byte-aligned Wait State 0 (`0x08000000`)
 /// ROM pointer tables.
 ///
@@ -209,7 +197,7 @@ pub fn scan_pointer_tables(rom: &[u8], opts: PointerTableScanOptions) -> Vec<Poi
         return Vec::new();
     }
     let effective = &rom[..effective_len];
-    let max_null_pct = opts.max_null_percent.min(DEFAULT_MAX_NULL_PERCENT) as usize;
+    let max_null_pct = opts.max_null_percent.min(DEFAULT_MAX_NULL_PERCENT);
     let max_consec_nulls = if opts.allow_sparse_nulls {
         opts.max_consecutive_nulls
     } else {
@@ -218,93 +206,45 @@ pub fn scan_pointer_tables(rom: &[u8], opts: PointerTableScanOptions) -> Vec<Poi
 
     // Start on a 4-byte aligned boundary at or after HEADER_SIZE.
     let raw_start = opts.start_offset.max(HEADER_SIZE);
-    let mut pos = match raw_start.checked_add(3) {
+    let start_offset = match raw_start.checked_add(3) {
         Some(v) => v & !3,
         None => return Vec::new(),
     };
-    let word_end = effective_len & !3;
+    let Some(min_bus) = ROM_BUS_BASE.checked_add(HEADER_SIZE as u32) else {
+        return Vec::new();
+    };
+    let end_bus = u64::from(ROM_BUS_BASE) + effective_len as u64;
+
+    let fk_opts = SparsePointerTableOptions::new(min_bus, opts.min_entries)
+        .with_allow_sparse_nulls(opts.allow_sparse_nulls)
+        .with_max_null_percent(max_null_pct)
+        .with_max_consecutive_nulls(max_consec_nulls)
+        .with_start_offset(start_offset)
+        .with_end_addr(Some(end_bus))
+        .with_alignment(1);
+
     let mut tables = Vec::new();
-
-    while pos < word_end {
-        let first_raw = u32::from_le_bytes([
-            effective[pos],
-            effective[pos + 1],
-            effective[pos + 2],
-            effective[pos + 3],
-        ]);
-        let Some(first_target) = decode_valid_rom_ptr(first_raw, effective_len) else {
-            pos = match pos.checked_add(4) {
-                Some(next) => next,
-                None => break,
-            };
-            continue;
-        };
-
-        let run_start = pos;
-        let mut raw_entries: Vec<(u32, Option<usize>)> = Vec::new();
-        raw_entries.push((first_raw, Some(first_target)));
-        let mut cursor = match pos.checked_add(4) {
-            Some(next) => next,
-            None => break,
-        };
-        let mut consec_nulls = 0usize;
-
-        while cursor < word_end {
-            let raw = u32::from_le_bytes([
-                effective[cursor],
-                effective[cursor + 1],
-                effective[cursor + 2],
-                effective[cursor + 3],
-            ]);
-            if let Some(target) = decode_valid_rom_ptr(raw, effective_len) {
-                consec_nulls = 0;
-                raw_entries.push((raw, Some(target)));
-                cursor = match cursor.checked_add(4) {
-                    Some(next) => next,
-                    None => break,
-                };
-            } else if raw == 0 && consec_nulls < max_consec_nulls {
-                consec_nulls += 1;
-                raw_entries.push((0, None));
-                cursor = match cursor.checked_add(4) {
-                    Some(next) => next,
-                    None => break,
-                };
-            } else {
-                break;
-            }
+    for raw_tbl in scan_u32_pointer_tables_with_options(effective, Endian::Little, &fk_opts) {
+        let raw_entries: Vec<(u32, Option<usize>)> = raw_tbl
+            .entries
+            .into_iter()
+            .map(|raw| {
+                if raw == 0 {
+                    (0, None)
+                } else {
+                    (raw, Some((raw - ROM_BUS_BASE) as usize))
+                }
+            })
+            .collect();
+        if let Some(table) = validate_candidate(
+            raw_tbl.offset,
+            &raw_entries,
+            effective_len,
+            opts.allow_sparse_nulls,
+            usize::from(max_null_pct),
+        ) {
+            tables.push(table);
         }
-
-        // Trim any trailing NULL entries so tables never end with NULL.
-        while raw_entries
-            .last()
-            .is_some_and(|(_, target)| target.is_none())
-        {
-            raw_entries.pop();
-        }
-
-        let count = raw_entries.len();
-        let next_pos = match count.checked_mul(4).and_then(|len| run_start.checked_add(len)) {
-            Some(end) if end > run_start => end,
-            _ => match run_start.checked_add(4) {
-                Some(next) => next,
-                None => break,
-            },
-        };
-
-        if count >= opts.min_entries {
-            if let Some(table) = validate_candidate(
-                run_start,
-                &raw_entries,
-                effective_len,
-                opts.allow_sparse_nulls,
-                max_null_pct,
-            ) {
-                tables.push(table);
-            }
-        }
-
-        pos = next_pos;
     }
 
     tables

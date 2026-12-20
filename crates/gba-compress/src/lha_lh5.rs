@@ -9,6 +9,8 @@
 
 #![forbid(unsafe_code)]
 
+use formatkit_codec::flag_lzss::OvershootPolicy;
+use formatkit_codec::lh5::{decode_lh5, Lh5Config, Lh5Prehistory};
 use formatkit_codec::DecodeOutcome;
 use formatkit_core::{Error, Result};
 
@@ -583,7 +585,14 @@ pub fn decode_lh5_raw_with_consumed(
             limit: max_output as u64,
         });
     }
-    decode_lh_payload_with_consumed(payload, orig_size, LhaMethod::Lh5.np())
+    let config = Lh5Config::new(max_output)
+        .with_prehistory(Lh5Prehistory::SpaceFill)
+        .with_overshoot(OvershootPolicy::Reject);
+    let decoded = decode_lh5(payload, orig_size, &config)?;
+    Ok(DecodeOutcome {
+        bytes: decoded.bytes,
+        consumed: decoded.consumed,
+    })
 }
 
 /// Decode a raw `-lh5-` (8 KiB canonical-Huffman LZSS) payload without a Level-0 LHA header.
@@ -622,7 +631,8 @@ pub fn decode_lha_with_stats(input: &[u8], max_output: usize) -> Result<(DecodeO
     let payload = &input[hdr.data_offset..hdr.total_size];
     let bytes = match hdr.method {
         LhaMethod::Lh0 => payload.to_vec(),
-        LhaMethod::Lh4 | LhaMethod::Lh5 => decode_lh_payload(payload, hdr.orig_size, hdr.method.np())?,
+        LhaMethod::Lh4 => decode_lh_payload(payload, hdr.orig_size, hdr.method.np())?,
+        LhaMethod::Lh5 => decode_lh5_raw(payload, hdr.orig_size, max_output)?,
     };
     let actual_crc = lha_crc16(&bytes);
     if actual_crc != hdr.crc16 {
