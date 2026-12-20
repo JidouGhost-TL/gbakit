@@ -1,0 +1,281 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.bpre.items",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 16777216
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        66,
+        80,
+        82,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        1
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 4042904,
+    "trailer_bytes": 0,
+    "stride": 44,
+    "count": {
+      "kind": "fixed",
+      "count": 375
+    },
+    "fields": [
+      {
+        "name": "item_id",
+        "offset": 14,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 511
+        },
+        "ui": {
+          "label": "Item ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "price",
+        "offset": 16,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Buy Price",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "hold_effect",
+        "offset": 18,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Hold Effect ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "hold_effect_param",
+        "offset": 19,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Hold Effect Parameter",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "description_ptr",
+        "offset": 20,
+        "field_type": {
+          "kind": "u32"
+        },
+        "ui": {
+          "label": "Description ROM Pointer",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "importance",
+        "offset": 24,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Importance",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "registrability",
+        "offset": 25,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1
+        },
+        "ui": {
+          "label": "Key Item Registrable",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "pocket",
+        "offset": 26,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 1,
+          "max": 5
+        },
+        "ui": {
+          "label": "Bag Pocket",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "item_type",
+        "offset": 27,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Item Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "field_use_func_ptr",
+        "offset": 28,
+        "field_type": {
+          "kind": "u32"
+        },
+        "ui": {
+          "label": "Field Use Function Pointer",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "battle_usage",
+        "offset": 32,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Battle Usage",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "battle_use_func_ptr",
+        "offset": 36,
+        "field_type": {
+          "kind": "u32"
+        },
+        "ui": {
+          "label": "Battle Use Function Pointer",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "secondary_id",
+        "offset": 40,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Secondary ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Pokemon FireRed (BPRE v1) item definitions at 0x3DB098 (375 rows x 44 bytes, 15 ROM pointer refs including header slot 0x1C8; Gen-3 encoded 14-byte name bytes conserved).",
+    "provenance": "retail-rom+gbakit-table-scan+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "bpre",
+      "pokemon-firered",
+      "items"
+    ]
+  }
+}

@@ -1,0 +1,222 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.agse.abilities",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 8388608
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        71,
+        83,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 519768,
+    "trailer_bytes": 0,
+    "stride": 16,
+    "count": {
+      "kind": "fixed",
+      "count": 519
+    },
+    "fields": [
+      {
+        "name": "target",
+        "offset": 0,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Target Mode",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "flags",
+        "offset": 1,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Ability Flags",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "element",
+        "offset": 2,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 4
+        },
+        "ui": {
+          "label": "Element (0=Venus..4=Neutral)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "added_effect",
+        "offset": 3,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Added Effect ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "icon_id",
+        "offset": 4,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 511
+        },
+        "ui": {
+          "label": "Icon ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "range",
+        "offset": 8,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Area Range",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "pp_cost",
+        "offset": 9,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 99
+        },
+        "ui": {
+          "label": "PP Cost",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "power",
+        "offset": 10,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 9999
+        },
+        "ui": {
+          "label": "Base Power",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "utility",
+        "offset": 12,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Field Utility ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Golden Sun (AGSE v0) Psynergy & battle ability table at 0x07EE58 (519 rows x 16 bytes, direct ROM pointer ref 0x0807EE58, exact boundary at 0x080EC8).",
+    "provenance": "retail-rom+gbakit-table-scan+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "agse",
+      "golden-sun",
+      "abilities",
+      "psynergy"
+    ]
+  }
+}

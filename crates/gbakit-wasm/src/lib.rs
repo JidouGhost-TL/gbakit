@@ -930,7 +930,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 355,
         fields: 9,
         filename: "bpee_battle_moves.schema.json",
-        json: include_str!("../../../schemas/data/bpee_battle_moves.schema.json"),
+        json: include_str!("../schemas/data/bpee_battle_moves.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpee.species_info",
@@ -943,7 +943,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 412,
         fields: 23,
         filename: "bpee_species_info.schema.json",
-        json: include_str!("../../../schemas/data/bpee_species_info.schema.json"),
+        json: include_str!("../schemas/data/bpee_species_info.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpee.items",
@@ -956,7 +956,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 377,
         fields: 13,
         filename: "bpee_items.schema.json",
-        json: include_str!("../../../schemas/data/bpee_items.schema.json"),
+        json: include_str!("../schemas/data/bpee_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpre.battle_moves",
@@ -969,7 +969,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 355,
         fields: 9,
         filename: "bpre_battle_moves.schema.json",
-        json: include_str!("../../../schemas/data/bpre_battle_moves.schema.json"),
+        json: include_str!("../schemas/data/bpre_battle_moves.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpre.species_info",
@@ -982,7 +982,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 412,
         fields: 23,
         filename: "bpre_species_info.schema.json",
-        json: include_str!("../../../schemas/data/bpre_species_info.schema.json"),
+        json: include_str!("../schemas/data/bpre_species_info.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpre.items",
@@ -995,7 +995,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 375,
         fields: 13,
         filename: "bpre_items.schema.json",
-        json: include_str!("../../../schemas/data/bpre_items.schema.json"),
+        json: include_str!("../schemas/data/bpre_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.ae7e.items",
@@ -1008,7 +1008,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 159,
         fields: 20,
         filename: "ae7e_items.schema.json",
-        json: include_str!("../../../schemas/data/ae7e_items.schema.json"),
+        json: include_str!("../schemas/data/ae7e_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.ae7e.classes",
@@ -1021,7 +1021,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 100,
         fields: 40,
         filename: "ae7e_classes.schema.json",
-        json: include_str!("../../../schemas/data/ae7e_classes.schema.json"),
+        json: include_str!("../schemas/data/ae7e_classes.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.agse.items",
@@ -1034,7 +1034,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 269,
         fields: 10,
         filename: "agse_items.schema.json",
-        json: include_str!("../../../schemas/data/agse_items.schema.json"),
+        json: include_str!("../schemas/data/agse_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.agse.abilities",
@@ -1047,7 +1047,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 519,
         fields: 9,
         filename: "agse_abilities.schema.json",
-        json: include_str!("../../../schemas/data/agse_abilities.schema.json"),
+        json: include_str!("../schemas/data/agse_abilities.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.afxe.items",
@@ -1060,7 +1060,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 376,
         fields: 16,
         filename: "afxe_items.schema.json",
-        json: include_str!("../../../schemas/data/afxe_items.schema.json"),
+        json: include_str!("../schemas/data/afxe_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.afxe.abilities",
@@ -1073,7 +1073,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 347,
         fields: 10,
         filename: "afxe_abilities.schema.json",
-        json: include_str!("../../../schemas/data/afxe_abilities.schema.json"),
+        json: include_str!("../schemas/data/afxe_abilities.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpge.battle_moves",
@@ -1086,7 +1086,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 355,
         fields: 9,
         filename: "bpge_battle_moves.schema.json",
-        json: include_str!("../../../schemas/data/bpge_battle_moves.schema.json"),
+        json: include_str!("../schemas/data/bpge_battle_moves.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpge.species_info",
@@ -1099,7 +1099,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 412,
         fields: 23,
         filename: "bpge_species_info.schema.json",
-        json: include_str!("../../../schemas/data/bpge_species_info.schema.json"),
+        json: include_str!("../schemas/data/bpge_species_info.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bpge.items",
@@ -1112,7 +1112,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 375,
         fields: 13,
         filename: "bpge_items.schema.json",
-        json: include_str!("../../../schemas/data/bpge_items.schema.json"),
+        json: include_str!("../schemas/data/bpge_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.axve.battle_moves",
@@ -1125,7 +1125,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 355,
         fields: 9,
         filename: "axve_battle_moves.schema.json",
-        json: include_str!("../../../schemas/data/axve_battle_moves.schema.json"),
+        json: include_str!("../schemas/data/axve_battle_moves.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.axve.species_info",
@@ -1138,7 +1138,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 412,
         fields: 23,
         filename: "axve_species_info.schema.json",
-        json: include_str!("../../../schemas/data/axve_species_info.schema.json"),
+        json: include_str!("../schemas/data/axve_species_info.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.axve.items",
@@ -1151,7 +1151,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 349,
         fields: 13,
         filename: "axve_items.schema.json",
-        json: include_str!("../../../schemas/data/axve_items.schema.json"),
+        json: include_str!("../schemas/data/axve_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.axpe.battle_moves",
@@ -1164,7 +1164,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 355,
         fields: 9,
         filename: "axpe_battle_moves.schema.json",
-        json: include_str!("../../../schemas/data/axpe_battle_moves.schema.json"),
+        json: include_str!("../schemas/data/axpe_battle_moves.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.axpe.species_info",
@@ -1177,7 +1177,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 412,
         fields: 23,
         filename: "axpe_species_info.schema.json",
-        json: include_str!("../../../schemas/data/axpe_species_info.schema.json"),
+        json: include_str!("../schemas/data/axpe_species_info.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.axpe.items",
@@ -1190,7 +1190,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 349,
         fields: 13,
         filename: "axpe_items.schema.json",
-        json: include_str!("../../../schemas/data/axpe_items.schema.json"),
+        json: include_str!("../schemas/data/axpe_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.be8e.items",
@@ -1203,7 +1203,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 206,
         fields: 20,
         filename: "be8e_items.schema.json",
-        json: include_str!("../../../schemas/data/be8e_items.schema.json"),
+        json: include_str!("../schemas/data/be8e_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.be8e.classes",
@@ -1216,7 +1216,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 128,
         fields: 40,
         filename: "be8e_classes.schema.json",
-        json: include_str!("../../../schemas/data/be8e_classes.schema.json"),
+        json: include_str!("../schemas/data/be8e_classes.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.agfe.items",
@@ -1229,7 +1229,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 461,
         fields: 10,
         filename: "agfe_items.schema.json",
-        json: include_str!("../../../schemas/data/agfe_items.schema.json"),
+        json: include_str!("../schemas/data/agfe_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.agfe.abilities",
@@ -1242,7 +1242,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 734,
         fields: 9,
         filename: "agfe_abilities.schema.json",
-        json: include_str!("../../../schemas/data/agfe_abilities.schema.json"),
+        json: include_str!("../schemas/data/agfe_abilities.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a3uj.enemies",
@@ -1255,7 +1255,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 256,
         fields: 10,
         filename: "a3uj_enemies.schema.json",
-        json: include_str!("../../../schemas/data/a3uj_enemies.schema.json"),
+        json: include_str!("../schemas/data/a3uj_enemies.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a3uj.psi",
@@ -1268,7 +1268,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 100,
         fields: 7,
         filename: "a3uj_psi.schema.json",
-        json: include_str!("../../../schemas/data/a3uj_psi.schema.json"),
+        json: include_str!("../schemas/data/a3uj_psi.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a3uj.items",
@@ -1281,7 +1281,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 256,
         fields: 8,
         filename: "a3uj_items.schema.json",
-        json: include_str!("../../../schemas/data/a3uj_items.schema.json"),
+        json: include_str!("../schemas/data/a3uj_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.amte.sprite_stats",
@@ -1294,7 +1294,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 207,
         fields: 7,
         filename: "amte_sprite_stats.schema.json",
-        json: include_str!("../../../schemas/data/amte_sprite_stats.schema.json"),
+        json: include_str!("../schemas/data/amte_sprite_stats.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.amte.secondary_sprite_stats",
@@ -1307,7 +1307,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 131,
         fields: 4,
         filename: "amte_secondary_sprite_stats.schema.json",
-        json: include_str!("../../../schemas/data/amte_secondary_sprite_stats.schema.json"),
+        json: include_str!("../schemas/data/amte_secondary_sprite_stats.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bmxe.sprite_stats",
@@ -1320,7 +1320,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 206,
         fields: 9,
         filename: "bmxe_sprite_stats.schema.json",
-        json: include_str!("../../../schemas/data/bmxe_sprite_stats.schema.json"),
+        json: include_str!("../schemas/data/bmxe_sprite_stats.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bmxe.secondary_sprite_stats",
@@ -1333,7 +1333,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 77,
         fields: 9,
         filename: "bmxe_secondary_sprite_stats.schema.json",
-        json: include_str!("../../../schemas/data/bmxe_secondary_sprite_stats.schema.json"),
+        json: include_str!("../schemas/data/bmxe_secondary_sprite_stats.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a2ce.enemies",
@@ -1346,7 +1346,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 113,
         fields: 13,
         filename: "a2ce_enemies.schema.json",
-        json: include_str!("../../../schemas/data/a2ce_enemies.schema.json"),
+        json: include_str!("../schemas/data/a2ce_enemies.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a2ce.items",
@@ -1359,7 +1359,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 32,
         fields: 6,
         filename: "a2ce_items.schema.json",
-        json: include_str!("../../../schemas/data/a2ce_items.schema.json"),
+        json: include_str!("../schemas/data/a2ce_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a2ce.weapons",
@@ -1372,7 +1372,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 59,
         fields: 10,
         filename: "a2ce_weapons.schema.json",
-        json: include_str!("../../../schemas/data/a2ce_weapons.schema.json"),
+        json: include_str!("../schemas/data/a2ce_weapons.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a2ce.armor",
@@ -1385,7 +1385,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 45,
         fields: 10,
         filename: "a2ce_armor.schema.json",
-        json: include_str!("../../../schemas/data/a2ce_armor.schema.json"),
+        json: include_str!("../schemas/data/a2ce_armor.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.ache.items",
@@ -1398,7 +1398,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 37,
         fields: 4,
         filename: "ache_items.schema.json",
-        json: include_str!("../../../schemas/data/ache_items.schema.json"),
+        json: include_str!("../schemas/data/ache_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.ache.equipment",
@@ -1411,7 +1411,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 128,
         fields: 9,
         filename: "ache_equipment.schema.json",
-        json: include_str!("../../../schemas/data/ache_equipment.schema.json"),
+        json: include_str!("../schemas/data/ache_equipment.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.aame.enemies",
@@ -1424,7 +1424,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 142,
         fields: 10,
         filename: "aame_enemies.schema.json",
-        json: include_str!("../../../schemas/data/aame_enemies.schema.json"),
+        json: include_str!("../schemas/data/aame_enemies.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bzme.items",
@@ -1437,7 +1437,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 118,
         fields: 6,
         filename: "bzme_items.schema.json",
-        json: include_str!("../../../schemas/data/bzme_items.schema.json"),
+        json: include_str!("../schemas/data/bzme_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bzme.kinstone_fusions",
@@ -1450,7 +1450,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 102,
         fields: 11,
         filename: "bzme_kinstone_fusions.schema.json",
-        json: include_str!("../../../schemas/data/bzme_kinstone_fusions.schema.json"),
+        json: include_str!("../schemas/data/bzme_kinstone_fusions.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.bzme.shop_items",
@@ -1463,7 +1463,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 9,
         fields: 6,
         filename: "bzme_shop_items.schema.json",
-        json: include_str!("../../../schemas/data/bzme_shop_items.schema.json"),
+        json: include_str!("../schemas/data/bzme_shop_items.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.awre.units",
@@ -1476,7 +1476,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 25,
         fields: 10,
         filename: "awre_units.schema.json",
-        json: include_str!("../../../schemas/data/awre_units.schema.json"),
+        json: include_str!("../schemas/data/awre_units.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.aw2e.units",
@@ -1489,7 +1489,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 25,
         fields: 12,
         filename: "aw2e_units.schema.json",
-        json: include_str!("../../../schemas/data/aw2e_units.schema.json"),
+        json: include_str!("../schemas/data/aw2e_units.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a88e.enemies",
@@ -1502,7 +1502,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 189,
         fields: 11,
         filename: "a88e_enemies.schema.json",
-        json: include_str!("../../../schemas/data/a88e_enemies.schema.json"),
+        json: include_str!("../schemas/data/a88e_enemies.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a88e.badges",
@@ -1515,7 +1515,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 44,
         fields: 6,
         filename: "a88e_badges.schema.json",
-        json: include_str!("../../../schemas/data/a88e_badges.schema.json"),
+        json: include_str!("../schemas/data/a88e_badges.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a88e.gear",
@@ -1528,7 +1528,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 46,
         fields: 7,
         filename: "a88e_gear.schema.json",
-        json: include_str!("../../../schemas/data/a88e_gear.schema.json"),
+        json: include_str!("../schemas/data/a88e_gear.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.a6be.battle_chips",
@@ -1541,7 +1541,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 385,
         fields: 12,
         filename: "a6be_battle_chips.schema.json",
-        json: include_str!("../../../schemas/data/a6be_battle_chips.schema.json"),
+        json: include_str!("../schemas/data/a6be_battle_chips.schema.json"),
     },
     BundledDataSchemaEntry {
         id: "gba.br5e.battle_chips",
@@ -1554,7 +1554,7 @@ const BUNDLED_DATA_SCHEMAS: &[BundledDataSchemaEntry] = &[
         rows: 411,
         fields: 10,
         filename: "br5e_battle_chips.schema.json",
-        json: include_str!("../../../schemas/data/br5e_battle_chips.schema.json"),
+        json: include_str!("../schemas/data/br5e_battle_chips.schema.json"),
     },
 ];
 

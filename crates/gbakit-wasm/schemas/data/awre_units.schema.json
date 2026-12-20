@@ -1,0 +1,239 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.awre.units",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 4194304
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        65,
+        87,
+        82,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        1
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 2633816,
+    "trailer_bytes": 0,
+    "stride": 112,
+    "count": {
+      "kind": "fixed",
+      "count": 25
+    },
+    "fields": [
+      {
+        "name": "movement",
+        "offset": 12,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Movement Range",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "ammo",
+        "offset": 13,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 99
+        },
+        "ui": {
+          "label": "Max Ammo",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "vision",
+        "offset": 14,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Vision Range",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "range_class",
+        "offset": 15,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Unit Tier/Class",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "min_range",
+        "offset": 16,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Min Attack Range",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "max_range",
+        "offset": 17,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Max Attack Range",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "max_fuel",
+        "offset": 18,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 99
+        },
+        "ui": {
+          "label": "Max Fuel",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "has_secondary_weapon",
+        "offset": 19,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 1
+        },
+        "ui": {
+          "label": "Has Secondary Weapon",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "cost_div10",
+        "offset": 24,
+        "field_type": {
+          "kind": "u16"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 65535
+        },
+        "ui": {
+          "label": "Deploy Cost (x10 G)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "move_type",
+        "offset": 96,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 15
+        },
+        "ui": {
+          "label": "Movement Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Advance Wars (AWRE v1) unit stats table at 0x283058 (25 rows x 112 bytes, direct ROM pointer ref 0x08283058, ends cleanly at 0x283B48).",
+    "provenance": "retail-rom+ghidra-decomp+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "awre",
+      "advance-wars",
+      "units"
+    ]
+  }
+}

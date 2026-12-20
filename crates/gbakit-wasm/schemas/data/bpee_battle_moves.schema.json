@@ -1,0 +1,221 @@
+{
+  "schema_version": "formatkit.schema/1",
+  "id": "gba.bpee.battle_moves",
+  "endian": "little",
+  "coverage": "sparse",
+  "outer_guards": [
+    {
+      "kind": "exact_size",
+      "bytes": 16777216
+    },
+    {
+      "kind": "magic",
+      "offset": 172,
+      "bytes": [
+        66,
+        80,
+        69,
+        69
+      ]
+    },
+    {
+      "kind": "magic",
+      "offset": 188,
+      "bytes": [
+        0
+      ]
+    }
+  ],
+  "transforms": [],
+  "inner_guards": [],
+  "slots": [],
+  "body": {
+    "kind": "record_table",
+    "header_bytes": 3262616,
+    "trailer_bytes": 0,
+    "stride": 12,
+    "count": {
+      "kind": "fixed",
+      "count": 355
+    },
+    "fields": [
+      {
+        "name": "effect",
+        "offset": 0,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Battle Effect ID",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "power",
+        "offset": 1,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Base Power",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "move_type",
+        "offset": 2,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 17
+        },
+        "ui": {
+          "label": "Elemental Type",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "accuracy",
+        "offset": 3,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 100
+        },
+        "ui": {
+          "label": "Accuracy (%)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "pp",
+        "offset": 4,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 64
+        },
+        "ui": {
+          "label": "Base PP",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "secondary_effect_chance",
+        "offset": 5,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 100
+        },
+        "ui": {
+          "label": "Secondary Effect Chance (%)",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "target",
+        "offset": 6,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 127
+        },
+        "ui": {
+          "label": "Target Mask",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      },
+      {
+        "name": "priority",
+        "offset": 7,
+        "field_type": {
+          "kind": "i8"
+        },
+        "bounds": {
+          "min": -7,
+          "max": 7
+        },
+        "ui": {
+          "label": "Turn Priority",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": null
+        }
+      },
+      {
+        "name": "flags",
+        "offset": 8,
+        "field_type": {
+          "kind": "u8"
+        },
+        "bounds": {
+          "min": 0,
+          "max": 255
+        },
+        "ui": {
+          "label": "Move Flags",
+          "editable": true,
+          "confidence": "confirmed",
+          "evidence": null,
+          "display": "hex"
+        }
+      }
+    ]
+  },
+  "checksums": [],
+  "metadata": {
+    "description": "Pokemon Emerald (BPEE v0) battle move definitions at 0x31C898 (355 rows x 12 bytes, 142 ROM pointer refs including header slot 0x1CC).",
+    "provenance": "retail-rom+gbakit-table-scan+rom-pointer-verification",
+    "confidence": "confirmed",
+    "tags": [
+      "gba",
+      "rom",
+      "gba.data.schema",
+      "record_table",
+      "bpee",
+      "pokemon-emerald",
+      "moves"
+    ]
+  }
+}
