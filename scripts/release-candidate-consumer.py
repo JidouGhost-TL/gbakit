@@ -173,6 +173,15 @@ def exercise_binary(exe: Path, work: Path) -> tuple[str, list[str]]:
     return version_str, checks
 
 
+class _StripAuthRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new_req is not None:
+            new_req.remove_header("Authorization")
+            new_req.unredirected_hdrs.pop("Authorization", None)
+        return new_req
+
+
 def cmd_fetch(args: argparse.Namespace) -> int:
     token = os.environ.get("GBAKIT_CANDIDATE_TOKEN", "").strip()
     if not token:
@@ -189,7 +198,8 @@ def cmd_fetch(args: argparse.Namespace) -> int:
     )
     out = Path(args.packet)
     out.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(req, timeout=120) as resp, out.open("wb") as f:
+    opener = urllib.request.build_opener(_StripAuthRedirectHandler)
+    with opener.open(req, timeout=120) as resp, out.open("wb") as f:
         shutil.copyfileobj(resp, f)
     print(json.dumps({"packet": str(out), "bytes": out.stat().st_size, "sha256": sha256_file(out)}))
     return 0
