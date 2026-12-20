@@ -295,8 +295,8 @@ mod tests {
         let mut rows = Vec::with_capacity(4);
         for y in 0..4 {
             let mut r = vec![block.row_masks[y]];
-            for x in 0..4 {
-                let mut v = block.tiles[y][x];
+            for &tile in &block.tiles[y] {
+                let mut v = tile;
                 loop {
                     let mut b = (v & 0x7F) as u8;
                     v >>= 7;

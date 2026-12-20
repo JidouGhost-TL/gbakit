@@ -144,10 +144,7 @@ fn starts_like_code_entry(rom: &[u8], off: usize) -> bool {
     // ARM STMFD sp! or B/BL (0xEA / 0xEB)
     let b2 = rom[off + 2];
     let b3 = rom[off + 3];
-    if (b3 == 0xE9 && b2 == 0x2D) || b3 == 0xEA || b3 == 0xEB {
-        return true;
-    }
-    false
+    (b3 == 0xE9 && b2 == 0x2D) || b3 == 0xEA || b3 == 0xEB
 }
 
 fn is_mostly_padding(slice: &[u8]) -> bool {

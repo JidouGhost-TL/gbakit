@@ -4182,10 +4182,7 @@ fn is_cli_flag(s: &str) -> bool {
     }
     // Negative numbers like -1, -50, -123 are values, not flags
     let rest = &s[1..];
-    if rest.starts_with(|c: char| c.is_ascii_digit()) {
-        return false;
-    }
-    true
+    !rest.starts_with(|c: char| c.is_ascii_digit())
 }
 
 fn parse_all_positional_args<'a>(

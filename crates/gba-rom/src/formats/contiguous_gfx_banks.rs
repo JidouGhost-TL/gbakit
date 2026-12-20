@@ -322,10 +322,7 @@ fn gfx_block_has_code_signature(blk: &[u8]) -> bool {
         && thumb_families >= 4
         && core_thumb * 100 >= hws.len() * 55;
 
-    if push_lr >= 1 || pop_pc >= 1 || bx_lr >= 2 || bl_pairs >= 2 || unrolled_thumb {
-        return true;
-    }
-    false
+    push_lr >= 1 || pop_pc >= 1 || bx_lr >= 2 || bl_pairs >= 2 || unrolled_thumb
 }
 
 /// Sliding-window strict code check over an entire candidate graphics/tilemap region.
@@ -1536,11 +1533,7 @@ fn block_passes_tilemap(blk: &[u8], effective_rom_len: usize) -> bool {
             w >= 0xF800
         })
         .count();
-    if neg_wrap * 100 >= count * 20 {
-        return false;
-    }
-
-    true
+    neg_wrap * 100 < count * 20
 }
 
 fn validate_tilemap_bank_slice(slice: &[u8], effective_rom_len: usize) -> Result<usize, String> {

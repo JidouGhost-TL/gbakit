@@ -3233,10 +3233,7 @@ fn collect_sandwiched_audio_pcm8_in_gaps_with_ptrs(
             }
         }
         let pairs = blk.len() / 2;
-        if odd_small * 100 >= pairs * 40 && odd_small > even_small.saturating_mul(2) {
-            return false;
-        }
-        true
+        !(odd_small * 100 >= pairs * 40 && odd_small > even_small.saturating_mul(2))
     };
     if base_bus_addr == ROM_BUS_BASE && !probe_targets.is_empty() {
         let mut ptr_bridged: Vec<(usize, usize)> = Vec::new();
@@ -7758,10 +7755,7 @@ fn palette_compatible_with_tile(pal: &PaletteCandidate, tile: &TileCandidate) ->
     if pal.subrom_ns != tile.subrom_ns {
         return false;
     }
-    if tile.bpp == 8 && tile.uses_high_indices && pal.decoded_bytes < 512 {
-        return false;
-    }
-    true
+    !(tile.bpp == 8 && tile.uses_high_indices && pal.decoded_bytes < 512)
 }
 
 fn palette_preference_rank(pal: &PaletteCandidate, tile: &TileCandidate) -> u8 {

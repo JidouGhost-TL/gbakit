@@ -935,11 +935,7 @@ fn looks_like_raw_tileset(block: &[u8]) -> bool {
             v == 0x4770 || (v & 0xFF00) == 0xB500 || (v & 0xFF00) == 0xBD00
         })
         .count();
-    if thumb_markers >= 3 {
-        return false;
-    }
-
-    true
+    thumb_markers < 3
 }
 
 // -----------------------------------------------------------------------------
