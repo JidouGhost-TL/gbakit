@@ -1,9 +1,9 @@
-# Save Definitions (`gba-save` Schema v2)
+# Save Definitions (`gbakit-save` Schema v2)
 
-Complete reference for declarative GBA battery-save definitions in `gba-save`, covering media types, `eeprom_rev8`, reversible transforms, 55 checksum algorithms, field types/constraints, copy groups, protected-range rules, and the `formatkit-schema` bridge.
+Complete reference for declarative GBA battery-save definitions in `gbakit-save`, covering media types, `eeprom_rev8`, reversible transforms, 55 checksum algorithms, field types/constraints, copy groups, protected-range rules, and the `formatkit-schema` bridge.
 
 - **Machine-readable schema:** [save-definition.schema.json](../schemas/save-definition.schema.json)
-- **Implementation:** `crates/gba-save/src/lib.rs`, `crates/gba-save/src/schema.rs`, `crates/gba-saves/` (1,451 embedded definitions)
+- **Implementation:** `crates/gbakit-save/src/lib.rs`, `crates/gbakit-save/src/schema.rs`, `crates/gbakit-saves/` (1,451 embedded definitions)
 
 ---
 
@@ -103,7 +103,7 @@ Raw save files are converted to logical layout before verifying magic signatures
 | `bytes` | `u8[]` | ✅ | Expected exact byte sequence. |
 | `description` | `string` | ❌ | Human-readable label. |
 
-`gba-save` always rejects all-`0x00` and all-`0xFF` blank save buffers (`is_blank_save_buffer` / `VALIDATOR_NON_BLANK`) even if `magic_signatures` is empty.
+`gbakit-save` always rejects all-`0x00` and all-`0xFF` blank save buffers (`is_blank_save_buffer` / `VALIDATOR_NON_BLANK`) even if `magic_signatures` is empty.
 
 ---
 

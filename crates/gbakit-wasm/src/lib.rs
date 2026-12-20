@@ -18,7 +18,7 @@ use gba_rom::{
     scan_sdk_save_tags, AgbHeader, ExpandOptions, ExtentReplaceOptions, PointerTableScanOptions,
     RecordTableScanOptions,
 };
-use gba_save::{
+use gbakit_save::{
     decode_save, fix_checksums, patch_save_via_schema, verify_save, GbaSchemaHooks, SaveDefinition,
     SaveGeometry,
 };
@@ -2288,7 +2288,7 @@ mod tests {
                 d.copy_groups.iter().find_map(|g| {
                     let fname = g.fields.first()?;
                     let f = d.fields.iter().find(|f| &f.name == fname)?;
-                    if matches!(f.field_type, gba_save::FieldType::U8 | gba_save::FieldType::U16Le)
+                    if matches!(f.field_type, gbakit_save::FieldType::U8 | gbakit_save::FieldType::U16Le)
                         && f.condition.is_none()
                         && f.constraint.is_none()
                     {
@@ -2301,7 +2301,7 @@ mod tests {
             .or_else(|| {
                 defs_all.iter().find_map(|d| {
                     d.fields.iter().find_map(|f| {
-                        if matches!(f.field_type, gba_save::FieldType::U8 | gba_save::FieldType::U16Le)
+                        if matches!(f.field_type, gbakit_save::FieldType::U8 | gbakit_save::FieldType::U16Le)
                             && f.condition.is_none()
                             && f.constraint.is_none()
                         {

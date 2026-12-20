@@ -1,5 +1,5 @@
 use formatkit_schema::{FieldEdit, SchemaDoc, SchemaHooks, Value as SchemaValue};
-use gba_save::{
+use gbakit_save::{
     decode_save, decode_save_via_schema, fix_checksums, fix_checksums_safe, patch_save_via_schema,
     probe_loose_save, set_field, verify_save, verify_save_via_schema, FieldValue, GbaSchemaHooks,
     SaveDefinition, MAX_SAVE_SIZE,
@@ -135,11 +135,11 @@ fn conflicting_edits_and_constraint_violations_do_not_mutate_bytes() {
     fix_checksums_safe(&def, &mut img).unwrap();
     let before = img;
 
-    // Out-of-range edit via gba_save::set_field fails without mutating bytes.
+    // Out-of-range edit via gbakit_save::set_field fails without mutating bytes.
     assert!(set_field(&def, &mut img, "setting", FieldValue::U8(10), true).is_err());
     assert_eq!(img, before);
 
-    // Unknown field edit via gba_save::set_field fails without mutating bytes.
+    // Unknown field edit via gbakit_save::set_field fails without mutating bytes.
     assert!(set_field(&def, &mut img, "does_not_exist", FieldValue::U8(1), true).is_err());
     assert_eq!(img, before);
 

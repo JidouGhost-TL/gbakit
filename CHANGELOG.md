@@ -2,6 +2,12 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.3.1] - 2026-12-20
+
+### Changed
+- Renamed workspace crate `gba-save` to `gbakit-save` to resolve a crates.io package name collision and enable publishing all 11 workspace crates in 6-tier topological order.
+- Updated `gbakit` facade (`pub use gbakit_save as save;`), `gba-saves`, `gbakit-wasm`, and release workflows accordingly.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added

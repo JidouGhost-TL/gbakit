@@ -330,7 +330,7 @@ checksum = "0d71b4b370053d220f51219367036b5b291847bc4795c23a0f4e9168f3d1c341"
 
 [[package]]
 name = "gba-compress"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-codec",
  "formatkit-core",
@@ -344,7 +344,7 @@ checksum = "c4b5c85aafd89293ab1bcd5ecdfe70f96345abd1dfed5c72d0717b8e05d36663"
 
 [[package]]
 name = "gba-gfx"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-core",
  "formatkit-image",
@@ -357,7 +357,7 @@ dependencies = [
 
 [[package]]
 name = "gba-patches"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-core",
  "formatkit-patch",
@@ -368,7 +368,7 @@ dependencies = [
 
 [[package]]
 name = "gba-rom"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-codec",
  "formatkit-core",
@@ -380,30 +380,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "gba-save"
-version = "0.3.0"
-dependencies = [
- "formatkit-core",
- "formatkit-layout",
- "formatkit-schema",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "gba-saves"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-codec",
  "formatkit-core",
  "formatkit-schema",
- "gba-save",
+ "gbakit-save",
  "serde_json",
 ]
 
 [[package]]
 name = "gba-sound"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "cosmigo-sonix",
  "delaney-gba",
@@ -435,7 +424,7 @@ dependencies = [
 
 [[package]]
 name = "gba-text"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-core",
  "formatkit-image",
@@ -449,7 +438,7 @@ dependencies = [
 
 [[package]]
 name = "gbakit"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-asset-map",
  "formatkit-core",
@@ -462,10 +451,10 @@ dependencies = [
  "gba-gfx",
  "gba-patches",
  "gba-rom",
- "gba-save",
  "gba-saves",
  "gba-sound",
  "gba-text",
+ "gbakit-save",
  "mobiclip",
  "serde",
  "serde_json",
@@ -474,7 +463,7 @@ dependencies = [
 
 [[package]]
 name = "gbakit-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "clap",
  "formatkit-audio",
@@ -491,8 +480,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "gbakit-save"
+version = "0.3.1"
+dependencies = [
+ "formatkit-core",
+ "formatkit-layout",
+ "formatkit-schema",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "gbakit-wasm"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "formatkit-patch",
  "formatkit-schema",
@@ -500,10 +500,10 @@ dependencies = [
  "gba-gfx",
  "gba-patches",
  "gba-rom",
- "gba-save",
  "gba-saves",
  "gba-sound",
  "gbakit",
+ "gbakit-save",
  "js-sys",
  "serde",
  "serde_json",

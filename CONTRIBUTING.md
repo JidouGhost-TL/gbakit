@@ -48,8 +48,8 @@ For Browser Workbench WASM + Playwright E2E testing, see [Release & Verification
 | `gba-gfx` | BGR555 palettes, 4bpp/8bpp tiles, OAM sprites, screenblock tilemaps, PPU dumps, font glyphs | [crates/gba-gfx/README.md](crates/gba-gfx/README.md) |
 | `gba-sound` | Multi-engine audio scanner, MIDI/MOD/S3M/WAV/SF2 exporter, and ROM sample write-back across 21 synth crates | [crates/gba-sound/README.md](crates/gba-sound/README.md) |
 | `gba-text` | `.tbl` charmaps (8 built-ins), pointer-table text scanner/replacer, IS & Camelot Huffman, 1bpp/2bpp VWF fonts | [crates/gba-text/README.md](crates/gba-text/README.md) |
-| `gba-save` | Declarative Schema v2 save engine, 55 checksum algorithms, reversible transforms, `formatkit-schema` bridge | [crates/gba-save/README.md](crates/gba-save/README.md) |
-| `gba-saves` | Build-time DEFLATE-compressed embedded registry of 1,451 battery-save definitions | [crates/gba-saves/README.md](crates/gba-saves/README.md) |
+| `gbakit-save` | Declarative Schema v2 save engine, 55 checksum algorithms, reversible transforms, `formatkit-schema` bridge | [crates/gbakit-save/README.md](crates/gbakit-save/README.md) |
+| `gba-saves` | Build-time DEFLATE-compressed embedded registry of 1,451 battery-save definitions | [crates/gbakit-saves/README.md](crates/gbakit-saves/README.md) |
 | `gba-patches` | Embedded 90 debug-menu `.ips` patches, 193 button-combo cheats, Classic NES unlocker, IPS/UPS/BPS engine | [crates/gba-patches/README.md](crates/gba-patches/README.md) |
 | `gbakit` | Top-level facade crate, `formatkit.asset-map.v1` engine, atomic `replace-batch`, and `gba.data.schema` | [crates/gbakit/README.md](crates/gbakit/README.md) |
 | `gbakit-cli` | `gbakit` command-line interface with deterministic `--json` output and structured error envelopes | [crates/gbakit-cli/README.md](crates/gbakit-cli/README.md) |

@@ -8,7 +8,7 @@
 use std::sync::OnceLock;
 
 use formatkit_core::{Error, Result};
-use gba_save::SaveDefinition;
+use gbakit_save::SaveDefinition;
 
 /// Compact static metadata summary for an embedded save definition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,7 +117,7 @@ pub fn find(id_or_game_code: &str) -> Result<Option<SaveDefinition>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gba_save::{decode_save, fix_checksums, verify_save};
+    use gbakit_save::{decode_save, fix_checksums, verify_save};
 
     #[test]
     fn all_embedded_definitions_parse_and_validate() {

@@ -1,5 +1,5 @@
 use formatkit_schema::{FieldEdit, Value as SchemaValue};
-use gba_save::{
+use gbakit_save::{
     decode_save, decode_save_via_schema, fix_checksums, fix_checksums_safe, is_blank_save_buffer,
     patch_save_via_schema, probe_loose_save, set_field, verify_save, verify_save_via_schema,
     FieldConstraint, FieldType, FieldValue, SaveDefinition,

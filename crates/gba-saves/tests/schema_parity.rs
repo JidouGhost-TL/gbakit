@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use formatkit_schema::{FieldEdit, SchemaDoc, Value};
-use gba_save::{
+use gbakit_save::{
     fix_checksums, verify_save, FieldConstraint, FieldType, GbaSchemaHooks, SaveDefinition,
 };
 
@@ -58,7 +58,7 @@ fn build_synthetic_valid_save(def: &SaveDefinition) -> Vec<u8> {
         logical[sig.offset..sig.offset + sig.bytes.len()].copy_from_slice(&sig.bytes);
     }
 
-    // Encode to raw on-disk layout, then run gba_save::fix_checksums on raw.
+    // Encode to raw on-disk layout, then run gbakit_save::fix_checksums on raw.
     let mut raw = logical;
     def.encode_from_logical(&mut raw);
     fix_checksums(def, &mut raw).expect("fix_checksums must succeed on synthetic save");
@@ -78,12 +78,12 @@ fn pick_safe_scalar_edit(def: &SaveDefinition, raw: &[u8]) -> Option<FieldEdit> 
     }
     for t in &def.transforms {
         match *t {
-            gba_save::SaveTransform::XorKeyMask {
+            gbakit_save::SaveTransform::XorKeyMask {
                 key_offset,
                 key_width,
                 ..
             } => protected.push((key_offset, key_offset + key_width)),
-            gba_save::SaveTransform::DynamicRotate { shift_offset, .. } => {
+            gbakit_save::SaveTransform::DynamicRotate { shift_offset, .. } => {
                 protected.push((shift_offset, shift_offset + 4))
             }
         }
@@ -233,7 +233,7 @@ fn corpus_1451_schema_bit_for_bit_parity() {
         );
 
         // 2. Build a synthetic fixed save and verify 100% parity between
-        //    gba_save::verify_save and formatkit_schema::verify.
+        //    gbakit_save::verify_save and formatkit_schema::verify.
         let raw = build_synthetic_valid_save(def);
         let gba_rep = verify_save(def, &raw)
             .unwrap_or_else(|e| panic!("[{}] verify_save failed: {e}", def.id));
@@ -246,7 +246,7 @@ fn corpus_1451_schema_bit_for_bit_parity() {
         );
         assert!(
             gba_checksums_ok,
-            "[{}] synthetic fixed save failed gba_save checksums: {gba_rep:?}",
+            "[{}] synthetic fixed save failed gbakit_save checksums: {gba_rep:?}",
             def.id
         );
 
@@ -263,12 +263,12 @@ fn corpus_1451_schema_bit_for_bit_parity() {
         );
         assert!(
             gba_magics_ok,
-            "[{}] synthetic fixed save failed gba_save magic_signatures: {gba_rep:?}",
+            "[{}] synthetic fixed save failed gbakit_save magic_signatures: {gba_rep:?}",
             def.id
         );
         assert!(
             gba_rep.valid,
-            "[{}] synthetic fixed save failed gba_save::verify_save: {gba_rep:?}",
+            "[{}] synthetic fixed save failed gbakit_save::verify_save: {gba_rep:?}",
             def.id
         );
         assert_eq!(
@@ -298,7 +298,7 @@ fn corpus_1451_schema_bit_for_bit_parity() {
         );
 
         // 3. Patch via formatkit_schema::patch (enforcing CoverageMode::Sparse
-        //    conservation and checksum re-signing) and confirm gba_save::verify_save PASSES.
+        //    conservation and checksum re-signing) and confirm gbakit_save::verify_save PASSES.
         let edits: Vec<FieldEdit> = match pick_safe_scalar_edit(def, &raw) {
             Some(edit) => {
                 edited_count += 1;
@@ -316,7 +316,7 @@ fn corpus_1451_schema_bit_for_bit_parity() {
             .unwrap_or_else(|e| panic!("[{}] post-patch verify_save failed: {e}", def.id));
         assert!(
             post_gba.valid,
-            "[{}] gba_save::verify_save FAILED on schema-patched output: {post_gba:?}",
+            "[{}] gbakit_save::verify_save FAILED on schema-patched output: {post_gba:?}",
             def.id
         );
         let post_schema = formatkit_schema::verify(&schema, &patched, &hooks);
@@ -367,7 +367,7 @@ fn gba_schema_hooks_reject_invalid_transform_bounds_and_non_invertible_params() 
     bad_xor.insert("range_end".into(), "16".into());
     bad_xor.insert("skip_key".into(), "false".into());
     assert!(hooks
-        .transform_forward(gba_save::TRANSFORM_XOR_KEY_MASK, &buf, &bad_xor)
+        .transform_forward(gbakit_save::TRANSFORM_XOR_KEY_MASK, &buf, &bad_xor)
         .is_err());
 
     // Empty range xor_key_mask
@@ -376,7 +376,7 @@ fn gba_schema_hooks_reject_invalid_transform_bounds_and_non_invertible_params() 
     empty_xor.insert("range_start".into(), "8".into());
     empty_xor.insert("range_end".into(), "8".into());
     assert!(hooks
-        .transform_forward(gba_save::TRANSFORM_XOR_KEY_MASK, &buf, &empty_xor)
+        .transform_forward(gbakit_save::TRANSFORM_XOR_KEY_MASK, &buf, &empty_xor)
         .is_err());
 
     // Non-invertible dynamic_rotate: shift word overlaps rotated range
@@ -386,7 +386,7 @@ fn gba_schema_hooks_reject_invalid_transform_bounds_and_non_invertible_params() 
     bad_rot.insert("range_start".into(), "0".into());
     bad_rot.insert("range_end".into(), "16".into());
     assert!(hooks
-        .transform_forward(gba_save::TRANSFORM_DYNAMIC_ROTATE, &buf, &bad_rot)
+        .transform_forward(gbakit_save::TRANSFORM_DYNAMIC_ROTATE, &buf, &bad_rot)
         .is_err());
 
     // Out-of-bounds dynamic_rotate
@@ -396,7 +396,7 @@ fn gba_schema_hooks_reject_invalid_transform_bounds_and_non_invertible_params() 
     oob_rot.insert("range_start".into(), "4".into());
     oob_rot.insert("range_end".into(), "64".into());
     assert!(hooks
-        .transform_reverse(gba_save::TRANSFORM_DYNAMIC_ROTATE, &buf, &oob_rot)
+        .transform_reverse(gbakit_save::TRANSFORM_DYNAMIC_ROTATE, &buf, &oob_rot)
         .is_err());
 }
 
@@ -414,7 +414,7 @@ fn copy_group_mirror_sync_via_schema_patch() {
     assert!(verify_save(&def, &raw).expect("verify").valid);
 
     // Edit ONLY the primary field in the `mother2_slot0_status` copy_group.
-    let patched = gba_save::patch_save_via_schema(
+    let patched = gbakit_save::patch_save_via_schema(
         &def,
         &raw,
         &[FieldEdit::new(
@@ -425,14 +425,14 @@ fn copy_group_mirror_sync_via_schema_patch() {
     .expect("patch_save_via_schema must succeed");
 
     // Verify mirror slot was automatically synchronized to 42 and all checksums re-signed.
-    let decoded = gba_save::decode_save_via_schema(&def, &patched).expect("decode patched");
+    let decoded = gbakit_save::decode_save_via_schema(&def, &patched).expect("decode patched");
     let obj = decoded.value.as_object().expect("object root");
     assert_eq!(obj.get("mother2_slot0_status_primary"), Some(&Value::UInt(42)));
     assert_eq!(obj.get("mother2_slot0_status_mirror"), Some(&Value::UInt(42)));
 
     assert!(verify_save(&def, &patched).expect("post-patch verify_save").valid);
     assert!(
-        gba_save::verify_save_via_schema(&def, &patched)
+        gbakit_save::verify_save_via_schema(&def, &patched)
             .expect("post-patch verify_save_via_schema")
             .ok
     );
@@ -515,7 +515,7 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
         );
 
         // 2. Build a synthetic valid save and perform a typed field edit via both
-        //    gba_save::set_field and formatkit_schema::patch_save_via_schema.
+        //    gbakit_save::set_field and formatkit_schema::patch_save_via_schema.
         let raw = build_synthetic_valid_save(&def);
         let field_spec = def
             .fields
@@ -524,17 +524,17 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
             .unwrap_or_else(|| panic!("[{id}] field `{field_name}` not found"));
 
         let fval = match field_spec.field_type {
-            FieldType::U8 => gba_save::FieldValue::U8(new_val as u8),
-            FieldType::U16Le => gba_save::FieldValue::U16(new_val as u16),
-            FieldType::U32Le => gba_save::FieldValue::U32(new_val as u32),
+            FieldType::U8 => gbakit_save::FieldValue::U8(new_val as u8),
+            FieldType::U16Le => gbakit_save::FieldValue::U16(new_val as u16),
+            FieldType::U32Le => gbakit_save::FieldValue::U32(new_val as u32),
             other => panic!("[{id}] unexpected test field type {other:?}"),
         };
 
         let mut direct_buf = raw.clone();
-        gba_save::set_field(&def, &mut direct_buf, field_name, fval, !def.checksums.is_empty())
+        gbakit_save::set_field(&def, &mut direct_buf, field_name, fval, !def.checksums.is_empty())
             .unwrap_or_else(|e| panic!("[{id}] set_field({field_name}) failed: {e}"));
 
-        let schema_buf = gba_save::patch_save_via_schema(
+        let schema_buf = gbakit_save::patch_save_via_schema(
             &def,
             &raw,
             &[FieldEdit::new(field_name, Value::UInt(new_val))],
@@ -547,7 +547,7 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
         );
 
         // Decode back via schema and confirm the edited value.
-        let decoded = gba_save::decode_save_via_schema(&def, &schema_buf)
+        let decoded = gbakit_save::decode_save_via_schema(&def, &schema_buf)
             .unwrap_or_else(|e| panic!("[{id}] decode_save_via_schema failed: {e}"));
         let obj = decoded.value.as_object().expect("decoded object root");
         assert_eq!(
@@ -571,14 +571,14 @@ fn flagship_enriched_schemas_export_roundtrip_and_safe_repair() {
                 !verify_save(&def, &corrupted).unwrap().valid,
                 "[{id}] corrupted checksum unexpectedly verified valid"
             );
-            gba_save::fix_checksums_safe(&def, &mut corrupted)
+            gbakit_save::fix_checksums_safe(&def, &mut corrupted)
                 .unwrap_or_else(|e| panic!("[{id}] fix_checksums_safe failed: {e}"));
             assert!(
                 verify_save(&def, &corrupted).unwrap().valid,
                 "[{id}] post-repair verify_save failed"
             );
             assert!(
-                gba_save::verify_save_via_schema(&def, &corrupted)
+                gbakit_save::verify_save_via_schema(&def, &corrupted)
                     .unwrap()
                     .ok,
                 "[{id}] post-repair verify_save_via_schema failed"

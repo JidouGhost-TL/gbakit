@@ -1,4 +1,4 @@
-use gba_save::{
+use gbakit_save::{
     decode_save_via_schema, fix_checksums_safe, probe_loose_save, verify_save,
     verify_save_via_schema, MatchConfidence, SaveDefinition,
 };

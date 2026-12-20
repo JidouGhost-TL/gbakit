@@ -1,4 +1,4 @@
-# `gba-save`
+# `gbakit-save`
 
 Declarative Game Boy Advance battery-save engine (Schema v2) supporting SRAM, Flash 512K/1M, and EEPROM 512B/8K media, `eeprom_rev8`, reversible transforms, 55 checksum algorithms, verification/repair, and the `formatkit-schema` bridge.
 

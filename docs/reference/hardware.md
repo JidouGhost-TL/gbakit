@@ -116,7 +116,7 @@ The GBA mixes two sound subsystems into stereo 9-bit PWM output (`SOUNDBIAS`, de
 
 ---
 
-## Save Media and Cartridge GPIO (`gba-save`, `gba-rom`)
+## Save Media and Cartridge GPIO (`gbakit-save`, `gba-rom`)
 
 Retail cartridges identify their backup chip via SDK ASCII tags embedded in ROM (scanned by `gbakit info`):
 

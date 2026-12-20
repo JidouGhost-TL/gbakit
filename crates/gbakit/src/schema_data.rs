@@ -9,7 +9,7 @@ use formatkit_core::{Error, Result};
 use formatkit_schema::{
     FieldEdit, SchemaDoc, SchemaHooks, Value as SchemaValue, VerificationReport,
 };
-use gba_save::GbaSchemaHooks;
+use gbakit_save::GbaSchemaHooks;
 use serde_json::Value as JsonValue;
 
 /// Canonical `format_id` for declarative `formatkit.schema/1` ROM data entries

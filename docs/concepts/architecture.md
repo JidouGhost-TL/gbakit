@@ -56,7 +56,7 @@ flowchart TD
         GFX["gba-gfx (BGR555, Tiles, OAM, Rip/Replace)"]
         SND["gba-sound (21 Audio Engines, WAV/MIDI/SF2)"]
         TXT["gba-text (.tbl Charmaps, Huffman, VWF Fonts)"]
-        SAVE["gba-save + gba-saves (1,451 Save Defs, 54+ Checksums)"]
+        SAVE["gbakit-save + gba-saves (1,451 Save Defs, 54+ Checksums)"]
         PATCH["gba-patches (IPS/BPS/UPS, 90 Debug Menus, 193 Cheats)"]
     end
 
@@ -75,7 +75,7 @@ flowchart TD
 
 - **Foundation (`formatkit-* =0.2.3`):** Provides shared pixel distance metrics, palette quantization, patch codecs, layout primitives, and the `formatkit.schema/1` declarative binary engine. `gbakit` pins `formatkit-*` with an exact `=0.2.3` lockstep pin during `0.2.x` pre-1.0 schema evolution so `formatkit.asset-map.v1`, `formatkit.capabilities.v1`, and `formatkit.schema/1` serialization stay guaranteed compatible across workspace and downstream builds.
 - **23 Standalone Crates:** All **21** shipped GBA audio engines (`93.54%` synth-capable coverage across `1,535 / 1,641` audio-bearing ROMs) live in zero-dependency, `#![no_std]` crates verified against ARM7TDMI mixer goldens, alongside `gba-ereader` (DotCode + `vpk0` + Reed-Solomon ECC) and `mobiclip` (MOC5/VXGB video + FastAudio).
-- **Domain Crates:** Each GBA subsystem (`gba-rom`, `gba-compress`, `gba-gfx`, `gba-sound`, `gba-text`, `gba-save`/`gba-saves`, `gba-patches`) owns its hardware invariants and exposes pure-Rust APIs.
+- **Domain Crates:** Each GBA subsystem (`gba-rom`, `gba-compress`, `gba-gfx`, `gba-sound`, `gba-text`, `gbakit-save`/`gba-saves`, `gba-patches`) owns its hardware invariants and exposes pure-Rust APIs.
 - **Facade (`gbakit`):** Combines domain crates into whole-ROM workflows: `formatkit.asset-map.v1` generation/verification, `gba.data.schema` extraction/patching, `replace_batch_with_code_mods`, and hardware PPU layer compositing.
 
 ### Declarative Asset Maps and ROM Cartography
@@ -114,11 +114,11 @@ Modifying a GBA ROM safely requires handling four hardware realities: compressed
 
 ### Slim Browser Workbench (`gbakit-wasm`)
 
-The Browser Workbench compiles `gbakit-wasm` against the `gbakit` facade and core domain crates (`gba-rom`, `gba-compress`, `gba-gfx`, `gba-sound`, `gba-save`, `gba-saves`, `gba-patches`, plus the 49 bundled flagship `gba.data.schema` packs) so users can inspect ROMs, play 21-engine audio, edit saves, preview PPU/tile assets, and apply patches locally in the browser with zero server uploads.
+The Browser Workbench compiles `gbakit-wasm` against the `gbakit` facade and core domain crates (`gba-rom`, `gba-compress`, `gba-gfx`, `gba-sound`, `gbakit-save`, `gba-saves`, `gba-patches`, plus the 49 bundled flagship `gba.data.schema` packs) so users can inspect ROMs, play 21-engine audio, edit saves, preview PPU/tile assets, and apply patches locally in the browser with zero server uploads.
 
 The **`-46%`** slim WASM reduction (`9.68 MiB → 5.25 MiB` raw / `2.63 MiB` gzipped) comes from two build-time optimizations rather than dropping core functionality:
 
-1. **Build-time save registry compression:** `crates/gba-saves/build.rs` raw-DEFLATE compresses all 1,451 embedded save definitions into a compact blob decompressed on demand.
+1. **Build-time save registry compression:** `crates/gbakit-saves/build.rs` raw-DEFLATE compresses all 1,451 embedded save definitions into a compact blob decompressed on demand.
 2. **Binary size optimization:** `wasm-pack` runs `wasm-opt = ["-Oz"]` in release profile (`crates/gbakit-wasm/Cargo.toml`).
 
 ## Tradeoffs and Limitations
