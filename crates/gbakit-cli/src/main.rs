@@ -5141,6 +5141,9 @@ fn install_broken_pipe_panic_hook() {
             && (payload.contains("Broken pipe")
                 || payload.contains("broken pipe")
                 || payload.contains("os error 32")
+                || payload.contains("os error 109")
+                || payload.contains("os error 232")
+                || payload.contains("pipe has been ended")
                 || payload.contains("pipe is being closed"))
         {
             std::process::exit(0);
