@@ -139,8 +139,8 @@ fn capabilities_schema_and_zero_drift() {
     let committed_json =
         fs::read_to_string(&committed_json_path).expect("read repo-root capabilities.json");
     assert_eq!(
-        committed_json.trim(),
-        actual_text.trim(),
+        committed_json.replace("\r\n", "\n").trim(),
+        actual_text.replace("\r\n", "\n").trim(),
         "capabilities.json drifted from `gbakit capabilities --json`"
     );
 
