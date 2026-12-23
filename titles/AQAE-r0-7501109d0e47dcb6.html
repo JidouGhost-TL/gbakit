@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>7501109d0e47dcb6fd74c017e97a952ff1da68216a0713d971f98d1a95872886</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-011'><code>comm-011</code></a> (32 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Gadget Racers (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AQAE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_5Z</td><th>Save Schema</th><td>SRAM 256K (<code>aqae</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>9,380 assets &middot; 1 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-huffman, compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>97.8% accounted (93.9% typed, 2.0% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AQAE-r0-7501109d0e47dcb6">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AQAE-r0-7501109d0e47dcb6.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AQAE-r0-7501109d0e47dcb6.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.83% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>36,340 B</code> &middot;
+    <a href="../workbench/?slug=AQAE-r0-7501109d0e47dcb6">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AQAE-r0-7501109d0e47dcb6.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AQAE-r0-7501109d0e47dcb6.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AQAE-r0-7501109d0e47dcb6.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AQAE-r0-7501109d0e47dcb6.svg" alt="ROM coverage heatmap for AQAE-r0-7501109d0e47dcb6" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>85,324 B</td><td class='num'>2.03%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,939,513 B</td><td class='num'>93.93%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>67,862 B</td><td class='num'>1.62%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>84,910 B</td><td class='num'>2.02%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -75,33 +104,6 @@ gbakit save fix    AQAE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>4</strong> streams &middot; RLE (<code>0x30</code>): <strong>2,885</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>41 tables (2 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V112</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AQAE-r0-7501109d0e47dcb6.asset-map.json.gz" download>Download AQAE-r0-7501109d0e47dcb6.asset-map.json.gz (382,384 B (373.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 69.56% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,881,213 B (2.75 MiB) (68.69%)</td><td class="num">4,053</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">36,340 B (35.5 KiB) (0.87%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">1,276,751 B (1.22 MiB) (30.44%)</td><td class="num">2,892</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">6,946</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>69.56%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">4,797 / 6,946 (69.06%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-rle</code> (2,880 &middot; 1,621,486 B (1.55 MiB)) &middot; <code>compress.bios-huffman</code> (1,040 &middot; 1,235,336 B (1.18 MiB)) &middot; <code>compress.bios-lz77</code> (4 &middot; 14,303 B (14.0 KiB)) &middot; <code>gfx.gba-palette</code> (127 &middot; 9,344 B (9.1 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 552 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0035F07C</code></td><td class='num'>622,992 B (608.4 KiB)</td><td class='num'><code>6.413</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x002FD1FD</code></td><td class='num'>400,471 B (391.1 KiB)</td><td class='num'><code>7.677</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00025E80</code></td><td class='num'>34,876 B (34.1 KiB)</td><td class='num'><code>6.622</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000038E0</code></td><td class='num'>17,296 B (16.9 KiB)</td><td class='num'><code>6.509</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0002E720</code></td><td class='num'>13,796 B (13.5 KiB)</td><td class='num'><code>6.694</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AQAE-r0-7501109d0e47dcb6.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AQAE-r0-7501109d0e47dcb6.asset-map.json
-gbakit assets export rom.gba --asset-map AQAE-r0-7501109d0e47dcb6.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

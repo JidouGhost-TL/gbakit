@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playing &amp; Dumping Battery Saves — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Playing GBA Games &amp; Managing Battery Saves</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='How-To-Edit-Saves.html'>How to Edit &amp; Repair Saves</a></strong> · <strong><a href='../saves/index.html'>Save Data (1,451 Games)</a></strong> · <strong><a href='../late-game-saves.html'>Late-Game Saves &amp; Unlocks</a></strong></blockquote>
+<p>A practical guide to finding, backing up, converting, and transferring Game Boy Advance save files across <strong>mGBA</strong>, <strong>BizHawk</strong>, <strong>RetroArch</strong>, <strong>Analogue Pocket</strong>, <strong>EverDrive GBA</strong>, and <strong>EZ-Flash Omega</strong> — including Flash 128K, EEPROM (<code>eeprom_rev8</code>), RTC footers, and save padding quirks.</p>
+<hr>
+<h2>1. GBA Save Chip Types &amp; Native Sizes</h2>
+<p>Every battery-backed GBA cartridge uses one of five hardware save geometries. Check a ROM&#x27;s declared SDK save tag with <code>gbakit info game.gba</code> or in Tab 1 of the <strong><a href='../workbench/'>Offline Browser Workbench ↗</a></strong>:</p>
+<table><thead><tr><th>Save Chip</th><th>Native Size</th><th>SDK Tag(s)</th><th>Common Games</th></tr></thead><tbody><tr><td><strong>EEPROM 4K</strong></td><td><code>512 B</code></td><td><code>EEPROM_V111</code>..<code>V126</code></td><td><em>Super Mario Advance</em>, <em>Classic NES / Famicom Mini</em>, <em>Kirby</em>, puzzle/action titles</td></tr><tr><td><strong>EEPROM 64K</strong></td><td><code>8 KiB</code> (<code>8,192 B</code>)</td><td><code>EEPROM_V122</code>..<code>V126</code></td><td><em>Zelda: The Minish Cap</em>, <em>Mario &amp; Luigi</em>, <em>Boktai</em>, <em>Final Fantasy Tactics Advance</em></td></tr><tr><td><strong>SRAM 256K</strong></td><td><code>32 KiB</code> (<code>32,768 B</code>)</td><td><code>SRAM_V110</code>..<code>V113</code>, <code>SRAM_F_V100</code>..<code>V103</code></td><td><em>Metroid Fusion</em>, <em>Metroid: Zero Mission</em>, <em>Fire Emblem</em>, <em>Castlevania</em></td></tr><tr><td><strong>Flash 512K</strong></td><td><code>64 KiB</code> (<code>65,536 B</code>)</td><td><code>FLASH_V120</code>..<code>V126</code>, <code>FLASH512_V130</code>..<code>V133</code></td><td><em>Golden Sun</em>, <em>Advance Wars</em>, <em>Sonic Advance</em></td></tr><tr><td><strong>Flash 1M</strong></td><td><code>128 KiB</code> (<code>131,072 B</code>)</td><td><code>FLASH1M_V102</code>..<code>V103</code></td><td><em>Pokémon Ruby/Sapphire/Emerald/FireRed/LeafGreen</em>, <em>Super Mario Advance 4</em></td></tr></tbody></table>
+<hr>
+<h2>2. Where Emulators &amp; Hardware Store Saves</h2>
+<table><thead><tr><th>Platform</th><th>Default Save Folder</th><th>Extension</th><th>Notes &amp; Quirks</th></tr></thead><tbody><tr><td><strong>mGBA</strong> (Standalone)</td><td>Same folder as the <code>.gba</code> ROM (or configured <code>Saves</code> directory)</td><td><code>.sav</code></td><td>Uses native chip size (<code>512 B</code> / <code>8 KiB</code> / <code>32 KiB</code> / <code>64 KiB</code> / <code>128 KiB</code>). For RTC games (e.g., <em>Pokémon Emerald</em>, <em>Boktai</em>), mGBA appends a <strong>16-byte RTC footer</strong> (making a 128 KiB Flash save <code>131,088 B</code>).</td></tr><tr><td><strong>BizHawk</strong> (<code>mGBA</code> core)</td><td><code>GBA/SaveRAM/</code> inside BizHawk folder</td><td><code>.SaveRAM</code></td><td>Raw binary identical to mGBA <code>.sav</code>. Rename <code>.SaveRAM</code> ↔ <code>.sav</code> when moving between BizHawk and mGBA/flashcarts.</td></tr><tr><td><strong>RetroArch</strong> (<code>mGBA</code> core)</td><td><code>saves/</code> (or <code>saves/mGBA/</code>)</td><td><code>.srm</code></td><td>Binary-compatible with <code>.sav</code>! Copy or rename <code>&lt;Game&gt;.srm</code> ↔ <code>&lt;Game&gt;.sav</code> when transferring to mGBA, Analogue Pocket, or flashcarts.</td></tr><tr><td><strong>Analogue Pocket</strong> (<code>openFPGA</code> GBA core)</td><td><code>Saves/gba/common/</code> on SD card</td><td><code>.sav</code></td><td>Uses raw <code>.sav</code> files. Works directly with mGBA <code>.sav</code> and renamed RetroArch <code>.srm</code> files (check whether your core expects 128 KiB Flash without or with RTC footer).</td></tr><tr><td><strong>EverDrive GBA</strong> (Mini / X5)</td><td><code>EDGBA/SAVE/</code> on microSD card</td><td><code>.sav</code> (or <code>.eep</code>/<code>.srm</code>/<code>.fla</code> on older OS)</td><td>Often pads saves to a fixed block size (commonly <code>64 KiB</code> or <code>128 KiB</code>) and stores EEPROM in standard byte order.</td></tr><tr><td><strong>EZ-Flash Omega</strong> (Standard / Definitive Edition)</td><td><code>SAVER/</code> on microSD card</td><td><code>.sav</code></td><td>Pads many SRAM/EEPROM saves to fixed sizes (<code>32 KiB</code> / <code>64 KiB</code> / <code>128 KiB</code>). <strong>Important on non-DE Omega:</strong> wait <strong>5 seconds</strong> after saving in-game before powering off so the SD write finishes!</td></tr></tbody></table>
+<hr>
+<h2>3. Critical Save Quirks (Read Before Editing or Converting!)</h2>
+<h3>1. When NOT to Trim Padding (<code>gbakit save trim</code>)</h3>
+<p>Flashcarts (EverDrive GBA, EZ-Flash Omega) and some emulators pad smaller saves (like 32 KiB SRAM or 8 KiB EEPROM) to <code>64 KiB</code> or <code>128 KiB</code>, or append a 16-byte RTC footer (<code>131,088 B</code> for Flash 128K + RTC).</p>
+<ul><li><strong>Keep existing geometry when editing for the same device:</strong> Both the <strong><a href='../workbench/'>Browser Workbench Save Editor ↗</a></strong> and <code>gbakit save set</code> / <code>gbakit save fix</code> preserve your input file&#x27;s padding/size automatically.</li><li><strong>Do NOT run <code>gbakit save trim</code></strong> if you are putting the edited save straight back onto an EverDrive, EZ-Flash, or mGBA RTC setup that expects the padded size.</li><li><strong>DO run <code>gbakit save trim</code></strong> only when converting a padded flashcart dump down to raw native chip size for archiving, sharing, or moving to an emulator that requires exact native size:</li></ul>
+<pre><code>  gbakit save trim padded.sav --game BPEE -o clean-128k.sav --force</code></pre>
+<h3>2. Flash 128K (<code>FLASH1M</code>) Truncation Trap</h3>
+<p>Some older emulators (like unconfigured VBA) default to <code>64 KiB</code> Flash instead of <code>128 KiB</code> Flash. On games like <em>Pokémon Emerald</em> (<code>BPEE</code>), <em>FireRed</em> (<code>BPRE</code>), or <em>Super Mario Advance 4</em>, a 64 KiB save will fail to save or report <code>&quot;The 1M sub-circuit board is not installed&quot;</code>.</p>
+<ul><li>Confirm the save file is <strong>131,072 bytes</strong> (128 KiB) or <strong>131,088 bytes</strong> (128 KiB + 16-byte mGBA RTC footer) with <code>gbakit save info game.sav</code>.</li></ul>
+<h3>3. EEPROM 8-Byte Block Reversal (<code>eeprom_rev8</code>)</h3>
+<p>Certain legacy emulators and hardware dumpers store 512 B / 8 KiB EEPROM saves with each 8-byte block reversed (<code>eeprom_rev8</code> endianness).</p>
+<ul><li><code>gbakit</code> detects and reverses <code>eeprom_rev8</code> blocks <strong>transparently</strong> when reading and writing, and preserves the original byte order on export so the edited save works immediately in the emulator or dumper that created it.</li></ul>
+<h3>4. Real-Time Clock (RTC) Games</h3>
+<p>Games with an onboard RTC chip (<em>Pokémon Ruby/Sapphire/Emerald</em>, <em>Boktai 1/2/3</em>, <em>Sennen Kazoku</em>) store an extra <strong>16-byte RTC state footer</strong> in mGBA <code>.sav</code> files (<code>131,088 B</code> for Flash 128K, <code>8,208 B</code> for EEPROM 8K). <code>gbakit</code> recognizes this footer cleanly and leaves the RTC bytes intact during save edits and checksum repairs.</p>
+<hr>
+<h2>4. Safe Backup, Transfer &amp; Edit Workflow</h2>
+<ol><li><strong>Save in-game naturally first.</strong> Boot the ROM, save inside the game, and <strong>fully close the emulator</strong> (or wait 5 seconds on EZ-Flash Omega) so the <code>.sav</code> / <code>.srm</code> is flushed to disk.</li><li><strong>Make a read-only backup copy</strong> (<code>cp game.sav game.sav.bak</code>).</li><li><strong>Inspect, edit, or repair:</strong></li></ol>
+<ul><li><strong>Browser (no install):</strong> Open <strong><a href='../workbench/'>Browser Workbench ↗</a></strong> → <strong>3. Save Editor</strong>, drop your copy, pick your game (1,451 built-in definitions), edit fields, and click <strong>Apply Edits &amp; Download .sav</strong> (or <strong>Fix Checksums</strong>).</li><li><strong>CLI:</strong> Follow <strong><a href='How-To-Edit-Saves.html'>How to Edit &amp; Repair Saves</a></strong> (<code>gbakit save verify</code>, <code>decode</code>, <code>set</code>, <code>fix</code>).</li></ul>
+<ol><li><strong>Match the exact filename &amp; extension</strong> expected by your target emulator or flashcart (e.g., rename <code>.sav</code> → <code>.srm</code> for RetroArch <code>mGBA</code>, or <code>.sav</code> → <code>.SaveRAM</code> for BizHawk) while the emulator is closed, then launch the game.</li></ol>
+<hr>
+<h2>Troubleshooting</h2>
+<table><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td>Emulator ignores my edited save or loads the old one</td><td>Emulator was still open when you replaced the file, or you loaded a <strong>save state</strong> (<code>.ss0</code> / <code>.state</code>) which overwrites SRAM</td><td>Close the emulator completely, copy the <code>.sav</code> / <code>.srm</code>, relaunch, and boot from the title screen instead of loading a save state.</td></tr><tr><td>RetroArch doesn&#x27;t see my mGBA <code>.sav</code></td><td>RetroArch <code>mGBA</code> core expects <code>.srm</code> in <code>saves/</code></td><td>Rename <code>&lt;RomName&gt;.sav</code> to <code>&lt;RomName&gt;.srm</code> and place it in RetroArch&#x27;s <code>saves/</code> folder.</td></tr><tr><td><em>Pokémon</em> says <code>&quot;The save file has been deleted&quot;</code> after hex editing</td><td>Internal section checksums were not recalculated</td><td>Restore your backup and use the Browser Workbench <strong>Save Editor</strong> or <code>gbakit save fix BPEE work.sav -o fixed.sav</code> so checksums and <code>CopyGroup</code> mirrors update automatically.</td></tr><tr><td><em>Pokémon</em> / <em>SMA4</em> fails to save at all</td><td>Emulator is configured for 64 KiB Flash instead of 128 KiB Flash</td><td>Switch to <strong>mGBA</strong> (auto-detects Flash 128K cleanly) or set save type to <strong>Flash 128K</strong> in your emulator settings.</td></tr></tbody></table>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='How-To-Edit-Saves.html'>How to Edit &amp; Repair Saves</a></strong> — step-by-step Browser Workbench and <code>gbakit save</code> CLI editing guide</li><li><strong><a href='../saves/index.html'>Save Data (1,451 Games)</a></strong> — full index of reverse-engineered GBA save definitions and checksums</li><li><strong><a href='../late-game-saves.html'>Late-Game Saves &amp; Unlocks</a></strong> — downloadable late-game <code>.sav</code> files across all 5 media types</li><li><strong><a href='How-To-Apply-a-Patch.html'>How to Apply a Patch</a></strong> — apply <code>.bps</code>, <code>.ips</code>, and <code>.ups</code> patches safely</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

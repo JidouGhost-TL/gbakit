@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -49,6 +53,7 @@
 
 
 
+
 <h2>Link Cable &amp; Multiplayer Communications</h2>
 <div class="callout">
   This title contains detected communication capabilities: <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a>.
@@ -61,7 +66,7 @@
 
 <h2>Battery Save Format Specification (Family Shared)</h2>
 <div class="callout">
-  This release shares its save architecture with canonical family reference <a href="../titles/BHGE-r0-e47c574d43716466.html"><strong>Gunstar Super Heroes (USA)</strong></a> (Family <code>BHG</code>).
+  This release shares its save architecture with canonical family reference <a href="../titles/BHGE-r0-392eff9282764f7e.html"><strong>Gunstar Super Heroes (USA)</strong></a> (Family <code>BHG</code>).
 </div>
 <p><a class='btn' href='../saves/BHGE-r0-e47c574d43716466.html'>Open Family Save Format Spec (BHGE)</a><a class='btn btn-secondary' href='../assets/formats/BHGE-r0-e47c574d43716466/save-format.json' download>Download save-format.json</a></p>
 <dl class="kv">
@@ -75,33 +80,6 @@ gbakit save fix    BHGE damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BHGE</code> (<code>BHGE-r0-392eff9282764f7e</code>, header family <code>BHG</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BHGE-r0-392eff9282764f7e.asset-map.json.gz" download>Download BHGE-r0-392eff9282764f7e.asset-map.json.gz (167,227 B (163.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 26.67% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,850,836 B (1.77 MiB) (22.06%)</td><td class="num">1,497</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">386,488 B (377.4 KiB) (4.61%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">6,151,284 B (5.87 MiB) (73.33%)</td><td class="num">1,374</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,872</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>26.67%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,519 / 2,872 (52.89%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (312 &middot; 1,486,692 B (1.42 MiB)) &middot; <code>gfx.gba-palette</code> (1,183 &middot; 359,936 B (351.5 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 4,016 B (3.9 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x005DF758</code></td><td class='num'>1,843,952 B (1.76 MiB)</td><td class='num'><code>5.570</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004D6190</code></td><td class='num'>445,300 B (434.9 KiB)</td><td class='num'><code>5.693</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0034362C</code></td><td class='num'>318,156 B (310.7 KiB)</td><td class='num'><code>7.624</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0046D3B0</code></td><td class='num'>309,000 B (301.8 KiB)</td><td class='num'><code>7.225</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00253238</code></td><td class='num'>209,336 B (204.4 KiB)</td><td class='num'><code>7.180</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BHGE-r0-392eff9282764f7e.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BHGE-r0-392eff9282764f7e.asset-map.json
-gbakit assets export rom.gba --asset-map BHGE-r0-392eff9282764f7e.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

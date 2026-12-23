@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>9fdac05c59ddf82b91e561a7dedda72be73f0e71eec3086eb7c360bec88dd8a9</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-010'><code>comm-010</code></a> (33 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; PukuPuku Tennen Kairanban (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>APUJ</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>marvelous</td><th>Save Schema</th><td>EEPROM 4K (<code>apuj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>2,070 assets &middot; 2 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>91.7% accounted (68.2% typed, 7.7% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=APUJ-r0-9fdac05c59ddf82b">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/APUJ-r0-9fdac05c59ddf82b.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/APUJ-r0-9fdac05c59ddf82b.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 91.72% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>241,859 B</code> &middot;
+    <a href="../workbench/?slug=APUJ-r0-9fdac05c59ddf82b">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/APUJ-r0-9fdac05c59ddf82b.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/APUJ-r0-9fdac05c59ddf82b.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/APUJ-r0-9fdac05c59ddf82b.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/APUJ-r0-9fdac05c59ddf82b.svg" alt="ROM coverage heatmap for APUJ-r0-9fdac05c59ddf82b" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>693,713 B</td><td class='num'>16.54%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>2,858,250 B</td><td class='num'>68.15%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>294,936 B</td><td class='num'>7.03%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>320,914 B</td><td class='num'>7.65%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/APUJ-r0-9fdac05c59ddf82b-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/APUJ-r0-9fdac05c59ddf82b-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    APUJ damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>49</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>30 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/APUJ-r0-9fdac05c59ddf82b.asset-map.json.gz" download>Download APUJ-r0-9fdac05c59ddf82b.asset-map.json.gz (43,197 B (42.2 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.32% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">55,342 B (54.0 KiB) (1.32%)</td><td class="num">363</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">4,138,962 B (3.95 MiB) (98.68%)</td><td class="num">322</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">685</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.32%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">392 / 685 (57.23%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (354 &middot; 20,928 B (20.4 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 20,168 B (19.7 KiB)) &middot; <code>compress.bios-lz77</code> (6 &middot; 12,606 B (12.3 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,448 B (1.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00288020</code></td><td class='num'>979,464 B (956.5 KiB)</td><td class='num'><code>7.127</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001DC350</code></td><td class='num'>279,724 B (273.2 KiB)</td><td class='num'><code>4.934</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00108674</code></td><td class='num'>255,216 B (249.2 KiB)</td><td class='num'><code>6.839</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x003C4EF0</code></td><td class='num'>241,936 B (236.3 KiB)</td><td class='num'><code>0.005</code> bits/B</td><td class='num'>2</td></tr><tr><td><code>0x0022081C</code></td><td class='num'>212,132 B (207.2 KiB)</td><td class='num'><code>3.532</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk APUJ-r0-9fdac05c59ddf82b.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba APUJ-r0-9fdac05c59ddf82b.asset-map.json
-gbakit assets export rom.gba --asset-map APUJ-r0-9fdac05c59ddf82b.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

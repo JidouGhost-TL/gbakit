@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>566f54787f9e5332e8ff4a4efd3085e98d217015e68eb5ee0f316a56875d10ac</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-020'><code>comm-020</code></a> (13 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Whac-A-Mole (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BWEE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>activision</td><th>Save Schema</th><td>Built-in (<code>bwee</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>387 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>99.1% accounted (54.9% typed, 0.6% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BWEE-r0-566f54787f9e5332">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BWEE-r0-566f54787f9e5332.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BWEE-r0-566f54787f9e5332.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.14% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>3,562,256 B</code> &middot;
+    <a href="../workbench/?slug=BWEE-r0-566f54787f9e5332">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BWEE-r0-566f54787f9e5332.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BWEE-r0-566f54787f9e5332.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BWEE-r0-566f54787f9e5332.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BWEE-r0-566f54787f9e5332.svg" alt="ROM coverage heatmap for BWEE-r0-566f54787f9e5332" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>144,658 B</td><td class='num'>1.72%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>4,604,395 B</td><td class='num'>54.89%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>3,565,269 B</td><td class='num'>42.50%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>51,784 B</td><td class='num'>0.62%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BWEE-r0-566f54787f9e5332-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BWEE-r0-566f54787f9e5332-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    BWEE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>1</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>4 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BWEE-r0-566f54787f9e5332.asset-map.json.gz" download>Download BWEE-r0-566f54787f9e5332.asset-map.json.gz (9,646 B (9.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 95.56% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">4,453,696 B (4.25 MiB) (53.09%)</td><td class="num">71</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">3,562,256 B (3.40 MiB) (42.47%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">372,656 B (363.9 KiB) (4.44%)</td><td class="num">63</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">135</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>95.56%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">73 / 135 (54.07%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>archive.sfcd</code> (1 &middot; 4,430,656 B (4.23 MiB)) &middot; <code>gfx.gba-palette</code> (69 &middot; 22,848 B (22.3 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00001A40</code></td><td class='num'>59,672 B (58.3 KiB)</td><td class='num'><code>6.664</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00020928</code></td><td class='num'>41,600 B (40.6 KiB)</td><td class='num'><code>6.942</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00017EBC</code></td><td class='num'>34,636 B (33.8 KiB)</td><td class='num'><code>6.854</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00010378</code></td><td class='num'>31,524 B (30.8 KiB)</td><td class='num'><code>7.001</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x00030E10</code></td><td class='num'>25,284 B (24.7 KiB)</td><td class='num'><code>7.626</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BWEE-r0-566f54787f9e5332.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BWEE-r0-566f54787f9e5332.asset-map.json
-gbakit assets export rom.gba --asset-map BWEE-r0-566f54787f9e5332.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

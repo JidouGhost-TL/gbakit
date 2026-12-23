@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>6393269d10a25f808cbd67c863fbb9b658242c0b0f0f278ba15a84171b702593</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Croket! Great - Toki no Boukensha (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BK5J</code></td><th>ROM Size</th><td>16.00 MiB (16,777,216 B)</td></tr>
+      <tr><th>Publisher</th><td>konami</td><th>Save Schema</th><td>Built-in (<code>bk5j</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>6,892 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-huffman, compress.bios-rle</code></td><th>ROM Coverage</th><td>99.2% accounted (92.4% typed, 0.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BK5J-r0-6393269d10a25f80">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BK5J-r0-6393269d10a25f80.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BK5J-r0-6393269d10a25f80.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.18% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>673,216 B</code> &middot;
+    <a href="../workbench/?slug=BK5J-r0-6393269d10a25f80">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BK5J-r0-6393269d10a25f80.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BK5J-r0-6393269d10a25f80.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BK5J-r0-6393269d10a25f80.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BK5J-r0-6393269d10a25f80.svg" alt="ROM coverage heatmap for BK5J-r0-6393269d10a25f80" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>332,297 B</td><td class='num'>1.98%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>15,499,068 B</td><td class='num'>92.38%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>807,773 B</td><td class='num'>4.81%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>131,425 B</td><td class='num'>0.78%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BK5J-r0-6393269d10a25f80-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BK5J-r0-6393269d10a25f80-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    BK5J damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>2</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>72 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_F_V103</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BK5J-r0-6393269d10a25f80.asset-map.json.gz" download>Download BK5J-r0-6393269d10a25f80.asset-map.json.gz (86,446 B (84.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 5.36% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">225,690 B (220.4 KiB) (1.35%)</td><td class="num">800</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">673,216 B (657.4 KiB) (4.01%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">15,878,310 B (15.14 MiB) (94.64%)</td><td class="num">789</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">1,590</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>5.36%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">811 / 1,590 (51.01%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (790 &middot; 189,440 B (185.0 KiB)) &middot; <code>compress.bios-rle</code> (8 &middot; 30,826 B (30.1 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 5,232 B (5.1 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x004ACD44</code></td><td class='num'>11,201,788 B (10.68 MiB)</td><td class='num'><code>5.066</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000F38A0</code></td><td class='num'>1,294,780 B (1.23 MiB)</td><td class='num'><code>6.818</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00343364</code></td><td class='num'>905,116 B (883.9 KiB)</td><td class='num'><code>7.100</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002B0BF8</code></td><td class='num'>597,008 B (583.0 KiB)</td><td class='num'><code>6.645</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00260B28</code></td><td class='num'>327,856 B (320.2 KiB)</td><td class='num'><code>6.760</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BK5J-r0-6393269d10a25f80.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BK5J-r0-6393269d10a25f80.asset-map.json
-gbakit assets export rom.gba --asset-map BK5J-r0-6393269d10a25f80.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

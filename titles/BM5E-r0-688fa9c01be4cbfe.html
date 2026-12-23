@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>688fa9c01be4cbfee866be0f7fc2dc4fc80df84cda157915b39fd5a86eeaa3ea</code></dd>
   
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Mario vs. Donkey Kong (USA, Australia)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BM5E</code></td><th>ROM Size</th><td>16.00 MiB (16,777,216 B)</td></tr>
+      <tr><th>Publisher</th><td>nintendo</td><th>Save Schema</th><td>Built-in (<code>bm5e</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>16,791 assets &middot; 1 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>96.6% accounted (85.2% typed, 3.3% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BM5E-r0-688fa9c01be4cbfe">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BM5E-r0-688fa9c01be4cbfe.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BM5E-r0-688fa9c01be4cbfe.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 96.58% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>756,472 B</code> &middot;
+    <a href="../workbench/?slug=BM5E-r0-688fa9c01be4cbfe">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BM5E-r0-688fa9c01be4cbfe.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BM5E-r0-688fa9c01be4cbfe.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BM5E-r0-688fa9c01be4cbfe.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BM5E-r0-688fa9c01be4cbfe.svg" alt="ROM coverage heatmap for BM5E-r0-688fa9c01be4cbfe" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>455,546 B</td><td class='num'>2.72%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>14,293,789 B</td><td class='num'>85.20%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,454,449 B</td><td class='num'>8.67%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>553,403 B</td><td class='num'>3.30%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -83,33 +112,6 @@ gbakit save fix    BM5E damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BM5E-r0-688fa9c01be4cbfe.asset-map.json.gz" download>Download BM5E-r0-688fa9c01be4cbfe.asset-map.json.gz (263,583 B (257.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 6.32% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">303,140 B (296.0 KiB) (1.81%)</td><td class="num">2,296</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">756,526 B (738.8 KiB) (4.51%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">15,717,550 B (14.99 MiB) (93.68%)</td><td class="num">2,240</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">4,537</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>6.32%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,360 / 4,537 (52.02%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (2,294 &middot; 287,488 B (280.8 KiB)) &middot; <code>compress.bios-rle</code> (1 &middot; 15,460 B (15.1 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x007A9908</code></td><td class='num'>7,986,122 B (7.62 MiB)</td><td class='num'><code>7.076</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002C4914</code></td><td class='num'>145,532 B (142.1 KiB)</td><td class='num'><code>3.801</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x003B1B44</code></td><td class='num'>144,668 B (141.3 KiB)</td><td class='num'><code>1.253</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00690730</code></td><td class='num'>136,716 B (133.5 KiB)</td><td class='num'><code>2.042</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001E3954</code></td><td class='num'>133,292 B (130.2 KiB)</td><td class='num'><code>4.297</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BM5E-r0-688fa9c01be4cbfe.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BM5E-r0-688fa9c01be4cbfe.asset-map.json
-gbakit assets export rom.gba --asset-map BM5E-r0-688fa9c01be4cbfe.asset-map.json -o out/</code></pre>
 
 
 

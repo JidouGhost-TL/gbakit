@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -60,7 +64,7 @@ gbakit save fix    BAQP damaged.sav -o repaired.sav</code></pre>
 <p><strong>What is proven:</strong> EEPROM 64Kbit media, 1024×8-byte block grid, a generic DMA3-based 8-byte block read/write/verify driver (4 functions), and that exactly two blocks (block <code>0x000</code> and block <code>0x3FF</code>) are touched by the single captured save event.</p>
 <p><strong>What remains open:</strong> the caller(s) that trigger a save, the meaning of every byte in block 0 beyond the candidate magic, the algorithm (if any) behind the block-<code>0x3FF</code> footer bytes, and whether any of blocks <code>0x001</code>– <code>0x3FE</code> are ever used (no sample shows them non-blank).</p>
 <h2>2. Physical Media, Slot Geometry &amp; Redundancy</h2>
-<table><thead><tr><th>Property</th><th>Value</th><th>Evidence</th></tr></thead><tbody><tr><td>Media</td><td>EEPROM, 64Kbit variant</td><td>SDK tag <code>EEPROM_V124@7929260</code>; file size 8192 bytes; <code>0x0D000000</code>/DMA3 access pattern in code</td></tr><tr><td>Total size</td><td>8192 bytes (0x2000)</td><td><code>saves/*.sav</code> file size</td></tr><tr><td>Block size</td><td>8 bytes</td><td><code>FUN_0805cfc8</code>/<code>FUN_0805d08c</code> each move exactly 4×16-bit (8-byte) payload words per call</td></tr><tr><td>Block count</td><td>1024 (addresses <code>0x000</code>–<code>0x3FF</code>)</td><td>8192 / 8</td></tr><tr><td>Fill byte (erased)</td><td><code>0xFF</code></td><td><code>cap-00-future-0.sav</code> is 100% <code>0xFF</code></td></tr><tr><td>Active regions observed</td><td><code>0x0000–0x0040</code> (blocks <code>0x000</code>–<code>0x007</code>, 64B) and <code>0x1FFC–0x2000</code> (last 4B of block <code>0x3FF</code>)</td><td><code>saves/hexdump_and_diffs.txt</code>, confirmed in §4 Python run</td></tr></tbody></table>
+<table><thead><tr><th>Property</th><th>Value</th><th>Evidence</th></tr></thead><tbody><tr><td>Media</td><td>EEPROM, 64Kbit variant</td><td>SDK tag <code>EEPROM_V124@7929260</code>; file size 8192 bytes; <code>0x0D000000</code>/DMA3 access pattern in code</td></tr><tr><td>Total size</td><td>8192 bytes (0x2000)</td><td><code>saves/*.sav</code> file size</td></tr><tr><td>Block size</td><td>8 bytes</td><td><code>0x0805CFC8</code>/<code>0x0805D08C</code> each move exactly 4×16-bit (8-byte) payload words per call</td></tr><tr><td>Block count</td><td>1024 (addresses <code>0x000</code>–<code>0x3FF</code>)</td><td>8192 / 8</td></tr><tr><td>Fill byte (erased)</td><td><code>0xFF</code></td><td><code>cap-00-future-0.sav</code> is 100% <code>0xFF</code></td></tr><tr><td>Active regions observed</td><td><code>0x0000–0x0040</code> (blocks <code>0x000</code>–<code>0x007</code>, 64B) and <code>0x1FFC–0x2000</code> (last 4B of block <code>0x3FF</code>)</td><td><code>saves/hexdump_and_diffs.txt</code>, confirmed in §4 Python run</td></tr></tbody></table>
 <p><strong>Slots/copies:</strong> Two distinct, non-adjacent regions are written by the one captured save event:</p>
 <ul><li><strong><code>slot_0</code> / primary record</strong> — EEPROM blocks <code>0x000</code>–<code>0x007</code> (byte offsets</li></ul>
 <p><code>0x0000</code>–<code>0x003F</code>, 64 bytes). Contains the only non-zero content in that range: a 4-byte magic candidate at <code>+0x0004</code> (see §4); the remaining 56 bytes are all <code>0x00</code>.</p>
@@ -71,43 +75,43 @@ gbakit save fix    BAQP damaged.sav -o repaired.sav</code></pre>
 <h2>3. Save Writer, Reader &amp; Caller-Chain Architecture</h2>
 <p>All four traced save-bus functions are <strong>generic EEPROM driver primitives</strong> (matching standard documented GBA EEPROM-via-DMA3 behavior), not game-specific save logic. Source: <code>ghidra/decompiled.c</code> lines noted below; cross-checked against <code>ghidra/callgraph.json</code> and <code>ghidra/save_related_functions.c</code>.</p>
 <h3>3.1 <code>0x0805cf48</code> — DMA3 transfer primitive (shared by both directions)</h3>
-<pre><code>void FUN_0805cf48(undefined4 param_1, undefined4 param_2, uint param_3)</code></pre>
+<pre><code>void 0x0805CF48(undefined4 param_1, undefined4 param_2, uint param_3)</code></pre>
 <ul><li>Saves/clears the IME interrupt-master-enable mirror (<code>*_DAT_0805cfa8</code>),</li></ul>
 <p>programs what are, by address pattern and bit usage, DMA3 SAD/DAD/CNT registers (<code>*_DAT_0805cfb8 = param_1</code> [src], <code>*_DAT_0805cfbc = param_2</code> [dst], <code>*_DAT_0805cfc0 = param_3 &amp; 0xffff | 0x80000000</code> [count | DMA-enable bit]), then <strong>polls bit <code>0x8000</code> of the CNT_H half-word</strong> until it clears — the documented DMA3-busy/enable-bit idiom — before restoring IME.</p>
-<ul><li>Called by both <code>FUN_0805cfc8</code> (read) and <code>FUN_0805d08c</code> (write) to shuttle</li></ul>
+<ul><li>Called by both <code>0x0805CFC8</code> (read) and <code>0x0805D08C</code> (write) to shuttle</li></ul>
 <p>serialized bitstreams to/from <code>0x0D000000</code> (EEPROM data port). This is the lowest-level MMIO hardware I/O driver in the traced set.</p>
 <h3>3.2 <code>0x0805cfc8</code> — EEPROM 8-byte block READ</h3>
-<pre><code>void FUN_0805cfc8(uint param_1 /*block addr*/, int param_2 /*out: 4x u16*/)</code></pre>
+<pre><code>void 0x0805CFC8(uint param_1 /*block addr*/, int param_2 /*out: 4x u16*/)</code></pre>
 <ul><li>Builds an address-request bitstream in a 134-byte stack buffer: two</li></ul>
 <p>leading &quot;1,1&quot; request bits followed by the block address serialized MSB-first over a runtime-configured bit width (<code>*(byte*)(*_DAT_0805d074+8)</code>, consistent with the EEPROM protocol&#x27;s configurable 6-bit vs 14-bit addressing).</p>
-<ul><li><code>FUN_0805cf48(stackbuf, 0x0D000000, N+3)</code> clocks the request bitstream out</li></ul>
+<ul><li><code>0x0805CF48(stackbuf, 0x0D000000, N+3)</code> clocks the request bitstream out</li></ul>
 <p>to the EEPROM.</p>
-<ul><li><code>FUN_0805cf48(0x0D000000, stackbuf, 0x44)</code> clocks 68 (<code>0x44</code>) response bits</li></ul>
+<ul><li><code>0x0805CF48(0x0D000000, stackbuf, 0x44)</code> clocks 68 (<code>0x44</code>) response bits</li></ul>
 <p>back in from the EEPROM.</p>
 <ul><li>Unpacks those response bits into 4×16-bit words (MSB-first bit order,</li></ul>
 <p>written out in reverse word order into <code>param_2[3..0]</code>) — i.e. it deserializes one 8-byte EEPROM block into a caller-supplied buffer.</p>
 <ul><li><strong>Caller:</strong> <code>0x0805d1ec</code> (verify-read, confirmed via <code>callgraph.json</code>).</li></ul>
 <h3>3.3 <code>0x0805d1ec</code> — EEPROM block READ + VERIFY</h3>
-<pre><code>void FUN_0805d1ec(ushort param_1 /*block addr*/, short *param_2 /*expected 4x u16*/)</code></pre>
-<ul><li>Calls <code>FUN_0805cfc8(param_1, local_buf)</code> to read 8 bytes back from the</li></ul>
+<pre><code>void 0x0805D1EC(ushort param_1 /*block addr*/, short *param_2 /*expected 4x u16*/)</code></pre>
+<ul><li>Calls <code>0x0805CFC8(param_1, local_buf)</code> to read 8 bytes back from the</li></ul>
 <p>given block, then compares all 4 words against the caller-supplied <code>param_2</code> buffer; returns <code>0x8000</code> (fail flag) on first mismatch, <code>0</code> if all 4 words match. This is a classic &quot;verify after write&quot; routine.</p>
 <ul><li><strong>Callers:</strong> none found in the traced 43-function set (confirmed by</li></ul>
 <p><code>callgraph.json</code>: <code>&quot;0x0805d1ec&quot;: {&quot;callers&quot;: []}</code> and by <code>grep</code> across all of <code>ghidra/decompiled.c</code> for the symbol — no hit outside its own definition). <strong>This is an open gap</strong>: the code that decides to verify a save, and what &quot;expected&quot; data it checks, is outside our visibility.</p>
 <h3>3.4 <code>0x0805d08c</code> — EEPROM 8-byte block WRITE</h3>
-<pre><code>void FUN_0805d08c(uint param_1 /*block addr*/, ushort *param_2 /*4x u16 payload*/, char param_3 /*blocking flag*/)</code></pre>
+<pre><code>void 0x0805D08C(uint param_1 /*block addr*/, ushort *param_2 /*4x u16 payload*/, char param_3 /*blocking flag*/)</code></pre>
 <ul><li>Serializes a write-request bitstream: leading request bits, the 4×16-bit</li></ul>
-<p>payload word-by-word (MSB-first), then the block address (same configurable bit width as the read path), then <code>FUN_0805cf48(stackbuf, 0x0D000000, N+0x43)</code> clocks the whole write bitstream out.</p>
+<p>payload word-by-word (MSB-first), then the block address (same configurable bit width as the read path), then <code>0x0805CF48(stackbuf, 0x0D000000, N+0x43)</code> clocks the whole write bitstream out.</p>
 <ul><li>Afterward it busy-waits on bit 0 of <code>0x0D000000</code> (EEPROM write-ready flag)</li></ul>
 <p>using the hardware VCOUNT register (<code>*_DAT_0805d178</code>, compared against <code>0xE4</code> = 228, the GBA&#x27;s total-scanlines-per-frame constant — i.e. this is a frame-boundary-aware wrap handler) with a timeout accumulator capped at <code>0x88</code> (136) scanline-ticks. <code>param_3</code> selects whether the function retries indefinitely (<code>!= 0</code>, blocking) or bails after one timeout window (<code>== 0</code>).</p>
 <ul><li>**Caller found by manual source inspection (not present in</li></ul>
 <p><code>callgraph.json</code>&#x27;s edge list — see note below):** <code>0x0805d078</code>.</p>
 <h3>3.5 <code>0x0805d078</code> — blocking-write wrapper (<strong>caller-graph gap</strong>)</h3>
-<pre><code>void FUN_0805d078(undefined2 param_1, undefined4 param_2)
+<pre><code>void 0x0805D078(undefined2 param_1, undefined4 param_2)
 {
   uVar1 = func_0x0805d08c(param_1, param_2, 1);   // forces blocking mode
   ...
 }</code></pre>
-<ul><li>A thin 1-line wrapper around <code>FUN_0805d08c</code> that hardcodes <code>param_3 = 1</code></li></ul>
+<ul><li>A thin 1-line wrapper around <code>0x0805D08C</code> that hardcodes <code>param_3 = 1</code></li></ul>
 <p>(always block/retry until the EEPROM reports write-complete).</p>
 <ul><li><strong>Methodology note:</strong> <code>ghidra/callgraph.json</code> lists both <code>&quot;0x0805d078&quot;</code> and</li></ul>
 <p><code>&quot;0x0805d08c&quot;</code> with empty <code>callers</code>/<code>callees</code> arrays — it <strong>missed this edge</strong>. We found it only by <code>grep</code>-ing <code>ghidra/decompiled.c</code> for <code>func_0x0805d08c</code>. This means <code>callgraph.json</code> (built from &quot;static C + runtime direct-calls.json&quot; per its header comment) is <strong>not fully complete</strong>, and any caller-chain claim in this report that relies solely on the JSON should be treated as a lower bound, not an exhaustive list.</p>

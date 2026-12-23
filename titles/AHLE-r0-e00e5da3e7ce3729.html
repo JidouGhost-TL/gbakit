@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>e00e5da3e7ce372945a1a863096dcee63ce4d760e028deac8d525838006097db</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-009'><code>comm-009</code></a> (51 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Incredible Hulk, The (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AHLE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>vivendi</td><th>Save Schema</th><td>EEPROM 4K (<code>ahle</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>5,275 assets &middot; 7 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.pocket-aplib</code></td><th>ROM Coverage</th><td>88.9% accounted (86.8% typed, 10.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AHLE-r0-e00e5da3e7ce3729">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AHLE-r0-e00e5da3e7ce3729.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AHLE-r0-e00e5da3e7ce3729.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 88.87% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>33,556 B</code> &middot;
+    <a href="../workbench/?slug=AHLE-r0-e00e5da3e7ce3729">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AHLE-r0-e00e5da3e7ce3729.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AHLE-r0-e00e5da3e7ce3729.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AHLE-r0-e00e5da3e7ce3729.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AHLE-r0-e00e5da3e7ce3729.svg" alt="ROM coverage heatmap for AHLE-r0-e00e5da3e7ce3729" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>85,111 B</td><td class='num'>1.01%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,278,127 B</td><td class='num'>86.76%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>90,876 B</td><td class='num'>1.08%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>901,801 B</td><td class='num'>10.75%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -84,33 +113,6 @@ gbakit save fix    AHLE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>4 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AHLE-r0-e00e5da3e7ce3729.asset-map.json.gz" download>Download AHLE-r0-e00e5da3e7ce3729.asset-map.json.gz (36,755 B (35.9 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.20% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">67,392 B (65.8 KiB) (0.80%)</td><td class="num">301</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">33,556 B (32.8 KiB) (0.40%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,287,660 B (7.90 MiB) (98.80%)</td><td class="num">278</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">580</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.20%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">309 / 580 (53.28%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (300 &middot; 67,200 B (65.6 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00063A08</code></td><td class='num'>644,616 B (629.5 KiB)</td><td class='num'><code>7.268</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0035CA90</code></td><td class='num'>614,680 B (600.3 KiB)</td><td class='num'><code>7.939</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001AB73C</code></td><td class='num'>511,052 B (499.1 KiB)</td><td class='num'><code>7.765</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00415680</code></td><td class='num'>502,668 B (490.9 KiB)</td><td class='num'><code>4.852</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00577364</code></td><td class='num'>343,708 B (335.7 KiB)</td><td class='num'><code>5.407</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AHLE-r0-e00e5da3e7ce3729.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AHLE-r0-e00e5da3e7ce3729.asset-map.json
-gbakit assets export rom.gba --asset-map AHLE-r0-e00e5da3e7ce3729.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

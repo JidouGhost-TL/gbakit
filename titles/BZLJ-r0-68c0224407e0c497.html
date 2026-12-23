@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>68c0224407e0c49743f58b0cc4486f89d63745ec73feede84592342bee0efdf5</code></dd>
   
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Rhythm Tengoku (Japan) (Demo) (Kiosk)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BZLJ</code></td><th>ROM Size</th><td>16.00 MiB (16,777,216 B)</td></tr>
+      <tr><th>Publisher</th><td>nintendo</td><th>Save Schema</th><td>Built-in (<code>bzlj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>11,213 assets &middot; 14 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.spd1-rle</code></td><th>ROM Coverage</th><td>97.4% accounted (77.5% typed, 2.4% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BZLJ-r0-68c0224407e0c497">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BZLJ-r0-68c0224407e0c497.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BZLJ-r0-68c0224407e0c497.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.41% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>2,996,661 B</code> &middot;
+    <a href="../workbench/?slug=BZLJ-r0-68c0224407e0c497">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BZLJ-r0-68c0224407e0c497.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BZLJ-r0-68c0224407e0c497.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BZLJ-r0-68c0224407e0c497.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BZLJ-r0-68c0224407e0c497.svg" alt="ROM coverage heatmap for BZLJ-r0-68c0224407e0c497" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>293,936 B</td><td class='num'>1.75%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>13,007,187 B</td><td class='num'>77.53%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>3,041,030 B</td><td class='num'>18.13%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>409,775 B</td><td class='num'>2.44%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -68,33 +97,6 @@ gbakit save fix    BZLJ damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BZLJ-r0-68c0224407e0c497.asset-map.json.gz" download>Download BZLJ-r0-68c0224407e0c497.asset-map.json.gz (208,261 B (203.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 19.10% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">208,223 B (203.3 KiB) (1.24%)</td><td class="num">1,806</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">2,996,661 B (2.86 MiB) (17.86%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">13,572,332 B (12.94 MiB) (80.90%)</td><td class="num">1,677</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">3,484</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>19.10%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,939 / 3,484 (55.65%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,802 &middot; 136,384 B (133.2 KiB)) &middot; <code>audio.rd1-sample</code> (2 &middot; 63,335 B (61.9 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 8,312 B (8.1 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00BD3567</code></td><td class='num'>1,380,580 B (1.32 MiB)</td><td class='num'><code>6.679</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00AB4574</code></td><td class='num'>1,170,236 B (1.12 MiB)</td><td class='num'><code>6.123</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00503050</code></td><td class='num'>1,149,704 B (1.10 MiB)</td><td class='num'><code>6.447</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0063FBC8</code></td><td class='num'>972,712 B (949.9 KiB)</td><td class='num'><code>6.179</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00776F04</code></td><td class='num'>624,144 B (609.5 KiB)</td><td class='num'><code>6.740</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BZLJ-r0-68c0224407e0c497.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BZLJ-r0-68c0224407e0c497.asset-map.json
-gbakit assets export rom.gba --asset-map BZLJ-r0-68c0224407e0c497.asset-map.json -o out/</code></pre>
 
 
 

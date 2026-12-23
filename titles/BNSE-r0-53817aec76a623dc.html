@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>53817aec76a623dc2c7782ddf841f89f369aebe5a92a28c9afc69feaf914a593</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-003'><code>comm-003</code></a> (128 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Need for Speed - Underground (USA, Europe) (En,Fr,De,It)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BNSE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>ea</td><th>Save Schema</th><td>Built-in (<code>bnse</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>4,625 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>74.7% accounted (70.7% typed, 23.6% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BNSE-r0-53817aec76a623dc">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BNSE-r0-53817aec76a623dc.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BNSE-r0-53817aec76a623dc.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 74.66% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>75,623 B</code> &middot;
+    <a href="../workbench/?slug=BNSE-r0-53817aec76a623dc">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BNSE-r0-53817aec76a623dc.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BNSE-r0-53817aec76a623dc.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BNSE-r0-53817aec76a623dc.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BNSE-r0-53817aec76a623dc.svg" alt="ROM coverage heatmap for BNSE-r0-53817aec76a623dc" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>202,893 B</td><td class='num'>2.42%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>5,928,908 B</td><td class='num'>70.68%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>130,831 B</td><td class='num'>1.56%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>1,980,465 B</td><td class='num'>23.61%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BNSE-r0-53817aec76a623dc-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BNSE-r0-53817aec76a623dc-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Engine rev audio chime and all circuit cars unlocked in garage</dd>
 </dl>
 <pre><code>gbakit cheat verify BNSE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/BNSE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/BNSE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -84,33 +113,6 @@ gbakit save fix    BNSE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>12 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BNSE-r0-53817aec76a623dc.asset-map.json.gz" download>Download BNSE-r0-53817aec76a623dc.asset-map.json.gz (70,128 B (68.5 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.68% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">65,152 B (63.6 KiB) (0.78%)</td><td class="num">576</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">75,623 B (73.9 KiB) (0.90%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,247,833 B (7.87 MiB) (98.32%)</td><td class="num">505</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">1,082</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.68%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">589 / 1,082 (54.44%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (575 &middot; 64,960 B (63.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0069F42C</code></td><td class='num'>1,369,197 B (1.31 MiB)</td><td class='num'><code>7.262</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001D7608</code></td><td class='num'>1,114,208 B (1.06 MiB)</td><td class='num'><code>6.512</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0054C964</code></td><td class='num'>630,156 B (615.4 KiB)</td><td class='num'><code>3.737</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000EEAAC</code></td><td class='num'>625,092 B (610.4 KiB)</td><td class='num'><code>6.041</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0005C8E8</code></td><td class='num'>409,376 B (399.8 KiB)</td><td class='num'><code>6.916</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BNSE-r0-53817aec76a623dc.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BNSE-r0-53817aec76a623dc.asset-map.json
-gbakit assets export rom.gba --asset-map BNSE-r0-53817aec76a623dc.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

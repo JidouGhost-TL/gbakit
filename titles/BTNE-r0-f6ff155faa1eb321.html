@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>f6ff155faa1eb321915875c21c82f7bd25d8f42ce6ba780354d197a62e276ea6</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-003'><code>comm-003</code></a> (128 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Tron 2.0 - Killer App (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BTNE</code></td><th>ROM Size</th><td>16.00 MiB (16,777,216 B)</td></tr>
+      <tr><th>Publisher</th><td>disney</td><th>Save Schema</th><td>EEPROM 4K (<code>btne</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>4,422 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>92.4% accounted (85.4% typed, 7.5% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BTNE-r0-f6ff155faa1eb321">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BTNE-r0-f6ff155faa1eb321.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BTNE-r0-f6ff155faa1eb321.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 92.40% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>767,009 B</code> &middot;
+    <a href="../workbench/?slug=BTNE-r0-f6ff155faa1eb321">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BTNE-r0-f6ff155faa1eb321.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BTNE-r0-f6ff155faa1eb321.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BTNE-r0-f6ff155faa1eb321.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BTNE-r0-f6ff155faa1eb321.svg" alt="ROM coverage heatmap for BTNE-r0-f6ff155faa1eb321" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>399,153 B</td><td class='num'>2.38%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>14,331,670 B</td><td class='num'>85.42%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>771,284 B</td><td class='num'>4.60%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>1,256,118 B</td><td class='num'>7.49%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -75,33 +104,6 @@ gbakit save fix    BTNE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>1,284</strong> streams &middot; RLE (<code>0x30</code>): <strong>1</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>19 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BTNE-r0-f6ff155faa1eb321.asset-map.json.gz" download>Download BTNE-r0-f6ff155faa1eb321.asset-map.json.gz (190,938 B (186.5 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 20.63% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,694,182 B (2.57 MiB) (16.06%)</td><td class="num">2,109</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">767,009 B (749.0 KiB) (4.57%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">13,316,025 B (12.70 MiB) (79.37%)</td><td class="num">1,717</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">3,827</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>20.63%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,139 / 3,827 (55.89%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (1,370 &middot; 2,597,000 B (2.48 MiB)) &middot; <code>gfx.gba-palette</code> (736 &middot; 89,312 B (87.2 KiB)) &middot; <code>audio.sonix-sample</code> (2 &middot; 7,678 B (7.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00321220</code></td><td class='num'>912,864 B (891.5 KiB)</td><td class='num'><code>4.427</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0013AE24</code></td><td class='num'>778,552 B (760.3 KiB)</td><td class='num'><code>7.817</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00458064</code></td><td class='num'>715,932 B (699.2 KiB)</td><td class='num'><code>5.076</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00506D20</code></td><td class='num'>435,936 B (425.7 KiB)</td><td class='num'><code>5.283</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00227FF8</code></td><td class='num'>430,480 B (420.4 KiB)</td><td class='num'><code>5.775</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BTNE-r0-f6ff155faa1eb321.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BTNE-r0-f6ff155faa1eb321.asset-map.json
-gbakit assets export rom.gba --asset-map BTNE-r0-f6ff155faa1eb321.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Apply a Patch (.bps / .ips / .ups) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>How to Apply a GBA Patch (<code>.bps</code>, <code>.ips</code>, <code>.ups</code>)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> · <strong><a href='Playing-and-Dumping-Saves.html'>Playing &amp; Dumping Saves</a></strong> · <strong><a href='../debug-menus.html'>Debug Menus</a></strong></blockquote>
+<p>Apply a <code>.bps</code>, <code>.ips</code>, or <code>.ups</code> patch to a Game Boy Advance (<code>.gba</code>) ROM to install a fan translation, a debug-menu unlock, a Classic NES unlock, or a gameplay mod — with no programming or Rust required.</p>
+<p>Patches distributed on this wiki contain <strong>only byte differences</strong> (no copyrighted game data), so you must supply your own unmodified <code>.gba</code> ROM dump.</p>
+<hr>
+<h2>Prerequisites</h2>
+<ul><li>An <strong>unzipped</strong> <code>.gba</code> ROM matching the exact region and revision listed for the patch.</li><li>A <code>.bps</code>, <code>.ips</code>, or <code>.ups</code> patch file.</li><li>One of the following patchers:</li><li><strong><a href='../workbench/'>Offline Browser Workbench ↗</a></strong> — zero install, runs 100% locally in WebAssembly (<strong>0 bytes uploaded</strong>).</li><li><strong><code>gbakit</code> CLI</strong> — download from <strong><a href='https://github.com/JidouGhost-TL/gbakit/releases'>GitHub Releases ↗</a></strong> or build from source (see <strong><a href='Getting-Started.html'>Getting Started</a></strong>).</li></ul>
+<hr>
+<h2>Understand <code>.bps</code> vs. <code>.ips</code> vs. <code>.ups</code></h2>
+<table><thead><tr><th>Format</th><th>Max ROM Size</th><th>Checksum Validation</th><th>When to Use</th></tr></thead><tbody><tr><td><strong><code>.bps</code> (Beat Patch System)</strong></td><td><strong>Full 32 MiB</strong> (and larger)</td><td><strong>Automatic CRC-32</strong> check on both source and output ROMs</td><td><strong>Recommended for all GBA mods</strong>, especially expanded (<code>&gt; 16 MiB</code>) ROMs and public fan translations. Refuses to patch the wrong ROM revision.</td></tr><tr><td><strong><code>.ups</code> (Universal Patching System)</strong></td><td><strong>Full 32 MiB</strong> (and larger)</td><td><strong>Automatic CRC-32</strong> check on source and output ROMs</td><td>Older GBA ROM-hacking standard (common in <em>Fire Emblem</em> and <em>Pokémon</em> communities). Fully supported by <code>gbakit</code>.</td></tr><tr><td><strong><code>.ips</code> (International Patching System)</strong></td><td><strong>16 MiB ceiling (<code>0xFFFFFF</code>)</strong></td><td><strong>None</strong> (applies offsets blindly)</td><td>Legacy small single-hunk patches (such as 15–55 byte debug-menu micro-patches) strictly below <code>16 MiB</code>. <strong>Cannot</strong> patch offsets at or above <code>0x1000000</code> (16 MiB)!</td></tr></tbody></table>
+<blockquote><strong>Why BPS is required for expanded GBA ROMs:</strong> Many GBA translations and mods expand an 8 MiB or 16 MiB cartridge to <strong>32 MiB</strong> (<code>gbakit rom expand --next-pow2</code>) to add room for longer English scripts, fonts, or graphics. Because <code>.ips</code> uses 24-bit offsets (<code>0x000000..0xFFFFFF</code>), it physically cannot address bytes past 16 MiB. Always use <strong><code>.bps</code></strong> (or <code>.ups</code>) for expanded 32 MiB GBA ROMs.</blockquote>
+<hr>
+<h2>Step 1: Unzip and Back Up Your ROM</h2>
+<ol><li><strong>Extract from <code>.zip</code> / <code>.7z</code>:</strong> If your ROM is inside a compressed archive, extract the raw <code>.gba</code> file first. Patchers cannot patch zipped archives.</li><li><strong>Keep a clean backup:</strong> Store your unmodified <code>.gba</code> file in a backup folder and work on a copy.</li></ol>
+<hr>
+<h2>Step 2: Match Your ROM Region, Revision, and Checksum</h2>
+<p>GBA games often have multiple regional builds (<code>E</code> = USA, <code>P</code> = Europe, <code>J</code> = Japan) and revisions (<code>Rev 0</code>, <code>Rev 1</code>, <code>Rev 2</code>). Applying a patch to the wrong revision will either fail safely (<code>.bps</code>/<code>.ups</code>) or produce a crashing ROM (<code>.ips</code>).</p>
+<p>Check your ROM&#x27;s Game Code, revision, and SHA-256 hash:</p>
+<ul><li><strong>In your browser:</strong> Drop your <code>.gba</code> file onto the <strong><a href='../workbench/'>Offline Browser Workbench ↗</a></strong> → <strong>1. ROM Inspector &amp; Tools</strong> to see its Game Code, Revision, Header Checksum (<code>0xBD</code>), and SHA-256.</li><li><strong>In a terminal:</strong></li><li><code>gbakit info &quot;game.gba&quot;</code> (prints Title, Game Code, Revision, and <code>0xBD</code> Header CRC)</li><li><strong>Linux:</strong> <code>sha256sum &quot;game.gba&quot;</code></li><li><strong>macOS:</strong> <code>shasum -a 256 &quot;game.gba&quot;</code></li><li><strong>Windows PowerShell:</strong> <code>Get-FileHash -Algorithm SHA256 -LiteralPath &quot;game.gba&quot;</code></li></ul>
+<hr>
+<h2>Step 3: Apply the Patch</h2>
+<h3>Option A: Offline Browser Workbench (Easiest — No Install)</h3>
+<ol><li>Open the <strong><a href='../workbench/'>Offline GBA Browser Workbench ↗</a></strong>.</li><li>Drag and drop your clean <code>.gba</code> ROM onto the top dropzone (or click to browse).</li><li>Switch to <strong>5. Patcher &amp; Mod Studio</strong>.</li><li>Drop your <code>.bps</code>, <code>.ips</code>, or <code>.ups</code> patch file onto the patcher dropzone (or select a built-in patch such as a debug menu or Classic NES unlock).</li><li>Click <strong>Apply &amp; Download Patched ROM</strong>.</li></ol>
+<p>Everything runs locally inside your browser tab via WebAssembly — your ROM is never uploaded. For <code>.bps</code> and <code>.ups</code> files, the Workbench verifies both the source and target CRC-32 checksums before downloading.</p>
+<h3>Option B: <code>gbakit</code> CLI</h3>
+<p>Use <code>gbakit patch apply</code> with the exact argument order <strong><code>&lt;PATCH&gt; &lt;INPUT&gt; &lt;NEW_OUTPUT&gt;</code></strong>:</p>
+<pre><code># Works automatically for .bps, .ups, and .ips patches
+gbakit patch apply &quot;translation.bps&quot; &quot;original.gba&quot; &quot;patched.gba&quot;</code></pre>
+<p>On Windows PowerShell:</p>
+<pre><code>.\gbakit.exe patch apply &quot;translation.bps&quot; &quot;original.gba&quot; &quot;patched.gba&quot;</code></pre>
+<ul><li><strong>Built-in debug-menu patches (90 titles):</strong> You don&#x27;t even need a separate patch file — run <code>gbakit patch test &quot;original.gba&quot;</code> to check compatibility, then <code>gbakit patch debug-menu &quot;original.gba&quot; -o &quot;game-debug.gba&quot;</code>.</li><li><strong>Classic NES / Famicom Mini (<code>F***</code>) unlock:</strong> Run <code>gbakit patch classic-nes-unlock &quot;original.gba&quot; -o &quot;unlocked.gba&quot;</code>.</li></ul>
+<h3>Option C: Emulator Soft-Patching (Emulators Only)</h3>
+<p>Emulators such as <strong>mGBA</strong>, <strong>BizHawk</strong>, and <strong>RetroArch (<code>mGBA</code> core)</strong> can soft-patch on the fly without modifying your ROM file: place the <code>.bps</code>, <code>.ips</code>, or <code>.ups</code> file in the <strong>same folder</strong> as the <code>.gba</code> ROM with the <strong>exact same base filename</strong> (for example, <code>Game.gba</code> and <code>Game.bps</code>), then launch <code>Game.gba</code>.</p>
+<blockquote><strong>Flashcarts &amp; Hardware (EverDrive GBA, EZ-Flash Omega, Analogue Pocket):</strong> Hardware flashcarts and FPGA handhelds generally <strong>do not</strong> auto-apply soft patches. Always <strong>hard-patch</strong> your ROM with Option A or Option B to produce a standalone <code>.gba</code> file before copying it to your SD card.</blockquote>
+<hr>
+<h2>Step 4: Test Your Patched ROM</h2>
+<p>Launch <code>patched.gba</code> in <strong>mGBA</strong>, <strong>BizHawk</strong>, <strong>RetroArch</strong>, or on real GBA hardware.</p>
+<ul><li><strong>Verify the <code>0xBD</code> header checksum (optional):</strong> Real GBA hardware and strict emulators refuse to boot if header byte <code>0xBD</code> is wrong. Check it with <code>gbakit checksum patched.gba</code>.</li><li><strong>Back up your existing <code>.sav</code> file first:</strong> Most translations and gameplay mods use standard GBA saves, but debug menus or balance mods can alter flags or inventory. See <strong><a href='Playing-and-Dumping-Saves.html'>Playing &amp; Dumping Saves</a></strong>.</li></ul>
+<hr>
+<h2>Troubleshooting</h2>
+<table><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td><code>.bps</code> or <code>.ups</code> patch fails with a CRC-32 mismatch</td><td>Your ROM is a different region/revision (<code>Rev 0</code> vs <code>Rev 1</code>), already patched, or still zipped</td><td>Unzip the <code>.gba</code> file, verify its Game Code/Revision/SHA-256 against the patch README, and start from a clean dump.</td></tr><tr><td><code>.ips</code> patch succeeds, but the game white-screens or crashes</td><td><code>.ips</code> has no source checksum check and was applied to the wrong revision, or tried to patch past 16 MiB</td><td>Check your ROM&#x27;s exact revision/SHA-256, or switch to a <code>.bps</code> patch if the ROM is &gt; 16 MiB.</td></tr><tr><td>White screen / Nintendo logo garbled on real GBA hardware</td><td><code>0xBD</code> header complement checksum was altered without recomputing</td><td>Run <code>gbakit checksum patched.gba --fix -o patched-fixed.gba --force</code>.</td></tr><tr><td>Classic NES / Famicom Mini game shows <code>&quot;Game Pak error&quot;</code> on flashcart/emulator</td><td>Stage 2 anti-piracy ROM mirroring check failed</td><td>Run <code>gbakit patch classic-nes-unlock</code> or use Tab 1 of the Browser Workbench (see <strong><a href='ROM-Expansion-and-Classic-NES-Unlock.html'>ROM Expansion &amp; Classic NES Unlock</a></strong>).</td></tr></tbody></table>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> — full click-by-click walkthrough of all 6 tabs</li><li><strong><a href='Playing-and-Dumping-Saves.html'>Playing &amp; Dumping Saves</a></strong> — emulator &amp; flashcart save management</li><li><strong><a href='../debug-menus.html'>Debug Menus</a></strong> — 90 verified one-command debug-menu micro-patches</li><li><strong><a href='ROM-Expansion-and-Classic-NES-Unlock.html'>ROM Expansion &amp; Classic NES Unlock</a></strong> — expanding to 32 MiB and unlocking <code>F***</code> cartridges</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

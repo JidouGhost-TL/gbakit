@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="index.html">Games</a>
+      <a href="guides/index.html">Guides</a>
+      <a href="workbench/">Workbench</a>
+      <a href="guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="saves/index.html">Save Formats</a>
       <a href="late-game-saves.html">Late-Game Saves</a>
       <a href="patches/index.html">Debug Patches</a>
@@ -25,18 +28,19 @@
       <a href="engines/index.html">Engines &amp; Hardware</a>
       <a href="families/index.html">Families</a>
       <a href="gbakit/index.html">Using gbakit</a>
+      <a href="data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
   <main>
 <h1>Verified GBA Debug Menu Interactive Gallery</h1>
 <p class="meta">
-  Visual side-by-side interactive gallery of 88 dormant developer debug menus and test modes verified live in headless mGBA
+  Visual side-by-side interactive gallery of 90 dormant developer debug menus and test modes verified live in headless mGBA
   across 12 waves of clean-room reverse engineering &middot; Companion gallery for <a href="gbakit/index.html"><code>gbakit</code></a>.
 </p>
 
 <div class="grid">
-  <div class="card"><div class="val">88</div><div class="lbl">Verified Debug Menus</div></div>
+  <div class="card"><div class="val">90</div><div class="lbl">Verified Debug Menus</div></div>
   <div class="card"><div class="val">100%</div><div class="lbl">Clean-Room Micro-Patches (14–45 B IPS)</div></div>
   <div class="card"><div class="val">12</div><div class="lbl">Discovery Waves</div></div>
   <div class="card"><div class="val">200+</div><div class="lbl">mGBA Visual Captures</div></div>
@@ -44,26 +48,26 @@
 
 <div class="callout">
   <strong>GBA In-Engine Patch Verification via <a href="gbakit/index.html"><code>gbakit</code></a>:</strong>
-  All 88 patches can be validated, applied, and verified directly from the CLI:
+  All 90 patches can be validated, applied, and verified directly from the CLI:
   <pre><code># Test and verify patch application against original ROM:
 gbakit patch test &lt;rom.gba&gt; [--json]
 
 # Automatically patch ROM into re-enabled debug menu:
 gbakit patch debug-menu &lt;rom.gba&gt; [-o &lt;debug.gba&gt;]
 
-# List all 88 embedded micro-patches:
+# List all 90 embedded micro-patches:
 gbakit patch list-debug-menus [--json]</code></pre>
 </div>
 
-<h2>Interactive Debug Menu Gallery (88 Titles)</h2>
+<h2>Interactive Debug Menu Gallery (90 Titles)</h2>
 <p class="meta">Instant client-side search, genre/engine filtering, Ghidra disassembly traces, and 3-state boot comparisons.</p>
 
 <div class="controls" style="margin-bottom:0.5rem">
-  <input id="gallery-search" type="search" placeholder="Search 88 debug menus by game title, code (AZLE), hook type, handler address, or offset...">
+  <input id="gallery-search" type="search" placeholder="Search 90 debug menus by game title, code (AZLE), hook type, handler address, or offset...">
 </div>
 
 <div class="controls" id="filter-buttons" style="margin-top:0; margin-bottom:1rem; gap:0.4rem">
-  <button class="tab-btn active" data-filter="all">All (88)</button>
+  <button class="tab-btn active" data-filter="all">All (90)</button>
   <button class="tab-btn" data-filter="nintendo">Nintendo</button>
   <button class="tab-btn" data-filter="capcom">Capcom</button>
   <button class="tab-btn" data-filter="konami">Konami</button>
@@ -74,7 +78,7 @@ gbakit patch list-debug-menus [--json]</code></pre>
   <button class="tab-btn" data-filter="branch-bypass">Branch Bypasses</button>
 </div>
 
-<div id="gallery-counter" class="meta" style="margin-bottom:1.25rem">Showing 88 of 88 debug menus</div>
+<div id="gallery-counter" class="meta" style="margin-bottom:1.25rem">Showing 90 of 90 debug menus</div>
 
 <div id="gallery-container">
 
@@ -363,6 +367,47 @@ gbakit patch test A8LJ.gba
 
 # Apply patch directly:
 gbakit patch debug-menu A8LJ.gba -o A8LJ-debug.gba</code></pre>
+</div>
+
+<div class="card gallery-card" data-tags="all" data-search="beast shooter - mezase beast king! (japan) ah5j ah5j-r0-e3a06c5f35d663cb thumb_bl_ewram_script_patch 0x0800811c 0x00018c92 hook agbmain script-0 loader call at 0x08018c92 (bl 0x0800811c -&gt; bl 0x083fff00) to flip decompressed lz77 script-0 byte 8 (&#x27;1==1&#x27; -&gt; &#x27;1==0&#x27;) in ewram (0x02016008), bypassing the retail title loop into the 8-item developer debug launcher" style="margin-bottom:1.5rem">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem">
+    <div>
+      <h2 style="margin:0; border:none; padding:0"><a href="titles/AH5J-r0-e3a06c5f35d663cb.html">Beast Shooter - Mezase Beast King! (Japan)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-slate'>🛠️ Developer Suite</span></h2>
+      <p class="meta" style="margin-top:0.25rem">
+        Code: <code>AH5J</code> &middot;
+        Release: <code>AH5J-r0-e3a06c5f35d663cb</code> &middot;
+        Delta: <strong>24 B</strong> (42 B <code>.ips</code>) &middot;
+        Hook: <code>thumb_bl_ewram_script_patch</code> &middot;
+        Target Handler: <code>0x0800811C</code>
+      </p>
+    </div>
+    <div style="white-space:nowrap">
+      <a class="btn" href="assets/patches/AH5J-r0-e3a06c5f35d663cb/AH5J-debug.ips" download>Download AH5J-debug.ips</a>
+      <a class="btn btn-secondary" href="titles/AH5J-r0-e3a06c5f35d663cb.html">Title Specs</a>
+    </div>
+  </div>
+
+  <p style="margin:0.5rem 0">Hook AgbMain script-0 loader call at 0x08018c92 (bl 0x0800811c -&gt; bl 0x083fff00) to flip decompressed LZ77 script-0 byte 8 (&#x27;1==1&#x27; -&gt; &#x27;1==0&#x27;) in EWRAM (0x02016008), bypassing the retail title loop into the 8-item developer debug launcher</p>
+
+  <div style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.8rem; margin:0.6rem 0; font-size:0.85rem">
+    <strong style="color:var(--accent)">Ghidra Clean-Room Static Trace:</strong>
+    ROM Offset: <code>0X00018C92</code> &middot;
+    Instruction: <code>eff743fa</code> &rarr; <code>e7f335f9</code> &middot;
+    Vector: <code>0x0800811C</code><br>
+    <span class="meta">bl 0x083fff00 (hook AgbMain call to 0x0800811C)</span>
+  </div>
+
+  <p class="meta"><strong>Activation Controller Sequence:</strong> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>A</span></p>
+
+  <div class="gallery" style="margin-top:0.75rem">
+    <figure><img src='assets/patches/AH5J-r0-e3a06c5f35d663cb/boot-orig.png' alt='Beast Shooter - Mezase Beast King! (Japan) retail boot' loading='lazy'><figcaption>1. Unpatched Retail Boot</figcaption></figure><figure><img src='assets/patches/AH5J-r0-e3a06c5f35d663cb/boot-patched.png' alt='Beast Shooter - Mezase Beast King! (Japan) debug menu boot' loading='lazy'><figcaption>2. Clean-Room Debug Boot</figcaption></figure><figure><img src='assets/patches/AH5J-r0-e3a06c5f35d663cb/after-input.png' alt='Beast Shooter - Mezase Beast King! (Japan) interactive navigation' loading='lazy'><figcaption>3. Interactive Menu Navigation</figcaption></figure>
+  </div>
+
+  <pre style="margin-top:0.75rem; margin-bottom:0"><code># Test &amp; verify patch in-engine:
+gbakit patch test AH5J.gba
+
+# Apply patch directly:
+gbakit patch debug-menu AH5J.gba -o AH5J-debug.gba</code></pre>
 </div>
 
 <div class="card gallery-card" data-tags="all scene-override" data-search="blender bros. (usa) abre abre-r0-5d9a18f14392d823 thumb_imm_scene_override 0x08008fd8 0x000048c2 patch scene dispatcher at 0x080048c2 (ldr r0,[r4] -&gt; movs r0,#44) after boot init to select jump-table index 43 (0x080049a4 -&gt; agb system debug menu 0x08008fd9)" style="margin-bottom:1.5rem">
@@ -2597,14 +2642,14 @@ gbakit patch debug-menu BN2E.gba -o BN2E-debug.gba</code></pre>
     </div>
   </div>
 
-  <p style="margin:0.5rem 0">Redirect boot thread BL at 0x08000b92 to FUN_08074fec (5-entry AGB Sample DEBUG MENU), NOP debug-text guard at 0x0807517e, and NOP AgbMain DISPCNT/PRAM overrides at 0x0807361a/0x08073626</p>
+  <p style="margin:0.5rem 0">Redirect boot thread BL at 0x08000b92 to 0x08074FEC (5-entry AGB Sample DEBUG MENU), NOP debug-text guard at 0x0807517e, and NOP AgbMain DISPCNT/PRAM overrides at 0x0807361a/0x08073626</p>
 
   <div style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.8rem; margin:0.6rem 0; font-size:0.85rem">
     <strong style="color:var(--accent)">Ghidra Clean-Room Static Trace:</strong>
     ROM Offset: <code>0X00000B92</code> &middot;
     Instruction: <code>fff7e5fe</code> &rarr; <code>74f02bfa</code> &middot;
     Vector: <code>0x08074FEC</code><br>
-    <span class="meta">Redirect boot thread BL at 0x08000b92 to FUN_08074fec (5-entry AGB Sample DEBUG MENU), NOP debug-text guard at 0x0807517e, and NOP AgbMain DISPCNT/PRAM overrides at 0x0807361a/0x08073626</span>
+    <span class="meta">Redirect boot thread BL at 0x08000b92 to 0x08074FEC (5-entry AGB Sample DEBUG MENU), NOP debug-text guard at 0x0807517e, and NOP AgbMain DISPCNT/PRAM overrides at 0x0807361a/0x08073626</span>
   </div>
 
   <p class="meta"><strong>Activation Controller Sequence:</strong> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>A</span></p>
@@ -2905,6 +2950,47 @@ gbakit patch test ASMJ.gba
 
 # Apply patch directly:
 gbakit patch debug-menu ASMJ.gba -o ASMJ-debug.gba</code></pre>
+</div>
+
+<div class="card gallery-card" data-tags="all" data-search="samurai evolution - oukoku geist (japan) aecj aecj-r0-4705f189ccaf037f thumb_bl_ewram_script_patch 0x0800803c 0x00008086 redirect script_table[2] at 0x08057404 (0x08276100 -&gt; 0x082dbe58, script 137) and hook fun_0800803c lz77 call at 0x08008086 (bl 0x083fff00) to flip ewram debug-flag gate &#x27;#988==1&#x27; -&gt; &#x27;#988==0&#x27; at 0x0201580c, opening ending branch select (debug)" style="margin-bottom:1.5rem">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.5rem">
+    <div>
+      <h2 style="margin:0; border:none; padding:0"><a href="titles/AECJ-r0-4705f189ccaf037f.html">Samurai Evolution - Oukoku Geist (Japan)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-amber'>💾 Flag / Memory</span></h2>
+      <p class="meta" style="margin-top:0.25rem">
+        Code: <code>AECJ</code> &middot;
+        Release: <code>AECJ-r0-4705f189ccaf037f</code> &middot;
+        Delta: <strong>32 B</strong> (55 B <code>.ips</code>) &middot;
+        Hook: <code>thumb_bl_ewram_script_patch</code> &middot;
+        Target Handler: <code>0x0800803C</code>
+      </p>
+    </div>
+    <div style="white-space:nowrap">
+      <a class="btn" href="assets/patches/AECJ-r0-4705f189ccaf037f/AECJ-debug.ips" download>Download AECJ-debug.ips</a>
+      <a class="btn btn-secondary" href="titles/AECJ-r0-4705f189ccaf037f.html">Title Specs</a>
+    </div>
+  </div>
+
+  <p style="margin:0.5rem 0">Redirect script_table[2] at 0x08057404 (0x08276100 -&gt; 0x082dbe58, script 137) and hook 0x0800803C LZ77 call at 0x08008086 (bl 0x083fff00) to flip EWRAM debug-flag gate &#x27;#988==1&#x27; -&gt; &#x27;#988==0&#x27; at 0x0201580c, opening Ending Branch Select (Debug)</p>
+
+  <div style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.8rem; margin:0.6rem 0; font-size:0.85rem">
+    <strong style="color:var(--accent)">Ghidra Clean-Room Static Trace:</strong>
+    ROM Offset: <code>0X00008086</code> &middot;
+    Instruction: <code>48f0d3fc</code> &rarr; <code>f7f33bff</code> &middot;
+    Vector: <code>0x0800803C</code><br>
+    <span class="meta">bl 0x083fff00 (hook 0x0800803C LZ77UnCompWram call)</span>
+  </div>
+
+  <p class="meta"><strong>Activation Controller Sequence:</strong> <span class='badge badge-slate'>START</span> <span class='badge badge-slate'>DOWN</span></p>
+
+  <div class="gallery" style="margin-top:0.75rem">
+    <figure><img src='assets/patches/AECJ-r0-4705f189ccaf037f/boot-orig.png' alt='Samurai Evolution - Oukoku Geist (Japan) retail boot' loading='lazy'><figcaption>1. Unpatched Retail Boot</figcaption></figure><figure><img src='assets/patches/AECJ-r0-4705f189ccaf037f/boot-patched.png' alt='Samurai Evolution - Oukoku Geist (Japan) debug menu boot' loading='lazy'><figcaption>2. Clean-Room Debug Boot</figcaption></figure><figure><img src='assets/patches/AECJ-r0-4705f189ccaf037f/after-input.png' alt='Samurai Evolution - Oukoku Geist (Japan) interactive navigation' loading='lazy'><figcaption>3. Interactive Menu Navigation</figcaption></figure>
+  </div>
+
+  <pre style="margin-top:0.75rem; margin-bottom:0"><code># Test &amp; verify patch in-engine:
+gbakit patch test AECJ.gba
+
+# Apply patch directly:
+gbakit patch debug-menu AECJ.gba -o AECJ-debug.gba</code></pre>
 </div>
 
 <div class="card gallery-card" data-tags="all scene-override" data-search="serious sam advance (usa) (en,fr,de) aene aene-r0-e35b4ec9b8df2631 thumb_imm_scene_override 0x0801b3fc 0x00002de8 override initial scene index at 0x002de8 (movs r0, #6 -&gt; movs r0, #8) in main scene table 0x0844a5e4 to boot directly into scene 8 multiplayer/link test screen" style="margin-bottom:1.5rem">
@@ -3458,14 +3544,14 @@ gbakit patch debug-menu AO3E.gba -o AO3E-debug.gba</code></pre>
     </div>
   </div>
 
-  <p style="margin:0.5rem 0">Redirect 16-byte game-state table[0] at 0x080ea2e8 to unreachable state[3] (0x080ea318) to boot into hidden 3-tier Theme Select -&gt; Level Select -&gt; Room Select debug menu (FUN_0801c3e4)</p>
+  <p style="margin:0.5rem 0">Redirect 16-byte game-state table[0] at 0x080ea2e8 to unreachable state[3] (0x080ea318) to boot into hidden 3-tier Theme Select -&gt; Level Select -&gt; Room Select debug menu (0x0801C3E4)</p>
 
   <div style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.8rem; margin:0.6rem 0; font-size:0.85rem">
     <strong style="color:var(--accent)">Ghidra Clean-Room Static Trace:</strong>
     ROM Offset: <code>0X000EA2E8</code> &middot;
     Instruction: <code>49d900086dda0008fdea0008e9e60008</code> &rarr; <code>edc70108d5c8010885c8010845c90108</code> &middot;
     Vector: <code>0x0801C3E4</code><br>
-    <span class="meta">Redirect 16-byte game-state table[0] at 0x080ea2e8 to unreachable state[3] (0x080ea318) to boot into hidden 3-tier Theme Select -&gt; Level Select -&gt; Room Select debug menu (FUN_0801c3e4)</span>
+    <span class="meta">Redirect 16-byte game-state table[0] at 0x080ea2e8 to unreachable state[3] (0x080ea318) to boot into hidden 3-tier Theme Select -&gt; Level Select -&gt; Room Select debug menu (0x0801C3E4)</span>
   </div>
 
   <p class="meta"><strong>Activation Controller Sequence:</strong> <span class='badge badge-slate'>START</span> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>A</span></p>
@@ -3663,14 +3749,14 @@ gbakit patch debug-menu AZWE.gba -o AZWE-debug.gba</code></pre>
     </div>
   </div>
 
-  <p style="margin:0.5rem 0">Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (FUN_08005c04/FUN_08005e68/FUN_08006d28) for live Character/BGM/Effect/Event debug tester</p>
+  <p style="margin:0.5rem 0">Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (0x08005C04/0x08005E68/0x08006D28) for live Character/BGM/Effect/Event debug tester</p>
 
   <div style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:0.6rem 0.8rem; margin:0.6rem 0; font-size:0.85rem">
     <strong style="color:var(--accent)">Ghidra Clean-Room Static Trace:</strong>
     ROM Offset: <code>0X000AD76C</code> &middot;
     Instruction: <code>89ec060885ee06085df00608</code> &rarr; <code>055c0008695e0008296d0008</code> &middot;
     Vector: <code>0x08005C04</code><br>
-    <span class="meta">Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (FUN_08005c04/FUN_08005e68/FUN_08006d28) for live Character/BGM/Effect/Event debug tester</span>
+    <span class="meta">Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (0x08005C04/0x08005E68/0x08006D28) for live Character/BGM/Effect/Event debug tester</span>
   </div>
 
   <p class="meta"><strong>Activation Controller Sequence:</strong> <span class='badge badge-slate'>START</span> <span class='badge badge-slate'>DOWN</span> <span class='badge badge-slate'>RIGHT</span></p>

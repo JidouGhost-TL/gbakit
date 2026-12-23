@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>b64014de3986262114d7c6797bf92b97938d8bf2464f2b96071b3b41c25f4b8f</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-002'><code>comm-002</code></a> (145 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Yu-Gi-Oh! - Reshef of Destruction (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AY8E</code></td><th>ROM Size</th><td>16.00 MiB (16,777,216 B)</td></tr>
+      <tr><th>Publisher</th><td>konami</td><th>Save Schema</th><td>SRAM 256K (<code>ay8e</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>14,224 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-huffman, compress.bios-lz77</code></td><th>ROM Coverage</th><td>98.1% accounted (88.2% typed, 1.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AY8E-r0-b64014de39862621">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AY8E-r0-b64014de39862621.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AY8E-r0-b64014de39862621.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 98.10% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>118,640 B</code> &middot;
+    <a href="../workbench/?slug=AY8E-r0-b64014de39862621">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AY8E-r0-b64014de39862621.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AY8E-r0-b64014de39862621.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AY8E-r0-b64014de39862621.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AY8E-r0-b64014de39862621.svg" alt="ROM coverage heatmap for AY8E-r0-b64014de39862621" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>363,244 B</td><td class='num'>2.17%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>14,789,537 B</td><td class='num'>88.15%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,304,111 B</td><td class='num'>7.77%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>304,742 B</td><td class='num'>1.82%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AY8E-r0-b64014de39862621-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AY8E-r0-b64014de39862621-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    AY8E damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>848</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>137 tables (6 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_F_V102</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AY8E-r0-b64014de39862621.asset-map.json.gz" download>Download AY8E-r0-b64014de39862621.asset-map.json.gz (226,032 B (220.7 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 34.96% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">5,865,058 B (5.59 MiB) (34.96%)</td><td class="num">2,377</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">256 B (0.00%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">10,911,902 B (10.41 MiB) (65.04%)</td><td class="num">1,291</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">3,669</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>34.96%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,400 / 3,669 (65.41%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-huffman</code> (816 &middot; 3,391,824 B (3.23 MiB)) &middot; <code>compress.bios-lz77</code> (81 &middot; 2,152,234 B (2.05 MiB)) &middot; <code>gfx.gba-palette</code> (1,478 &middot; 315,136 B (307.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 5,672 B (5.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00AFD40C</code></td><td class='num'>5,253,876 B (5.01 MiB)</td><td class='num'><code>7.201</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x0093A5D8</code></td><td class='num'>1,841,164 B (1.76 MiB)</td><td class='num'><code>6.623</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0057A200</code></td><td class='num'>535,060 B (522.5 KiB)</td><td class='num'><code>1.730</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00222714</code></td><td class='num'>477,424 B (466.2 KiB)</td><td class='num'><code>1.464</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004E3834</code></td><td class='num'>370,160 B (361.5 KiB)</td><td class='num'><code>1.855</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AY8E-r0-b64014de39862621.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AY8E-r0-b64014de39862621.asset-map.json
-gbakit assets export rom.gba --asset-map AY8E-r0-b64014de39862621.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

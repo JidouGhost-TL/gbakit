@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GBAKit CLI Examples — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Real-Game <code>gbakit</code> CLI Cookbook</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Getting-Started.html'>Getting Started</a></strong> · <strong><a href='AI-Agents-and-Skills.html'>AI Agents &amp; Skills</a></strong> · <strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong></blockquote>
+<p>Copy-paste CLI recipes across real retail Game Boy Advance games — covering ROM header inspection, asset maps, battery save repair, M4A SoundFont/WAV export, <code>gba.data.schema</code> CSV round-trips, one-command debug menus, and verified <code>.bps</code> patching.</p>
+<blockquote><strong>Prerequisite:</strong> Supply your own legally dumped <code>.gba</code> ROMs and <code>.sav</code> files. Add <code>--json</code> to any command for structured output in scripts.</blockquote>
+<hr>
+<h2>1. <em>Pokémon Emerald</em> (<code>BPEE</code>) / <em>FireRed</em> (<code>BPRE</code>) — Header, Save Repair &amp; Audio SF2</h2>
+<p>Pages: <a href='../index.html'>Pokémon Emerald Version</a> (<a href='../index.html'>Save map</a>) · <a href='../index.html'>Pokémon FireRed Version</a> (<a href='../index.html'>Save map</a>)</p>
+<h3>Inspect ROM header, Flash 128K tag &amp; RTC peripheral</h3>
+<pre><code>gbakit info pokemon-emerald.gba
+gbakit checksum pokemon-emerald.gba --json</code></pre>
+<h3>Verify, repair, and edit a Flash 128K battery save (preserving mGBA RTC footer)</h3>
+<pre><code>cp pokemon-emerald.sav work.sav
+
+# Check current checksum status across all save sections &amp; CopyGroup mirrors
+gbakit save verify BPEE work.sav
+gbakit save decode BPEE work.sav
+
+# Repair broken section checksums, then edit a field
+gbakit save fix BPEE work.sav -o repaired.sav
+gbakit save set repaired.sav play_time_hours 42 --format BPEE -o edited.sav --json
+gbakit save verify BPEE edited.sav</code></pre>
+<h3>Scan M4A (<code>PokemonGen3</code>) audio, export tracks &amp; compile a SoundFont 2 (<code>.sf2</code>)</h3>
+<pre><code>gbakit audio scan pokemon-emerald.gba --json
+gbakit audio export pokemon-emerald.gba -o emerald-audio/ --song 1
+gbakit audio soundfont pokemon-emerald.gba -o emerald.sf2 --json</code></pre>
+<h3>Round-trip edit <em>Pokémon FireRed</em> (<code>BPRE</code>) battle moves or items via CSV</h3>
+<p>Using the bundled flagship schemas in <code>schemas/data/</code> (<code>bpre_items.schema.json</code>, <code>bpre_battle_moves.schema.json</code>, <code>bpre_species_info.schema.json</code>):</p>
+<pre><code># Decode in-ROM items table to RFC-4180 CSV
+gbakit schema decode pokemon-firered.gba \
+  --schema schemas/data/bpre_items.schema.json \
+  --csv bpre_items.csv --json
+
+# ... edit bpre_items.csv in LibreOffice / Excel / text editor ...
+
+# Patch edited CSV back into a new ROM and export a verified BPS patch
+gbakit schema patch pokemon-firered.gba \
+  --schema schemas/data/bpre_items.schema.json \
+  --csv bpre_items.csv -o firered-mod.gba --json
+
+gbakit patch create pokemon-firered.gba firered-mod.gba -o firered-items.bps --format bps</code></pre>
+<hr>
+<h2>2. <em>Advance Wars</em> (<code>AWRE</code> / <code>AWRP</code>) — Asset Map, Unit Table CSV &amp; Text Scan</h2>
+<p>Pages: <a href='../index.html'>Advance Wars (<code>AWRE</code>)</a> · <a href='../index.html'>Advance Wars (<code>AWRP</code>)</a> (<a href='../index.html'>Save map</a>)</p>
+<pre><code># Generate a whole-ROM asset map with 0x08xxxxxx code/data references
+gbakit map generate advance-wars.gba --with-code-refs -o awre.asset-map.json --force --json
+gbakit map verify advance-wars.gba awre.asset-map.json --json
+
+# Decode and round-trip edit Advance Wars unit stats using the bundled schema
+gbakit schema decode advance-wars.gba \
+  --schema schemas/data/awre_units.schema.json \
+  --csv awre_units.csv --json
+
+gbakit schema patch advance-wars.gba \
+  --schema schemas/data/awre_units.schema.json \
+  --csv awre_units.csv -o awre-units-mod.gba --json
+
+# Rip candidate palettes, 4bpp tilesets, tilemaps, and sprites
+gbakit gfx rip advance-wars.gba -o awre-gfx/ --json</code></pre>
+<hr>
+<h2>3. <em>Metroid: Zero Mission</em> (<code>BMXE</code>) — Sprite Stats Schema &amp; Save Schema Export</h2>
+<p>Pages: <a href='../index.html'>Metroid - Zero Mission (<code>BMXE</code>)</a> · <a href='../late-game-saves.html'>Late-Game Saves &amp; Unlocks</a></p>
+<pre><code># Inspect header &amp; SRAM_V113 save tag
+gbakit info metroid-zm.gba
+
+# Export BMXE&#x27;s built-in save definition as a standalone formatkit.schema/1 JSON
+gbakit save export-schema BMXE -o bmxe-save.schema.json
+gbakit schema decode metroid-zm.sav --schema bmxe-save.schema.json --json
+
+# Decode Metroid: Zero Mission enemy/sprite stats table to CSV
+gbakit schema decode metroid-zm.gba \
+  --schema schemas/data/bmxe_sprite_stats.schema.json \
+  --csv bmxe_sprites.csv --json</code></pre>
+<p><em>(Want to unlock the original 1986 NES </em>Metroid<em> mode in <code>BMXE</code> without patching the ROM? See <strong><a href='../late-game-saves.html'>Late-Game Saves &amp; Unlocks</a></strong>.)</em></p>
+<hr>
+<h2>4. <em>Golden Sun</em> (<code>AGSE</code>) — Camelot Text, Abilities/Items CSV &amp; Audio Export</h2>
+<p>Pages: <a href='../index.html'>Golden Sun</a> (<a href='../index.html'>Save map</a>)</p>
+<pre><code># Inspect Golden Sun ROM and Flash 64K save
+gbakit info golden-sun.gba
+gbakit save inspect golden-sun.sav --format AGSE --json
+
+# Decode Golden Sun items &amp; Psynergy abilities to CSV
+gbakit schema decode golden-sun.gba \
+  --schema schemas/data/agse_items.schema.json \
+  --csv agse_items.csv --json
+
+gbakit schema decode golden-sun.gba \
+  --schema schemas/data/agse_abilities.schema.json \
+  --csv agse_abilities.csv --json
+
+# Scan Golden Sun&#x27;s M4A sound engine and build a SoundFont 2 bank
+gbakit audio scan golden-sun.gba --json
+gbakit audio soundfont golden-sun.gba -o golden-sun.sf2 --json</code></pre>
+<hr>
+<h2>5. <em>Castlevania: Aria of Sorrow</em> (<code>A2CE</code>) — One-Command Debug Menu, Weapons CSV &amp; BPS Diff</h2>
+<p>Pages: <a href='../index.html'>Castlevania - Aria of Sorrow (<code>A2CE</code>)</a> · <a href='../debug-menus.html'>Debug Menus</a></p>
+<h3>Unlock the hidden Boss Rush / Debug Room in one command</h3>
+<pre><code># Dry-run compatibility check (verifies game code, revision, and expected original bytes)
+gbakit patch test aria-of-sorrow.gba --json
+
+# Apply the verified 15-byte embedded debug-menu micro-patch
+gbakit patch debug-menu aria-of-sorrow.gba -o aria-debug.gba</code></pre>
+<h3>Edit weapons/enemies via bundled <code>gba.data.schema</code> CSV &amp; emit a verified <code>.bps</code> patch</h3>
+<pre><code># Export Aria of Sorrow weapons table to CSV
+gbakit schema decode aria-of-sorrow.gba \
+  --schema schemas/data/a2ce_weapons.schema.json \
+  --csv a2ce_weapons.csv --json
+
+# Patch modified CSV back into a new ROM
+gbakit schema patch aria-of-sorrow.gba \
+  --schema schemas/data/a2ce_weapons.schema.json \
+  --csv a2ce_weapons.csv -o aria-rebalance.gba --json
+
+# Create a BPS patch and round-trip verify byte-for-byte identity
+gbakit patch create aria-of-sorrow.gba aria-rebalance.gba -o aria-rebalance.bps --format bps
+gbakit patch apply aria-rebalance.bps aria-of-sorrow.gba verify.gba
+sha256sum aria-rebalance.gba verify.gba</code></pre>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Getting-Started.html'>Getting Started with <code>gbakit</code></a></strong> — install the CLI or launch the Browser Workbench</li><li><strong><a href='How-To-Extract-and-Replace-Sound.html'>How to Extract &amp; Replace Sound</a></strong> — full 21-engine audio &amp; sample replacement guide</li><li><strong><a href='How-To-Mod-Code.html'>How to Mod ARM7TDMI / Thumb-1 Code</a></strong> — byte-guarded <code>code_mods</code> and assembly hooks</li><li><strong><a href='AI-Agents-and-Skills.html'>AI Agents &amp; Skills</a></strong> — Public JSON API and zero-to-outcome agent workflows</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

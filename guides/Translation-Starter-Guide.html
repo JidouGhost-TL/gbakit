@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Translation Starter Guide — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>How to Build a GBA Fan-Translation Patch with <code>gbakit</code></h2>
+<p>This guide shows you how to map a Game Boy Advance ROM, extract and replace text scripts, audit shared background tiles before editing graphics, apply atomic batch replacements, inspect live PPU layers, repair the header checksum, and export a distributable IPS or BPS translation patch.</p>
+<blockquote><strong>Learning objectives:</strong> By the end of this guide, you will be able to: 1. Locate, extract, and relocate GBA text strings using <code>gbakit map generate</code> and <code>gbakit text extract|replace</code>. 2. Audit shared tile references with <code>gbakit assets tile-usage</code> and apply multi-asset + code edits atomically with <code>gbakit assets replace-batch --spec</code>. 3. Verify visual output with <code>gbakit ppu split</code>, repair the <code>0xBD</code> header checksum with <code>gbakit checksum --fix</code>, and distribute a clean IPS or BPS patch.</blockquote>
+<h2>Prerequisites</h2>
+<ul><li><code>gbakit</code> CLI installed from <a href='https://github.com/JidouGhost-TL/gbakit/releases'>GitHub Releases ↗</a> or built from source (<code>cargo build --release -p gbakit-cli</code>) and available on your <code>PATH</code>.</li><li>A clean, unmodified source GBA ROM (<code>original.gba</code>).</li><li>Optional: a custom <code>.tbl</code> character-mapping file if your target game uses a non-ASCII encoding (run <code>gbakit text tables</code> to check the 8 built-in charmaps first).</li><li>Optional: VRAM/PRAM/OAM/IO memory dumps from mGBA if you want to inspect split hardware PPU layers in Step 5.</li></ul>
+<hr>
+<h2>Step 1: Generate a ROM asset map</h2>
+<p>Generate a <code>formatkit.asset-map.v1</code> JSON map to index pointer tables, compressed graphics, tilemaps, text banks, and free space in your target ROM. Pass <code>--with-code-refs</code> so <code>gbakit</code> also scans 4-byte-aligned ROM words for <code>0x08xxxxxx</code> pointer references:</p>
+<pre><code>gbakit map generate original.gba --with-code-refs -o game.asset-map.json</code></pre>
+<p>Verify the map before making edits:</p>
+<pre><code>gbakit map verify original.gba game.asset-map.json</code></pre>
+<p><em>(If your ROM has tight <code>0xFF</code> free space and you plan to relocate longer translated strings or expanded graphics, expand the ROM first with <code>gbakit rom expand original.gba --next-pow2 -o working.gba</code> and generate your map against <code>working.gba</code>.)</em></p>
+<hr>
+<h2>Step 2: Scan, extract, and replace text strings</h2>
+<p>List built-in charmaps (<code>ascii</code>, <code>pokemon-gen3-en</code>, <code>shift-jis</code>, <code>capcom-megaman-en</code>, <code>breath-of-fire-en</code>, <code>tactics-ogre-en</code>, <code>metroid-fusion-en</code>, <code>utf16-le</code>):</p>
+<pre><code>gbakit text tables</code></pre>
+<p>Scan the ROM for string pointer tables using a built-in charmap or your own <code>.tbl</code> file:</p>
+<pre><code>gbakit text scan original.gba --table pokemon-gen3-en --min-entries 10</code></pre>
+<p>Extract a string at a discovered ROM offset to verify decoding:</p>
+<pre><code>gbakit text extract original.gba --offset 0x1C582D --table pokemon-gen3-en</code></pre>
+<p>Replace the string. Pass <code>--allow-relocate</code> so <code>gbakit</code> automatically moves longer translations into <code>0xFF</code> free space and updates <code>0x08xxxxxx</code> ROM pointers:</p>
+<pre><code>gbakit text replace original.gba \
+  --offset 0x1C582D \
+  --table pokemon-gen3-en \
+  --text &quot;Welcome to the translated build!&quot; \
+  --allow-relocate \
+  -o step2-text.gba</code></pre>
+<p><em>(For BIOS LZ77-compressed strings, add <code>--lz77</code>. For Intelligent Systems or Camelot Huffman scripts, use <code>gbakit text huffman-extract|huffman-replace</code> or <code>gbakit text camelot-extract|camelot-replace</code>.)</em></p>
+<blockquote><strong>Keep your ROM and asset map in sync:</strong> If <code>text replace --allow-relocate</code> wrote new bytes into <code>0xFF</code> free space in <code>step2-text.gba</code>, regenerate or merge your asset map against <code>step2-text.gba</code> (<code>gbakit map generate step2-text.gba --merge game.asset-map.json -o step2.asset-map.json --force</code>) before running <code>replace-batch</code> in Step 4 so free-space offsets stay exact.</blockquote>
+<hr>
+<h2>Step 3: Audit shared background tiles before editing graphics</h2>
+<p>GBA text-mode backgrounds reuse 8×8 tiles across multiple screen positions (for example, menu borders, repeated letters, or title-screen logos). Editing one pixel of a shared tile alters every cell that references it.</p>
+<p>Each entry in your curated asset map (<code>curated.map.json</code>) gives an asset a stable <code>id</code> (for example <code>bg-title-map</code> or <code>item-names-table</code>):</p>
+<pre><code>{
+  &quot;schema&quot;: &quot;formatkit.asset-map.v1&quot;,
+  &quot;schema_version&quot;: 1,
+  &quot;kit&quot;: &quot;gbakit&quot;,
+  &quot;media&quot;: {
+    &quot;kind&quot;: &quot;flat-rom&quot;,
+    &quot;fingerprint&quot;: {}
+  },
+  &quot;entries&quot;: [
+    {
+      &quot;id&quot;: &quot;bg-title-map&quot;,
+      &quot;offset&quot;: 1572864,
+      &quot;size&quot;: 2048,
+      &quot;status&quot;: &quot;mapped&quot;,
+      &quot;format_id&quot;: &quot;gfx.gba-tilemap&quot;,
+      &quot;mapping&quot;: {
+        &quot;kind&quot;: &quot;raw-image&quot;,
+        &quot;params&quot;: { &quot;width&quot;: 32, &quot;height&quot;: 32 },
+        &quot;relations&quot;: { &quot;tiles&quot;: &quot;bg-title-tiles&quot;, &quot;palette&quot;: &quot;bg-title-pal&quot; }
+      }
+    },
+    {
+      &quot;id&quot;: &quot;item-names-table&quot;,
+      &quot;offset&quot;: 2359296,
+      &quot;size&quot;: 1024,
+      &quot;status&quot;: &quot;mapped&quot;,
+      &quot;format_id&quot;: &quot;gba.data.schema&quot;,
+      &quot;mapping&quot;: {
+        &quot;kind&quot;: &quot;schema&quot;,
+        &quot;schema_ref&quot;: &quot;item_names_schema&quot;
+      }
+    }
+  ]
+}</code></pre>
+<p>Merge <code>curated.map.json</code> into your working asset map so <code>bg-title-map</code> and <code>item-names-table</code> are present alongside the auto-detected extents, then audit the tilemap before editing its PNG:</p>
+<pre><code>gbakit map generate step2-text.gba --with-code-refs --merge curated.map.json -o step2.asset-map.json --force
+gbakit assets tile-usage step2-text.gba step2.asset-map.json --id bg-title-map --json</code></pre>
+<p>Inspect the JSON report for shared vs. unique 10-bit tile indices. If your edited title-screen or UI PNG modifies only one instance of a shared tile, pass <code>--allocate</code> during replacement (Step 4) so <code>gbakit</code> allocates fresh tile slots automatically instead of corrupting sibling cells.</p>
+<hr>
+<h2>Step 4: Apply code mods and asset replacements atomically (<code>replace-batch</code>)</h2>
+<p>Real fan translations combine edited graphics, updated data tables, and small assembly patches (such as VWF width tweaks or dialog-box layout fixes assembled externally with <code>arm-none-eabi-as</code> or <code>armips</code>). Use <code>gbakit assets replace-batch</code> to apply all edits atomically with byte-range collision detection and a single <code>0xBD</code> checksum recompute.</p>
+<p>Create a batch specification file <code>build-spec.json</code> (relative <code>input</code> and <code>patch</code> paths resolve relative to <code>build-spec.json</code>&#x27;s parent directory):</p>
+<pre><code>{
+  &quot;order&quot;: &quot;code-mods-first&quot;,
+  &quot;code_mods&quot;: [
+    {
+      &quot;label&quot;: &quot;expand-dialog-width&quot;,
+      &quot;offset&quot;: &quot;0x00012340&quot;,
+      &quot;expected&quot;: &quot;18 20&quot;,
+      &quot;bytes&quot;: &quot;1C 20&quot;
+    }
+  ],
+  &quot;replacements&quot;: [
+    {
+      &quot;id&quot;: &quot;bg-title-map&quot;,
+      &quot;input&quot;: &quot;edits/title-en.png&quot;
+    },
+    {
+      &quot;id&quot;: &quot;item-names-table&quot;,
+      &quot;input&quot;: &quot;edits/item-names-en.json&quot;
+    }
+  ]
+}</code></pre>
+<p>Run the atomic batch build against your synced ROM and map. Pass <code>--allocate</code> for shared-tile safety, <code>--allow-relocate</code> for resized assets, <code>--map-out</code> to write the updated asset map, and <code>--ips</code> if you also want an IPS patch emitted:</p>
+<pre><code>gbakit assets replace-batch step2-text.gba step2.asset-map.json \
+  --spec build-spec.json \
+  --allocate \
+  --allow-relocate \
+  -o translated.gba \
+  --ips mod.ips \
+  --map-out translated.asset-map.json \
+  --force</code></pre>
+<hr>
+<h2>Step 5: Inspect live PPU layers (<code>ppu split</code>)</h2>
+<p>When a translated graphic or dialog box clips, overlaps, or uses the wrong palette on screen, dump live PPU memory from <strong>mGBA</strong> (<em>Tools → View Memory</em>, then click <strong>Export</strong> for each region):</p>
+<table><thead><tr><th>File</th><th>Start Address</th><th>Size</th><th>Contents</th></tr></thead><tbody><tr><td><code>dumps/vram.bin</code></td><td><code>0x06000000</code></td><td><code>96 KiB</code> (<code>0x18000</code>)</td><td>Video RAM (tiles &amp; tilemaps)</td></tr><tr><td><code>dumps/pram.bin</code></td><td><code>0x05000000</code></td><td><code>1 KiB</code> (<code>0x400</code>)</td><td>Palette RAM (BGR555 BG + OBJ palettes)</td></tr><tr><td><code>dumps/oam.bin</code></td><td><code>0x07000000</code></td><td><code>1 KiB</code> (<code>0x400</code>)</td><td>Object Attribute Memory (sprites)</td></tr><tr><td><code>dumps/io.bin</code></td><td><code>0x04000000</code></td><td><code>1 KiB</code> (<code>0x400</code>)</td><td>LCD I/O registers (<code>DISPCNT</code>, <code>BG0CNT</code>–<code>BG3CNT</code>, scroll)</td></tr></tbody></table>
+<p>Split every hardware layer into standalone RGBA PNGs:</p>
+<pre><code>gbakit ppu split \
+  --vram dumps/vram.bin \
+  --pram dumps/pram.bin \
+  --oam dumps/oam.bin \
+  --io dumps/io.bin \
+  -o layers/ \
+  --force</code></pre>
+<p>This writes <code>composite.png</code>, <code>bg0.png</code>–<code>bg3.png</code>, and <code>obj.png</code> into <code>layers/</code> so you can isolate BG priority, scroll offsets, and sprite overlays immediately.</p>
+<hr>
+<h2>Step 6: Repair the header complement checksum and export a patch</h2>
+<p>Verify and repair the GBA 8-bit header complement checksum (<code>0xBD</code>) if any manual patch or header edit touched bytes <code>0xA0..0xBC</code>:</p>
+<pre><code>gbakit checksum translated.gba --fix -o translated-final.gba --force</code></pre>
+<p>Create a distributable patch comparing your clean source ROM (<code>original.gba</code>) to <code>translated-final.gba</code>. Prefer <strong>BPS</strong> (supports ROMs &gt; 16 MiB and embeds CRC-32 source/target verification):</p>
+<pre><code>gbakit patch create original.gba translated-final.gba \
+  -o my-translation.bps \
+  --format bps</code></pre>
+<p><em>(Use <code>--format ips</code> only when both source and target ROMs are <code>&lt;= 16 MiB</code>, since the IPS format uses 24-bit offsets.)</em></p>
+<hr>
+<h2>Verify it worked</h2>
+<p>Apply your generated patch to a clean copy of <code>original.gba</code> and verify both the checksum and the updated asset map:</p>
+<pre><code>gbakit patch apply my-translation.bps original.gba verified.gba
+gbakit checksum verified.gba --json</code></pre>
+<p>Expected output:</p>
+<pre><code>{
+  &quot;rom&quot;: &quot;verified.gba&quot;,
+  &quot;bytes&quot;: 16777216,
+  &quot;checksum_header&quot;: 61,
+  &quot;checksum_header_hex&quot;: &quot;0x3D&quot;,
+  &quot;checksum_computed&quot;: 61,
+  &quot;checksum_computed_hex&quot;: &quot;0x3D&quot;,
+  &quot;valid&quot;: true,
+  &quot;fixed&quot;: false
+}</code></pre>
+<p>Boot <code>verified.gba</code> in an emulator or flashcart and confirm your translated strings, title graphics, and dialog boxes render cleanly.</p>
+<hr>
+<h2>Troubleshooting</h2>
+<table><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td><code>gbakit text replace</code> fails with capacity error</td><td>Translated string is longer than the original slot</td><td>Add <code>--allow-relocate</code> (and expand the ROM first with <code>gbakit rom expand --next-pow2</code> if free space is exhausted).</td></tr><tr><td>Edited UI graphic alters unrelated tiles on screen</td><td>Modified tile index is shared across multiple tilemap cells</td><td>Run <code>gbakit assets tile-usage</code> to inspect sharing, then re-run replacement with <code>--allocate</code>.</td></tr><tr><td><code>replace-batch</code> aborts with a collision error</td><td>A <code>code_mods</code> hunk overlaps a replacement extent or header (<code>0x00..0xC0</code>)</td><td>Check the reported byte range in <code>build-spec.json</code>; only pass <code>--allow-overlap</code> if the overlap is intentional.</td></tr><tr><td>IPS patch creation fails on an expanded ROM</td><td>IPS uses 24-bit offsets (16 MiB ceiling)</td><td>Export a BPS patch instead: <code>gbakit patch create ... -o out.bps --format bps</code>.</td></tr><tr><td>Emulator hangs on boot logo</td><td>Header byte <code>0xBD</code> checksum mismatch after header edits</td><td>Run <code>gbakit checksum &lt;rom.gba&gt; --fix -o &lt;fixed.gba&gt;</code>.</td></tr></tbody></table>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Getting-Started.html'>Getting Started</a></strong> — 5-minute walkthrough of <code>gbakit</code> and the Browser Workbench.</li><li><strong><a href='../text-and-fonts.html'>Text &amp; Fonts</a></strong> — GBA charmaps, VWF blitters, and Huffman text architectures across 1,698 families.</li><li><strong><a href='ROM-Expansion-and-Classic-NES-Unlock.html'>ROM Expansion &amp; Classic NES Unlock</a></strong> — Safe 32 MiB ROM expansion and &gt;16 MiB patching notes.</li><li><strong><a href='Common-Data-Formats.html'>Common Data Formats</a></strong> — 305 registered formats and 49 flagship <code>gba.data.schema</code> packs.</li><li><strong><a href='../modding-showcase.html'>Modding Showcase</a></strong> — End-to-end <code>libmgba</code> write-back proofs for graphics, audio, and text.</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

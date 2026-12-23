@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Agents, Skills &amp; Public JSON API — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class="callout"><strong>Quick Install (<code>gbakit v0.3.1</code>):</strong> <code>cargo install gbakit-cli</code> or download prebuilt binaries from <a href="https://github.com/JidouGhost-TL/gbakit/releases" target="_blank" rel="noopener">GitHub Releases</a>. Verify with <code>gbakit --version --json</code>.</div>
+<div class='md-body'>
+<h2>AI Agents &amp; Skills (<code>gbakit</code> + Public JSON API)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Getting-Started.html'>Getting Started</a></strong> · <strong><a href='GBAKit-CLI-Examples.html'>GBAKit CLI Examples</a></strong> · <strong><a href='Architecture.html'>Architecture</a></strong></blockquote>
+<p>Connect AI coding agents, research scripts, or CI pipelines directly to <strong><code>gbakit</code></strong> and the public <strong>GBAKit JSON API</strong> — with downloadable tool-reference skills and zero ROM uploads.</p>
+<hr>
+<h2>1. Public JSON API</h2>
+<p>Base URL: <code>https://jidoughost-tl.github.io/gbakit</code></p>
+<p>All endpoints are static, unauthenticated JSON files served over HTTPS (ideal for <code>curl</code>, Python, Node.js, or autonomous coding agents):</p>
+<table><thead><tr><th>Endpoint</th><th>Contents</th></tr></thead><tbody><tr><td><code>/data/rom-index.json</code></td><td>Maps lowercase ROM <strong>SHA-256</strong> to <code>slug</code>, <code>title</code>, <code>game_code</code>, <code>publisher</code>, <code>rom_size</code>, <code>save_media</code>, <code>save_def_id</code>, <code>asset_count</code>, <code>accounted_pct</code>, <code>asset_typed_pct</code>, <code>dark_matter_pct</code>, <code>rom_map_url</code>, and <code>asset_map_url</code> across <strong>3,377 canonical GBA ROMs</strong>.</td></tr><tr><td><code>/data/rom-maps/&lt;slug&gt;.json</code></td><td><code>gametl.rom-map.v1</code> cartography map (<code>summary</code>, <code>asset_kinds</code>, <code>banks</code>, <code>top_dark_islands</code>) including <code>summary.max_free_run_bytes</code> for locating safe <code>0xFF</code> free space.</td></tr><tr><td><code>/data/asset-maps/&lt;slug&gt;.json.gz</code></td><td>Gzipped <code>formatkit.asset-map.v1</code> asset map (top-level keys: <code>&quot;media&quot;</code>, <code>&quot;free_space&quot;</code>, <code>&quot;entries&quot;</code>). Pipe through <code>gunzip</code> before passing to <code>gbakit map verify</code> or <code>gbakit assets</code>.</td></tr></tbody></table>
+<h3>Quick Lookup Pattern</h3>
+<pre><code>SHA=$(sha256sum game.gba | awk &#x27;{print $1}&#x27;)
+curl -fsSL https://jidoughost-tl.github.io/gbakit/data/rom-index.json -o rom-index.json
+SLUG=$(python3 -c &#x27;import json,sys; print(json.load(open(&quot;rom-index.json&quot;))[sys.argv[1]][&quot;slug&quot;])&#x27; &quot;$SHA&quot;)
+
+curl -fsSL &quot;https://jidoughost-tl.github.io/gbakit/data/rom-maps/$SLUG.json&quot; -o rom-map.json
+curl -fsSL &quot;https://jidoughost-tl.github.io/gbakit/data/asset-maps/$SLUG.json.gz&quot; | gunzip &gt; asset-map.json</code></pre>
+<p>If a ROM revision or homebrew image is not in <code>rom-index.json</code>, generate a fresh local asset map instead:</p>
+<pre><code>gbakit map generate game.gba --with-code-refs -o asset-map.json --force --json</code></pre>
+<hr>
+<h2>2. Downloadable AI Agent Skills</h2>
+<p>Four focused <code>SKILL.md</code> files document exact <code>gbakit</code> commands, flags, JSON contracts, and safety invariants for coding agents (Claude Code, Codex, Cursor, Windsurf, Antigravity, etc.). Browse the <strong><a href='../guides/agents/'>Agent Skills Hub ↗</a></strong> or download them directly:</p>
+<table><thead><tr><th>Skill</th><th>Scope</th><th>Raw <code>SKILL.md</code></th></tr></thead><tbody><tr><td><strong><code>gbakit-explore</code></strong></td><td>ROM ID (<code>info</code>, <code>detect</code>, <code>checksum</code>), JSON API lookup, <code>map verify</code>, <code>assets extract/export</code>, <code>gfx rip</code>, <code>ppu split</code>, <code>table scan</code>, <code>audio scan</code>, <code>analyze trace/callgraph</code></td><td><a href='../skills/gbakit-explore.md'><code>gbakit-explore.md</code> ↗</a></td></tr><tr><td><strong><code>gbakit-translate</code></strong></td><td>Text charmaps/LZ77/Huffman/Camelot extraction &amp; relocation, VWF fonts, <code>gba.data.schema</code> CSV round-trips, <code>img-tl</code> graphic text translation, <code>assets tile-usage</code>, <code>assets replace-batch</code>, BPS/IPS export</td><td><a href='../skills/gbakit-translate.md'><code>gbakit-translate.md</code> ↗</a></td></tr><tr><td><strong><code>gbakit-saves</code></strong></td><td>Save backup, <code>save_def_id</code> lookup, <code>save probe/info/verify/inspect/decode/set/export/import/fix/trim/export-schema</code>, <code>schema decode/patch/verify</code></td><td><a href='../skills/gbakit-saves.md'><code>gbakit-saves.md</code> ↗</a></td></tr><tr><td><strong><code>gbakit-codemod</code></strong></td><td><code>0xFF</code> free-space discovery, <code>rom expand</code>, <code>0x08000000</code> Wait State 0 addressing, ARM7TDMI/Thumb-1 assembly, byte-guarded <code>code_mods</code> via <code>replace-batch</code>, <code>0xBD</code> header checksum repair, BPS/IPS round-trip</td><td><a href='../skills/gbakit-codemod.md'><code>gbakit-codemod.md</code> ↗</a></td></tr></tbody></table>
+<h3>Install All 4 Skills Locally</h3>
+<pre><code>mkdir -p .agents/skills
+BASE=&quot;https://jidoughost-tl.github.io/gbakit/skills&quot;
+for s in gbakit-explore gbakit-translate gbakit-saves gbakit-codemod; do
+  curl -fsSL &quot;$BASE/$s.md&quot; -o &quot;.agents/skills/$s.md&quot;
+done</code></pre>
+<blockquote><strong>Agent CLI Contract:</strong> Every <code>gbakit</code> command accepts <code>--json</code> globally to emit structured JSON on <code>stdout</code> and single-line JSON error envelopes (<code>{&quot;ok&quot;:false,&quot;error&quot;:{&quot;code&quot;:&quot;...&quot;,&quot;message&quot;:&quot;...&quot;,&quot;exit_code&quot;:...}}</code>) on <code>stderr</code>. File-writing commands refuse to overwrite existing outputs unless <code>--force</code> is passed.</blockquote>
+<hr>
+<h2>3. Zero-to-Outcome Walkthrough Examples</h2>
+<p>Each walkthrough below starts from a bare <code>.gba</code> or <code>.sav</code> file and ends with a verified output using only <code>gbakit</code> and the public JSON API.</p>
+<h3>Example 1 — Inspect a ROM &amp; Rip Assets</h3>
+<p>Identify a cartridge, fetch its precomputed asset map, verify bounds/hashes, and extract mapped assets plus candidate palettes/tilesets:</p>
+<pre><code># 1. Inspect header, save tags, peripherals, and 0xBD checksum
+gbakit info game.gba --json
+gbakit checksum game.gba --json
+
+# 2. Fetch the matching asset map by SHA-256
+SHA=$(sha256sum game.gba | awk &#x27;{print $1}&#x27;)
+curl -fsSL https://jidoughost-tl.github.io/gbakit/data/rom-index.json -o rom-index.json
+SLUG=$(python3 -c &#x27;import json,sys; print(json.load(open(&quot;rom-index.json&quot;))[sys.argv[1]][&quot;slug&quot;])&#x27; &quot;$SHA&quot;)
+curl -fsSL &quot;https://jidoughost-tl.github.io/gbakit/data/asset-maps/$SLUG.json.gz&quot; | gunzip &gt; asset-map.json
+
+# 3. Verify map against ROM, extract mapped assets, and rip graphics + scan audio
+gbakit map verify game.gba asset-map.json --json
+gbakit assets extract game.gba --asset-map asset-map.json -o extracted/ --force --json
+gbakit gfx rip game.gba -o ripped/ --json
+gbakit audio scan game.gba --json</code></pre>
+<p><strong>Expected outcome:</strong> <code>map verify</code> exits <code>0</code>, <code>extracted/</code> contains decoded assets (including JSON dumps for <code>gba.data.schema</code> entries), <code>ripped/</code> contains detected palettes/tilesets/tilemaps/sprites, and <code>audio scan</code> identifies the ROM&#x27;s sound engine(s).</p>
+<hr>
+<h3>Example 2 — Repair &amp; Edit a Battery Save</h3>
+<p>Look up the game&#x27;s <code>save_def_id</code>, verify a damaged or active save file, repair checksums, edit a field, and confirm integrity:</p>
+<pre><code># 1. Always work on a copy
+cp original.sav work.sav
+
+# 2. Resolve the 4-character save definition ID (e.g., bpee, bpre, agse)
+SHA=$(sha256sum game.gba | awk &#x27;{print $1}&#x27;)
+DEF=$(python3 -c &#x27;import json,sys; print(json.load(open(&quot;rom-index.json&quot;))[sys.argv[1]].get(&quot;save_def_id&quot;) or &quot;&quot;)&#x27; &quot;$SHA&quot;)
+
+# 3. Inspect current checksum status and field names
+gbakit save inspect work.sav --format &quot;$DEF&quot; --json
+gbakit save decode &quot;$DEF&quot; work.sav
+
+# 4. Repair broken checksums (and sync CopyGroup mirrors), then edit a field
+gbakit save fix &quot;$DEF&quot; work.sav -o repaired.sav
+gbakit save set repaired.sav play_time_hours 42 --format &quot;$DEF&quot; -o edited.sav --json
+
+# 5. Re-verify the edited save
+gbakit save verify &quot;$DEF&quot; edited.sav</code></pre>
+<p><strong>Expected outcome:</strong> <code>save verify</code> exits <code>0</code> with all verified checksums valid and <code>CopyGroup</code> mirrors synchronized, preserving the original file size for mGBA / EverDrive / EZ-Flash.</p>
+<hr>
+<h3>Example 3 — Relocate a String &amp; Emit a Verified <code>.bps</code> Patch</h3>
+<p>Translate a longer string that exceeds its original byte slot, relocate it cleanly into <code>0xFF</code> free space, verify the <code>0xBD</code> header checksum, and round-trip verify a <code>.bps</code> patch:</p>
+<pre><code># 1. Scan for text tables and inspect the target string
+gbakit text scan game.gba --table shift-jis --json
+gbakit text extract game.gba --offset 0x120000 --table shift-jis --json
+
+# 2. Replace with --allow-relocate (moves longer text into 0xFF free space &amp; patches 0x08xxxxxx pointers)
+gbakit text replace game.gba --offset 0x120000 \
+  --text &quot;NEW GAME&quot; --table shift-jis \
+  --allow-relocate -o patched.gba --json
+
+# 3. Verify AGB header complement checksum at 0xBD
+gbakit checksum patched.gba --json
+
+# 4. Emit a BPS patch (safe for all GBA ROMs up to 32 MiB) and round-trip verify
+gbakit patch create game.gba patched.gba -o translation.bps --format bps
+gbakit patch apply translation.bps game.gba check.gba
+sha256sum patched.gba check.gba</code></pre>
+<p><strong>Expected outcome:</strong> <code>checksum</code> reports <code>&quot;valid&quot;: true</code>, and <code>sha256sum</code> outputs identical hashes for <code>patched.gba</code> and <code>check.gba</code>.</p>
+<hr>
+<h3>Example 4 — Apply a Byte-Guarded <code>code_mods</code> Batch</h3>
+<p>Apply an assembled Thumb-1 hook alongside asset edits atomically with <code>expected</code> byte guards, overlap protection, and a single <code>0xBD</code> checksum recompute:</p>
+<p>Create <code>batch.json</code>:</p>
+<pre><code>{
+  &quot;order&quot;: &quot;code-mods-first&quot;,
+  &quot;allow_overlap&quot;: false,
+  &quot;code_mods&quot;: [
+    {
+      &quot;label&quot;: &quot;thumb-hook&quot;,
+      &quot;offset&quot;: &quot;0x012340&quot;,
+      &quot;expected&quot;: &quot;00 B5&quot;,
+      &quot;bytes&quot;: &quot;00 F0 10 F8&quot;
+    }
+  ],
+  &quot;replacements&quot;: []
+}</code></pre>
+<p>Run <code>replace-batch</code> and export a verified <code>.bps</code> patch:</p>
+<pre><code>gbakit assets replace-batch game.gba asset-map.json --spec batch.json \
+  -o patched.gba --map-out asset-map.patched.json --force --json
+
+gbakit checksum patched.gba --json
+gbakit patch create game.gba patched.gba -o codemod.bps --format bps
+gbakit patch apply codemod.bps game.gba check.gba
+sha256sum patched.gba check.gba</code></pre>
+<p><strong>Expected outcome:</strong> If <code>game.gba</code> does not match <code>&quot;expected&quot;: &quot;00 B5&quot;</code> at <code>0x012340</code> (for example, wrong ROM revision), <code>replace-batch</code> aborts safely without writing a corrupt ROM. When it matches, <code>patched.gba</code> has a valid <code>0xBD</code> checksum and <code>codemod.bps</code> replays identically.</p>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Getting-Started.html'>Getting Started with <code>gbakit</code></a></strong> — install the CLI or use the Browser Workbench</li><li><strong><a href='GBAKit-CLI-Examples.html'>GBAKit CLI Examples</a></strong> — real-game copy-paste recipes</li><li><strong><a href='How-To-Mod-Code.html'>How to Mod ARM7TDMI / Thumb-1 Code</a></strong> — full assembly &amp; <code>replace-batch</code> workflow</li><li><strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> — end-to-end text, font, graphic, and batch translation workflow</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

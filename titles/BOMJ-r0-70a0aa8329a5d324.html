@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>70a0aa8329a5d32492da7fde4503f9a3e589a110bee55823cf4f3e4e966a1c54</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-016'><code>comm-016</code></a> (22 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Bomberman Jetters - Game Collection (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BOMJ</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>hudson</td><th>Save Schema</th><td>Built-in (<code>bomj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>4,970 assets &middot; 1 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>95.3% accounted (77.3% typed, 4.4% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BOMJ-r0-70a0aa8329a5d324">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BOMJ-r0-70a0aa8329a5d324.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BOMJ-r0-70a0aa8329a5d324.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 95.34% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>155,268 B</code> &middot;
+    <a href="../workbench/?slug=BOMJ-r0-70a0aa8329a5d324">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BOMJ-r0-70a0aa8329a5d324.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BOMJ-r0-70a0aa8329a5d324.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BOMJ-r0-70a0aa8329a5d324.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BOMJ-r0-70a0aa8329a5d324.svg" alt="ROM coverage heatmap for BOMJ-r0-70a0aa8329a5d324" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>758,415 B</td><td class='num'>9.04%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>6,481,973 B</td><td class='num'>77.27%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>756,704 B</td><td class='num'>9.02%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>365,985 B</td><td class='num'>4.36%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BOMJ-r0-70a0aa8329a5d324-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BOMJ-r0-70a0aa8329a5d324-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify BOMJ</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/BOMJ/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/BOMJ/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -84,33 +113,6 @@ gbakit save fix    BOMJ damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>877</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>45 tables (3 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code>, <code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BOMJ-r0-70a0aa8329a5d324.asset-map.json.gz" download>Download BOMJ-r0-70a0aa8329a5d324.asset-map.json.gz (43,616 B (42.6 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 42.35% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">3,397,143 B (3.24 MiB) (40.50%)</td><td class="num">352</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">155,268 B (151.6 KiB) (1.85%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">4,836,197 B (4.61 MiB) (57.65%)</td><td class="num">303</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">656</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>42.35%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">372 / 656 (56.71%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>rom.multiboot</code> (19 &middot; 3,081,372 B (2.94 MiB)) &middot; <code>compress.bios-lz77</code> (41 &middot; 269,731 B (263.4 KiB)) &middot; <code>gfx.gba-palette</code> (290 &middot; 44,800 B (43.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,048 B (1.0 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x006A56F0</code></td><td class='num'>353,280 B (345.0 KiB)</td><td class='num'><code>3.788</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00222E04</code></td><td class='num'>255,752 B (249.8 KiB)</td><td class='num'><code>7.313</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x007904C0</code></td><td class='num'>196,160 B (191.6 KiB)</td><td class='num'><code>4.540</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001E2E4C</code></td><td class='num'>186,836 B (182.5 KiB)</td><td class='num'><code>6.936</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000F0A1C</code></td><td class='num'>183,244 B (178.9 KiB)</td><td class='num'><code>6.580</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BOMJ-r0-70a0aa8329a5d324.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BOMJ-r0-70a0aa8329a5d324.asset-map.json
-gbakit assets export rom.gba --asset-map BOMJ-r0-70a0aa8329a5d324.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

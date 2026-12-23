@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>b5ebb6f404433057361f8b883d8d650ad8727f0f8930e9ef6aa0c0bfc2c45919</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-019'><code>comm-019</code></a> (15 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Tom Clancy&#x27;s Splinter Cell - Pandora Tomorrow (USA) (En,Fr,Es)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BSLE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>ubisoft</td><th>Save Schema</th><td>EEPROM 4K (<code>bsle</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>6,970 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-huffman, compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>95.3% accounted (89.7% typed, 4.6% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BSLE-r0-b5ebb6f404433057">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BSLE-r0-b5ebb6f404433057.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BSLE-r0-b5ebb6f404433057.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 95.32% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_C_TIGHT</code> &middot; Largest contiguous free run: <code>12,032 B</code> &middot;
+    <a href="../workbench/?slug=BSLE-r0-b5ebb6f404433057">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BSLE-r0-b5ebb6f404433057.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BSLE-r0-b5ebb6f404433057.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BSLE-r0-b5ebb6f404433057.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BSLE-r0-b5ebb6f404433057.svg" alt="ROM coverage heatmap for BSLE-r0-b5ebb6f404433057" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>459,399 B</td><td class='num'>5.48%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,520,107 B</td><td class='num'>89.65%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>14,820 B</td><td class='num'>0.18%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>383,997 B</td><td class='num'>4.58%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -75,33 +104,6 @@ gbakit save fix    BSLE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>59</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>8 tables (1 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BSLE-r0-b5ebb6f404433057.asset-map.json.gz" download>Download BSLE-r0-b5ebb6f404433057.asset-map.json.gz (180,340 B (176.1 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.14% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">83,664 B (81.7 KiB) (1.00%)</td><td class="num">1,606</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">12,032 B (11.8 KiB) (0.14%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,292,912 B (7.91 MiB) (98.86%)</td><td class="num">1,377</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,984</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.14%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,678 / 2,984 (56.23%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,604 &middot; 80,608 B (78.7 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 2,864 B (2.8 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000CD210</code></td><td class='num'>7,536,368 B (7.19 MiB)</td><td class='num'><code>7.118</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x0009F4CC</code></td><td class='num'>184,852 B (180.5 KiB)</td><td class='num'><code>5.826</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00040858</code></td><td class='num'>63,396 B (61.9 KiB)</td><td class='num'><code>6.628</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00031B08</code></td><td class='num'>57,096 B (55.8 KiB)</td><td class='num'><code>6.534</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00022818</code></td><td class='num'>56,052 B (54.7 KiB)</td><td class='num'><code>6.460</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BSLE-r0-b5ebb6f404433057.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BSLE-r0-b5ebb6f404433057.asset-map.json
-gbakit assets export rom.gba --asset-map BSLE-r0-b5ebb6f404433057.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

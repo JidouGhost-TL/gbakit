@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -54,7 +58,7 @@ gbakit save fix    BTME damaged.sav -o repaired.sav</code></pre>
 <h3>Hardware I/O Driver Functions</h3>
 <table><thead><tr><th>Address</th><th>Role</th><th>Callers</th><th>Description &amp; Implementation Notes</th></tr></thead><tbody><tr><td><code>0x08015f74</code></td><td><code>deserialize</code></td><td><code>0x08015f98</code></td><td>Partition table lookup resolver.</td></tr><tr><td><code>0x08015f98</code></td><td><code>deserialize</code></td><td>none</td><td>Record reader and checksum verifier.</td></tr><tr><td><code>0x0801c3fc</code></td><td><code>write</code></td><td>none</td><td>Low-level SRAM sector transfer routine.</td></tr></tbody></table>
 <h3>Traced Caller Chains</h3>
-<table><thead><tr><th>Entry Caller</th><th>Execution Chain</th><th>Context &amp; Trigger</th><th>RAM Structures Updated</th><th>How Mapped</th></tr></thead><tbody><tr><td><code>0x08015f98</code></td><td><code>0x08015f98</code> -&gt; <code>0x08015f74</code> -&gt; <code>0x0801c3fc</code></td><td>Boot sequence and tennis academy save load.</td><td>Player level, power shots unlocked, court rankings</td><td>Traced disassembly and decompilation of FUN_08015f98.</td></tr></tbody></table>
+<table><thead><tr><th>Entry Caller</th><th>Execution Chain</th><th>Context &amp; Trigger</th><th>RAM Structures Updated</th><th>How Mapped</th></tr></thead><tbody><tr><td><code>0x08015f98</code></td><td><code>0x08015f98</code> -&gt; <code>0x08015f74</code> -&gt; <code>0x0801c3fc</code></td><td>Boot sequence and tennis academy save load.</td><td>Player level, power shots unlocked, court rankings</td><td>Traced disassembly and decompilation of 0x08015F98.</td></tr></tbody></table>
 <h2>4. Magic Signatures &amp; Integrity Verification</h2>
 <h3>Magic Signatures</h3>
 <table><thead><tr><th>Offset (hex)</th><th>Bytes (hex)</th><th>ASCII</th><th>Decompiled Functions</th><th>Verified in Code</th><th>Verified in .sav</th></tr></thead><tbody><tr><td><code>0x0004</code></td><td><code>4d6172696f54656e6e697341425544</code></td><td><code>MarioTennisABUD</code></td><td><code>0x08015f98</code></td><td><code>True</code></td><td><code>True</code></td></tr></tbody></table>

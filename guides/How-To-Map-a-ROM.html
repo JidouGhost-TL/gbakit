@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Map a ROM (Asset Maps &amp; Coverage) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>How to Map a GBA ROM (<code>gbakit map</code>)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> · <strong><a href='Common-Data-Formats.html'>Common Data Formats</a></strong> · <strong><a href='Ghidra-GBA-Guide.html'>Ghidra GBA Guide</a></strong></blockquote>
+<p>Map a partially-covered, regional, homebrew, or unindexed GBA ROM into a verified <strong><code>formatkit.asset-map.v1</code></strong> JSON file — combining <code>gbakit</code>&#x27;s 305 auto-detected formats with your own curated graphics, text, and <code>gba.data.schema</code> table entries.</p>
+<hr>
+<h2>1. Check If a Prebuilt Map Already Exists</h2>
+<p>Before mapping from scratch, check whether your ROM&#x27;s SHA-256 is already in the public <strong>3,377-ROM corpus</strong>:</p>
+<pre><code>SHA=$(sha256sum game.gba | awk &#x27;{print $1}&#x27;)
+curl -fsSL https://jidoughost-tl.github.io/gbakit/data/rom-index.json -o rom-index.json
+python3 -c &#x27;import json,sys; print(json.dumps(json.load(open(&quot;rom-index.json&quot;)).get(sys.argv[1]), indent=2))&#x27; &quot;$SHA&quot;</code></pre>
+<p>If found, download <code>/data/asset-maps/&lt;slug&gt;.json.gz</code> (see <strong><a href='AI-Agents-and-Skills.html'>AI Agents &amp; Skills</a></strong>) and use it as your starting point!</p>
+<hr>
+<h2>2. Generate an Initial Map (<code>gbakit map generate --with-code-refs</code>)</h2>
+<p>Run <code>gbakit map generate</code> to scan the ROM across all <strong>305 registered GBA formats</strong> (BIOS LZ77/Huffman/RLE, 70 studio containers/codecs, 21 audio engines, Mobiclip video, pointer tables, and <code>0xFF</code> free space). Pass <code>--with-code-refs</code> so <code>gbakit</code> also records 4-byte-aligned <code>0x08xxxxxx</code> code/data pointer references:</p>
+<pre><code>gbakit map generate game.gba --with-code-refs -o auto.asset-map.json --force --json</code></pre>
+<p>Render a human-readable Markdown coverage report to see what was detected and where unmapped &quot;dark matter&quot; islands remain:</p>
+<pre><code>gbakit map markdown auto.asset-map.json --rom game.gba -o coverage-report.md --force</code></pre>
+<hr>
+<h2>3. Discover Unmapped Tables, Graphics &amp; Audio</h2>
+<p>Run targeted scanners to uncover assets in unmapped regions:</p>
+<pre><code># 1. Scan Wait State 0 (0x08000000) pointer tables and fixed-stride record tables
+gbakit table scan game.gba --kind all --min-entries 8 --json
+
+# 2. Rip candidate BGR555 palettes, 4bpp/8bpp tilesets, tilemaps, and sprites
+gbakit gfx rip game.gba -o ripped/ --json
+
+# 3. Scan all 21 supported sound engines (use --all for multi-engine ROMs)
+gbakit audio scan game.gba --all --json
+
+# 4. Scan for text pointer tables (built-in charmap or custom .tbl)
+gbakit text scan game.gba --table shift-jis --min-entries 10 --json</code></pre>
+<p>If <code>table scan</code> finds an RPG item/monster/unit table (for example, 64 records of 16 bytes at <code>0x080000</code>), export a starter <code>formatkit.schema/1</code> JSON schema immediately:</p>
+<pre><code>gbakit table export-schema game.gba \
+  --offset 0x80000 --count 64 --stride 16 \
+  --id item_table -o items.schema.json</code></pre>
+<hr>
+<h2>4. Write a Curated Asset Map (<code>curated.map.json</code>)</h2>
+<p>Create <code>curated.map.json</code> using the valid <strong><code>formatkit.asset-map.v1</code></strong> schema to record your hand-verified offsets, graphics relations (linking a tilemap to its tileset and palette), or <code>gba.data.schema</code> tables:</p>
+<pre><code>{
+  &quot;schema&quot;: &quot;formatkit.asset-map.v1&quot;,
+  &quot;schema_version&quot;: 1,
+  &quot;kit&quot;: &quot;gbakit&quot;,
+  &quot;media&quot;: {
+    &quot;kind&quot;: &quot;flat-rom&quot;,
+    &quot;fingerprint&quot;: {}
+  },
+  &quot;entries&quot;: [
+    {
+      &quot;id&quot;: &quot;bg-title-pal&quot;,
+      &quot;offset&quot;: 1570816,
+      &quot;size&quot;: 512,
+      &quot;status&quot;: &quot;mapped&quot;,
+      &quot;format_id&quot;: &quot;gfx.gba-palette&quot;,
+      &quot;mapping&quot;: {
+        &quot;kind&quot;: &quot;palette&quot;
+      }
+    },
+    {
+      &quot;id&quot;: &quot;bg-title-tiles&quot;,
+      &quot;offset&quot;: 1571328,
+      &quot;size&quot;: 1536,
+      &quot;status&quot;: &quot;mapped&quot;,
+      &quot;format_id&quot;: &quot;gfx.gba-4bpp&quot;,
+      &quot;mapping&quot;: {
+        &quot;kind&quot;: &quot;raw-image&quot;,
+        &quot;params&quot;: { &quot;bpp&quot;: 4 },
+        &quot;relations&quot;: { &quot;palette&quot;: &quot;bg-title-pal&quot; }
+      }
+    },
+    {
+      &quot;id&quot;: &quot;bg-title-map&quot;,
+      &quot;offset&quot;: 1572864,
+      &quot;size&quot;: 2048,
+      &quot;status&quot;: &quot;mapped&quot;,
+      &quot;format_id&quot;: &quot;gfx.gba-tilemap&quot;,
+      &quot;mapping&quot;: {
+        &quot;kind&quot;: &quot;raw-image&quot;,
+        &quot;params&quot;: { &quot;width&quot;: 32, &quot;height&quot;: 32 },
+        &quot;relations&quot;: { &quot;tiles&quot;: &quot;bg-title-tiles&quot;, &quot;palette&quot;: &quot;bg-title-pal&quot; }
+      }
+    },
+    {
+      &quot;id&quot;: &quot;item-names-table&quot;,
+      &quot;offset&quot;: 2359296,
+      &quot;size&quot;: 1024,
+      &quot;status&quot;: &quot;mapped&quot;,
+      &quot;format_id&quot;: &quot;gba.data.schema&quot;,
+      &quot;mapping&quot;: {
+        &quot;kind&quot;: &quot;schema&quot;,
+        &quot;schema_ref&quot;: &quot;item_names_schema&quot;
+      }
+    }
+  ]
+}</code></pre>
+<h3>Status Values</h3>
+<ul><li><strong><code>&quot;mapped&quot;</code>:</strong> Curated, human-verified asset with an explicit <code>id</code> and <code>mapping</code> (preserved across <code>--merge</code> re-runs).</li><li><strong><code>&quot;identified&quot;</code>:</strong> Auto-detected by <code>gbakit map generate</code> (re-scanned on each run).</li><li><strong><code>&quot;opaque&quot;</code>:</strong> Known non-asset or encrypted/proprietary region you want preserved across <code>--merge</code> without speculative scanning.</li></ul>
+<hr>
+<h2>5. Non-Destructively Merge &amp; Verify (<code>--merge</code> + <code>map verify</code>)</h2>
+<p>Merge <code>curated.map.json</code> with <code>gbakit</code>&#x27;s auto-detector so your <code>&quot;mapped&quot;</code> and <code>&quot;opaque&quot;</code> entries are preserved alongside every auto-detected extent and free-space region:</p>
+<pre><code>gbakit map generate game.gba \
+  --with-code-refs \
+  --merge curated.map.json \
+  -o merged.asset-map.json \
+  --force --json</code></pre>
+<p>Verify the merged map against the ROM (validates fingerprint, byte bounds, non-overlap invariants, SHA-256 hashes, and test-decodes):</p>
+<pre><code>gbakit map verify game.gba merged.asset-map.json --json</code></pre>
+<p>A passing <code>map verify</code> (exit code <code>0</code>) confirms your map is ready for:</p>
+<ul><li><strong><code>gbakit assets extract</code> / <code>export</code> / <code>replace</code> / <code>replace-batch</code></strong></li><li><strong>Browser Workbench</strong> Tab 2 (<strong>Import Asset Map JSON</strong>)</li><li><strong>Ghidra 12.1.3</strong> (<code>ImportGbaAssetMapScript.java</code> — prevents Ghidra from mis-disassembling graphics, palettes, and audio as ARM/Thumb code!)</li></ul>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> — use your merged map for <code>assets tile-usage</code> and <code>replace-batch</code></li><li><strong><a href='Ghidra-GBA-Guide.html'>Ghidra GBA Guide</a></strong> — import your <code>.asset-map.json</code> into Ghidra 12.1.3</li><li><strong><a href='Common-Data-Formats.html'>Common Data Formats</a></strong> — all 149 registered GBA format IDs</li><li><strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> — preview and edit mapped assets visually in your browser</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

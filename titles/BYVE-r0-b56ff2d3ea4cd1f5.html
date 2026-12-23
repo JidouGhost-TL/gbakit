@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>b56ff2d3ea4cd1f553f8e2a90c2487a9983bd7c3a3da281c5b6090bb6c20e2c6</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Yu-Gi-Oh! Double Pack 2 (USA) (En,Fr,De,Es,It)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BYVE</code></td><th>ROM Size</th><td>32.00 MiB (33,554,432 B)</td></tr>
+      <tr><th>Publisher</th><td>konami</td><th>Save Schema</th><td>Built-in (<code>byve</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>26,648 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>92.2% accounted (83.3% typed, 7.7% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BYVE-r0-b56ff2d3ea4cd1f5">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BYVE-r0-b56ff2d3ea4cd1f5.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BYVE-r0-b56ff2d3ea4cd1f5.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 92.21% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>530,936 B</code> &middot;
+    <a href="../workbench/?slug=BYVE-r0-b56ff2d3ea4cd1f5">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BYVE-r0-b56ff2d3ea4cd1f5.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BYVE-r0-b56ff2d3ea4cd1f5.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BYVE-r0-b56ff2d3ea4cd1f5.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BYVE-r0-b56ff2d3ea4cd1f5.svg" alt="ROM coverage heatmap for BYVE-r0-b56ff2d3ea4cd1f5" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>1,105,181 B</td><td class='num'>3.29%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>27,946,959 B</td><td class='num'>83.29%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,887,662 B</td><td class='num'>5.63%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>2,584,077 B</td><td class='num'>7.70%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BYVE-r0-b56ff2d3ea4cd1f5-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BYVE-r0-b56ff2d3ea4cd1f5-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify BYVE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/BYVE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/BYVE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -84,33 +113,6 @@ gbakit save fix    BYVE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>2,592</strong> streams &middot; RLE (<code>0x30</code>): <strong>2</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>143 tables (10 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V113</code>, <code>SRAM_F_V103</code>, <code>SRAM_F_V103</code>, <code>SRAM_V113</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BYVE-r0-b56ff2d3ea4cd1f5.asset-map.json.gz" download>Download BYVE-r0-b56ff2d3ea4cd1f5.asset-map.json.gz (221,955 B (216.8 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 65.69% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">22,043,196 B (21.02 MiB) (65.69%)</td><td class="num">1,776</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">11,511,236 B (10.98 MiB) (34.31%)</td><td class="num">1,649</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">33,554,432 B (32.00 MiB)</td><td class="num">3,425</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>65.69%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,825 / 3,425 (53.28%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.m4a-wavedata</code> (1 &middot; 21,903,484 B (20.89 MiB)) &middot; <code>gfx.gba-palette</code> (1,773 &middot; 135,936 B (132.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 3,584 B (3.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x007F08CC</code></td><td class='num'>3,322,036 B (3.17 MiB)</td><td class='num'><code>5.650</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00715C48</code></td><td class='num'>536,520 B (523.9 KiB)</td><td class='num'><code>0.145</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0010163C</code></td><td class='num'>429,424 B (419.4 KiB)</td><td class='num'><code>6.572</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00354520</code></td><td class='num'>330,488 B (322.7 KiB)</td><td class='num'><code>7.062</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00465738</code></td><td class='num'>330,456 B (322.7 KiB)</td><td class='num'><code>7.066</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BYVE-r0-b56ff2d3ea4cd1f5.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BYVE-r0-b56ff2d3ea4cd1f5.asset-map.json
-gbakit assets export rom.gba --asset-map BYVE-r0-b56ff2d3ea4cd1f5.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

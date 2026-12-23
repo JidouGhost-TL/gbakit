@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -57,7 +61,7 @@ gbakit save fix    BAVE damaged.sav -o repaired.sav</code></pre>
 <table><thead><tr><th>Entry Caller</th><th>Execution Chain</th><th>Context &amp; Trigger</th><th>RAM Structures Updated</th><th>How Mapped</th></tr></thead><tbody><tr><td><code>0x081110fc</code></td><td><code>0x081110fc</code> -&gt; <code>0x08110fc8</code> -&gt; <code>0x081110a4</code> -&gt; <code>0x08110f18</code></td><td>High score or classic 2600 patch unlock save event.</td><td>High score records and unlocked game modes</td><td>Traced callgraph from 0x081110fc through EEPROM drivers.</td></tr></tbody></table>
 <h2>4. Magic Signatures &amp; Integrity Verification</h2>
 <h3>Magic Signatures</h3>
-<table><thead><tr><th>Offset (hex)</th><th>Bytes (hex)</th><th>ASCII</th><th>Decompiled Functions</th><th>Verified in Code</th><th>Verified in .sav</th></tr></thead><tbody><tr><td><code>0x0000</code></td><td><code>2f6d017860544e41</code></td><td><code>/m.x</code>TNA`</td><td><code>0x08110f18</code>, <code>0x08110fc8</code></td><td><code>True</code></td><td><code>True</code></td></tr></tbody></table>
+<table><thead><tr><th>Offset (hex)</th><th>Bytes (hex)</th><th>ASCII</th><th>Decompiled Functions</th><th>Verified in Code</th><th>Verified in .sav</th></tr></thead><tbody><tr><td><code>0x0000</code></td><td><code>2f6d017860544e41</code></td><td><code>/m.x</code>TNA<code> | </code>0x08110f18<code>, </code>0x08110fc8<code> | </code>True<code> | </code>True`</td><td></td><td></td><td></td></tr></tbody></table>
 <h3>Checksum &amp; Integrity Validation</h3>
 <table><thead><tr><th>Checksum Name</th><th>Algorithm</th><th>Stored Offset</th><th>Covered Range</th><th>Formula &amp; Decompiled Proof</th><th>Confidence</th></tr></thead><tbody><tr><td><code>header_magic_validation</code></td><td><code>unknown</code></td><td><code>0x0000</code></td><td><code>[0x0, 0x8)</code></td><td>Integrity validation is performed via exact 8-byte signature check on boot.</td><td><code>CONFIRMED_VERIFIED</code></td></tr></tbody></table>
 <h2>5. Complete Field Map Table</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>91cbe813cb96506e54c59909e3e97efa8e20d36ad31c7f05cd8aa035912c42da</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-004'><code>comm-004</code></a> (98 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Frogger&#x27;s Adventures 2 - The Lost Wand (USA) (En,Es)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AFBE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>konami</td><th>Save Schema</th><td>EEPROM 4K (<code>afbe</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>5,276 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>95.1% accounted (80.6% typed, 4.9% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AFBE-r0-91cbe813cb96506e">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AFBE-r0-91cbe813cb96506e.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AFBE-r0-91cbe813cb96506e.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 95.12% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>53,248 B</code> &middot;
+    <a href="../workbench/?slug=AFBE-r0-91cbe813cb96506e">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AFBE-r0-91cbe813cb96506e.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AFBE-r0-91cbe813cb96506e.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AFBE-r0-91cbe813cb96506e.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AFBE-r0-91cbe813cb96506e.svg" alt="ROM coverage heatmap for AFBE-r0-91cbe813cb96506e" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>459,053 B</td><td class='num'>5.47%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>6,757,557 B</td><td class='num'>80.56%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>762,387 B</td><td class='num'>9.09%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>408,195 B</td><td class='num'>4.87%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Sound chime and bonus stages unlocked in IWRAM and VRAM</dd>
 </dl>
 <pre><code>gbakit cheat verify AFBE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/AFBE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/AFBE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -91,33 +120,6 @@ gbakit save fix    AFBE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>3</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>245 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AFBE-r0-91cbe813cb96506e.asset-map.json.gz" download>Download AFBE-r0-91cbe813cb96506e.asset-map.json.gz (181,018 B (176.8 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 27.76% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,303,518 B (2.20 MiB) (27.46%)</td><td class="num">1,537</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">25,248 B (24.7 KiB) (0.30%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">6,059,842 B (5.78 MiB) (72.24%)</td><td class="num">1,462</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">3,000</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>27.76%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,360 / 3,000 (45.33%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.konami-sample</code> (238 &middot; 2,072,238 B (1.98 MiB)) &middot; <code>gfx.gba-palette</code> (1,295 &middot; 214,720 B (209.7 KiB)) &middot; <code>rom.multiboot</code> (3 &middot; 16,368 B (16.0 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0030EAF4</code></td><td class='num'>204,308 B (199.5 KiB)</td><td class='num'><code>7.439</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x005F528C</code></td><td class='num'>173,104 B (169.0 KiB)</td><td class='num'><code>4.872</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0050F0C0</code></td><td class='num'>114,656 B (112.0 KiB)</td><td class='num'><code>1.212</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004CD8AC</code></td><td class='num'>112,052 B (109.4 KiB)</td><td class='num'><code>3.802</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0058B8A0</code></td><td class='num'>104,868 B (102.4 KiB)</td><td class='num'><code>0.554</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AFBE-r0-91cbe813cb96506e.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AFBE-r0-91cbe813cb96506e.asset-map.json
-gbakit assets export rom.gba --asset-map AFBE-r0-91cbe813cb96506e.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

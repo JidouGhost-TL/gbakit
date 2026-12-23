@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -58,7 +62,7 @@ gbakit save fix    APYJ damaged.sav -o repaired.sav</code></pre>
 <p>serialized, and what caller builds it before the final <code>EepromWrite</code>-style call) is <strong>not present in the traced callgraph</strong> — <code>ghidra/callgraph.json</code> shows the write-verify entry point <code>0x08023888</code> has <code>&quot;callers&quot;: []</code>. The trace only captured the hardware I/O library in isolation; the game-specific &quot;save manager&quot; that populates the in-RAM buffer and triggers the flush is out of scope for this packet and remains an open question (see §6).</p>
 <h2>2. Physical Media, Slot Geometry &amp; Redundancy</h2>
 <ul><li><strong>Media: EEPROM 4K</strong>, matching the packet metadata (<code>save_media_type</code>) and</li></ul>
-<p>independently confirmed by the driver code (see §3): the block-address checks in <code>FUN_08023754</code>/<code>FUN_080236a4</code> gate <code>param_1</code> (the EEPROM block index) against a runtime-loaded bound, and the per-block payload is a fixed 64-bit (8-byte) bitstream (<code>FUN_08023754</code> shifts out exactly <code>4 * 16 = 64</code> data bits per block, matching the EEPROM 8-byte/block protocol). <code>64 blocks * 8 bytes/block = 512 bytes</code>, exactly the observed <code>.sav</code> file size.</p>
+<p>independently confirmed by the driver code (see §3): the block-address checks in <code>0x08023754</code>/<code>0x080236A4</code> gate <code>param_1</code> (the EEPROM block index) against a runtime-loaded bound, and the per-block payload is a fixed 64-bit (8-byte) bitstream (<code>0x08023754</code> shifts out exactly <code>4 * 16 = 64</code> data bits per block, matching the EEPROM 8-byte/block protocol). <code>64 blocks * 8 bytes/block = 512 bytes</code>, exactly the observed <code>.sav</code> file size.</p>
 <ul><li><strong>Total <code>.sav</code> size:</strong> 512 bytes (both samples).</li><li><strong>SDK save tags in ROM:</strong> none detected (per packet metadata).</li><li><strong>Active (non-fill) byte ranges in the one populated sample</strong> (<code>cap-01-future-1.sav</code>,</li></ul>
 <p>fill byte <code>0x00</code>):</p>
 <ul><li><code>0x0000–0x01BF</code> (448 bytes) — the primary record (magic, tables, flags).</li><li><code>0x01DB–0x01FF</code> (37 bytes) — a short tail region, itself mostly zero-filled with a</li></ul>
@@ -76,35 +80,35 @@ gbakit save fix    APYJ damaged.sav -o repaired.sav</code></pre>
 <h2>3. Save Writer, Reader &amp; Caller-Chain Architecture</h2>
 <p>All addresses below come from <code>ghidra/decompiled.c</code> / <code>ghidra/save_related_functions.c</code> and are cross-checked against <code>ghidra/callgraph.json</code>. This is a <strong>generic GBA EEPROM hardware I/O library</strong> (DMA3 bit-serial protocol) — nothing about its internals is game-specific; it matches the well-known public shape of EEPROM read/write/verify helpers built on <code>REG_DMA3</code> (<code>0x040000D4</code>) and the EEPROM data port at <code>0x0D000000</code>.</p>
 <h3>3.1 Low-level hardware I/O driver</h3>
-<ul><li><strong><code>FUN_08023624(void *src, void *dst, uint count_and_flags)</code> @ <code>0x08023624</code></strong></li></ul>
+<ul><li><strong><code>0x08023624(void *src, void *dst, uint count_and_flags)</code> @ <code>0x08023624</code></strong></li></ul>
 <p>(callers: <code>0x080236a4</code>, <code>0x08023754</code>). This is the raw DMA3 transfer primitive: it stashes a saved IRQ-enable word (<code>_DAT_08023684</code>), programs what are, by address-pattern and argument shape, the DMA3 source/destination/control registers (<code>_DAT_08023694</code>/<code>_DAT_08023698</code>/<code>_DAT_0802369c</code>, the third OR&#x27;d with <code>0x80000000</code>, the DMA &quot;enable&quot; bit), then <strong>busy-waits</strong> on a status word until a &quot;busy&quot; bit (<code>0x8000</code>) clears before restoring the saved IRQ state. Both of its callers pass the EEPROM MMIO address <code>0xD000000</code> (i.e. <code>0x0D000000</code>) as source or destination, which is the canonical GBA EEPROM data-port address — this is the strongest single piece of evidence that this function family is the EEPROM driver.</p>
-<ul><li><strong><code>FUN_08023558(undefined2 *param_1)</code> @ <code>0x08023558</code></strong> (caller: <code>0x08023754</code>).</li></ul>
+<ul><li><strong><code>0x08023558(undefined2 *param_1)</code> @ <code>0x08023558</code></strong> (caller: <code>0x08023754</code>).</li></ul>
 <p>Saves/restores an IRQ-mask bit (<code>8 &lt;&lt; *_DAT_080235d4</code>, consistent with the DMA3-complete IRQ bit in <code>REG_IE</code>/<code>REG_IF</code>), then stores the 3-word argument block into a queue/handle structure and flips an &quot;armed&quot; flag (<code>*puVar1 = 1</code>). Read as</p>
 <p><strong>&quot;arm/enable the EEPROM DMA completion interrupt for this transfer.&quot;</strong></p>
-<ul><li><strong><code>FUN_080235e0(void)</code> @ <code>0x080235e0</code></strong> (caller: <code>0x08023754</code>). The inverse of</li></ul>
-<p><code>FUN_08023558</code>: clears the queue/handle entry and the same IRQ-mask bit, i.e.</p>
+<ul><li><strong><code>0x080235E0(void)</code> @ <code>0x080235e0</code></strong> (caller: <code>0x08023754</code>). The inverse of</li></ul>
+<p><code>0x08023558</code>: clears the queue/handle entry and the same IRQ-mask bit, i.e.</p>
 <p><strong>&quot;disarm/disable the DMA completion interrupt.&quot;</strong></p>
-<ul><li><strong><code>FUN_080236a4(uint block, int out_buf8bytes)</code> @ <code>0x080236a4</code></strong> — <strong>MMIO seed</strong>.</li></ul>
-<p>(caller: <code>0x08023830</code>). This is the <strong>EEPROM READ</strong> primitive: it bounds-checks <code>block</code> against a runtime block-count field, serializes a 2-bit &quot;read&quot; opcode plus the block address as a bitstream (one bit per <code>ushort</code> slot, loop count <code>*(byte*)(...+8)</code> — the EEPROM address width, 6 bits for 4Kbit/512-byte EEPROM), sends it to <code>0x0D000000</code> via two back-to-back <code>FUN_08023624</code> calls (address-setup phase of length <code>addr_bits+3</code>, then a 68-cycle &quot;turn-around + 64 data bits&quot; read phase of length <code>0x44</code>=68), then <strong>unpacks 64 serial bits into 4 big-endian 16-bit words</strong> (<code>param_2[0..3]</code>) — i.e. one 8-byte EEPROM block.</p>
-<ul><li><strong><code>FUN_08023754(uint block, ushort *data8bytes)</code> @ <code>0x08023754</code></strong> — <strong>MMIO seed</strong>.</li></ul>
-<p>(caller: <code>0x08023888</code>). This is the <strong>EEPROM WRITE</strong> primitive: same bounds check, then serializes a 2-bit &quot;write&quot; opcode, the block address, and the 64 data bits from <code>data8bytes[0..3]</code> into a single bitstream buffer, sends it in one <code>FUN_08023624</code> transfer of length <code>addr_bits + 0x43</code> (67) bits, arms the DMA IRQ via <code>FUN_08023558</code>, <strong>polls the EEPROM busy bit</strong> (<code>uRam0d000000 &amp; 1</code>) until the write completes or a bail-out flag (<code>*_DAT_08023828</code>) is set, and disarms via <code>FUN_080235e0</code>.</p>
-<ul><li><strong><code>FUN_08023830(ushort block, short *expected8bytes)</code> @ <code>0x08023830</code></strong>. **Write</li></ul>
-<p>verification**: calls <code>FUN_080236a4</code> to read back the just-written block into a 4-word local buffer, then compares all 4 words against <code>expected8bytes</code>; returns <code>0x8000</code> (&quot;mismatch&quot;) on first differing word, <code>0</code> on full match.</p>
-<ul><li><strong><code>FUN_08023888(ushort block, ushort *data8bytes)</code> @ <code>0x08023888</code></strong>. The **top-level</li></ul>
-<p>&quot;write with retry&quot; entry point<strong>: loops up to 3 times, calling <code>FUN_08023754</code> (write) then, if the write call itself didn&#x27;t report failure, <code>FUN_08023830</code> (verify); breaks out as soon as a write+verify cycle both report success. Returns the last status code. </strong>This is the actual save-flush API** that any higher-level game code would call once per 8-byte block to commit data to <code>.sav</code>.</p>
+<ul><li><strong><code>0x080236A4(uint block, int out_buf8bytes)</code> @ <code>0x080236a4</code></strong> — <strong>MMIO seed</strong>.</li></ul>
+<p>(caller: <code>0x08023830</code>). This is the <strong>EEPROM READ</strong> primitive: it bounds-checks <code>block</code> against a runtime block-count field, serializes a 2-bit &quot;read&quot; opcode plus the block address as a bitstream (one bit per <code>ushort</code> slot, loop count <code>*(byte*)(...+8)</code> — the EEPROM address width, 6 bits for 4Kbit/512-byte EEPROM), sends it to <code>0x0D000000</code> via two back-to-back <code>0x08023624</code> calls (address-setup phase of length <code>addr_bits+3</code>, then a 68-cycle &quot;turn-around + 64 data bits&quot; read phase of length <code>0x44</code>=68), then <strong>unpacks 64 serial bits into 4 big-endian 16-bit words</strong> (<code>param_2[0..3]</code>) — i.e. one 8-byte EEPROM block.</p>
+<ul><li><strong><code>0x08023754(uint block, ushort *data8bytes)</code> @ <code>0x08023754</code></strong> — <strong>MMIO seed</strong>.</li></ul>
+<p>(caller: <code>0x08023888</code>). This is the <strong>EEPROM WRITE</strong> primitive: same bounds check, then serializes a 2-bit &quot;write&quot; opcode, the block address, and the 64 data bits from <code>data8bytes[0..3]</code> into a single bitstream buffer, sends it in one <code>0x08023624</code> transfer of length <code>addr_bits + 0x43</code> (67) bits, arms the DMA IRQ via <code>0x08023558</code>, <strong>polls the EEPROM busy bit</strong> (<code>0x0D000000 &amp; 1</code>) until the write completes or a bail-out flag (<code>*_DAT_08023828</code>) is set, and disarms via <code>0x080235E0</code>.</p>
+<ul><li><strong><code>0x08023830(ushort block, short *expected8bytes)</code> @ <code>0x08023830</code></strong>. **Write</li></ul>
+<p>verification**: calls <code>0x080236A4</code> to read back the just-written block into a 4-word local buffer, then compares all 4 words against <code>expected8bytes</code>; returns <code>0x8000</code> (&quot;mismatch&quot;) on first differing word, <code>0</code> on full match.</p>
+<ul><li><strong><code>0x08023888(ushort block, ushort *data8bytes)</code> @ <code>0x08023888</code></strong>. The **top-level</li></ul>
+<p>&quot;write with retry&quot; entry point<strong>: loops up to 3 times, calling <code>0x08023754</code> (write) then, if the write call itself didn&#x27;t report failure, <code>0x08023830</code> (verify); breaks out as soon as a write+verify cycle both report success. Returns the last status code. </strong>This is the actual save-flush API** that any higher-level game code would call once per 8-byte block to commit data to <code>.sav</code>.</p>
 <p>Call-chain summary (bottom-up, as captured in <code>ghidra/callgraph.json</code>):</p>
-<pre><code>FUN_08023888  (write-with-retry, 3 attempts)
- ├─ FUN_08023754  (EEPROM write)
- │   ├─ FUN_08023624  (raw DMA3 transfer, dst=0x0D000000)
- │   ├─ FUN_08023558  (arm DMA-complete IRQ)
- │   └─ FUN_080235e0  (disarm DMA-complete IRQ)
- └─ FUN_08023830  (EEPROM read-back verify)
-     └─ FUN_080236a4  (EEPROM read)
-         └─ FUN_08023624  (raw DMA3 transfer, src=0x0D000000)</code></pre>
+<pre><code>0x08023888  (write-with-retry, 3 attempts)
+ ├─ 0x08023754  (EEPROM write)
+ │   ├─ 0x08023624  (raw DMA3 transfer, dst=0x0D000000)
+ │   ├─ 0x08023558  (arm DMA-complete IRQ)
+ │   └─ 0x080235E0  (disarm DMA-complete IRQ)
+ └─ 0x08023830  (EEPROM read-back verify)
+     └─ 0x080236A4  (EEPROM read)
+         └─ 0x08023624  (raw DMA3 transfer, src=0x0D000000)</code></pre>
 <h3>3.2 Serialization / deserialization &amp; checksum routines</h3>
-<p><strong>None found.</strong> The only numeric helper functions elsewhere in the 112-function decompiled corpus that are <em>not</em> part of the driver above are <code>FUN_08023904</code> and <code>FUN_08023a6c</code> (software signed/unsigned integer division — standard compiler runtime helpers, <code>__divsi3</code>/<code>__udivsi3</code>-shaped, operating on arbitrary 32-bit operands with no relationship to the save buffer addresses) and <code>FUN_08023ba4</code> (a generic word/byte <code>memcpy</code>). None of the traced functions contain a sum/XOR/CRC accumulation loop over the EEPROM data buffer. <strong>This means the serialization step (building the 448-byte in-RAM record and handing 8-byte chunks to <code>FUN_08023888</code>) and any checksum/integrity logic live entirely outside the traced function set</strong> — they were not captured by the trace that seeded this packet&#x27;s Ghidra extraction.</p>
+<p><strong>None found.</strong> The only numeric helper functions elsewhere in the 112-function decompiled corpus that are <em>not</em> part of the driver above are <code>0x08023904</code> and <code>0x08023A6C</code> (software signed/unsigned integer division — standard compiler runtime helpers, <code>__divsi3</code>/<code>__udivsi3</code>-shaped, operating on arbitrary 32-bit operands with no relationship to the save buffer addresses) and <code>0x08023BA4</code> (a generic word/byte <code>memcpy</code>). None of the traced functions contain a sum/XOR/CRC accumulation loop over the EEPROM data buffer. <strong>This means the serialization step (building the 448-byte in-RAM record and handing 8-byte chunks to <code>0x08023888</code>) and any checksum/integrity logic live entirely outside the traced function set</strong> — they were not captured by the trace that seeded this packet&#x27;s Ghidra extraction.</p>
 <h3>3.3 Callers above the driver</h3>
-<p><code>ghidra/callgraph.json</code> records <code>&quot;0x08023888&quot;: {&quot;callers&quot;: [], &quot;callees&quot;: [...]}</code>. No caller of the top-level write-with-retry function, and no caller of <code>FUN_08023830</code>&#x27;s sibling read path outside the verify loop, appears anywhere in the traced 112-function set. By elimination, <strong>every other decompiled function in this packet</strong> (the sprite/object-pool code at <code>0x0801e3e8</code>–<code>0x0801fd40</code>, the &quot;clear OAM descriptor pool&quot; style helpers, etc.) was checked and <strong>does not touch</strong> the EEPROM MMIO addresses, DMA3 registers, or any of the <code>FUN_08023xxx</code> symbols — so none of them are, on this evidence, part of the save path. (In particular, <code>FUN_0801fcd8</code>&#x27;s destination buffer for its own <code>FUN_0801fee0</code> BIOS-CpuSet-style call is <code>0x07000000</code>, which is GBA OAM, not SRAM/Flash/EEPROM — this function is unrelated to saving despite superficial &quot;looks like a buffer flush&quot; shape.)</p>
+<p><code>ghidra/callgraph.json</code> records <code>&quot;0x08023888&quot;: {&quot;callers&quot;: [], &quot;callees&quot;: [...]}</code>. No caller of the top-level write-with-retry function, and no caller of <code>0x08023830</code>&#x27;s sibling read path outside the verify loop, appears anywhere in the traced 112-function set. By elimination, <strong>every other decompiled function in this packet</strong> (the sprite/object-pool code at <code>0x0801e3e8</code>–<code>0x0801fd40</code>, the &quot;clear OAM descriptor pool&quot; style helpers, etc.) was checked and <strong>does not touch</strong> the EEPROM MMIO addresses, DMA3 registers, or any of the <code>FUN_08023xxx</code> symbols — so none of them are, on this evidence, part of the save path. (In particular, <code>0x0801FCD8</code>&#x27;s destination buffer for its own <code>0x0801FEE0</code> BIOS-CpuSet-style call is <code>0x07000000</code>, which is GBA OAM, not SRAM/Flash/EEPROM — this function is unrelated to saving despite superficial &quot;looks like a buffer flush&quot; shape.)</p>
 <p><strong>Conclusion: the game-specific save-record builder and its caller(s) are not present in this packet&#x27;s trace.</strong> This is reported as an explicit gap rather than guessed at.</p>
 <h2>4. Magic Signatures &amp; Checksum / Integrity Algorithm</h2>
 <h3>4.1 Magic signature</h3>
@@ -149,7 +153,7 @@ score_table_only  sum8=0xd5 sum16be=0xaf38 sum16le=0x3c9d xor8=0x67 xor16be=0x4f
 <p>after an identical, timed sequence of actions from two different starting states (fresh blank EEPROM vs. restored <code>cap-01</code>), to obtain the second independent non-blank sample this packet lacks — required before any checksum hypothesis in §4.2 can be escalated from UNKNOWN to CONFIRMED_STATIC or ruled out definitively.</p>
 <h2>Open Questions</h2>
 <ul><li>What in-RAM address range / struct does the save-record builder populate before</li></ul>
-<p>calling <code>FUN_08023888</code>? Not present in this packet&#x27;s trace.</p>
+<p>calling <code>0x08023888</code>? Not present in this packet&#x27;s trace.</p>
 <ul><li>Is there a checksum/CRC at all, and if so what algorithm and covered range? Three</li></ul>
 <p>candidate fields identified, none confirmed (§4.2).</p>
 <ul><li>Are EEPROM blocks 60–63 (<code>0x1E0</code>–<code>0x1FF</code>) ever written (second slot, unlock flag,</li></ul>

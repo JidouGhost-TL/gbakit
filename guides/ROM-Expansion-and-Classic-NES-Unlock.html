@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ROM Expansion &amp; Classic NES Unlock — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>ROM Expansion &amp; Classic NES / Famicom Mini Unlock (<code>gbakit v0.2.4</code>)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Getting-Started.html'>Getting Started</a></strong> · <strong><a href='../modding-showcase.html'>Modding Showcase</a></strong> · <strong><a href='Common-Data-Formats.html'>Common Data Formats</a></strong></blockquote>
+<p><code>gbakit v0.2.4</code> (<code>3bf815eb</code>) adds two dedicated ROM modding and patching workflows:</p>
+<ol><li><strong><code>gbakit rom expand</code></strong> — safe GBA cartridge ROM expansion up to the 32 MiB Wait State 0 flat bus limit (<code>0x08000000..=0x09FFFFFF</code>) with automatic <code>--allow-relocate</code> free-space discovery.</li><li><strong><code>gbakit patch classic-nes-unlock</code></strong> — a generic, one-size clean-room Stage 2 anti-piracy unlocker and <code>.ips</code> generator for Nintendo&#x27;s <strong>Classic NES Series / Famicom Mini (<code>F***</code>)</strong> cartridges.</li></ol>
+<hr>
+<h2>1. Safe GBA ROM Expansion (<code>gbakit rom expand</code>)</h2>
+<p>The Game Boy Advance Wait State 0 cartridge bus maps up to <strong>32 MiB</strong> (<code>0x08000000..=0x09FFFFFF</code>) of flat ROM address space. Standard retail cartridge mask ROMs use power-of-two sizes (<code>1 MiB</code>, <code>2 MiB</code>, <code>4 MiB</code>, <code>8 MiB</code>, <code>16 MiB</code>, or <code>32 MiB</code>), and erased NOR flash reads as <code>0xFF</code>.</p>
+<h3>CLI Usage</h3>
+<pre><code># Expand a ROM to the next standard power-of-two size (e.g. 8 MiB -&gt; 16 MiB) with 0xFF fill:
+gbakit rom expand game.gba --next-pow2 -o game-expanded.gba [--json]
+
+# Expand a ROM to an explicit target size (supports K/M/KiB/MiB suffixes or raw byte counts):
+gbakit rom expand game.gba --size 16M -o game-16m.gba [--fill 0xFF] [--json]
+
+# Expand to a 4-byte-aligned non-power-of-two size (for custom/test builds):
+gbakit rom expand game.gba --size 12M --exact -o game-12m.gba</code></pre>
+<h3>Options &amp; Behavior</h3>
+<table><thead><tr><th>Flag</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--size &lt;spec&gt;</code> / <code>-s</code></td><td><em>(required unless <code>--next-pow2</code>)</em></td><td>Target expanded size (<code>1M</code>..<code>32M</code> or byte count; must be <code>&gt; input.len()</code> and <code>&lt;= 32 MiB</code>).</td></tr><tr><td><code>--next-pow2</code></td><td><code>false</code></td><td>Automatically expand to the next power-of-two cartridge size (<code>1/2/4/8/16/32 MiB</code>).</td></tr><tr><td><code>--fill &lt;byte&gt;</code></td><td><code>0xFF</code></td><td>Fill byte written to the appended free-space tail (<code>0xFF</code> matches erased NOR flash).</td></tr><tr><td><code>--exact</code></td><td><code>false</code></td><td>Allow any 4-byte-aligned size up to <code>32 MiB</code> instead of enforcing power-of-two sizes.</td></tr><tr><td><code>-o</code> / <code>--output &lt;path&gt;</code></td><td><em>(required)</em></td><td>Output expanded <code>.gba</code> path.</td></tr><tr><td><code>--json</code></td><td><code>false</code></td><td>Emit structured <code>ExpandReport</code> JSON (<code>original_size</code>, <code>expanded_size</code>, <code>added_bytes</code>, bus range, advisories).</td></tr></tbody></table>
+<h3>Integration with <code>--allow-relocate</code> &amp; Patch Distribution (<code>&gt;16 MiB</code>)</h3>
+<ul><li><strong>Zero-config relocation:</strong> Because <code>gbakit rom expand</code> fills the appended tail with <code>0xFF</code> by default, <code>gbakit gfx replace</code>, <code>gbakit audio replace</code>, <code>gbakit text replace</code>, and <code>replace_extent_in_rom</code> (<code>--allow-relocate</code>) immediately discover and allocate into the newly expanded tail without manual offset hunting.</li><li><strong>IPS 16 MiB ceiling (<code>&gt;16 MiB</code> → use BPS or UPS):</strong> The legacy IPS format uses 24-bit offsets and cannot address bytes at or above <code>0x01000000</code> (<code>16 MiB</code>). When expanding past 16 MiB (e.g., to <code>32 MiB</code>), <code>gbakit rom expand</code> emits a non-fatal advisory recommending <strong>BPS</strong> or <strong>UPS</strong> for patch distribution:</li></ul>
+<pre><code>  gbakit patch create original.gba expanded-mod.gba -o mod.bps --format bps</code></pre>
+<hr>
+<h2>2. Classic NES / Famicom Mini (<code>F***</code>) Unlock (<code>gbakit patch classic-nes-unlock</code>)</h2>
+<p>Expanding a protected 1 MiB Classic NES / Famicom Mini ROM (or running it on a flashcart with writable SRAM / without EEPROM / on a non-prefetch emulator) trips built-in anti-piracy and anti-emulation checks. <code>gbakit patch classic-nes-unlock</code> unlocks <strong>100% of protected <code>F***</code> releases</strong> generically with zero per-game keys or hardcoded offsets.</p>
+<h3>Two-Stage Compressed Boot Architecture</h3>
+<p>Every Nintendo Classic NES / Famicom Mini ROM (<code>46/47</code> retail releases, excluding iQue <code>FICC</code>) uses a two-stage compressed boot loader:</p>
+<ol><li><strong>Stage 1 (BIOS <code>SWI 0x11</code> LZ77):</strong> Uncompressed boot code (<code>0x080000CC</code> on 1 MiB / <code>0x080000D4</code> on 4 MiB) calls BIOS <code>LZ77UnCompWram</code> to unpack Stage 1 (<code>276 B</code> on all 35 protected ROMs) into IWRAM <code>0x03007400</code>, setting <code>r6</code> to the Stage 2 source pointer.</li><li><strong>Stage 2 (Headerless Yaz0-style LZSS, <code>compress.yaz0-raw</code>):</strong> Stage 1 sets <code>WAITCNT</code> (<code>0x04000204</code>) = <code>0x4014</code> and decompresses Stage 2 (<code>28–51 KiB</code>) into VRAM <code>0x06000000..dst_end</code>, then jumps to <code>0x06000080</code>. Stage 2 runs boot init (Check 4) and DMAs runtime segments into IWRAM <code>0x03000000</code> (NES CPU/PPU emulator + Check 1) and EWRAM <code>0x02F30000</code> (<code>EEPROM_V124</code> + Checks 2 &amp; 3).</li></ol>
+<p>Because all four checks reside inside the Yaz0-compressed Stage 2 payload, a raw byte search on the <code>.gba</code> file will not find them. <code>gbakit</code> decompresses Stage 1 → locates and decompresses Stage 2 (<code>gba_compress::yaz0</code>) → applies the exact single-pattern patches → recompresses Stage 2 in-place (zero-padding any slack), or falls back to relocating Stage 2 into free/tail ROM space via a 12-byte boot trampoline at <code>entry + 0x28</code> (<code>0x080000F4</code> on 1 MiB / <code>0x080000FC</code> on 4 MiB) without disturbing <code>[0x0800011C]</code> (which the runtime uses to locate the embedded NES ROM).</p>
+<h3>All Four Anti-Piracy Checks (6 Bytes Total)</h3>
+<p>Four single-pattern signatures match <strong>100%</strong> of occurrences with <strong>0 multi-matches</strong> and <strong>0 false negatives</strong> across all 35 protected retail <code>F***</code> ROMs (<code>27</code> 1 MiB cart titles + <code>8</code> FDS titles):</p>
+<table><thead><tr><th>Check</th><th>Scope</th><th>Runtime Location (<code>FP7E</code>)</th><th>Mechanism &amp; Failure Symptom</th><th>Patch Size &amp; Edit</th></tr></thead><tbody><tr><td><strong>1. ROM-Mirror (<code>$4016</code> Joypad Strobe)</strong></td><td><code>27/27</code> 1 MiB cart titles <em>(absent on all 8 FDS titles)</em></td><td>IWRAM <code>0x03003274..0x0300329C</code></td><td>Compares <code>ROM[0x08000000 + off]</code> vs <code>ROM[0x08300000 + off]</code> on every NES <code>$4016</code> controller strobe. Expanding past 1 MiB breaks the 3 MiB mirror, causing <strong>controls to silently freeze</strong> on the title screen.</td><td><strong>1 B</strong>: <code>0x08</code> → <code>0xE8</code> (<code>stmeq r1!, {r2, lr}</code> → <code>stm r1!, {r2, lr}</code>)</td></tr><tr><td><strong>2. Writable SRAM Probe</strong></td><td><code>35/35</code> protected titles</td><td>EWRAM <code>0x02F302B0..0x02F302F6</code></td><td>Writes/reads back <code>0x0000..0xFFFF</code> at <code>0x0E000000</code>. Writable flashcart SRAM completes with <code>r4 = 0x10000</code>, tripping <strong><code>&quot;Game Pak Error&quot;</code></strong>.</td><td><strong>2 B</strong>: <code>13 D1</code> → <code>13 E0</code> (<code>bne</code> → unconditional <code>b</code>)</td></tr><tr><td><strong>3. EEPROM Block Write-Verify</strong></td><td><code>35/35</code> protected titles</td><td>EWRAM <code>0x02F302F8..0x02F3032A</code></td><td>Reads &amp; verifies build ID in EEPROM block (<code>0x1F</code> for 4K, larger block for 64K). Non-zero status trips <strong><code>&quot;Game Pak Error&quot;</code></strong>.</td><td><strong>2 B</strong>: <code>05 0C</code> → <code>00 25</code> (<code>lsrs r5, r0, #16</code> → <code>movs r5, #0</code>)</td></tr><tr><td><strong>4. ARM7TDMI Pipeline SMC</strong></td><td><code>35/35</code> protected titles</td><td>VRAM <code>0x0600025C..0x06000278</code></td><td>Overwrites an instruction already in the ARM7TDMI 3-stage fetch pipeline. Without prefetch emulation, stores <code>0x00</code> to <code>[sp + 0x9b6]</code> and <strong>hangs on a black screen</strong>.</td><td><strong>1 B</strong>: <code>0x00</code> → <code>0xFF</code> (<code>mov r1, #0</code> → <code>mov r1, #0xff</code>)</td></tr></tbody></table>
+<h3>Why the Quadratic / PRNG Tail Is Safe Free Space</h3>
+<p>All 35 protected ROMs fill unused trailing ROM space with a deterministic quadratic recurrence (<code>8b00 8b20 8a40 ...</code>). <strong>No code verifies or checksums this tail.</strong> Its sole purpose is anti-<code>0xFF</code> filler so that Check 1 (<code>0x08000000</code> vs <code>0x08300000</code>) mismatches on an unmirrored <code>0xFF</code> flashcart even when the frame counter indexes into unused ROM space.</p>
+<ul><li>Overwriting the tail while keeping the original 1 MiB / 4 MiB ROM size trips <strong>0 checks</strong>.</li><li>Expanding a 1 MiB cart ROM to 2–32 MiB trips <strong>Check 1</strong>; patching Check 1 (<code>--mirror-only</code> or full unlock) makes both the tail and expanded space completely safe.</li></ul>
+<h3>CLI Usage</h3>
+<pre><code># Generate a standalone .ips unlock patch (auto-detected from .ips extension, or pass --ips):
+gbakit patch classic-nes-unlock pacman.gba -o pacman-unlock.ips [--json]
+
+# Produce a directly unlocked .gba ROM (patches all 4 checks):
+gbakit patch classic-nes-unlock pacman.gba -o pacman-unlocked.gba [--json]
+
+# Patch ONLY Check 1 (ROM-mirror) for safe ROM expansion while keeping original SRAM/EEPROM/SMC checks:
+gbakit patch classic-nes-unlock pacman.gba -o pacman-mirror.ips --mirror-only
+
+# Full expansion workflow for a 1 MiB Classic NES cart (unlock + expand to 8 MiB):
+gbakit patch classic-nes-unlock pacman.gba -o pacman-unlocked.gba
+gbakit rom expand pacman-unlocked.gba --size 8M -o pacman-8m.gba</code></pre>
+<h3>Verification (<code>33/33</code> Retail Corpus + Live <code>libmgba</code> Proof)</h3>
+<ul><li><strong>Corpus verification:</strong> Verified across <strong>33 / 33</strong> canonical manifest <code>F***</code> ROMs (<code>24</code> protected 1 MiB cart + <code>6</code> protected FDS + <code>3</code> unprotected Wave 1 JP cleanly detected as already unlocked; <code>0</code> multi-matches, <code>0</code> false negatives).</li><li>**Live <code>libmgba.so.0.10</code> proof (<code>FP7E</code> <em>Classic NES Series: Pac-Man</em>):**</li><li>Unpatched 8 MiB expanded <code>FP7E</code> boots to title (<code>90b180c2d27a8777</code>), but pressing <code>START</code> freezes controls (Check 1 tripped).</li><li>Unlocked 8 MiB expanded <code>FP7E</code> (both <code>--mirror-only</code> 1 B and full 6 B unlock with tail wiped and no EEPROM) boots cleanly and starts gameplay <strong>pixel-identical to retail</strong> (<code>c446b04a4c4beabe</code>).</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>cf505422d68295fba36136a49a3c9dedb104ab16aa542edaeecbb89efdd57807</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-021'><code>comm-021</code></a> (12 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Megaman Zero (USA, Europe)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AZCE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>capcom</td><th>Save Schema</th><td>SRAM 256K (<code>azce</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>2,795 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>98.6% accounted (85.0% typed, 1.3% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AZCE-r0-cf505422d68295fb">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AZCE-r0-cf505422d68295fb.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AZCE-r0-cf505422d68295fb.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 98.61% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>46,196 B</code> &middot;
+    <a href="../workbench/?slug=AZCE-r0-cf505422d68295fb">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AZCE-r0-cf505422d68295fb.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AZCE-r0-cf505422d68295fb.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AZCE-r0-cf505422d68295fb.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AZCE-r0-cf505422d68295fb.svg" alt="ROM coverage heatmap for AZCE-r0-cf505422d68295fb" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>767,600 B</td><td class='num'>9.15%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,130,723 B</td><td class='num'>85.00%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>373,607 B</td><td class='num'>4.45%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>108,547 B</td><td class='num'>1.29%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -60,7 +89,7 @@
 
 
 <h2>Battery Save Format Specification</h2>
-<p><a class='btn' href='../saves/AZCE-r0-cf505422d68295fb.html'>Open Full Save Format Spec</a><a class='btn btn-secondary' href='../assets/formats/A4FE-r0-cf505422d68295fb/save-format.json' download>Download save-format.json</a></p>
+<p><a class='btn' href='../saves/A4FE-r0-cf505422d68295fb.html'>Open Full Save Format Spec</a><a class='btn btn-secondary' href='../assets/formats/A4FE-r0-cf505422d68295fb/save-format.json' download>Download save-format.json</a></p>
 <p class='meta'>This specification also governs 1 regional editions &amp; revisions in Family <code>AZC</code>.</p>
 <dl class="kv">
   <dt>Specification Coverage</dt><dd><strong>5</strong> mapped fields &middot; <strong>1</strong> verified checksum(s) &middot; Confidence: <span class="badge badge-indigo">HIGH</span></dd>
@@ -74,33 +103,6 @@ gbakit save fix    AZCE damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AZCE-r0-cf505422d68295fb.asset-map.json.gz" download>Download AZCE-r0-cf505422d68295fb.asset-map.json.gz (137,742 B (134.5 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.45% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">75,432 B (73.7 KiB) (0.90%)</td><td class="num">1,120</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">46,196 B (45.1 KiB) (0.55%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,266,980 B (7.88 MiB) (98.55%)</td><td class="num">1,078</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,199</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.45%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,177 / 2,199 (53.52%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,117 &middot; 65,984 B (64.4 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 7,352 B (7.2 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,904 B (1.9 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x006888AC</code></td><td class='num'>950,816 B (928.5 KiB)</td><td class='num'><code>5.999</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002F11E4</code></td><td class='num'>716,488 B (699.7 KiB)</td><td class='num'><code>4.793</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x007788A8</code></td><td class='num'>423,768 B (413.8 KiB)</td><td class='num'><code>5.700</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00440240</code></td><td class='num'>335,568 B (327.7 KiB)</td><td class='num'><code>4.584</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x005C7020</code></td><td class='num'>333,964 B (326.1 KiB)</td><td class='num'><code>6.918</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AZCE-r0-cf505422d68295fb.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AZCE-r0-cf505422d68295fb.asset-map.json
-gbakit assets export rom.gba --asset-map AZCE-r0-cf505422d68295fb.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

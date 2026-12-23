@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -54,12 +58,12 @@ gbakit save fix    BMGE damaged.sav -o repaired.sav</code></pre>
 <h3>Hardware I/O Driver Functions</h3>
 <table><thead><tr><th>Address</th><th>Role</th><th>Callers</th><th>Description &amp; Implementation Notes</th></tr></thead><tbody><tr><td><code>0x08017e88</code></td><td><code>deserialize</code></td><td><code>0x08017eac</code></td><td>Partition table lookup resolver: inspects ROM table at 0x080233fc for partition offsets and maximum lengths.</td></tr><tr><td><code>0x08017eac</code></td><td><code>deserialize</code></td><td>none</td><td>Record reader and checksum verifier: reads 4-byte header [length: u16, checksum: u16], reads payload from offset 4, computes sum16_le, and verifies integrity.</td></tr><tr><td><code>0x0801e20c</code></td><td><code>read</code></td><td><code>0x08017eac</code></td><td>Low-level SRAM read helper routine.</td></tr><tr><td><code>0x0801e344</code></td><td><code>write</code></td><td>none</td><td>Low-level SRAM 4096-byte sector transfer routine.</td></tr></tbody></table>
 <h3>Traced Caller Chains</h3>
-<table><thead><tr><th>Entry Caller</th><th>Execution Chain</th><th>Context &amp; Trigger</th><th>RAM Structures Updated</th><th>How Mapped</th></tr></thead><tbody><tr><td><code>0x08017eac</code></td><td><code>0x08017eac</code> -&gt; <code>0x08017e88</code> -&gt; <code>0x0801e20c</code></td><td>Boot sequence and clubhouse save load.</td><td>Player handicap, clubs, tournament trophies</td><td>Traced decompilation and disassembly of FUN_08017eac.</td></tr></tbody></table>
+<table><thead><tr><th>Entry Caller</th><th>Execution Chain</th><th>Context &amp; Trigger</th><th>RAM Structures Updated</th><th>How Mapped</th></tr></thead><tbody><tr><td><code>0x08017eac</code></td><td><code>0x08017eac</code> -&gt; <code>0x08017e88</code> -&gt; <code>0x0801e20c</code></td><td>Boot sequence and clubhouse save load.</td><td>Player handicap, clubs, tournament trophies</td><td>Traced decompilation and disassembly of 0x08017EAC.</td></tr></tbody></table>
 <h2>4. Magic Signatures &amp; Integrity Verification</h2>
 <h3>Magic Signatures</h3>
 <table><thead><tr><th>Offset (hex)</th><th>Bytes (hex)</th><th>ASCII</th><th>Decompiled Functions</th><th>Verified in Code</th><th>Verified in .sav</th></tr></thead><tbody><tr><td><code>0x0004</code></td><td><code>4d6172696f476f6c66474241425544</code></td><td><code>MarioGolfGBABUD</code></td><td><code>0x08017eac</code></td><td><code>True</code></td><td><code>True</code></td></tr></tbody></table>
 <h3>Checksum &amp; Integrity Validation</h3>
-<table><thead><tr><th>Checksum Name</th><th>Algorithm</th><th>Stored Offset</th><th>Covered Range</th><th>Formula &amp; Decompiled Proof</th><th>Confidence</th></tr></thead><tbody><tr><td><code>record_0_checksum</code></td><td><code>sum16_le</code></td><td><code>0x0002</code></td><td><code>[0x4, 0xe0)</code></td><td>16-bit little-endian sum of halfwords across the payload (bytes 4..224), compared against stored u16le at offset 2. Formula verified by FUN_08017eac.</td><td><code>CONFIRMED_VERIFIED</code></td></tr></tbody></table>
+<table><thead><tr><th>Checksum Name</th><th>Algorithm</th><th>Stored Offset</th><th>Covered Range</th><th>Formula &amp; Decompiled Proof</th><th>Confidence</th></tr></thead><tbody><tr><td><code>record_0_checksum</code></td><td><code>sum16_le</code></td><td><code>0x0002</code></td><td><code>[0x4, 0xe0)</code></td><td>16-bit little-endian sum of halfwords across the payload (bytes 4..224), compared against stored u16le at offset 2. Formula verified by 0x08017EAC.</td><td><code>CONFIRMED_VERIFIED</code></td></tr></tbody></table>
 <h2>5. Complete Field Map Table</h2>
 <table><thead><tr><th>Field Name</th><th>Offset</th><th>Size</th><th>Type</th><th>RAM Mirror</th><th>Writers</th><th>Readers</th><th>Observed Values</th><th>Confidence</th><th>Evidence</th></tr></thead><tbody><tr><td><code>record_0_payload_length</code></td><td><code>0x0000</code></td><td>2B</td><td><code>u16_le</code></td><td><code>none</code></td><td><code>0x08017eac</code></td><td><code>0x08017eac</code></td><td><code>{&quot;cap-00-future-0.sav&quot;: 220}</code></td><td><code>CONFIRMED_VERIFIED</code></td><td>saves/cap-00-future-0.sav bytes 0x00-0x01 = dc 00 (220).</td></tr><tr><td><code>record_0_checksum</code></td><td><code>0x0002</code></td><td>2B</td><td><code>u16_le</code></td><td><code>none</code></td><td><code>0x08017eac</code></td><td><code>0x08017eac</code></td><td><code>{&quot;cap-00-future-0.sav&quot;: &quot;0x5ccb&quot;}</code></td><td><code>CONFIRMED_VERIFIED</code></td><td>Calculated checksum over bytes 4..224 matches stored value 0x5ccb exactly.</td></tr><tr><td><code>magic_identifier</code></td><td><code>0x0004</code></td><td>15B</td><td><code>ascii</code></td><td><code>none</code></td><td><code>0x08017eac</code></td><td><code>0x08017eac</code></td><td><code>{&quot;cap-00-future-0.sav&quot;: &quot;MarioGolfGBABUD&quot;}</code></td><td><code>CONFIRMED_VERIFIED</code></td><td>saves/cap-00-future-0.sav bytes 0x04-0x12.</td></tr><tr><td><code>system_config_and_scores</code></td><td><code>0x0013</code></td><td>205B</td><td><code>bytes</code></td><td><code>none</code></td><td><code>0x08017eac</code></td><td><code>0x08017eac</code></td><td><code>{&quot;cap-00-future-0.sav&quot;: &quot;active system settings&quot;}</code></td><td><code>CONFIRMED_VERIFIED</code></td><td>Active payload in record 0.</td></tr></tbody></table>
 <h2>6. Save Fuzzing &amp; Counterfactual Verification Plan</h2>

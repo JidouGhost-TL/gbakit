@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>ff2a0408d0c01364c80db4f2d7d5e47dcfe0f02a22a4a8633a18620dde9a5a00</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-027'><code>comm-027</code></a> (7 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Combat Choro Q - Advance Daisakusen (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AQCJ</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_A7</td><th>Save Schema</th><td>Built-in (<code>aqcj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>5,676 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>97.9% accounted (77.5% typed, 2.0% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AQCJ-r0-ff2a0408d0c01364">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AQCJ-r0-ff2a0408d0c01364.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AQCJ-r0-ff2a0408d0c01364.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.88% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>473,636 B</code> &middot;
+    <a href="../workbench/?slug=AQCJ-r0-ff2a0408d0c01364">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AQCJ-r0-ff2a0408d0c01364.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AQCJ-r0-ff2a0408d0c01364.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AQCJ-r0-ff2a0408d0c01364.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AQCJ-r0-ff2a0408d0c01364.svg" alt="ROM coverage heatmap for AQCJ-r0-ff2a0408d0c01364" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>303,692 B</td><td class='num'>7.24%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,252,049 B</td><td class='num'>77.53%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>549,629 B</td><td class='num'>13.10%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>83,237 B</td><td class='num'>1.98%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AQCJ-r0-ff2a0408d0c01364-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AQCJ-r0-ff2a0408d0c01364-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    AQCJ damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>1,223</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>99 tables (61 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V112</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AQCJ-r0-ff2a0408d0c01364.asset-map.json.gz" download>Download AQCJ-r0-ff2a0408d0c01364.asset-map.json.gz (171,127 B (167.1 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 37.36% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,093,526 B (1.04 MiB) (26.07%)</td><td class="num">1,970</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">473,636 B (462.5 KiB) (11.29%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">2,627,142 B (2.51 MiB) (62.64%)</td><td class="num">1,501</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">3,472</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>37.36%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,024 / 3,472 (58.29%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (1,374 &middot; 975,528 B (952.7 KiB)) &middot; <code>gfx.gba-palette</code> (593 &middot; 116,416 B (113.7 KiB)) &middot; <code>compress.bios-rle</code> (1 &middot; 886 B) &middot; <code>audio.m4a-song-table</code> (1 &middot; 504 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000F0F38</code></td><td class='num'>451,804 B (441.2 KiB)</td><td class='num'><code>7.298</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002B2E60</code></td><td class='num'>236,160 B (230.6 KiB)</td><td class='num'><code>4.531</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000C0C20</code></td><td class='num'>197,368 B (192.7 KiB)</td><td class='num'><code>7.539</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002F0C60</code></td><td class='num'>108,544 B (106.0 KiB)</td><td class='num'><code>4.307</code> bits/B</td><td class='num'>2</td></tr><tr><td><code>0x0001F9F4</code></td><td class='num'>90,184 B (88.1 KiB)</td><td class='num'><code>5.017</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AQCJ-r0-ff2a0408d0c01364.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AQCJ-r0-ff2a0408d0c01364.asset-map.json
-gbakit assets export rom.gba --asset-map AQCJ-r0-ff2a0408d0c01364.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

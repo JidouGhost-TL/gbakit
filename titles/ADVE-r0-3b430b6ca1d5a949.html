@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>3b430b6ca1d5a9499a6e208cb188f997e28c2654402e14237e1472b50ae7491c</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-071'><code>comm-071</code></a> (2 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Driven (USA) (En,Fr,De,Es,It)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>ADVE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_6L</td><th>Save Schema</th><td>EEPROM 4K (<code>adve</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>8,819 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>93.5% accounted (85.1% typed, 6.2% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=ADVE-r0-3b430b6ca1d5a949">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/ADVE-r0-3b430b6ca1d5a949.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/ADVE-r0-3b430b6ca1d5a949.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 93.52% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>54,260 B</code> &middot;
+    <a href="../workbench/?slug=ADVE-r0-3b430b6ca1d5a949">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/ADVE-r0-3b430b6ca1d5a949.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/ADVE-r0-3b430b6ca1d5a949.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/ADVE-r0-3b430b6ca1d5a949.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/ADVE-r0-3b430b6ca1d5a949.svg" alt="ROM coverage heatmap for ADVE-r0-3b430b6ca1d5a949" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>193,076 B</td><td class='num'>4.60%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,571,100 B</td><td class='num'>85.14%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>158,141 B</td><td class='num'>3.77%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>261,231 B</td><td class='num'>6.23%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/ADVE-r0-3b430b6ca1d5a949-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/ADVE-r0-3b430b6ca1d5a949-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    ADVE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>45</strong> streams &middot; RLE (<code>0x30</code>): <strong>2,765</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>24 tables (5 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V120</code></dd><dt>VRAM / Palette Snapshot</dt><dd>1,460 non-zero 8&times;8 tiles &middot; 17 palettes &middot; Direct ROM matches: <strong>159</strong> VRAM blocks, <strong>0</strong> palette blocks</dd></dl><div class='gallery'><figure><img src='../assets/vram-sheets/ADVE-r0-3b430b6ca1d5a949-vram.png' alt='VRAM 4bpp tile sheet' style='width:256px;height:256px;image-rendering:pixelated' loading='lazy'><figcaption>VRAM 4bpp Tile Sheet</figcaption></figure></div>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/ADVE-r0-3b430b6ca1d5a949.asset-map.json.gz" download>Download ADVE-r0-3b430b6ca1d5a949.asset-map.json.gz (208,471 B (203.6 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 19.24% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">752,586 B (734.9 KiB) (17.94%)</td><td class="num">2,667</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">54,260 B (53.0 KiB) (1.29%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,387,458 B (3.23 MiB) (80.76%)</td><td class="num">1,997</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">4,665</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>19.24%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,680 / 4,665 (57.45%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-rle</code> (2,300 &middot; 647,628 B (632.4 KiB)) &middot; <code>gfx.gba-palette</code> (313 &middot; 91,136 B (89.0 KiB)) &middot; <code>compress.bios-lz77</code> (51 &middot; 10,046 B (9.8 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 3,128 B (3.1 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 456 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0033669C</code></td><td class='num'>771,440 B (753.4 KiB)</td><td class='num'><code>5.641</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x002DCA32</code></td><td class='num'>364,594 B (356.0 KiB)</td><td class='num'><code>6.051</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00055EF4</code></td><td class='num'>171,468 B (167.4 KiB)</td><td class='num'><code>7.014</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00129708</code></td><td class='num'>98,540 B (96.2 KiB)</td><td class='num'><code>3.674</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001F2DB4</code></td><td class='num'>96,132 B (93.9 KiB)</td><td class='num'><code>2.270</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk ADVE-r0-3b430b6ca1d5a949.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba ADVE-r0-3b430b6ca1d5a949.asset-map.json
-gbakit assets export rom.gba --asset-map ADVE-r0-3b430b6ca1d5a949.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

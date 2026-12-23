@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>3a097b1fdcb6d68802e623d73456f7a94b0f5436e5d492168699577b5e214382</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-011'><code>comm-011</code></a> (32 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/ASTC-r0-3a097b1fdcb6d688-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/ASTC-r0-3a097b1fdcb6d688-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +89,6 @@ gbakit save fix    ASTC damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>ASTJ</code> (<code>ASTJ-r0-b606b80bd68edf8d</code>, header family <code>AST</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/ASTJ-r0-b606b80bd68edf8d.asset-map.json.gz" download>Download ASTJ-r0-b606b80bd68edf8d.asset-map.json.gz (200,412 B (195.7 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 30.49% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,375,421 B (1.31 MiB) (16.40%)</td><td class="num">1,902</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">1,182,416 B (1.13 MiB) (14.10%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">5,830,771 B (5.56 MiB) (69.51%)</td><td class="num">1,686</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">3,589</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>30.49%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,970 / 3,589 (54.89%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-rle</code> (209 &middot; 724,105 B (707.1 KiB)) &middot; <code>compress.bios-lz77</code> (609 &middot; 532,036 B (519.6 KiB)) &middot; <code>gfx.gba-palette</code> (1,082 &middot; 118,144 B (115.4 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 944 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x004F5C1D</code></td><td class='num'>2,005,267 B (1.91 MiB)</td><td class='num'><code>6.093</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000880A8</code></td><td class='num'>294,708 B (287.8 KiB)</td><td class='num'><code>7.482</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001B0124</code></td><td class='num'>205,816 B (201.0 KiB)</td><td class='num'><code>6.704</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001E2B4C</code></td><td class='num'>162,236 B (158.4 KiB)</td><td class='num'><code>6.877</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00131B40</code></td><td class='num'>137,516 B (134.3 KiB)</td><td class='num'><code>6.109</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk ASTJ-r0-b606b80bd68edf8d.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba ASTJ-r0-b606b80bd68edf8d.asset-map.json
-gbakit assets export rom.gba --asset-map ASTJ-r0-b606b80bd68edf8d.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

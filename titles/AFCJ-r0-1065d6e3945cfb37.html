@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>1065d6e3945cfb3752176c5e418d543dd8d44146105124324cf5c7b63222b395</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-062'><code>comm-062</code></a> (2 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Rockman &amp; Forte (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AFCJ</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>capcom</td><th>Save Schema</th><td>EEPROM 64K (<code>afcj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>3,259 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>99.1% accounted (87.1% typed, 0.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AFCJ-r0-1065d6e3945cfb37">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AFCJ-r0-1065d6e3945cfb37.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AFCJ-r0-1065d6e3945cfb37.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.14% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>644,764 B</code> &middot;
+    <a href="../workbench/?slug=AFCJ-r0-1065d6e3945cfb37">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AFCJ-r0-1065d6e3945cfb37.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AFCJ-r0-1065d6e3945cfb37.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AFCJ-r0-1065d6e3945cfb37.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AFCJ-r0-1065d6e3945cfb37.svg" alt="ROM coverage heatmap for AFCJ-r0-1065d6e3945cfb37" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>358,071 B</td><td class='num'>4.27%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,306,531 B</td><td class='num'>87.10%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>651,593 B</td><td class='num'>7.77%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>68,555 B</td><td class='num'>0.82%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AFCJ-r0-1065d6e3945cfb37-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AFCJ-r0-1065d6e3945cfb37-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify AFCJ</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/AFCJ/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/AFCJ/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -100,33 +129,6 @@ gbakit save fix    AFCJ damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>52 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AFCJ-r0-1065d6e3945cfb37.asset-map.json.gz" download>Download AFCJ-r0-1065d6e3945cfb37.asset-map.json.gz (98,477 B (96.2 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 11.06% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">282,802 B (276.2 KiB) (3.37%)</td><td class="num">1,074</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">644,764 B (629.7 KiB) (7.69%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">7,461,042 B (7.12 MiB) (88.94%)</td><td class="num">1,048</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,123</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>11.06%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,089 / 2,123 (51.30%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,068 &middot; 204,576 B (199.8 KiB)) &middot; <code>compress.bios-huffman</code> (4 &middot; 74,962 B (73.2 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 3,072 B (3.0 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x004EFFF0</code></td><td class='num'>2,566,516 B (2.45 MiB)</td><td class='num'><code>6.408</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00140A14</code></td><td class='num'>915,964 B (894.5 KiB)</td><td class='num'><code>6.195</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00252E50</code></td><td class='num'>580,260 B (566.7 KiB)</td><td class='num'><code>6.608</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00317F8C</code></td><td class='num'>335,996 B (328.1 KiB)</td><td class='num'><code>6.146</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004487C8</code></td><td class='num'>330,132 B (322.4 KiB)</td><td class='num'><code>6.790</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AFCJ-r0-1065d6e3945cfb37.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AFCJ-r0-1065d6e3945cfb37.asset-map.json
-gbakit assets export rom.gba --asset-map AFCJ-r0-1065d6e3945cfb37.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

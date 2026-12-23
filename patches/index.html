@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -34,14 +38,14 @@
 
 <div class="callout">
   <strong>Unlock directly using <a href="../gbakit/index.html"><code>gbakit</code></a>:</strong>
-  <pre><code># Built-in automatic debug menu unlocker (88 games embedded):
+  <pre><code># Built-in automatic debug menu unlocker (90 games embedded):
 gbakit patch debug-menu mygame.gba
 
 # Or apply external IPS micro-patch:
 gbakit patch apply AF5E-debug.ips original.gba patched-debug.gba</code></pre>
 </div>
 
-<h2>Verified Debug Menu Re-Enablement Patches (88 Titles)</h2>
+<h2>Verified Debug Menu Re-Enablement Patches (90 Titles)</h2>
 <p class="meta">Minimal clean-room <code>.ips</code> micro-patches (15–30 bytes) that bypass debug flags or scene dispatchers to activate dormant developer test suites.</p>
 
 <div class="card" style="margin-bottom:1.25rem">
@@ -112,6 +116,16 @@ gbakit patch apply AF5E-debug.ips original.gba patched-debug.gba</code></pre>
   <p><a class="btn" href="../assets/patches/A8LJ-r0-a0f2ec393d391ab7/A8LJ-debug.ips" download>Download A8LJ-debug.ips</a> <a class="btn btn-secondary" href="../titles/A8LJ-r0-a0f2ec393d391ab7.html">View Game Page</a></p>
   <pre><code>gbakit patch debug-menu A8LJ.gba   # or: gbakit patch apply A8LJ-debug.ips original.gba debug.gba</code></pre>
   <div class="gallery"><figure><img src='../assets/patches/A8LJ-r0-a0f2ec393d391ab7/boot-patched.png' alt='BB Ball (Japan) debug menu' loading='lazy'><figcaption>Re-Enabled Debug Menu</figcaption></figure><figure><img src='../assets/patches/A8LJ-r0-a0f2ec393d391ab7/after-input.png' alt='BB Ball (Japan) after input' loading='lazy'><figcaption>After D-Pad / A Input</figcaption></figure></div>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem">
+  <h2 style="margin-top:0;border:none;padding:0"><a href="../titles/AH5J-r0-e3a06c5f35d663cb.html">Beast Shooter - Mezase Beast King! (Japan)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-slate'>🛠️ Developer Suite</span></h2>
+  <p class="meta">Code: <code>AH5J</code> &middot; Delta: <strong>24 B</strong> (42 B <code>.ips</code>) &middot; Target: <code>0x0800811C</code> &middot; Hook: <code>thumb_bl_ewram_script_patch</code></p>
+  <p>Hook AgbMain script-0 loader call at 0x08018c92 (bl 0x0800811c -&gt; bl 0x083fff00) to flip decompressed LZ77 script-0 byte 8 (&#x27;1==1&#x27; -&gt; &#x27;1==0&#x27;) in EWRAM (0x02016008), bypassing the retail title loop into the 8-item developer debug launcher</p>
+  <p class="meta"><strong>Activation Inputs:</strong> <span class='kbd'>DOWN</span> <span class='kbd'>DOWN</span> <span class='kbd'>DOWN</span> <span class='kbd'>A</span></p>
+  <p><a class="btn" href="../assets/patches/AH5J-r0-e3a06c5f35d663cb/AH5J-debug.ips" download>Download AH5J-debug.ips</a> <a class="btn btn-secondary" href="../titles/AH5J-r0-e3a06c5f35d663cb.html">View Game Page</a></p>
+  <pre><code>gbakit patch debug-menu AH5J.gba   # or: gbakit patch apply AH5J-debug.ips original.gba debug.gba</code></pre>
+  <div class="gallery"><figure><img src='../assets/patches/AH5J-r0-e3a06c5f35d663cb/boot-patched.png' alt='Beast Shooter - Mezase Beast King! (Japan) debug menu' loading='lazy'><figcaption>Re-Enabled Debug Menu</figcaption></figure><figure><img src='../assets/patches/AH5J-r0-e3a06c5f35d663cb/after-input.png' alt='Beast Shooter - Mezase Beast King! (Japan) after input' loading='lazy'><figcaption>After D-Pad / A Input</figcaption></figure></div>
 </div>
 
 <div class="card" style="margin-bottom:1.25rem">
@@ -657,7 +671,7 @@ gbakit patch apply AF5E-debug.ips original.gba patched-debug.gba</code></pre>
 <div class="card" style="margin-bottom:1.25rem">
   <h2 style="margin-top:0;border:none;padding:0"><a href="../titles/AORJ-r0-0e9997636409c477.html">Oriental Blue - Ao no Tengai (Japan)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-slate'>🛠️ Developer Suite</span></h2>
   <p class="meta">Code: <code>AORJ</code> &middot; Delta: <strong>14 B</strong> (42 B <code>.ips</code>) &middot; Target: <code>0x08074FEC</code> &middot; Hook: <code>thumb_bl_redirect</code></p>
-  <p>Redirect boot thread BL at 0x08000b92 to FUN_08074fec (5-entry AGB Sample DEBUG MENU), NOP debug-text guard at 0x0807517e, and NOP AgbMain DISPCNT/PRAM overrides at 0x0807361a/0x08073626</p>
+  <p>Redirect boot thread BL at 0x08000b92 to 0x08074FEC (5-entry AGB Sample DEBUG MENU), NOP debug-text guard at 0x0807517e, and NOP AgbMain DISPCNT/PRAM overrides at 0x0807361a/0x08073626</p>
   <p class="meta"><strong>Activation Inputs:</strong> <span class='kbd'>DOWN</span> <span class='kbd'>DOWN</span> <span class='kbd'>A</span></p>
   <p><a class="btn" href="../assets/patches/AORJ-r0-0e9997636409c477/AORJ-debug.ips" download>Download AORJ-debug.ips</a> <a class="btn btn-secondary" href="../titles/AORJ-r0-0e9997636409c477.html">View Game Page</a></p>
   <pre><code>gbakit patch debug-menu AORJ.gba   # or: gbakit patch apply AORJ-debug.ips original.gba debug.gba</code></pre>
@@ -732,6 +746,16 @@ gbakit patch apply AF5E-debug.ips original.gba patched-debug.gba</code></pre>
   <p><a class="btn" href="../assets/patches/ASMJ-r0-9b7e8e8506fb3b18/ASMJ-debug.ips" download>Download ASMJ-debug.ips</a> <a class="btn btn-secondary" href="../titles/ASMJ-r0-9b7e8e8506fb3b18.html">View Game Page</a></p>
   <pre><code>gbakit patch debug-menu ASMJ.gba   # or: gbakit patch apply ASMJ-debug.ips original.gba debug.gba</code></pre>
   <div class="gallery"><figure><img src='../assets/patches/ASMJ-r0-9b7e8e8506fb3b18/boot-patched.png' alt='Saibara Rieko no Dendou Mahjong (Japan) debug menu' loading='lazy'><figcaption>Re-Enabled Debug Menu</figcaption></figure><figure><img src='../assets/patches/ASMJ-r0-9b7e8e8506fb3b18/after-input.png' alt='Saibara Rieko no Dendou Mahjong (Japan) after input' loading='lazy'><figcaption>After D-Pad / A Input</figcaption></figure></div>
+</div>
+
+<div class="card" style="margin-bottom:1.25rem">
+  <h2 style="margin-top:0;border:none;padding:0"><a href="../titles/AECJ-r0-4705f189ccaf037f.html">Samurai Evolution - Oukoku Geist (Japan)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-amber'>💾 Flag / Memory</span></h2>
+  <p class="meta">Code: <code>AECJ</code> &middot; Delta: <strong>32 B</strong> (55 B <code>.ips</code>) &middot; Target: <code>0x0800803C</code> &middot; Hook: <code>thumb_bl_ewram_script_patch</code></p>
+  <p>Redirect script_table[2] at 0x08057404 (0x08276100 -&gt; 0x082dbe58, script 137) and hook 0x0800803C LZ77 call at 0x08008086 (bl 0x083fff00) to flip EWRAM debug-flag gate &#x27;#988==1&#x27; -&gt; &#x27;#988==0&#x27; at 0x0201580c, opening Ending Branch Select (Debug)</p>
+  <p class="meta"><strong>Activation Inputs:</strong> <span class='kbd'>START</span> <span class='kbd'>DOWN</span></p>
+  <p><a class="btn" href="../assets/patches/AECJ-r0-4705f189ccaf037f/AECJ-debug.ips" download>Download AECJ-debug.ips</a> <a class="btn btn-secondary" href="../titles/AECJ-r0-4705f189ccaf037f.html">View Game Page</a></p>
+  <pre><code>gbakit patch debug-menu AECJ.gba   # or: gbakit patch apply AECJ-debug.ips original.gba debug.gba</code></pre>
+  <div class="gallery"><figure><img src='../assets/patches/AECJ-r0-4705f189ccaf037f/boot-patched.png' alt='Samurai Evolution - Oukoku Geist (Japan) debug menu' loading='lazy'><figcaption>Re-Enabled Debug Menu</figcaption></figure><figure><img src='../assets/patches/AECJ-r0-4705f189ccaf037f/after-input.png' alt='Samurai Evolution - Oukoku Geist (Japan) after input' loading='lazy'><figcaption>After D-Pad / A Input</figcaption></figure></div>
 </div>
 
 <div class="card" style="margin-bottom:1.25rem">
@@ -867,7 +891,7 @@ gbakit patch apply AF5E-debug.ips original.gba patched-debug.gba</code></pre>
 <div class="card" style="margin-bottom:1.25rem">
   <h2 style="margin-top:0;border:none;padding:0"><a href="../titles/AZQE-r0-c5e7ac2ffdaa46ab.html">Treasure Planet (USA)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-blue'>🗺️ Stage Select</span></h2>
   <p class="meta">Code: <code>AZQE</code> &middot; Delta: <strong>16 B</strong> (29 B <code>.ips</code>) &middot; Target: <code>0x0801C3E4</code> &middot; Hook: <code>state_table_redirect</code></p>
-  <p>Redirect 16-byte game-state table[0] at 0x080ea2e8 to unreachable state[3] (0x080ea318) to boot into hidden 3-tier Theme Select -&gt; Level Select -&gt; Room Select debug menu (FUN_0801c3e4)</p>
+  <p>Redirect 16-byte game-state table[0] at 0x080ea2e8 to unreachable state[3] (0x080ea318) to boot into hidden 3-tier Theme Select -&gt; Level Select -&gt; Room Select debug menu (0x0801C3E4)</p>
   <p class="meta"><strong>Activation Inputs:</strong> <span class='kbd'>START</span> <span class='kbd'>DOWN</span> <span class='kbd'>A</span></p>
   <p><a class="btn" href="../assets/patches/AZQE-r0-c5e7ac2ffdaa46ab/AZQE-debug.ips" download>Download AZQE-debug.ips</a> <a class="btn btn-secondary" href="../titles/AZQE-r0-c5e7ac2ffdaa46ab.html">View Game Page</a></p>
   <pre><code>gbakit patch debug-menu AZQE.gba   # or: gbakit patch apply AZQE-debug.ips original.gba debug.gba</code></pre>
@@ -917,7 +941,7 @@ gbakit patch apply AF5E-debug.ips original.gba patched-debug.gba</code></pre>
 <div class="card" style="margin-bottom:1.25rem">
   <h2 style="margin-top:0;border:none;padding:0"><a href="../titles/BYUE-r0-27cf19eaced550f3.html">Yggdra Union - We&#x27;ll Never Fight Alone (USA)</a> <span class="badge badge-emerald">Interactive Verified</span> <span class='badge badge-slate'>🛠️ Developer Suite</span></h2>
   <p class="meta">Code: <code>BYUE</code> &middot; Delta: <strong>12 B</strong> (25 B <code>.ips</code>) &middot; Target: <code>0x08005C04</code> &middot; Hook: <code>mode_table_redirect</code></p>
-  <p>Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (FUN_08005c04/FUN_08005e68/FUN_08006d28) for live Character/BGM/Effect/Event debug tester</p>
+  <p>Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (0x08005C04/0x08005E68/0x08006D28) for live Character/BGM/Effect/Event debug tester</p>
   <p class="meta"><strong>Activation Inputs:</strong> <span class='kbd'>START</span> <span class='kbd'>DOWN</span> <span class='kbd'>RIGHT</span></p>
   <p><a class="btn" href="../assets/patches/BYUE-r0-27cf19eaced550f3/BYUE-debug.ips" download>Download BYUE-debug.ips</a> <a class="btn btn-secondary" href="../titles/BYUE-r0-27cf19eaced550f3.html">View Game Page</a></p>
   <pre><code>gbakit patch debug-menu BYUE.gba   # or: gbakit patch apply BYUE-debug.ips original.gba debug.gba</code></pre>

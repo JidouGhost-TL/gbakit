@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghidra GBA Guide (ghidra-gba v0.3.0) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Ghidra Reverse-Engineering Guide (<code>ghidra-gba v0.3.0</code>)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Ghidra-Hardware-MMIO.html'>Hardware MMIO</a></strong> · <strong><a href='How-To-Map-a-ROM.html'>How to Map a ROM</a></strong> · <strong><a href='How-To-Mod-Code.html'>How to Mod Code</a></strong> · <strong><a href='https://github.com/JidouGhost-TL/ghidra-gba'><code>ghidra-gba</code> Repo ↗</a></strong></blockquote>
+<p>Set up and use <strong><a href='https://github.com/JidouGhost-TL/ghidra-gba'><code>ghidra-gba</code> <code>v0.3.0</code> ↗</a></strong> on <strong>Ghidra 12.1.3</strong> to load GBA cartridge ROMs with full memory-map and MMIO register labels, import <code>gbakit</code> asset maps so Ghidra never mis-disassembles graphics/audio as code, recover callback tables, annotate ARM/Thumb BIOS SWIs and M4A sound routines, and seed execution evidence from CDL traces.</p>
+<hr>
+<h2>1. Requirements &amp; Installation</h2>
+<ul><li><strong>Ghidra <code>12.1.3</code></strong></li><li><strong>JDK <code>21</code></strong></li></ul>
+<h3>Build &amp; Install the Extension <code>.zip</code></h3>
+<ol><li>Build from source (or download the prebuilt <code>.zip</code> from <strong><a href='https://github.com/JidouGhost-TL/ghidra-gba/releases'><code>ghidra-gba</code> Releases ↗</a></strong>):</li></ol>
+<pre><code>   git clone https://github.com/JidouGhost-TL/ghidra-gba.git
+   cd ghidra-gba
+   GHIDRA_INSTALL_DIR=/path/to/ghidra_12.1.3_PUBLIC ./build.sh buildExtension test</code></pre>
+<p>The extension archive is written to <code>dist/ghidra_12.1.3_PUBLIC_*_ghidra-gba.zip</code>.</p>
+<ol><li>Open Ghidra and go to <strong>File → Install Extensions…</strong>.</li><li>Click <strong>+</strong> (Add Extension), select the built <code>*_ghidra-gba.zip</code>, check the box next to <strong><code>ghidra-gba</code></strong>, and <strong>restart Ghidra</strong>.</li></ol>
+<hr>
+<h2>2. Importing a GBA ROM (<code>GbaRomLoader</code>)</h2>
+<p>Drag and drop any unzipped <code>.gba</code> ROM into your Ghidra project. <code>GbaRomLoader</code> auto-detects GBA cartridges via the 156-byte boot logo (<code>0x04..0x9F</code>), fixed byte <code>0x96</code> (<code>0xB2</code>), and <code>0xBD</code> header complement checksum, and selects <code>ARM:LE:32:v4t</code> automatically.</p>
+<h3>Memory Map &amp; Pre-Labeled Registers</h3>
+<p><code>GbaRomLoader</code> creates the complete GBA bus layout and pre-labels <strong>104 canonical GBA MMIO registers</strong> (see <strong><a href='Ghidra-Hardware-MMIO.html'>Hardware MMIO</a></strong>):</p>
+<table><thead><tr><th>Block</th><th>Base Address</th><th>Size</th><th>Permissions</th><th>Purpose</th></tr></thead><tbody><tr><td><code>EWRAM</code></td><td><code>0x02000000</code></td><td><code>256 KiB</code></td><td><code>RWX</code></td><td>External Work RAM (also MultiBoot target)</td></tr><tr><td><code>IWRAM</code></td><td><code>0x03000000</code></td><td><code>32 KiB</code></td><td><code>RWX</code></td><td>Fast 32-bit Internal Work RAM (stack, ARM mixers, IRQ handlers)</td></tr><tr><td><code>IO_MMIO</code></td><td><code>0x04000000</code></td><td><code>1 KiB</code></td><td><code>RW</code> (volatile)</td><td>104 labeled PPU, DMA, Timer, Sound, SIO, Keypad, and Interrupt registers</td></tr><tr><td><code>PALETTE_RAM</code></td><td><code>0x05000000</code></td><td><code>1 KiB</code></td><td><code>RW</code></td><td>512 BGR555 colors (BG + OBJ)</td></tr><tr><td><code>VRAM</code></td><td><code>0x06000000</code></td><td><code>96 KiB</code></td><td><code>RW</code></td><td>BG tiles/maps (<code>64 KiB</code>) + OBJ tiles (<code>32 KiB</code>)</td></tr><tr><td><code>OAM</code></td><td><code>0x07000000</code></td><td><code>1 KiB</code></td><td><code>RW</code></td><td>128 hardware sprites + 32 affine matrices</td></tr><tr><td><code>ROM</code></td><td><code>0x08000000</code></td><td>ROM size (up to <code>32 MiB</code>)</td><td><code>RX</code></td><td>Cartridge ROM (Wait State 0); primary ARM <code>crt0</code> seeded at <code>0x08000000</code> (<code>gba_rom_entry</code>) plus 64 KiB-aligned multi-cart secondary <code>crt0</code> entries</td></tr><tr><td><code>SRAM</code></td><td><code>0x0E000000</code></td><td><code>64 KiB</code></td><td><code>RW</code></td><td>Cartridge battery-backed SRAM window</td></tr></tbody></table>
+<hr>
+<h2>3. Built-In Analyzers (<code>v0.3.0</code>)</h2>
+<p>Once imported, Auto-Analysis runs <code>ghidra-gba</code>&#x27;s clean-room analyzer suite:</p>
+<ul><li><strong><code>GbaAssetMapAnalyzer</code> &amp; <code>ImportGbaAssetMapScript.java</code>:</strong> Imports <code>gbakit</code> <code>.asset-map.json</code> or <code>.asset-map.json.gz</code> files (<code>formatkit.asset-map.v1</code>), maps ROM offsets to <code>0x08000000 + offset</code>, creates <code>asset_&lt;format&gt;_&lt;offset&gt;</code> symbols and plate comments, and types non-code asset ranges as byte arrays (clearing bogus speculative disassembly so Ghidra does not mistake compressed graphics, palettes, or audio banks for code).</li><li><strong><code>GbaCallbackTableAnalyzer</code>:</strong> Scans unanalyzed 4-byte-aligned ROM data (skipping header, existing code, padding, and annotated <code>gbakit</code> non-code assets) for contiguous runs of <code>&gt;= 4</code> valid ROM code pointers targeting validated Thumb (<code>PUSH {..., lr}</code>) or ARM (<code>STMFD sp!, {..., lr}</code>) function prologues, labeling them <code>cb_table_&lt;addr&gt;</code> and creating functions at newly discovered callback targets.</li><li><strong><code>GbaBiosSwiAnalyzer</code> &amp; <code>GbaRuntimeLibraryAnalyzer</code>:</strong> Annotates all canonical ARM and Thumb BIOS <code>swi</code>/<code>svc</code> calls (<code>0x00</code> <code>SoftReset</code> .. <code>0x2A</code> <code>SoundGetJumpList</code>, including <code>VBlankIntrWait</code>, <code>CpuSet</code>, <code>CpuFastSet</code>, <code>LZ77UnCompWram</code>/<code>Vram</code>, <code>HuffUnComp</code>, <code>RLUnCompWram</code>/<code>Vram</code>) and auto-labels <code>libagbsyscall.a</code> Thumb/ARM interworking veneers, <code>libgcc</code> div/mod, <code>newlib</code> <code>memcpy</code>/<code>memset</code>, and ARM ADS <code>__rt_*</code> helpers.</li><li><strong><code>GbaSoundEngineAnalyzer</code>:</strong> Detects 4-byte-aligned M4A/Sappy <code>&quot;Smsh&quot;</code> (<code>0x68736D53</code>) <code>SoundInfo.ident</code> markers, labels <code>SOUND_INFO_PTR</code> (<code>0x03007FF0</code>), and classifies referencing routines (<code>m4aSoundMain</code>, <code>m4aSoundVSync</code>, <code>m4aSoundInit</code>, <code>m4aSoundVSyncOff</code>, <code>m4aSoundVSyncOn</code>) with zero false positives.</li><li><strong>Compiler-tuned Thumb Analyzers:</strong></li><li><code>GbaThumbSwitchAnalyzer</code>: Recovers <code>agbcc</code>/GCC 2.95, GCC 3.x, and ARM ADS/SDT inline Thumb switch tables with bounds checking.</li><li><code>GbaVeneerAnalyzer</code>: Labels GCC <code>__call_via_rX</code> indirect-call veneers and resolves SN Systems ProDG Thumb long-branch veneers.</li><li><code>GbaO0FrameAnalyzer</code>: Recognizes unoptimized <code>-O0</code> Thumb frame-pointer prologues (<code>push {r7, lr}; mov r7, sp</code>).</li><li><strong><code>GbaCdlSeedAnalyzer</code> &amp; <code>SeedGbaCdlScript.java</code>:</strong> Two-pass ARM/Thumb (<code>TMode</code>) execution-evidence seeder supporting TSV PC lists (<code>address_hex \t arm|thumb [\t label]</code>) and <code>.cdl</code> / <code>.cdl.gz</code> bitmasks (<code>CDL_CODE=0x01</code>, stripping optional 9-byte <code>CDLv2</code> headers) while skipping <code>&gt;= 64 B</code> <code>0x00</code>/<code>0xFF</code> padding runs.</li></ul>
+<hr>
+<h2>4. Combining <code>gbakit</code> Asset Maps + CDL Seeds in Ghidra</h2>
+<h3>In the GUI</h3>
+<ol><li>Generate (or download from the <strong><a href='AI-Agents-and-Skills.html'>Public JSON API</a></strong>) an asset map for your ROM:</li></ol>
+<pre><code>   gbakit map generate game.gba --with-code-refs -o game.asset-map.json --force</code></pre>
+<ol><li>Before clicking <strong>Analyze</strong> in Ghidra&#x27;s Auto-Analysis dialog:</li></ol>
+<ul><li>Under <strong>GBA gbakit Asset-Map Importer</strong>, point to <code>game.asset-map.json</code> (or <code>.json.gz</code>).</li><li><em>(Optional)</em> Under <strong>GBA CDL/Trace Execution Evidence</strong>, point to your <code>.cdl</code>, <code>.cdl.gz</code>, or <code>.tsv</code> trace file.</li></ul>
+<ol><li>Click <strong>Analyze</strong>. Ghidra marks all mapped graphics, audio, and tables as data first, seeds executed ARM/Thumb code from your CDL, and discovers callback tables and switch dispatchers cleanly.</li></ol>
+<h3>Headless Analysis &amp; Decompilation Export</h3>
+<p>Run <code>analyzeHeadless</code> with <code>ImportGbaAssetMapScript.java</code>, <code>SeedGbaCdlScript.java</code>, and <code>ExportGbaDecomp.java</code> (which clips <code>&gt;= 64 B</code> <code>0x00</code>/<code>0xFF</code> padding slides before exporting <code>functions.tsv</code> and <code>decompiled.c.gz</code>):</p>
+<pre><code>export GHIDRA_INSTALL_DIR=/path/to/ghidra_12.1.3_PUBLIC
+export GHIDRA_HEADLESS_MAXMEM=4G
+
+&quot;$GHIDRA_INSTALL_DIR/support/analyzeHeadless&quot; /path/to/proj_dir my_gba_project \
+  -import game.gba \
+  -preScript ImportGbaAssetMapScript.java game.asset-map.json.gz \
+  -preScript SeedGbaCdlScript.java game.cdl.gz \
+  -postScript ExportGbaDecomp.java out/decompiled.c.gz out/decomp_meta.json 15 240 out/functions.tsv</code></pre>
+<blockquote><strong>Heap note (Ghidra 12.1.3):</strong> Always set <strong><code>GHIDRA_HEADLESS_MAXMEM=4G</code></strong> (not <code>MAXMEM</code>) when analyzing 16–32 MiB GBA ROMs so <code>analyzeHeadless</code> does not fall back to a 2 GiB heap.</blockquote>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Ghidra-Hardware-MMIO.html'>Hardware MMIO</a></strong> — complete table of the 104 pre-labeled GBA registers</li><li><strong><a href='How-To-Map-a-ROM.html'>How to Map a ROM</a></strong> — build and merge <code>formatkit.asset-map.v1</code> files for Ghidra</li><li><strong><a href='How-To-Mod-Code.html'>How to Mod ARM7TDMI / Thumb-1 Code</a></strong> — turn Ghidra findings into byte-guarded <code>code_mods</code> and <code>.bps</code> patches</li><li><strong><a href='https://github.com/JidouGhost-TL/ghidra-gba'><code>ghidra-gba</code> on GitHub ↗</a></strong> — source code, JUnit suite, and releases</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

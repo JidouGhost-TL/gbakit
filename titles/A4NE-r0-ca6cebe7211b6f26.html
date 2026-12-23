@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>ca6cebe7211b6f2693af210709f76222204bf9f7621dec08b30ca268117460dd</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-009'><code>comm-009</code></a> (51 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Harvest Moon - Friends of Mineral Town (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>A4NE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>natsume</td><th>Save Schema</th><td>SRAM 256K (<code>a4ne</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>6,952 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-rle, compress.tose-70</code></td><th>ROM Coverage</th><td>95.5% accounted (79.3% typed, 4.4% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=A4NE-r0-ca6cebe7211b6f26">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/A4NE-r0-ca6cebe7211b6f26.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/A4NE-r0-ca6cebe7211b6f26.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 95.53% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>671,164 B</code> &middot;
+    <a href="../workbench/?slug=A4NE-r0-ca6cebe7211b6f26">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/A4NE-r0-ca6cebe7211b6f26.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/A4NE-r0-ca6cebe7211b6f26.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/A4NE-r0-ca6cebe7211b6f26.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/A4NE-r0-ca6cebe7211b6f26.svg" alt="ROM coverage heatmap for A4NE-r0-ca6cebe7211b6f26" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>678,924 B</td><td class='num'>8.09%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>6,651,658 B</td><td class='num'>79.29%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>682,776 B</td><td class='num'>8.14%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>372,093 B</td><td class='num'>4.44%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify A4NE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/A4NE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/A4NE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -100,33 +129,6 @@ gbakit save fix    A4NE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>61 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V113</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/A4NE-r0-ca6cebe7211b6f26.asset-map.json.gz" download>Download A4NE-r0-ca6cebe7211b6f26.asset-map.json.gz (211,618 B (206.7 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 38.07% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,522,037 B (2.41 MiB) (30.07%)</td><td class="num">2,378</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">671,164 B (655.4 KiB) (8.00%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">5,195,407 B (4.95 MiB) (61.93%)</td><td class="num">1,843</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">4,222</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>38.07%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,424 / 4,222 (57.41%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>studio.riff-scr</code> (1,328 &middot; 2,410,853 B (2.30 MiB)) &middot; <code>gfx.gba-palette</code> (1,047 &middot; 100,224 B (97.9 KiB)) &middot; <code>compress.bios-rle</code> (1 &middot; 9,080 B (8.9 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,688 B (1.6 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x004F90CC</code></td><td class='num'>2,503,032 B (2.39 MiB)</td><td class='num'><code>6.211</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x0013B288</code></td><td class='num'>1,510,952 B (1.44 MiB)</td><td class='num'><code>6.674</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x0011031C</code></td><td class='num'>174,292 B (170.2 KiB)</td><td class='num'><code>3.777</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0005447C</code></td><td class='num'>143,568 B (140.2 KiB)</td><td class='num'><code>6.820</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000D3684</code></td><td class='num'>52,932 B (51.7 KiB)</td><td class='num'><code>6.618</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk A4NE-r0-ca6cebe7211b6f26.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba A4NE-r0-ca6cebe7211b6f26.asset-map.json
-gbakit assets export rom.gba --asset-map A4NE-r0-ca6cebe7211b6f26.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

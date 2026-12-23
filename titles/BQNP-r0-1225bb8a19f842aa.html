@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>1225bb8a19f842aa3f5b52ff124eb6710efa9b5a63944759e7877cb57edf0ca0</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-088'><code>comm-088</code></a> (2 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BQNP-r0-1225bb8a19f842aa-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BQNP-r0-1225bb8a19f842aa-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +89,6 @@ gbakit save fix    BQNP damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BQNE</code> (<code>BQNE-r0-c9f67fbf3853fd0d</code>, header family <code>BQN</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BQNE-r0-c9f67fbf3853fd0d.asset-map.json.gz" download>Download BQNE-r0-c9f67fbf3853fd0d.asset-map.json.gz (160,883 B (157.1 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 68.90% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,830,913 B (2.70 MiB) (33.75%)</td><td class="num">1,976</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">2,948,680 B (2.81 MiB) (35.15%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">2,609,015 B (2.49 MiB) (31.10%)</td><td class="num">1,625</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">3,602</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>68.90%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,072 / 3,602 (57.52%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (542 &middot; 2,671,585 B (2.55 MiB)) &middot; <code>gfx.gba-palette</code> (1,433 &middot; 159,136 B (155.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000BE2B4</code></td><td class='num'>1,364,880 B (1.30 MiB)</td><td class='num'><code>5.998</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x0023C308</code></td><td class='num'>114,712 B (112.0 KiB)</td><td class='num'><code>0.424</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0008561C</code></td><td class='num'>99,840 B (97.5 KiB)</td><td class='num'><code>1.050</code> bits/B</td><td class='num'>4</td></tr><tr><td><code>0x0006835C</code></td><td class='num'>97,936 B (95.6 KiB)</td><td class='num'><code>0.580</code> bits/B</td><td class='num'>4</td></tr><tr><td><code>0x0002C8CC</code></td><td class='num'>81,976 B (80.1 KiB)</td><td class='num'><code>2.739</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BQNE-r0-c9f67fbf3853fd0d.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BQNE-r0-c9f67fbf3853fd0d.asset-map.json
-gbakit assets export rom.gba --asset-map BQNE-r0-c9f67fbf3853fd0d.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>6d13e8c0be823b594d93e23179fb43324067790d53c9b9fd7bac9d89e99e7e00</code></dd>
   
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BFFP-r0-6d13e8c0be823b59-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BFFP-r0-6d13e8c0be823b59-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -61,7 +66,7 @@
 
 <h2>Battery Save Format Specification (Family Shared)</h2>
 <div class="callout">
-  This release shares its save architecture with canonical family reference <a href="../titles/BFFE-r0-6d13e8c0be823b59.html"><strong>Final Fantasy I &amp; II - Dawn of Souls (USA)</strong></a> (Family <code>BFF</code>).
+  This release shares its save architecture with canonical family reference <a href="../titles/BFFE-r0-bbafb77d2be577ca.html"><strong>Final Fantasy I &amp; II - Dawn of Souls (USA)</strong></a> (Family <code>BFF</code>).
 </div>
 <p><a class='btn' href='../saves/BFFE-r0-6d13e8c0be823b59.html'>Open Family Save Format Spec (BFFE)</a><a class='btn btn-secondary' href='../assets/formats/BFFE-r0-6d13e8c0be823b59/save-format.json' download>Download save-format.json</a></p>
 <dl class="kv">
@@ -85,33 +90,6 @@ gbakit save fix    BFFE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BFFE</code> (<code>BFFE-r0-bbafb77d2be577ca</code>, header family <code>BFF</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BFFE-r0-bbafb77d2be577ca.asset-map.json.gz" download>Download BFFE-r0-bbafb77d2be577ca.asset-map.json.gz (237,845 B (232.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 13.21% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,038,231 B (1013.9 KiB) (6.19%)</td><td class="num">2,098</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">1,177,760 B (1.12 MiB) (7.02%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">14,561,225 B (13.89 MiB) (86.79%)</td><td class="num">1,830</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">3,929</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>13.21%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,170 / 3,929 (55.23%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (401 &middot; 836,763 B (817.2 KiB)) &middot; <code>gfx.gba-palette</code> (1,694 &middot; 195,328 B (190.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 5,736 B (5.6 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 212 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x008D46C0</code></td><td class='num'>6,340,768 B (6.05 MiB)</td><td class='num'><code>7.125</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00426410</code></td><td class='num'>4,901,960 B (4.67 MiB)</td><td class='num'><code>7.289</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002F440C</code></td><td class='num'>166,148 B (162.3 KiB)</td><td class='num'><code>1.857</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002C4874</code></td><td class='num'>119,296 B (116.5 KiB)</td><td class='num'><code>1.713</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0018438C</code></td><td class='num'>88,400 B (86.3 KiB)</td><td class='num'><code>6.753</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BFFE-r0-bbafb77d2be577ca.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BFFE-r0-bbafb77d2be577ca.asset-map.json
-gbakit assets export rom.gba --asset-map BFFE-r0-bbafb77d2be577ca.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

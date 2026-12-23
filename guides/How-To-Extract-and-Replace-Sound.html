@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Extract &amp; Replace Sound — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>How to Extract, Synthesize &amp; Replace GBA Sound</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Audio-Engines.html'>Audio Engines (21 Engines)</a></strong> · <strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> · <strong><a href='GBAKit-CLI-Examples.html'>GBAKit CLI Examples</a></strong></blockquote>
+<p>Scan GBA ROMs across <strong>all 21 supported sound engines</strong>, export song sequences and 16-bit WAV audio, compile playable <strong>SoundFont 2 (<code>.sf2</code>)</strong> banks, and replace in-ROM audio samples across 5 PCM/ADPCM codecs with optional relocation into <code>0xFF</code> free space.</p>
+<blockquote><strong>Fastest option (no install):</strong> Open the <strong><a href='../workbench/'>Offline Browser Workbench ↗</a></strong> → <strong>6. Audio / BGM Player</strong> to drop any <code>.gba</code> ROM in your browser, play back discovered tracks via WebAssembly, and download <code>.wav</code> files immediately.</blockquote>
+<hr>
+<h2>1. Prerequisites</h2>
+<ul><li><strong><code>gbakit</code> CLI</strong> (<code>v0.2.9+</code>) installed from <strong><a href='https://github.com/JidouGhost-TL/gbakit/releases'>GitHub Releases ↗</a></strong> or built from source (see <strong><a href='Getting-Started.html'>Getting Started</a></strong>).</li><li>An uncompressed <code>.gba</code> ROM image.</li><li><em>(Optional)</em> A replacement mono <code>.wav</code> file if you plan to inject custom sound effects or voice clips in Step 5.</li></ul>
+<blockquote><strong><code>gbakit audio</code> vs. <code>gbakit sound</code>:</strong> - <strong><code>gbakit audio</code></strong> is the high-level <strong>21-engine</strong> pipeline: auto-detect engines (<code>scan</code>), export sequences/WAVs (<code>export</code>), compile SoundFont 2 banks (<code>soundfont</code>), and replace ROM samples (<code>replace</code>). - <strong><code>gbakit sound</code></strong> provides low-level single-offset utilities: dump a raw DirectSound PCM sample at a known offset (<code>sound wav</code>) or inspect a raw M4A song header (<code>sound m4a</code>).</blockquote>
+<hr>
+<h2>2. Scan a ROM&#x27;s Sound Engine(s) (<code>gbakit audio scan</code>)</h2>
+<p>Detect which of the <strong><a href='Audio-Engines.html'>21 GBA sound engines</a></strong> (Nintendo M4A/Sappy, Shin&#x27;en GAX, Factor 5 MusyX, Krawall, Konami KCE, Engine Software EIRE, Logik State, Southpaw, Rareware, Torus Games, etc.) a ROM uses:</p>
+<pre><code>gbakit audio scan game.gba --json</code></pre>
+<p>For multi-cartridges or titles that bundle a separate sound driver for menus/minigames, pass <code>--all</code> to report every detected engine in the ROM:</p>
+<pre><code>gbakit audio scan multicart.gba --all --json</code></pre>
+<p><code>audio scan</code> reports the detected engine ID, variant/revision, song table offset, and discovered song/sample counts.</p>
+<hr>
+<h2>3. Export Sequences &amp; WAV Audio (<code>gbakit audio export</code>)</h2>
+<p>Export discovered sequences (such as Standard MIDI <code>.mid</code> for M4A / R&amp;D1 Kaede / Cosmigo Sonix, or MOD/S3M for Krawall) and 16-bit PCM <code>.wav</code> files into an output directory:</p>
+<pre><code># Export all discovered songs/samples
+gbakit audio export game.gba -o audio-out/
+
+# Export a single song by ID
+gbakit audio export game.gba -o audio-out/ --song 1</code></pre>
+<hr>
+<h2>4. Compile a Playable SoundFont 2 (<code>.sf2</code>) (<code>gbakit audio soundfont</code>)</h2>
+<p>Compile a GBA ROM&#x27;s extracted DirectSound samples, loop points, and voicegroups directly into a standard <strong>SoundFont 2 (<code>.sf2</code>)</strong> instrument bank (works on M4A/Sappy and all other supported sound engines):</p>
+<pre><code>gbakit audio soundfont game.gba -o game.sf2 --json</code></pre>
+<p>You can load <code>game.sf2</code> directly into FluidSynth, Polyphone, MuseScore, FL Studio, or any DAW alongside exported <code>.mid</code> files to remix or re-render the soundtrack at full studio quality.</p>
+<hr>
+<h2>5. Replace an In-ROM Audio Sample (<code>gbakit audio replace</code>)</h2>
+<p>Replace a DirectSound sample or voice clip in a GBA ROM from a standard <code>.wav</code> file using <code>gbakit audio replace</code>:</p>
+<pre><code>gbakit audio replace game.gba \
+  --offset 0x456780 \
+  --wav custom-sfx.wav \
+  --codec pcm8 \
+  --rate 13379 \
+  --allow-relocate \
+  -o patched.gba --json</code></pre>
+<h3>Supported Codecs (<code>--codec</code>)</h3>
+<table><thead><tr><th>Codec Value</th><th>Format Description</th><th>Typical Engines</th></tr></thead><tbody><tr><td><code>pcm8</code></td><td>Signed 8-bit linear PCM (default)</td><td>Nintendo M4A/Sappy, GAX v1.99d, Krawall, MusyX, most DirectSound games</td></tr><tr><td><code>dpcm</code></td><td>4-bit quadratic delta PCM (2× compression)</td><td><em>Pokémon</em> Gen 3 (<code>PokemonGen3</code> M4A variant)</td></tr><tr><td><code>pcm8-unsigned</code></td><td>Unsigned 8-bit linear PCM</td><td>Shin&#x27;en GAX v3.01 / v3.05</td></tr><tr><td><code>ima-adpcm</code></td><td>Standard 4-bit IMA ADPCM</td><td>Studio streaming voice/SFX engines</td></tr><tr><td><code>ima-adpcm-arm</code></td><td>High-nibble-first ARM 4-bit IMA ADPCM</td><td>Logik State <code>GBAModPlay</code> and ARM ADPCM mixers</td></tr></tbody></table>
+<h3>Key Options</h3>
+<table><thead><tr><th>Flag</th><th>Description</th></tr></thead><tbody><tr><td><code>--offset &lt;OFF&gt;</code></td><td>ROM file offset (hex <code>0x...</code> or decimal) of the target sample header/data.</td></tr><tr><td><code>--wav &lt;IN_WAV&gt;</code></td><td>Replacement WAV file (automatically resampled/converted to the target codec).</td></tr><tr><td><code>--rate &lt;HZ&gt;</code></td><td>Override playback sample rate in Hz (for example, <code>13379</code> or <code>16000</code>).</td></tr><tr><td><code>--loop-start &lt;SAMPLES&gt;</code></td><td>Set loop-start point in samples for looping instruments or BGM clips.</td></tr><tr><td><code>--raw-capacity &lt;BYTES&gt;</code></td><td>Enforce a strict in-place byte capacity when replacing headerless raw PCM.</td></tr><tr><td><code>--allow-relocate</code></td><td>If the encoded sample exceeds the original slot, move it into <code>0xFF</code> free space and update <code>0x08xxxxxx</code> ROM pointers automatically.</td></tr></tbody></table>
+<p>After replacing audio, verify the AGB header checksum and export a distributable <code>.bps</code> patch:</p>
+<pre><code>gbakit checksum patched.gba --json
+gbakit patch create game.gba patched.gba -o custom-audio.bps --format bps</code></pre>
+<hr>
+<h2>6. Low-Level Single-Offset Utilities (<code>gbakit sound</code>)</h2>
+<p>When reverse-engineering an unmapped ROM or inspecting a specific M4A song header directly:</p>
+<pre><code># Dump a raw DirectSound sample at a known ROM offset to 16-bit WAV
+gbakit sound wav game.gba --offset 0x3A1200 -o sample.wav
+
+# Inspect a raw M4A/Sappy song header and track pointers
+gbakit sound m4a game.gba --song-header 0x694200</code></pre>
+<hr>
+<h2>Troubleshooting</h2>
+<table><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td><code>audio scan</code> reports <code>custom</code> or no engine</td><td>The ROM uses a one-off custom sound driver outside the 21 supported engines (about 6.5% of retail titles)</td><td>Use <code>gbakit sound wav</code> on known DirectSound DMA sample offsets, or inspect <code>REG_FIFO_A</code>/<code>REG_FIFO_B</code> DMA writes in <strong><a href='Ghidra-GBA-Guide.html'>Ghidra (<code>ghidra-gba</code>)</a></strong>.</td></tr><tr><td><code>audio replace</code> fails with capacity exceeded</td><td>New WAV sample is longer than the original ROM slot</td><td>Pass <code>--allow-relocate</code> (and expand the ROM first with <code>gbakit rom expand --next-pow2</code> if free space is tight), or lower <code>--rate</code>.</td></tr><tr><td>Replaced sample sounds pitched too high or too low</td><td>Sample rate mismatch between the WAV and the game&#x27;s M4A/DirectSound header</td><td>Pass <code>--rate &lt;HZ&gt;</code> matching the original sample&#x27;s native playback rate reported by <code>audio scan</code> / <code>sound m4a</code>.</td></tr></tbody></table>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Audio-Engines.html'>Audio Engines (21 Engines)</a></strong> — complete engine table and links to all 21 standalone Rust synth crates</li><li><strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> — play and export GBA music in your browser (Tab 6)</li><li><strong><a href='GBAKit-CLI-Examples.html'>GBAKit CLI Examples</a></strong> — real-game CLI recipes for <em>Pokémon</em>, <em>Golden Sun</em>, and more</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

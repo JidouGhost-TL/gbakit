@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>fe8256ea951832bf1518c8d2139921447d0f6b9413b95909e306a789108b5642</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-011'><code>comm-011</code></a> (32 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Shifting Gears - Road Trip (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>A6RE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_5Z</td><th>Save Schema</th><td>SRAM 256K (<code>a6re</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>8,186 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-huffman, compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>98.1% accounted (91.8% typed, 1.6% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=A6RE-r0-fe8256ea951832bf">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/A6RE-r0-fe8256ea951832bf.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/A6RE-r0-fe8256ea951832bf.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 98.10% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_B_MODERATE</code> &middot; Largest contiguous free run: <code>43,652 B</code> &middot;
+    <a href="../workbench/?slug=A6RE-r0-fe8256ea951832bf">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/A6RE-r0-fe8256ea951832bf.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/A6RE-r0-fe8256ea951832bf.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/A6RE-r0-fe8256ea951832bf.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/A6RE-r0-fe8256ea951832bf.svg" alt="ROM coverage heatmap for A6RE-r0-fe8256ea951832bf" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>208,480 B</td><td class='num'>4.97%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,850,739 B</td><td class='num'>91.81%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>55,296 B</td><td class='num'>1.32%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>66,826 B</td><td class='num'>1.59%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/A6RE-r0-fe8256ea951832bf-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/A6RE-r0-fe8256ea951832bf-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    A6RE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>1,904</strong> streams &middot; RLE (<code>0x30</code>): <strong>1,384</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>46 tables (19 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_F_V102</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/A6RE-r0-fe8256ea951832bf.asset-map.json.gz" download>Download A6RE-r0-fe8256ea951832bf.asset-map.json.gz (295,696 B (288.8 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 70.98% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,933,405 B (2.80 MiB) (69.94%)</td><td class="num">3,964</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">43,652 B (42.6 KiB) (1.04%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">1,217,247 B (1.16 MiB) (29.02%)</td><td class="num">2,786</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">6,751</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>70.98%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">4,008 / 6,751 (59.37%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (2,001 &middot; 1,750,662 B (1.67 MiB)) &middot; <code>compress.bios-rle</code> (1,536 &middot; 830,335 B (810.9 KiB)) &middot; <code>compress.bios-huffman</code> (236 &middot; 335,624 B (327.8 KiB)) &middot; <code>gfx.gba-palette</code> (189 &middot; 15,648 B (15.3 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 944 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00340330</code></td><td class='num'>741,964 B (724.6 KiB)</td><td class='num'><code>6.689</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00317229</code></td><td class='num'>167,255 B (163.3 KiB)</td><td class='num'><code>6.186</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000089EC</code></td><td class='num'>37,728 B (36.8 KiB)</td><td class='num'><code>6.610</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000174D0</code></td><td class='num'>37,420 B (36.5 KiB)</td><td class='num'><code>6.551</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00033124</code></td><td class='num'>35,704 B (34.9 KiB)</td><td class='num'><code>6.660</code> bits/B</td><td class='num'>1</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk A6RE-r0-fe8256ea951832bf.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba A6RE-r0-fe8256ea951832bf.asset-map.json
-gbakit assets export rom.gba --asset-map A6RE-r0-fe8256ea951832bf.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

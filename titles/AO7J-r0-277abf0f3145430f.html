@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>277abf0f3145430f572743248ee76d81f9a2bf65eae93cbbf3eeaeabcc3cf527</code></dd>
   
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; From TV Animation One Piece - Nanatsu-jima no Daihihou (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AO7J</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>banpresto</td><th>Save Schema</th><td>Built-in (<code>ao7j</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>33,378 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>97.3% accounted (92.8% typed, 2.7% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AO7J-r0-277abf0f3145430f">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AO7J-r0-277abf0f3145430f.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AO7J-r0-277abf0f3145430f.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.29% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>31,740 B</code> &middot;
+    <a href="../workbench/?slug=AO7J-r0-277abf0f3145430f">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AO7J-r0-277abf0f3145430f.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AO7J-r0-277abf0f3145430f.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AO7J-r0-277abf0f3145430f.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AO7J-r0-277abf0f3145430f.svg" alt="ROM coverage heatmap for AO7J-r0-277abf0f3145430f" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>297,166 B</td><td class='num'>3.54%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,784,359 B</td><td class='num'>92.80%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>79,405 B</td><td class='num'>0.95%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>225,030 B</td><td class='num'>2.68%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AO7J-r0-277abf0f3145430f-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AO7J-r0-277abf0f3145430f-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify AO7J</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/AO7J/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/AO7J/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -84,33 +113,6 @@ gbakit save fix    AO7J damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AO7J-r0-277abf0f3145430f.asset-map.json.gz" download>Download AO7J-r0-277abf0f3145430f.asset-map.json.gz (83,197 B (81.2 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.42% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">87,441 B (85.4 KiB) (1.04%)</td><td class="num">714</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">31,740 B (31.0 KiB) (0.38%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,269,427 B (7.89 MiB) (98.58%)</td><td class="num">664</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">1,379</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.42%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">755 / 1,379 (54.75%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (644 &middot; 47,968 B (46.8 KiB)) &middot; <code>compress.bios-lz77</code> (67 &middot; 33,579 B (32.8 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 4,254 B (4.2 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,448 B (1.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00313F28</code></td><td class='num'>1,180,956 B (1.13 MiB)</td><td class='num'><code>6.734</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x006669B8</code></td><td class='num'>562,760 B (549.6 KiB)</td><td class='num'><code>6.200</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0058F770</code></td><td class='num'>471,792 B (460.7 KiB)</td><td class='num'><code>7.343</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002A1F50</code></td><td class='num'>279,992 B (273.4 KiB)</td><td class='num'><code>7.256</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00604060</code></td><td class='num'>272,492 B (266.1 KiB)</td><td class='num'><code>6.832</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AO7J-r0-277abf0f3145430f.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AO7J-r0-277abf0f3145430f.asset-map.json
-gbakit assets export rom.gba --asset-map AO7J-r0-277abf0f3145430f.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

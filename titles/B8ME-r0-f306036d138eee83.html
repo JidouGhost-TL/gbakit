@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>f306036d138eee836a373e42b036087e18ddce3ef3dc318ffbd6bea82d7c224d</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+
 
 
 
@@ -75,33 +80,6 @@ gbakit save fix    B8ME damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>B8ME</code> (<code>B8ME-r0-9966220a787c51f6</code>, header family <code>B8M</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/B8ME-r0-9966220a787c51f6.asset-map.json.gz" download>Download B8ME-r0-9966220a787c51f6.asset-map.json.gz (292,360 B (285.5 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 22.81% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,680,257 B (1.60 MiB) (20.03%)</td><td class="num">3,004</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">233,112 B (227.6 KiB) (2.78%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">6,475,239 B (6.18 MiB) (77.19%)</td><td class="num">2,328</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">5,333</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>22.81%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,495 / 5,333 (46.78%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (788 &middot; 917,036 B (895.5 KiB)) &middot; <code>studio.plt-engine</code> (603 &middot; 598,182 B (584.2 KiB)) &middot; <code>gfx.gba-palette</code> (1,608 &middot; 75,456 B (73.7 KiB)) &middot; <code>compress.bios-rle</code> (1 &middot; 28,925 B (28.2 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 26,550 B (25.9 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 25,348 B (24.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 8,568 B (8.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x002D26D0</code></td><td class='num'>2,620,044 B (2.50 MiB)</td><td class='num'><code>7.351</code> bits/B</td><td class='num'>2</td></tr><tr><td><code>0x0064D86C</code></td><td class='num'>1,546,492 B (1.47 MiB)</td><td class='num'><code>7.088</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001B6454</code></td><td class='num'>1,138,552 B (1.09 MiB)</td><td class='num'><code>7.379</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00042C90</code></td><td class='num'>62,592 B (61.1 KiB)</td><td class='num'><code>5.819</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x00611F24</code></td><td class='num'>48,580 B (47.4 KiB)</td><td class='num'><code>5.138</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk B8ME-r0-9966220a787c51f6.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba B8ME-r0-9966220a787c51f6.asset-map.json
-gbakit assets export rom.gba --asset-map B8ME-r0-9966220a787c51f6.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

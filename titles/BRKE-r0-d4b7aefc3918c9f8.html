@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>d4b7aefc3918c9f801c84cfd1322c2cdbb9d13c2e3271b3c3f8f9927480f2633</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Megaman - Battle Network 5 - Team Colonel (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BRKE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>capcom</td><th>Save Schema</th><td>SRAM 256K (<code>brke</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>9,731 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>95.2% accounted (85.8% typed, 4.7% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BRKE-r0-d4b7aefc3918c9f8">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BRKE-r0-d4b7aefc3918c9f8.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BRKE-r0-d4b7aefc3918c9f8.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 95.17% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>45,156 B</code> &middot;
+    <a href="../workbench/?slug=BRKE-r0-d4b7aefc3918c9f8">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BRKE-r0-d4b7aefc3918c9f8.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BRKE-r0-d4b7aefc3918c9f8.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BRKE-r0-d4b7aefc3918c9f8.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BRKE-r0-d4b7aefc3918c9f8.svg" alt="ROM coverage heatmap for BRKE-r0-d4b7aefc3918c9f8" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>715,120 B</td><td class='num'>8.52%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,193,720 B</td><td class='num'>85.76%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>74,178 B</td><td class='num'>0.88%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>397,274 B</td><td class='num'>4.74%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify BRKE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/BRKE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/BRKE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -93,33 +122,6 @@ gbakit save fix    BRKE damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BRKE-r0-d4b7aefc3918c9f8.asset-map.json.gz" download>Download BRKE-r0-d4b7aefc3918c9f8.asset-map.json.gz (287,189 B (280.5 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 6.32% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">519,902 B (507.7 KiB) (6.20%)</td><td class="num">2,533</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">10,376 B (10.1 KiB) (0.12%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">7,858,330 B (7.49 MiB) (93.68%)</td><td class="num">2,315</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">4,849</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>6.32%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,614 / 4,849 (53.91%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (337 &middot; 294,230 B (287.3 KiB)) &middot; <code>gfx.gba-palette</code> (2,192 &middot; 217,504 B (212.4 KiB)) &middot; <code>compress.bios-huffman</code> (2 &middot; 5,000 B (4.9 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 2,976 B (2.9 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0055D0C4</code></td><td class='num'>407,100 B (397.6 KiB)</td><td class='num'><code>6.103</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x007A121F</code></td><td class='num'>378,201 B (369.3 KiB)</td><td class='num'><code>6.658</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x005C23B8</code></td><td class='num'>324,472 B (316.9 KiB)</td><td class='num'><code>6.194</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x006888A8</code></td><td class='num'>162,084 B (158.3 KiB)</td><td class='num'><code>5.841</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00157BFC</code></td><td class='num'>135,316 B (132.1 KiB)</td><td class='num'><code>6.508</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BRKE-r0-d4b7aefc3918c9f8.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BRKE-r0-d4b7aefc3918c9f8.asset-map.json
-gbakit assets export rom.gba --asset-map BRKE-r0-d4b7aefc3918c9f8.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

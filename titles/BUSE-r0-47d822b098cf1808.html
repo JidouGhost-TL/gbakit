@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>47d822b098cf1808abf6c1bbf3c912f5ea543e7bd29e973e60f09da7f23efd62</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-004'><code>comm-004</code></a> (98 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Green Eggs and Ham by Dr. Seuss (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BUSE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_5L</td><th>Save Schema</th><td>EEPROM 4K (<code>buse</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>7,711 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>92.7% accounted (61.8% typed, 3.3% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BUSE-r0-47d822b098cf1808">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BUSE-r0-47d822b098cf1808.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BUSE-r0-47d822b098cf1808.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 92.67% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>500,880 B</code> &middot;
+    <a href="../workbench/?slug=BUSE-r0-47d822b098cf1808">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BUSE-r0-47d822b098cf1808.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BUSE-r0-47d822b098cf1808.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BUSE-r0-47d822b098cf1808.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BUSE-r0-47d822b098cf1808.svg" alt="ROM coverage heatmap for BUSE-r0-47d822b098cf1808" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>467,683 B</td><td class='num'>11.15%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>2,591,246 B</td><td class='num'>61.78%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>827,147 B</td><td class='num'>19.72%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>139,248 B</td><td class='num'>3.32%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BUSE-r0-47d822b098cf1808-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BUSE-r0-47d822b098cf1808-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    BUSE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>98</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>7 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BUSE-r0-47d822b098cf1808.asset-map.json.gz" download>Download BUSE-r0-47d822b098cf1808.asset-map.json.gz (164,168 B (160.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 32.61% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">866,820 B (846.5 KiB) (20.67%)</td><td class="num">1,466</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">500,880 B (489.1 KiB) (11.94%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">2,826,604 B (2.70 MiB) (67.39%)</td><td class="num">1,227</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">2,694</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>32.61%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,575 / 2,694 (58.46%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (120 &middot; 441,443 B (431.1 KiB)) &middot; <code>audio.musyx-sample</code> (41 &middot; 258,657 B (252.6 KiB)) &middot; <code>gfx.gba-palette</code> (1,304 &middot; 166,528 B (162.6 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0004011C</code></td><td class='num'>157,144 B (153.5 KiB)</td><td class='num'><code>6.350</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00360A1C</code></td><td class='num'>151,892 B (148.3 KiB)</td><td class='num'><code>0.312</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00018B24</code></td><td class='num'>117,024 B (114.3 KiB)</td><td class='num'><code>6.394</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00066DDC</code></td><td class='num'>70,944 B (69.3 KiB)</td><td class='num'><code>6.611</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00035464</code></td><td class='num'>44,184 B (43.1 KiB)</td><td class='num'><code>6.202</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BUSE-r0-47d822b098cf1808.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BUSE-r0-47d822b098cf1808.asset-map.json
-gbakit assets export rom.gba --asset-map BUSE-r0-47d822b098cf1808.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

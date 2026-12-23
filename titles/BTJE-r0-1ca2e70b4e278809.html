@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>1ca2e70b4e2788094b721d6d5efac64f126450a0d2f5dd94dc03cb310fee7d4d</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Tringo (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BTJE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>crave</td><th>Save Schema</th><td>Built-in (<code>btje</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>1,412 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>97.1% accounted (85.8% typed, 2.6% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BTJE-r0-1ca2e70b4e278809">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BTJE-r0-1ca2e70b4e278809.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BTJE-r0-1ca2e70b4e278809.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.08% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>321,626 B</code> &middot;
+    <a href="../workbench/?slug=BTJE-r0-1ca2e70b4e278809">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BTJE-r0-1ca2e70b4e278809.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BTJE-r0-1ca2e70b4e278809.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BTJE-r0-1ca2e70b4e278809.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BTJE-r0-1ca2e70b4e278809.svg" alt="ROM coverage heatmap for BTJE-r0-1ca2e70b4e278809" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>146,559 B</td><td class='num'>3.49%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,598,414 B</td><td class='num'>85.79%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>325,452 B</td><td class='num'>7.76%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>108,596 B</td><td class='num'>2.59%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BTJE-r0-1ca2e70b4e278809-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BTJE-r0-1ca2e70b4e278809-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -59,33 +88,6 @@ gbakit save fix    BTJE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>10 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BTJE-r0-1ca2e70b4e278809.asset-map.json.gz" download>Download BTJE-r0-1ca2e70b4e278809.asset-map.json.gz (22,270 B (21.7 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 62.32% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">61,232 B (59.8 KiB) (1.46%)</td><td class="num">180</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">2,552,848 B (2.43 MiB) (60.86%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">1,580,224 B (1.51 MiB) (37.68%)</td><td class="num">140</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">321</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>62.32%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">186 / 321 (57.94%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (178 &middot; 60,896 B (59.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B) &middot; <code>audio.m4a-song-table</code> (1 &middot; 144 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x001407A0</code></td><td class='num'>315,772 B (308.4 KiB)</td><td class='num'><code>6.982</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00110610</code></td><td class='num'>101,584 B (99.2 KiB)</td><td class='num'><code>6.767</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000000C0</code></td><td class='num'>91,912 B (89.8 KiB)</td><td class='num'><code>5.905</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00101368</code></td><td class='num'>62,088 B (60.6 KiB)</td><td class='num'><code>5.990</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00134A84</code></td><td class='num'>48,380 B (47.2 KiB)</td><td class='num'><code>7.046</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BTJE-r0-1ca2e70b4e278809.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BTJE-r0-1ca2e70b4e278809.asset-map.json
-gbakit assets export rom.gba --asset-map BTJE-r0-1ca2e70b4e278809.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

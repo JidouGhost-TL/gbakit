@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>dedbf64eebeac72a2a536e367bd9e4a2eac5a771594a2aaa248c6d8596549850</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-002'><code>comm-002</code></a> (145 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Puyo Pop (USA) (En,Ja)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>APYE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>thq</td><th>Save Schema</th><td>EEPROM 4K (<code>apye</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>6,505 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>97.1% accounted (70.2% typed, 2.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=APYE-r0-dedbf64eebeac72a">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/APYE-r0-dedbf64eebeac72a.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/APYE-r0-dedbf64eebeac72a.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.06% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>1,872,816 B</code> &middot;
+    <a href="../workbench/?slug=APYE-r0-dedbf64eebeac72a">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/APYE-r0-dedbf64eebeac72a.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/APYE-r0-dedbf64eebeac72a.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/APYE-r0-dedbf64eebeac72a.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/APYE-r0-dedbf64eebeac72a.svg" alt="ROM coverage heatmap for APYE-r0-dedbf64eebeac72a" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>287,318 B</td><td class='num'>3.43%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>5,885,707 B</td><td class='num'>70.16%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,967,978 B</td><td class='num'>23.46%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>233,555 B</td><td class='num'>2.78%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/APYE-r0-dedbf64eebeac72a-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/APYE-r0-dedbf64eebeac72a-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -101,33 +130,6 @@ gbakit save fix    APYE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>1</strong> streams &middot; RLE (<code>0x30</code>): <strong>1</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>29 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/APYE-r0-dedbf64eebeac72a.asset-map.json.gz" download>Download APYE-r0-dedbf64eebeac72a.asset-map.json.gz (66,407 B (64.9 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 24.43% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">176,140 B (172.0 KiB) (2.10%)</td><td class="num">577</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">1,872,816 B (1.79 MiB) (22.33%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">6,339,652 B (6.05 MiB) (75.57%)</td><td class="num">508</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">1,086</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>24.43%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">600 / 1,086 (55.25%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (574 &middot; 158,528 B (154.8 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 10,236 B (10.0 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 7,184 B (7.0 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x002D6278</code></td><td class='num'>2,577,944 B (2.46 MiB)</td><td class='num'><code>6.984</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0056B1A8</code></td><td class='num'>221,756 B (216.6 KiB)</td><td class='num'><code>6.280</code> bits/B</td><td class='num'>2</td></tr><tr><td><code>0x005BD1CC</code></td><td class='num'>159,496 B (155.8 KiB)</td><td class='num'><code>6.464</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x005E42D4</code></td><td class='num'>140,976 B (137.7 KiB)</td><td class='num'><code>6.154</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00220044</code></td><td class='num'>123,860 B (121.0 KiB)</td><td class='num'><code>6.084</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk APYE-r0-dedbf64eebeac72a.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba APYE-r0-dedbf64eebeac72a.asset-map.json
-gbakit assets export rom.gba --asset-map APYE-r0-dedbf64eebeac72a.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>6475f01cdc5618d0aadca4be96e28e376b05c839aaaf7f62b7c3716ad29c1783</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-014'><code>comm-014</code></a> (25 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BYGJ-r0-6475f01cdc5618d0-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BYGJ-r0-6475f01cdc5618d0-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +89,6 @@ gbakit save fix    BYGJ damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BYGE</code> (<code>BYGE-r0-0c2f606986c84d58</code>, header family <code>BYG</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BYGE-r0-0c2f606986c84d58.asset-map.json.gz" download>Download BYGE-r0-0c2f606986c84d58.asset-map.json.gz (345,205 B (337.1 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 17.53% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">5,882,956 B (5.61 MiB) (17.53%)</td><td class="num">2,780</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">27,671,476 B (26.39 MiB) (82.47%)</td><td class="num">2,721</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">33,554,432 B (32.00 MiB)</td><td class="num">5,501</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>17.53%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,654 / 5,501 (48.25%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.konami-sample</code> (209 &middot; 4,809,324 B (4.59 MiB)) &middot; <code>gfx.gba-palette</code> (2,570 &middot; 1,073,440 B (1.02 MiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x010401FC</code></td><td class='num'>16,514,564 B (15.75 MiB)</td><td class='num'><code>7.569</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x007A8820</code></td><td class='num'>149,236 B (145.7 KiB)</td><td class='num'><code>7.884</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00F5A0BC</code></td><td class='num'>105,736 B (103.3 KiB)</td><td class='num'><code>7.430</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00BAA728</code></td><td class='num'>72,600 B (70.9 KiB)</td><td class='num'><code>5.822</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00B87EA8</code></td><td class='num'>65,024 B (63.5 KiB)</td><td class='num'><code>5.894</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BYGE-r0-0c2f606986c84d58.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BYGE-r0-0c2f606986c84d58.asset-map.json
-gbakit assets export rom.gba --asset-map BYGE-r0-0c2f606986c84d58.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>3cc8a9c75fe56c0007ca029523b98ca41ee111f79f977b2003df5beafa7b376e</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-007'><code>comm-007</code></a> (56 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BHPJ-r0-3cc8a9c75fe56c00-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BHPJ-r0-3cc8a9c75fe56c00-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +89,6 @@ gbakit save fix    BHPJ damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BHPE</code> (<code>BHPE-r0-6bfe1697ddf12438</code>, header family <code>BHP</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BHPE-r0-6bfe1697ddf12438.asset-map.json.gz" download>Download BHPE-r0-6bfe1697ddf12438.asset-map.json.gz (27,921 B (27.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 16.14% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,353,645 B (1.29 MiB) (16.14%)</td><td class="num">271</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">7,034,963 B (6.71 MiB) (83.86%)</td><td class="num">183</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">454</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>16.14%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">275 / 454 (60.57%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.gax-sample</code> (85 &middot; 1,340,085 B (1.28 MiB)) &middot; <code>gfx.gba-palette</code> (184 &middot; 13,088 B (12.8 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 280 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00277890</code></td><td class='num'>1,379,952 B (1.32 MiB)</td><td class='num'><code>6.335</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00118720</code></td><td class='num'>497,404 B (485.7 KiB)</td><td class='num'><code>7.880</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00051050</code></td><td class='num'>454,576 B (443.9 KiB)</td><td class='num'><code>7.843</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x003C8720</code></td><td class='num'>445,920 B (435.5 KiB)</td><td class='num'><code>6.165</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004F6428</code></td><td class='num'>380,684 B (371.8 KiB)</td><td class='num'><code>6.003</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BHPE-r0-6bfe1697ddf12438.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BHPE-r0-6bfe1697ddf12438.asset-map.json
-gbakit assets export rom.gba --asset-map BHPE-r0-6bfe1697ddf12438.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

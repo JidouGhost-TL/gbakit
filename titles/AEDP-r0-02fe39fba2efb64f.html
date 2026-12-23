@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>02fe39fba2efb64f19834398f0622e9f74286a09a0aff6e4b4bb35925bab1098</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-004'><code>comm-004</code></a> (98 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Carrera Power Slide (Europe) (En,Fr,De,Es,It,Nl)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AEDP</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_7W</td><th>Save Schema</th><td>EEPROM 4K (<code>aedp</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>3,615 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-rle</code></td><th>ROM Coverage</th><td>92.3% accounted (69.5% typed, 6.4% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AEDP-r0-02fe39fba2efb64f">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AEDP-r0-02fe39fba2efb64f.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AEDP-r0-02fe39fba2efb64f.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 92.26% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>617,508 B</code> &middot;
+    <a href="../workbench/?slug=AEDP-r0-02fe39fba2efb64f">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AEDP-r0-02fe39fba2efb64f.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AEDP-r0-02fe39fba2efb64f.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AEDP-r0-02fe39fba2efb64f.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AEDP-r0-02fe39fba2efb64f.svg" alt="ROM coverage heatmap for AEDP-r0-02fe39fba2efb64f" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>124,527 B</td><td class='num'>2.97%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>2,915,554 B</td><td class='num'>69.51%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>829,336 B</td><td class='num'>19.77%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>269,158 B</td><td class='num'>6.42%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AEDP-r0-02fe39fba2efb64f-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AEDP-r0-02fe39fba2efb64f-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    AEDP damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>65</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>3 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code>, <code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AEDP-r0-02fe39fba2efb64f.asset-map.json.gz" download>Download AEDP-r0-02fe39fba2efb64f.asset-map.json.gz (26,923 B (26.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 26.60% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">498,297 B (486.6 KiB) (11.88%)</td><td class="num">201</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">617,508 B (603.0 KiB) (14.72%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,078,499 B (2.94 MiB) (73.40%)</td><td class="num">195</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">397</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>26.60%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">180 / 397 (45.34%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>rom.multiboot</code> (1 &middot; 262,144 B (256.0 KiB)) &middot; <code>audio.konami-sample</code> (25 &middot; 171,353 B (167.3 KiB)) &middot; <code>gfx.gba-palette</code> (174 &middot; 64,608 B (63.1 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00081030</code></td><td class='num'>915,332 B (893.9 KiB)</td><td class='num'><code>3.121</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00190200</code></td><td class='num'>471,588 B (460.5 KiB)</td><td class='num'><code>6.894</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002A5C6C</code></td><td class='num'>315,140 B (307.8 KiB)</td><td class='num'><code>6.447</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00242224</code></td><td class='num'>187,868 B (183.5 KiB)</td><td class='num'><code>5.687</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0016D460</code></td><td class='num'>135,564 B (132.4 KiB)</td><td class='num'><code>5.121</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AEDP-r0-02fe39fba2efb64f.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AEDP-r0-02fe39fba2efb64f.asset-map.json
-gbakit assets export rom.gba --asset-map AEDP-r0-02fe39fba2efb64f.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

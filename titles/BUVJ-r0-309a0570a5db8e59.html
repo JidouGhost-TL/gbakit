@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>309a0570a5db8e596080872477231d65c69682e1b9047a01ddfecacadbbc0739</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-002'><code>comm-002</code></a> (145 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Uchuu no Stellvia (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BUVJ</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_EA</td><th>Save Schema</th><td>Built-in (<code>buvj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>10,528 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-rle, compress.stellvia-f2</code></td><th>ROM Coverage</th><td>88.5% accounted (83.4% typed, 11.3% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BUVJ-r0-309a0570a5db8e59">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BUVJ-r0-309a0570a5db8e59.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BUVJ-r0-309a0570a5db8e59.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 88.53% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>28,192 B</code> &middot;
+    <a href="../workbench/?slug=BUVJ-r0-309a0570a5db8e59">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BUVJ-r0-309a0570a5db8e59.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BUVJ-r0-309a0570a5db8e59.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BUVJ-r0-309a0570a5db8e59.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BUVJ-r0-309a0570a5db8e59.svg" alt="ROM coverage heatmap for BUVJ-r0-309a0570a5db8e59" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>111,008 B</td><td class='num'>1.32%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>6,997,682 B</td><td class='num'>83.42%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>317,731 B</td><td class='num'>3.79%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>952,509 B</td><td class='num'>11.35%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BUVJ-r0-309a0570a5db8e59-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BUVJ-r0-309a0570a5db8e59-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    BUVJ damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>394</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>33 tables (6 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V113</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BUVJ-r0-309a0570a5db8e59.asset-map.json.gz" download>Download BUVJ-r0-309a0570a5db8e59.asset-map.json.gz (130,583 B (127.5 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 6.15% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">511,283 B (499.3 KiB) (6.09%)</td><td class="num">1,281</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">4,931 B (4.8 KiB) (0.06%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">7,872,394 B (7.51 MiB) (93.85%)</td><td class="num">1,107</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,389</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>6.15%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,434 / 2,389 (60.03%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-rle</code> (400 &middot; 413,955 B (404.3 KiB)) &middot; <code>gfx.gba-palette</code> (879 &middot; 95,328 B (93.1 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,808 B (1.8 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x007232F8</code></td><td class='num'>347,536 B (339.4 KiB)</td><td class='num'><code>5.118</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x007B0044</code></td><td class='num'>322,681 B (315.1 KiB)</td><td class='num'><code>5.401</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0009C608</code></td><td class='num'>282,040 B (275.4 KiB)</td><td class='num'><code>5.721</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x006C0030</code></td><td class='num'>265,072 B (258.9 KiB)</td><td class='num'><code>5.550</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x005BADE4</code></td><td class='num'>207,344 B (202.5 KiB)</td><td class='num'><code>7.242</code> bits/B</td><td class='num'>1</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BUVJ-r0-309a0570a5db8e59.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BUVJ-r0-309a0570a5db8e59.asset-map.json
-gbakit assets export rom.gba --asset-map BUVJ-r0-309a0570a5db8e59.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>9a677452e232f7e894b67aa78cf701982c98196a4ee97fce8bdc07ad88df755c</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-010'><code>comm-010</code></a> (33 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Cinnamoroll - Koko ni Iru yo (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BPSJ</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_9C</td><th>Save Schema</th><td>Built-in (<code>bpsj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>552 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>99.6% accounted (85.7% typed, 0.4% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BPSJ-r0-9a677452e232f7e8">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BPSJ-r0-9a677452e232f7e8.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BPSJ-r0-9a677452e232f7e8.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.58% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>430,136 B</code> &middot;
+    <a href="../workbench/?slug=BPSJ-r0-9a677452e232f7e8">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BPSJ-r0-9a677452e232f7e8.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BPSJ-r0-9a677452e232f7e8.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BPSJ-r0-9a677452e232f7e8.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BPSJ-r0-9a677452e232f7e8.svg" alt="ROM coverage heatmap for BPSJ-r0-9a677452e232f7e8" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>152,898 B</td><td class='num'>3.65%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,592,957 B</td><td class='num'>85.66%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>430,374 B</td><td class='num'>10.26%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>14,971 B</td><td class='num'>0.36%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BPSJ-r0-9a677452e232f7e8-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BPSJ-r0-9a677452e232f7e8-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 <h2>Debug Menu Re-Enablement Patch (<code>.ips</code>)</h2>
@@ -69,7 +98,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify BPSJ</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/BPSJ/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/BPSJ/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -93,33 +122,6 @@ gbakit save fix    BPSJ damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>1</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>15 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BPSJ-r0-9a677452e232f7e8.asset-map.json.gz" download>Download BPSJ-r0-9a677452e232f7e8.asset-map.json.gz (48,176 B (47.0 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 13.86% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">151,194 B (147.7 KiB) (3.60%)</td><td class="num">562</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">430,136 B (420.1 KiB) (10.26%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,612,974 B (3.45 MiB) (86.14%)</td><td class="num">474</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">1,037</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>13.86%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">89 / 1,037 (8.58%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>studio.plt-engine</code> (477 &middot; 132,338 B (129.2 KiB)) &middot; <code>gfx.gba-palette</code> (82 &middot; 11,744 B (11.5 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 6,208 B (6.1 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 712 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00030C7C</code></td><td class='num'>414,400 B (404.7 KiB)</td><td class='num'><code>6.575</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000F254C</code></td><td class='num'>324,292 B (316.7 KiB)</td><td class='num'><code>7.627</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00141830</code></td><td class='num'>105,252 B (102.8 KiB)</td><td class='num'><code>7.632</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000149E4</code></td><td class='num'>69,412 B (67.8 KiB)</td><td class='num'><code>6.510</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000D1210</code></td><td class='num'>63,348 B (61.9 KiB)</td><td class='num'><code>3.363</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BPSJ-r0-9a677452e232f7e8.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BPSJ-r0-9a677452e232f7e8.asset-map.json
-gbakit assets export rom.gba --asset-map BPSJ-r0-9a677452e232f7e8.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

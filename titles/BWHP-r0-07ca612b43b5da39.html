@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -50,6 +54,7 @@
 
 
 
+
 <h2>Cartridge Storage Architecture: Stateless / Passcode</h2>
 <div class="callout">
   <strong>Zero non-volatile battery hardware:</strong> This cartridge PCB contains ROM only (no SRAM, Flash, or EEPROM chips). Progression is preserved via on-screen passcodes or session-only gameplay. No <code>.sav</code> file is generated or required.
@@ -58,33 +63,6 @@
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BWHE</code> (<code>BWHE-r0-82df55c4d205aa30</code>, header family <code>BWH</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BWHE-r0-82df55c4d205aa30.asset-map.json.gz" download>Download BWHE-r0-82df55c4d205aa30.asset-map.json.gz (17,838 B (17.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 6.80% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">107,695 B (105.2 KiB) (2.57%)</td><td class="num">135</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">177,599 B (173.4 KiB) (4.23%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,909,010 B (3.73 MiB) (93.20%)</td><td class="num">126</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">262</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>6.80%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">121 / 262 (46.18%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.engine-sw-sample</code> (17 &middot; 91,759 B (89.6 KiB)) &middot; <code>gfx.gba-palette</code> (117 &middot; 15,744 B (15.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x003525A0</code></td><td class='num'>533,665 B (521.2 KiB)</td><td class='num'><code>6.708</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0026D428</code></td><td class='num'>406,532 B (397.0 KiB)</td><td class='num'><code>6.263</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00164858</code></td><td class='num'>379,620 B (370.7 KiB)</td><td class='num'><code>5.055</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001D083C</code></td><td class='num'>325,572 B (317.9 KiB)</td><td class='num'><code>5.228</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002D084C</code></td><td class='num'>268,224 B (261.9 KiB)</td><td class='num'><code>7.253</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BWHE-r0-82df55c4d205aa30.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BWHE-r0-82df55c4d205aa30.asset-map.json
-gbakit assets export rom.gba --asset-map BWHE-r0-82df55c4d205aa30.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hardware PPU X-Ray (Layer Splitting) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Hardware PPU X-Ray (<code>gbakit ppu split</code>)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> · <strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> · <strong><a href='Ghidra-Hardware-MMIO.html'>Hardware MMIO</a></strong></blockquote>
+<p><strong><code>gbakit ppu split</code></strong> takes a live snapshot of GBA video memory (<strong>VRAM</strong>, <strong>PRAM</strong>, <strong>OAM</strong>, and <strong>LCD I/O</strong>) from an emulator and renders each hardware PPU layer (<strong><code>BG0</code>–<code>BG3</code></strong> and <strong><code>OBJ</code> sprites</strong>) into its own transparent RGBA PNG alongside the full composited <code>240 × 160</code> frame.</p>
+<hr>
+<h2>1. How the GBA PPU Composites a Frame</h2>
+<p>The Game Boy Advance Picture Processing Unit (<code>240 × 160</code> native resolution) builds every frame from four memory-mapped regions:</p>
+<table><thead><tr><th>Memory Region</th><th>Bus Address</th><th>Size</th><th>Hardware Role</th></tr></thead><tbody><tr><td><strong>LCD I/O Registers</strong> (<code>io.bin</code>)</td><td><code>0x04000000</code></td><td><code>1 KiB</code> (<code>0x400</code>)</td><td>Display mode (<code>REG_DISPCNT</code>), layer enables (<code>BG0</code>–<code>BG3</code>, <code>OBJ</code>), <code>BGxCNT</code> tile/map base &amp; priority, <code>BGxHOFS</code>/<code>BGxVOFS</code> scroll offsets, affine parameters, windows, and color blending</td></tr><tr><td><strong>Palette RAM / PRAM</strong> (<code>pram.bin</code>)</td><td><code>0x05000000</code></td><td><code>1 KiB</code> (<code>0x400</code>)</td><td>512 <strong>BGR555</strong> colors: 256 BG colors (<code>0x05000000..0x050001FF</code>, 16 banks of 16 colors in 4bpp) + 256 OBJ sprite colors (<code>0x05000200..0x050003FF</code>)</td></tr><tr><td><strong>Video RAM / VRAM</strong> (<code>vram.bin</code>)</td><td><code>0x06000000</code></td><td><code>96 KiB</code> (<code>0x18000</code>)</td><td><code>64 KiB</code> BG tile/screenblock data (<code>0x06000000..0x0600FFFF</code>) + <code>32 KiB</code> OBJ sprite tile data (<code>0x06010000..0x06017FFF</code>), or bitmap framebuffers in Modes 3–5</td></tr><tr><td><strong>Object Attribute Memory / OAM</strong> (<code>oam.bin</code>)</td><td><code>0x07000000</code></td><td><code>1 KiB</code> (<code>0x400</code>)</td><td>Up to <strong>128 hardware sprites</strong> (coordinates, size/shape, flip, priority, palette bank, tile index) interleaved with 32 affine rotation/scaling matrices</td></tr></tbody></table>
+<p>Capturing these four regions on any frame gives <code>gbakit ppu split</code> everything needed to reconstruct the exact hardware frame and isolate each layer with true alpha transparency.</p>
+<hr>
+<h2>2. Step 1 — Capture a Snapshot from mGBA</h2>
+<h3>Option A: Copy-Paste mGBA Lua Script (Fastest &amp; Exact)</h3>
+<ol><li>Open your <code>.gba</code> ROM in <strong>mGBA</strong> and advance to the exact screen (title screen, HUD, dialogue box, or boss fight) you want to inspect.</li><li>Open <strong>Tools → Scripting…</strong>, paste the script below into a file (e.g., <code>dump_gba_ppu.lua</code>), and click <strong>File → Load Script…</strong>:</li></ol>
+<pre><code>-- dump_gba_ppu.lua
+-- Captures GBA VRAM (96 KiB), PRAM (1 KiB), OAM (1 KiB), and LCD I/O (1 KiB) on the next frame.
+
+local done = false
+
+local function writeBin(path, data)
+  local f = assert(io.open(path, &quot;wb&quot;))
+  f:write(data)
+  f:close()
+end
+
+callbacks:add(&quot;frame&quot;, function()
+  if done then
+    return
+  end
+  done = true
+
+  writeBin(&quot;io.bin&quot;,   emu:readRange(0x04000000, 0x00400)) -- 1 KiB LCD I/O
+  writeBin(&quot;pram.bin&quot;, emu:readRange(0x05000000, 0x00400)) -- 1 KiB Palette RAM
+  writeBin(&quot;vram.bin&quot;, emu:readRange(0x06000000, 0x18000)) -- 96 KiB VRAM
+  writeBin(&quot;oam.bin&quot;,  emu:readRange(0x07000000, 0x00400)) -- 1 KiB OAM
+
+  console:log(&quot;Captured GBA PPU snapshot: vram.bin (96 KiB), pram.bin (1 KiB), oam.bin (1 KiB), io.bin (1 KiB)&quot;)
+end)</code></pre>
+<p>mGBA writes <code>vram.bin</code>, <code>pram.bin</code>, <code>oam.bin</code>, and <code>io.bin</code> into its current working directory on the very next frame.</p>
+<h3>Option B: Manual Dump via <em>Tools → View Memory</em> (No Scripting)</h3>
+<p>If you prefer mGBA&#x27;s GUI without Lua:</p>
+<ol><li>Pause emulation on your target frame (<strong>Emulation → Pause</strong>).</li><li>Open <strong>Tools → View Memory…</strong>.</li><li>Use <strong>Save…</strong> (or select region + export) for each of the four regions:</li></ol>
+<ul><li><strong>I/O:</strong> Start <code>0x04000000</code>, Size <code>0x400</code> → save as <code>io.bin</code></li><li><strong>Palette RAM:</strong> Start <code>0x05000000</code>, Size <code>0x400</code> → save as <code>pram.bin</code></li><li><strong>VRAM:</strong> Start <code>0x06000000</code>, Size <code>0x18000</code> → save as <code>vram.bin</code></li><li><strong>OAM:</strong> Start <code>0x07000000</code>, Size <code>0x400</code> → save as <code>oam.bin</code></li></ul>
+<hr>
+<h2>3. Step 2 — Split Layers with <code>gbakit ppu split</code></h2>
+<p>Pass your four dumps into <code>gbakit ppu split</code>:</p>
+<pre><code>gbakit ppu split \
+  --vram vram.bin \
+  --pram pram.bin \
+  --oam oam.bin \
+  --io io.bin \
+  -o layers/ --force --json</code></pre>
+<p><em>(<code>--io</code> is optional, but strongly recommended so <code>gbakit</code> reads the exact <code>REG_DISPCNT</code> mode, <code>BGxCNT</code> tile/screen bases, scroll registers, and layer enables.)</em></p>
+<h3>Output Files in <code>layers/</code></h3>
+<table><thead><tr><th>Output File</th><th>Contents</th><th>Alpha / Transparency</th></tr></thead><tbody><tr><td><code>layers/composite.png</code></td><td>Full <code>240 × 160</code> PPU-composited frame matching hardware layer priorities</td><td>Opaque backdrop color (<code>PRAM[0]</code>) + all enabled layers</td></tr><tr><td><code>layers/bg0.png</code></td><td><code>BG0</code> background layer rendered with its tile/map base, scroll, and palette</td><td>True hardware transparency where color index <code>0</code> or disabled</td></tr><tr><td><code>layers/bg1.png</code></td><td><code>BG1</code> background layer</td><td>True hardware transparency</td></tr><tr><td><code>layers/bg2.png</code></td><td><code>BG2</code> background layer (text, affine, or bitmap depending on <code>DISPCNT</code> mode)</td><td>True hardware transparency</td></tr><tr><td><code>layers/bg3.png</code></td><td><code>BG3</code> background layer</td><td>True hardware transparency</td></tr><tr><td><code>layers/obj.png</code></td><td>Active <code>OAM</code> hardware sprites rendered with flips, sizes, and OBJ palettes</td><td>True hardware transparency everywhere no opaque sprite pixel is drawn</td></tr></tbody></table>
+<p>Because every layer PNG preserves <strong>true hardware alpha</strong>, you can stack <code>bg0.png</code>..<code>bg3.png</code> and <code>obj.png</code> directly in GIMP, Aseprite, Photoshop, or a visual diff tool without manual chroma-keying.</p>
+<hr>
+<h2>4. Common Uses in Translation &amp; Modding</h2>
+<ul><li><strong>Find out whether UI text is a BG tilemap or OAM sprites:</strong> Before hunting in the ROM for a menu label or title logo, split the frame to see immediately whether the text lives on <code>bg0.png</code>..<code>bg3.png</code> or <code>obj.png</code>.</li><li><strong>Visual QA after patching:</strong> Capture a before/after snapshot of your translated dialogue box or title screen and diff the exact layer (<code>bg0.png</code> or <code>obj.png</code>) to confirm zero stray pixels, palette glitches, or shared-tile corruption.</li><li><strong>Verify runtime palettes &amp; priorities:</strong> Confirm which 16-color BGR555 sub-palette bank a HUD or sprite actually uses at runtime before running <code>gbakit gfx replace --palette-offset ...</code>.</li></ul>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> — full workflow including <code>assets tile-usage</code> and <code>ppu split</code> QA</li><li><strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> — preview palettes, 4bpp/8bpp tilesets, and composite tilemaps in your browser</li><li><strong><a href='Ghidra-Hardware-MMIO.html'>Hardware MMIO</a></strong> — reference table of GBA <code>REG_DISPCNT</code>, <code>BGxCNT</code>, DMA, and PPU registers</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

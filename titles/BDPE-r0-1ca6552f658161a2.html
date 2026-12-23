@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>1ca6552f658161a255c75cfc010bd860e1e6c131fde99e57df8db18ed4f4f6fe</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-004'><code>comm-004</code></a> (98 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Super Duper Sumos (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BDPE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>midway</td><th>Save Schema</th><td>Built-in (<code>bdpe</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>8,429 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>91.6% accounted (64.2% typed, 4.4% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BDPE-r0-1ca6552f658161a2">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BDPE-r0-1ca6552f658161a2.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BDPE-r0-1ca6552f658161a2.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 91.64% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_C_TIGHT</code> &middot; Largest contiguous free run: <code>4,000 B</code> &middot;
+    <a href="../workbench/?slug=BDPE-r0-1ca6552f658161a2">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BDPE-r0-1ca6552f658161a2.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BDPE-r0-1ca6552f658161a2.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BDPE-r0-1ca6552f658161a2.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BDPE-r0-1ca6552f658161a2.svg" alt="ROM coverage heatmap for BDPE-r0-1ca6552f658161a2" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>779,666 B</td><td class='num'>18.59%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>2,690,439 B</td><td class='num'>64.15%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>372,606 B</td><td class='num'>8.88%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>185,174 B</td><td class='num'>4.41%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BDPE-r0-1ca6552f658161a2-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BDPE-r0-1ca6552f658161a2-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    BDPE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>70</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>8 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BDPE-r0-1ca6552f658161a2.asset-map.json.gz" download>Download BDPE-r0-1ca6552f658161a2.asset-map.json.gz (190,377 B (185.9 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 20.03% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">836,970 B (817.4 KiB) (19.95%)</td><td class="num">1,597</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">3,060 B (3.0 KiB) (0.07%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,354,274 B (3.20 MiB) (79.97%)</td><td class="num">1,360</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">2,958</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>20.03%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,736 / 2,958 (58.69%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.konami-sample</code> (66 &middot; 311,030 B (303.7 KiB)) &middot; <code>compress.bios-lz77</code> (107 &middot; 307,554 B (300.3 KiB)) &middot; <code>gfx.gba-palette</code> (1,422 &middot; 179,424 B (175.2 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 38,770 B (37.9 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x003DC4A8</code></td><td class='num'>143,204 B (139.8 KiB)</td><td class='num'><code>0.312</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00080128</code></td><td class='num'>131,280 B (128.2 KiB)</td><td class='num'><code>6.148</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0004F0FC</code></td><td class='num'>69,892 B (68.3 KiB)</td><td class='num'><code>6.301</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000A0218</code></td><td class='num'>68,852 B (67.2 KiB)</td><td class='num'><code>6.039</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00010020</code></td><td class='num'>65,744 B (64.2 KiB)</td><td class='num'><code>6.230</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BDPE-r0-1ca6552f658161a2.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BDPE-r0-1ca6552f658161a2.asset-map.json
-gbakit assets export rom.gba --asset-map BDPE-r0-1ca6552f658161a2.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

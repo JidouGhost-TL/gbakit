@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glossary — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>GBA &amp; Preservation Glossary</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Getting-Started.html'>Getting Started</a></strong> · <strong><a href='FAQ.html'>FAQ</a></strong> · <strong><a href='Architecture.html'>Architecture</a></strong></blockquote>
+<p>Quick definitions for Game Boy Advance hardware, ROM-hacking, and preservation terms used throughout <code>gbakit</code> and this wiki.</p>
+<hr>
+<h2>Hardware &amp; Cartridge Terms</h2>
+<h3>AGB Header (192-byte header)</h3>
+<p>The first 192 bytes (<code>0x00..0xC0</code>) of every GBA ROM. It stores the ARM entry branch, the 156-byte boot logo (<code>0x04..0xA0</code>), the 12-byte ASCII title, the 4-character Game Code, the 2-character Maker Code, and the <code>0xBD</code> header complement checksum.</p>
+<h3>Game Code (<code>BPEE</code>, <code>AHRE</code>, etc.)</h3>
+<p>A 4-character ASCII identifier at header offset <code>0xAC..0xB0</code> that uniquely identifies a retail title and region. The first 3 characters name the game family; the 4th character identifies the region (<code>E</code> = USA/North America, <code>P</code> = Europe, <code>J</code> = Japan, <code>D</code> = Germany, <code>F</code> = France, <code>I</code> = Italy, <code>S</code> = Spain).</p>
+<h3><code>0xBD</code> Complement Checksum</h3>
+<p>An 8-bit checksum stored at ROM offset <code>0xBD</code>, computed over header bytes <code>0xA0..0xBD</code> as <code>-(sum + 0x19) &amp; 0xFF</code>. Real GBA hardware and accurate emulators refuse to boot a ROM if this byte does not match. <code>gbakit checksum --fix</code> and <code>gbakit assets replace-batch</code> recompute it automatically.</p>
+<h3>Wait State 0 (<code>0x08000000</code> bus address)</h3>
+<p>The primary CPU memory address where the GBA maps the cartridge ROM (<code>0x08000000..0x09FFFFFF</code>). A raw file offset <code>0x12340</code> inside a <code>.gba</code> file corresponds to CPU address <code>0x08012340</code>. <code>gbakit</code> scans for <code>0x08xxxxxx</code> pointers when locating tables and relocating resized assets.</p>
+<h3><code>0xFF</code> Free Space &amp; ROM Expansion</h3>
+<p>Unused bytes at the end of a GBA cartridge are typically filled with <code>0xFF</code> (the erased state of NOR flash/mask ROM). When a translated string, graphic, or audio sample grows larger than its original slot, <code>gbakit</code> can relocate it into <code>0xFF</code> free space. If a ROM has no free space left, <code>gbakit rom expand --next-pow2</code> extends it to the next power of two (up to the 32 MiB GBA bus limit).</p>
+<hr>
+<h2>Graphics &amp; PPU Terms</h2>
+<h3>PPU (Picture Processing Unit)</h3>
+<p>The GBA&#x27;s 2D graphics hardware. It composites up to four background layers (<code>BG0</code>–<code>BG3</code>) and up to 128 hardware sprites (<code>OBJ</code>) from four memory regions: <strong>VRAM</strong> (<code>96 KiB</code> at <code>0x06000000</code>, tile pixel data and tilemaps), <strong>PRAM</strong> (<code>1 KiB</code> at <code>0x05000000</code>, 512 BGR555 colors), <strong>OAM</strong> (<code>1 KiB</code> at <code>0x07000000</code>, sprite attributes and affine matrices), and <strong>LCD I/O</strong> (<code>1 KiB</code> at <code>0x04000000</code>, display mode, layer enables, and scroll registers). See <strong><a href='Hardware-PPU-XRay.html'>Hardware PPU X-Ray</a></strong>.</p>
+<h3><code>4bpp</code> / <code>8bpp</code> Tiles</h3>
+<p>8×8-pixel graphics blocks stored in GBA VRAM. <code>4bpp</code> (4 bits per pixel) tiles use 32 bytes per tile and index 16 colors from one of 16 palette banks; <code>8bpp</code> (8 bits per pixel) tiles use 64 bytes per tile and index all 256 colors in palette RAM. Color index <code>0</code> is transparent.</p>
+<h3><code>BGR555</code> Palette</h3>
+<p>The GBA&#x27;s 15-bit color format (<code>0bbbbbgggggrrrrr</code>, 2 bytes little-endian per color), giving 5 bits (0–31) each for Red, Green, and Blue.</p>
+<h3>BG Screenblock Tilemap</h3>
+<p>A grid of 16-bit entries in VRAM that places 8×8 tiles onto a background layer. Each entry packs a 10-bit tile index (<code>0..1023</code>), horizontal/vertical flip bits, and a 4-bit palette bank (<code>0..15</code>). Because multiple screen cells can reference the same tile index, <code>gbakit assets tile-usage</code> audits shared tiles and <code>--allocate</code> assigns free tile slots when localized cells diverge.</p>
+<hr>
+<h2>Audio Terms</h2>
+<h3>M4A / Sappy</h3>
+<p>Nintendo&#x27;s standard GBA audio engine (MusicPlayer2000 / MP2000), used by hundreds of retail titles including <em>Pokémon</em> and <em>Fire Emblem</em>. <code>gbakit</code> supports M4A plus 20 other retail GBA sound engines (<strong><a href='Audio-Engines.html'>21 engines total</a></strong>).</p>
+<h3>DirectSound &amp; DMG PSG</h3>
+<p>The GBA&#x27;s two sound generators. <strong>DirectSound</strong> provides two 8-bit signed PCM DMA channels mixed in software by the ARM7TDMI CPU; <strong>DMG PSG</strong> provides the four legacy Game Boy tone/wave/noise channels.</p>
+<h3>SoundFont 2 (<code>.sf2</code>)</h3>
+<p>An open instrument-bank format supported by DAWs and MIDI players. <code>gbakit audio soundfont</code> compiles a GBA ROM&#x27;s extracted DirectSound samples and voicegroups directly into a playable <code>.sf2</code> file. See <strong><a href='How-To-Extract-and-Replace-Sound.html'>How to Extract &amp; Replace Sound</a></strong>.</p>
+<hr>
+<h2>Battery Save Terms</h2>
+<h3><code>SRAM</code>, <code>EEPROM</code>, and <code>Flash</code></h3>
+<p>The three non-volatile save chip types used in GBA cartridges (see <strong><a href='Playing-and-Dumping-Saves.html'>Playing &amp; Dumping Saves</a></strong>):</p>
+<ul><li><strong>SRAM</strong> (<code>32 KiB</code>, SDK tag <code>SRAM_V113</code>): Battery-backed static RAM.</li><li><strong>EEPROM</strong> (<code>512 B</code> or <code>8 KiB</code>, SDK tags <code>EEPROM_V122</code> / <code>EEPROM_V124</code>): Serial electrically erasable memory. Some emulators and dumps store EEPROM in 8-byte reversed blocks (<code>eeprom_rev8</code>), which <code>gbakit</code> reverses automatically when reading and writing.</li><li><strong>Flash</strong> (<code>64 KiB</code> <code>FLASH512</code> or <code>128 KiB</code> <code>FLASH1M</code>, SDK tags <code>FLASH_V126</code> / <code>FLASH1M_V103</code>): Banked flash memory.</li></ul>
+<h3><code>CopyGroup</code> Mirror Slots</h3>
+<p>Redundant backup copies of a save slot maintained by many GBA games. If the primary slot fails its checksum, the game falls back to the mirror. <code>gbakit save fix</code> and <code>gbakit save set</code> update checksums and synchronize declared <code>CopyGroup</code> mirrors transactionally.</p>
+<hr>
+<h2>Patching &amp; FormatKit Terms</h2>
+<h3><code>IPS</code> vs. <code>BPS</code> (and <code>UPS</code>)</h3>
+<p>Binary patch formats for distributing ROM modifications without distributing copyrighted ROMs (see <strong><a href='How-To-Apply-a-Patch.html'>How to Apply a Patch</a></strong>):</p>
+<ul><li><strong>IPS:</strong> Simple offset/length hunks, but limited to a 24-bit (<code>16 MiB</code>) address ceiling and no built-in source ROM hash check.</li><li><strong>BPS:</strong> Supports full <code>32 MiB</code> GBA ROMs, delta compression, and built-in CRC-32 verification of both the source and target ROMs. Prefer BPS for 32 MiB ROMs and public releases.</li></ul>
+<h3>Declarative Asset Map (<code>formatkit.asset-map.v1</code>)</h3>
+<p>A JSON document produced by <code>gbakit map generate</code> that partitions a ROM into explicit, non-overlapping byte extents with format IDs, SHA-256 digests, status tags (<code>mapped</code>, <code>identified</code>, <code>padding</code>, <code>opaque</code>, <code>unmapped</code>), and cross-asset relations (such as linking a tileset to its palette). See <strong><a href='How-To-Map-a-ROM.html'>How to Map a ROM</a></strong>.</p>
+<h3><code>gba.data.schema</code> (<code>formatkit.schema/1</code>)</h3>
+<p>FormatKit&#x27;s declarative binary-table schema format. It describes fixed-stride record tables (items, moves, character stats) and battery saves so <code>gbakit</code> can decode, validate, and round-trip edit them as JSON or RFC-4180 CSV without custom scripts.</p>
+<h3><code>VWF</code> &amp; <code>.tbl</code> Charmaps</h3>
+<ul><li><strong>VWF (Variable-Width Font):</strong> A proportional font where narrow letters (<code>i</code>, <code>l</code>) occupy fewer pixels than wide letters (<code>m</code>, <code>w</code>), controlled by a per-glyph pixel width table. <code>gbakit text font-widths</code> can recompute width tables automatically from an edited font PNG.</li><li><strong><code>.tbl</code> Charmap:</strong> A plain-text table mapping ROM byte sequences to readable characters (for example, <code>BB=A</code>), used because many GBA games use custom text encodings rather than ASCII or Shift-JIS.</li></ul>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='Getting-Started.html'>Getting Started with <code>gbakit</code></a></strong> — 5-minute ROM &amp; save quickstart</li><li><strong><a href='Architecture.html'>Architecture (<code>gbakit</code> + <code>formatkit</code>)</a></strong> — workspace crates and clean-room rules</li><li><strong><a href='FAQ.html'>FAQ</a></strong> — common questions on saves, patching, and tools</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

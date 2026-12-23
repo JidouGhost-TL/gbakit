@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>19e05f6bd29aef780c4cb23ad94ddba34e6a95fd3016f6c66922b4c2391cec7b</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-002'><code>comm-002</code></a> (145 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/ANXP-r0-19e05f6bd29aef78-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/ANXP-r0-19e05f6bd29aef78-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +89,6 @@ gbakit save fix    ANXP damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>ANXE</code> (<code>ANXE-r0-e5c18739cbe0f509</code>, header family <code>ANX</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/ANXE-r0-e5c18739cbe0f509.asset-map.json.gz" download>Download ANXE-r0-e5c18739cbe0f509.asset-map.json.gz (239,229 B (233.6 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 27.23% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">867,036 B (846.7 KiB) (20.67%)</td><td class="num">2,071</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">275,236 B (268.8 KiB) (6.56%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,052,032 B (2.91 MiB) (72.77%)</td><td class="num">1,927</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">3,999</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>27.23%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,165 / 3,999 (54.14%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (595 &middot; 732,862 B (715.7 KiB)) &middot; <code>gfx.gba-palette</code> (1,473 &middot; 126,336 B (123.4 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 4,038 B (3.9 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 3,608 B (3.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x0015AF50</code></td><td class='num'>432,096 B (422.0 KiB)</td><td class='num'><code>2.322</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0033ECBC</code></td><td class='num'>144,104 B (140.7 KiB)</td><td class='num'><code>7.074</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00014668</code></td><td class='num'>116,932 B (114.2 KiB)</td><td class='num'><code>6.510</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00368BC0</code></td><td class='num'>108,728 B (106.2 KiB)</td><td class='num'><code>7.490</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002A818C</code></td><td class='num'>101,968 B (99.6 KiB)</td><td class='num'><code>4.344</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk ANXE-r0-e5c18739cbe0f509.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba ANXE-r0-e5c18739cbe0f509.asset-map.json
-gbakit assets export rom.gba --asset-map ANXE-r0-e5c18739cbe0f509.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>663c9549c4de6c167e4bd62726d5a2b17e32cb96ba51f70d368143501f3ae2e4</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-035'><code>comm-035</code></a> (5 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Crazy Chase (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>ACCE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_7F</td><th>Save Schema</th><td>EEPROM 4K (<code>acce</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>4,197 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>97.1% accounted (87.2% typed, 2.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=ACCE-r0-663c9549c4de6c16">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/ACCE-r0-663c9549c4de6c16.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/ACCE-r0-663c9549c4de6c16.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 97.07% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>69,627 B</code> &middot;
+    <a href="../workbench/?slug=ACCE-r0-663c9549c4de6c16">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/ACCE-r0-663c9549c4de6c16.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/ACCE-r0-663c9549c4de6c16.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/ACCE-r0-663c9549c4de6c16.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/ACCE-r0-663c9549c4de6c16.svg" alt="ROM coverage heatmap for ACCE-r0-663c9549c4de6c16" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>269,160 B</td><td class='num'>6.42%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>3,658,164 B</td><td class='num'>87.22%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>141,395 B</td><td class='num'>3.37%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>117,710 B</td><td class='num'>2.81%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/ACCE-r0-663c9549c4de6c16-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/ACCE-r0-663c9549c4de6c16-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    ACCE damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>102</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>39 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd><dt>VRAM / Palette Snapshot</dt><dd>878 non-zero 8&times;8 tiles &middot; 32 palettes &middot; Direct ROM matches: <strong>0</strong> VRAM blocks, <strong>4</strong> palette blocks</dd></dl><div class='gallery'><figure><img src='../assets/vram-sheets/ACCE-r0-663c9549c4de6c16-vram.png' alt='VRAM 4bpp tile sheet' style='width:256px;height:256px;image-rendering:pixelated' loading='lazy'><figcaption>VRAM 4bpp Tile Sheet</figcaption></figure></div>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/ACCE-r0-663c9549c4de6c16.asset-map.json.gz" download>Download ACCE-r0-663c9549c4de6c16.asset-map.json.gz (136,779 B (133.6 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 27.23% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,100,983 B (1.05 MiB) (26.25%)</td><td class="num">1,115</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">41,177 B (40.2 KiB) (0.98%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,052,144 B (2.91 MiB) (72.77%)</td><td class="num">1,035</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">2,151</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>27.23%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,144 / 2,151 (53.18%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (103 &middot; 888,793 B (868.0 KiB)) &middot; <code>gfx.gba-palette</code> (1,009 &middot; 160,928 B (157.2 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 49,254 B (48.1 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,816 B (1.8 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x002C83A4</code></td><td class='num'>1,235,843 B (1.18 MiB)</td><td class='num'><code>6.855</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00277758</code></td><td class='num'>329,012 B (321.3 KiB)</td><td class='num'><code>4.791</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00168840</code></td><td class='num'>98,272 B (96.0 KiB)</td><td class='num'><code>0.076</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00043C68</code></td><td class='num'>50,468 B (49.3 KiB)</td><td class='num'><code>6.540</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00035F60</code></td><td class='num'>41,188 B (40.2 KiB)</td><td class='num'><code>6.266</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk ACCE-r0-663c9549c4de6c16.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba ACCE-r0-663c9549c4de6c16.asset-map.json
-gbakit assets export rom.gba --asset-map ACCE-r0-663c9549c4de6c16.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

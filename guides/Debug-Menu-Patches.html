@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How Debug-Menu Patches Work — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>How Debug-Menu Micro-Patches Work</h2>
+<blockquote><strong>Authoritative 90-Title Registry:</strong> For the complete alphabetical catalog of all <strong>90 clean-room verified debug-menu micro-patches</strong> (Waves 1–15) plus 9 Ghidra-verified on-screen assertion/error handlers, see <strong><a href='../debug-menus.html'>Debug Menus</a></strong>.</blockquote>
+<p>The <code>gbakit</code> project (<code>gba-patches</code>) embeds <strong>90 clean-room verified debug-menu micro-patches</strong> across retail Game Boy Advance software. Every patch is reverse-engineered strictly from local retail ROM binaries and static Ghidra control-flow analysis — never external decompile repositories or proprietary SDKs — and verified live in headless mGBA with exact frame stepping, RGB palette checks, and gamepad input responsiveness tests.</p>
+<hr>
+<h2>CLI Usage</h2>
+<pre><code># List all 90 embedded verified debug-menu micro-patches:
+gbakit patch list-debug-menus [--json]
+
+# Dry-run / verify compatibility (checks ROM game code, revision, and expected original bytes):
+gbakit patch test zelda_alttp.gba [--json]
+
+# Auto-detect cartridge game code from the AGB header and apply the micro-patch:
+gbakit patch debug-menu castlevania_aos.gba -o castlevania_aos_debug.gba</code></pre>
+<p><em>(Need to install <code>gbakit</code> first? See <strong><a href='Getting-Started.html'>Getting Started</a></strong>.)</em></p>
+<hr>
+<h2>Re-Enablement Hook Techniques</h2>
+<p>GBA developers used a handful of recurring ARM/Thumb architecture patterns to hide or disable debug menus before retail release. Because the underlying menu code and tile assets usually remain intact in the ROM, re-enabling them typically requires only a <strong>2-to-12-byte</strong> change (14–55 bytes as an IPS patch):</p>
+<table><thead><tr><th>Hook Type</th><th>Mechanism</th><th>Typical Payload</th><th>Engine Example</th></tr></thead><tbody><tr><td><code>thumb_imm_scene_override</code></td><td>Override initial scene ID register (<code>movs r0, #debug_scene</code>)</td><td>2 bytes</td><td>Konami (<em>Castlevania: Aria of Sorrow</em>, <em>Harmony of Dissonance</em>), Rocket Company (<em>Dino Device 2</em>), Nintendo/Capcom (<em>The Legend of Zelda: ALttP</em>, <em>Super Mario Advance</em>, <em>WarioWare</em>)</td></tr><tr><td><code>thumb_imm_mode_override</code></td><td>Override initial boot mode index (<code>movs r0, #debug_mode</code>)</td><td>2 bytes</td><td>Konami (<em>ESPN Golf</em>), Taito / Jupit (<em>Jurassic Park Tour</em>), Nintendo (<em>Metroid: Zero Mission</em>)</td></tr><tr><td><code>thumb_branch_nop_override</code></td><td>Replace conditional branch (<code>beq</code>/<code>bne</code>) with Thumb <code>nop</code> (<code>0x46C0</code> / bytes <code>C0 46</code>)</td><td>2 bytes</td><td>Nintendo / AlphaDream (<em>Hamtaro: Rainbow Rescue</em> <code>A84E</code>)</td></tr><tr><td><code>thumb_branch_bypass</code></td><td>NOP conditional developer-check branch (<code>bne</code> → <code>nop</code>) to fall through into a debug proc</td><td>2 bytes</td><td>Intelligent Systems (<em>Fire Emblem: The Sacred Stones</em> <code>BE8E</code>)</td></tr><tr><td><code>thumb_branch_override</code></td><td>Force unconditional branch (<code>b</code>) or NOP a developer flag check</td><td>2 bytes</td><td><em>American Bass Challenge</em> (<code>AABE</code>), Intelligent Systems (<em>Advance Wars 2</em> <code>AW2E</code>, <em>Fire Emblem</em> <code>AE7E</code>)</td></tr><tr><td><code>thumb_bl_redirect</code></td><td>Redirect a Thumb <code>bl</code> boot-initializer call to the debug launcher</td><td>4 bytes</td><td><em>Dragon Ball Z: The Legacy of Goku II</em>, <em>Oriental Blue</em>, <em>Wade Hixton&#x27;s Counter Punch</em></td></tr><tr><td><code>task_descriptor_override</code></td><td>Redirect root scene/task descriptor table pointer</td><td>2–4 bytes</td><td>Matrix / TOSE (<em>Final Fantasy IV Advance</em>), Digital Eclipse (<em>Spyro: Season of Ice</em>)</td></tr><tr><td><code>func_ptr_table_triplet</code></td><td>Replace a 12-byte function-pointer triplet <code>{init, tick, draw}</code></td><td>12 bytes</td><td>Natsume (<em>Car Battler Joe</em>)</td></tr><tr><td><code>thumb_bl_ewram_script_patch</code></td><td>Hook an LZ77 script-loader <code>bl</code> to flip a retail debug-flag gate in EWRAM after decompression</td><td>~30–40 bytes</td><td><em>Samurai Evolution</em> (<code>AECJ</code>), <em>Beast Shooter</em> (<code>AH5J</code>)</td></tr></tbody></table>
+<h3>Anatomy of a 2-Byte Thumb Micro-Patch</h3>
+<p>In Thumb-1 machine code (little-endian 16-bit instructions), loading an immediate into <code>r0</code> is <code>movs r0, #imm8</code> (<code>0x2000 | imm8</code>), and a <code>nop</code> is <code>mov r8, r8</code> (<code>0x46C0</code>, stored as bytes <code>C0 46</code>). For example:</p>
+<ul><li>**Scene override (<code>AZLE</code>, <em>The Legend of Zelda: ALttP</em>):** At file offset <code>0x0000B1BE</code>, replacing <code>ldrb r0, [r0]</code> (<code>00 78</code>) with <code>movs r0, #3</code> (<code>03 20</code>) boots straight into Mode 3.</li><li>**Branch override (<code>AE7E</code>, <em>Fire Emblem</em>, <code>thumb_branch_override</code>):** At file offset <code>0x000125FC</code>, replacing <code>bne +6</code> (<code>03 D1</code>) with <code>nop</code> (<code>C0 46</code>) falls through into the developer debug proc.</li><li>**Branch bypass (<code>BE8E</code>, <em>Fire Emblem: The Sacred Stones</em>, <code>thumb_branch_bypass</code>):** At file offset <code>0x00009A10</code>, replacing the conditional <code>bne</code> guard with <code>nop</code> (<code>C0 46</code>) forces <code>Proc_Goto(proc, 0x12)</code> into the developer debug menu.</li></ul>
+<p>Because <code>gbakit patch test</code> checks the <strong>expected original bytes</strong> at every patch offset before applying, it will safely refuse mismatched ROM revisions or already-patched dumps instead of corrupting the image.</p>
+<hr>
+<h2>See Also</h2>
+<ul><li><strong><a href='../debug-menus.html'>Debug Menus</a></strong> — complete authoritative 90-title catalog (Waves 1–15) + 9 Ghidra-verified assertion/error handlers.</li><li><strong><a href='Button-Combo-Cheats.html'>Button-Combo Cheats</a></strong> — 193 counterfactually verified retail button-combo cheats (no patching required).</li><li><strong><a href='../debug-menus.html'>Interactive Debug Gallery ↗</a></strong> — screenshots and metadata for all 90 verified debug menus.</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

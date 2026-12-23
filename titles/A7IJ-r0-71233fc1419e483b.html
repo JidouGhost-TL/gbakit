@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>71233fc1419e483b34b9058791ee9ad7caa0b11436a153c47a4020a2db2f2e7f</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Silk to Cotton (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>A7IJ</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>maker_G4</td><th>Save Schema</th><td>SRAM 256K (<code>a7ij</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>16,147 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>98.2% accounted (79.9% typed, 1.7% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=A7IJ-r0-71233fc1419e483b">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/A7IJ-r0-71233fc1419e483b.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/A7IJ-r0-71233fc1419e483b.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 98.21% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>909,236 B</code> &middot;
+    <a href="../workbench/?slug=A7IJ-r0-71233fc1419e483b">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/A7IJ-r0-71233fc1419e483b.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/A7IJ-r0-71233fc1419e483b.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/A7IJ-r0-71233fc1419e483b.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/A7IJ-r0-71233fc1419e483b.svg" alt="ROM coverage heatmap for A7IJ-r0-71233fc1419e483b" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>143,223 B</td><td class='num'>1.71%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>6,700,302 B</td><td class='num'>79.87%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,394,414 B</td><td class='num'>16.62%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>145,363 B</td><td class='num'>1.73%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/A7IJ-r0-71233fc1419e483b-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/A7IJ-r0-71233fc1419e483b-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    A7IJ damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>2</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>105 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V112</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/A7IJ-r0-71233fc1419e483b.asset-map.json.gz" download>Download A7IJ-r0-71233fc1419e483b.asset-map.json.gz (283,638 B (277.0 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 14.31% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">291,280 B (284.5 KiB) (3.47%)</td><td class="num">2,435</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">909,236 B (887.9 KiB) (10.84%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">7,188,092 B (6.86 MiB) (85.69%)</td><td class="num">2,330</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">4,766</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>14.31%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,906 / 4,766 (60.97%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (2,433 &middot; 288,576 B (281.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 2,512 B (2.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x001BC748</code></td><td class='num'>526,968 B (514.6 KiB)</td><td class='num'><code>6.515</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x002974D8</code></td><td class='num'>181,276 B (177.0 KiB)</td><td class='num'><code>6.616</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00177E1C</code></td><td class='num'>157,024 B (153.3 KiB)</td><td class='num'><code>5.058</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0024553C</code></td><td class='num'>155,000 B (151.4 KiB)</td><td class='num'><code>7.125</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002C3914</code></td><td class='num'>125,528 B (122.6 KiB)</td><td class='num'><code>6.343</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk A7IJ-r0-71233fc1419e483b.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba A7IJ-r0-71233fc1419e483b.asset-map.json
-gbakit assets export rom.gba --asset-map A7IJ-r0-71233fc1419e483b.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>474b2f8276a39ac7d712530ecd2a0956f440976c159985e6ade2469777ce0246</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-010'><code>comm-010</code></a> (33 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Magical Houshin (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AJOJ</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>koei</td><th>Save Schema</th><td>Flash 512K (<code>ajoj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>2,163 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>99.0% accounted (77.9% typed, 1.0% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AJOJ-r0-474b2f8276a39ac7">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AJOJ-r0-474b2f8276a39ac7.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AJOJ-r0-474b2f8276a39ac7.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.03% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>1,490,684 B</code> &middot;
+    <a href="../workbench/?slug=AJOJ-r0-474b2f8276a39ac7">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AJOJ-r0-474b2f8276a39ac7.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AJOJ-r0-474b2f8276a39ac7.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AJOJ-r0-474b2f8276a39ac7.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AJOJ-r0-474b2f8276a39ac7.svg" alt="ROM coverage heatmap for AJOJ-r0-474b2f8276a39ac7" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>283,705 B</td><td class='num'>3.38%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>6,531,051 B</td><td class='num'>77.86%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,491,501 B</td><td class='num'>17.78%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>80,202 B</td><td class='num'>0.96%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AJOJ-r0-474b2f8276a39ac7-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AJOJ-r0-474b2f8276a39ac7-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    AJOJ damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>2,237</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>20 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>FLASH_V126</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AJOJ-r0-474b2f8276a39ac7.asset-map.json.gz" download>Download AJOJ-r0-474b2f8276a39ac7.asset-map.json.gz (74,680 B (72.9 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 18.46% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">57,920 B (56.6 KiB) (0.69%)</td><td class="num">620</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">1,490,684 B (1.42 MiB) (17.77%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">6,840,004 B (6.52 MiB) (81.54%)</td><td class="num">609</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">1,230</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>18.46%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">629 / 1,230 (51.14%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (619 &middot; 57,728 B (56.4 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000E1024</code></td><td class='num'>1,175,580 B (1.12 MiB)</td><td class='num'><code>6.646</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x003A0840</code></td><td class='num'>533,984 B (521.5 KiB)</td><td class='num'><code>6.707</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00580320</code></td><td class='num'>523,776 B (511.5 KiB)</td><td class='num'><code>6.972</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0028273C</code></td><td class='num'>520,724 B (508.5 KiB)</td><td class='num'><code>6.709</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00462F30</code></td><td class='num'>427,284 B (417.3 KiB)</td><td class='num'><code>6.556</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AJOJ-r0-474b2f8276a39ac7.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AJOJ-r0-474b2f8276a39ac7.asset-map.json
-gbakit assets export rom.gba --asset-map AJOJ-r0-474b2f8276a39ac7.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

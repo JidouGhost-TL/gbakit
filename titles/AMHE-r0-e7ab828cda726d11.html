@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>e7ab828cda726d1193f3ac514a3128b6d1f4de73430d3c8aa7cf744dea1bed75</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-079'><code>comm-079</code></a> (2 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Bomberman Max 2 - Blue Advance (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AMHE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>majesco</td><th>Save Schema</th><td>EEPROM 64K (<code>amhe</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>2,339 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77</code></td><th>ROM Coverage</th><td>99.1% accounted (85.5% typed, 0.8% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AMHE-r0-e7ab828cda726d11">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AMHE-r0-e7ab828cda726d11.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AMHE-r0-e7ab828cda726d11.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.09% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>675,386 B</code> &middot;
+    <a href="../workbench/?slug=AMHE-r0-e7ab828cda726d11">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AMHE-r0-e7ab828cda726d11.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AMHE-r0-e7ab828cda726d11.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AMHE-r0-e7ab828cda726d11.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AMHE-r0-e7ab828cda726d11.svg" alt="ROM coverage heatmap for AMHE-r0-e7ab828cda726d11" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>430,931 B</td><td class='num'>5.14%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>7,176,823 B</td><td class='num'>85.55%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>703,076 B</td><td class='num'>8.38%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>70,491 B</td><td class='num'>0.84%</td></tr></tbody>
+  </table>
+</section>
 
 
 
@@ -85,33 +114,6 @@ gbakit save fix    AMHE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>386</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>83 tables (7 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V121</code></dd><dt>VRAM / Palette Snapshot</dt><dd>1,243 non-zero 8&times;8 tiles &middot; 16 palettes &middot; Direct ROM matches: <strong>31</strong> VRAM blocks, <strong>1</strong> palette blocks</dd></dl><div class='gallery'><figure><img src='../assets/vram-sheets/AMHE-r0-e7ab828cda726d11-vram.png' alt='VRAM 4bpp tile sheet' style='width:256px;height:256px;image-rendering:pixelated' loading='lazy'><figcaption>VRAM 4bpp Tile Sheet</figcaption></figure></div>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AMHE-r0-e7ab828cda726d11.asset-map.json.gz" download>Download AMHE-r0-e7ab828cda726d11.asset-map.json.gz (158,264 B (154.6 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 55.63% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">3,991,355 B (3.81 MiB) (47.58%)</td><td class="num">1,462</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">675,386 B (659.6 KiB) (8.05%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,721,867 B (3.55 MiB) (44.37%)</td><td class="num">1,204</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,667</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>55.63%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,519 / 2,667 (56.96%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (376 &middot; 3,703,809 B (3.53 MiB)) &middot; <code>gfx.gba-palette</code> (1,082 &middot; 265,024 B (258.8 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 18,560 B (18.1 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 2,882 B (2.8 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 888 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00355D24</code></td><td class='num'>500,632 B (488.9 KiB)</td><td class='num'><code>4.083</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0018D738</code></td><td class='num'>208,456 B (203.6 KiB)</td><td class='num'><code>6.987</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00322D24</code></td><td class='num'>131,040 B (128.0 KiB)</td><td class='num'><code>3.416</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0030358C</code></td><td class='num'>128,888 B (125.9 KiB)</td><td class='num'><code>3.701</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001EEA58</code></td><td class='num'>128,204 B (125.2 KiB)</td><td class='num'><code>2.175</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AMHE-r0-e7ab828cda726d11.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AMHE-r0-e7ab828cda726d11.asset-map.json
-gbakit assets export rom.gba --asset-map AMHE-r0-e7ab828cda726d11.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

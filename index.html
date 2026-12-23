@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="index.html">Games</a>
+      <a href="guides/index.html">Guides</a>
+      <a href="workbench/">Workbench</a>
+      <a href="guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="saves/index.html">Save Formats</a>
       <a href="late-game-saves.html">Late-Game Saves</a>
       <a href="patches/index.html">Debug Patches</a>
@@ -25,29 +28,29 @@
       <a href="engines/index.html">Engines &amp; Hardware</a>
       <a href="families/index.html">Families</a>
       <a href="gbakit/index.html">Using gbakit</a>
-      <a href="workbench/">Browser Workbench</a>
+      <a href="data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
   <main>
 <h1>Game Boy Advance Format Reference</h1>
-<p class="meta">Clean-room GBA cartridge metadata, battery save specifications, BIOS asset scans, VRAM tile sheets, DirectSound PCM samples, and shared engine groups &middot; Companion reference for <a href="gbakit/index.html"><code>gbakit</code></a>.</p>
+<p class="meta"><strong><code>gbakit</code></strong> is an open-source Rust CLI, library, and offline WebAssembly Browser Workbench for inspecting, translating, and patching Game Boy Advance ROMs and battery saves (built on <code>FormatKit 0.2.5</code>). This reference site pairs <code>v43</code> ROM coverage maps (<strong>95.0034%</strong> accounted across 1,706 canonical families) with <strong>1,451</strong> built-in battery-save definitions, 531 deep save specs, and 90 verified debug-menu patches.</p>
 <div class="callout">
-  <strong>Offline Browser Workbench (<code>gbakit v0.2.6</code> WASM):</strong> Inspect/expand ROMs, unlock Classic NES, browse semantic assets &amp; <code>gba.data.schema</code> tables, edit all <strong>1,451</strong> GBA battery saves, diff IPS/BPS patches, and play audio directly in your browser (100% client-side, zero uploads) &mdash; <a href="workbench/"><strong>Launch Browser Workbench &rarr;</strong></a>
+  <strong>Offline Browser Workbench (<code>gbakit v0.3.1</code> WASM):</strong> Inspect/expand ROMs, rip &amp; replace graphics/text, browse <strong>305</strong> registered formats &amp; 49 flagship <code>gba.data.schema</code> tables, edit/repair <strong>1,451</strong> GBA battery saves, apply/create IPS &amp; BPS patches, and play 21-engine audio locally in your browser (0 bytes uploaded) &mdash; <a href="workbench/"><strong>Launch Browser Workbench &rarr;</strong></a> &middot; <a href="guides/index.html"><strong>Read Guides &rarr;</strong></a> &middot; <a href="guides/AI-Agents-and-Skills.html"><strong>AI Agent Skills &amp; JSON API &rarr;</strong></a>
 </div>
 <div class="callout">
-  <strong>Community &amp; Support:</strong> Come discuss the wonders of GBA RE, modding, etc. &mdash; also the best way to report issues or bugs, or ask for help on your own project: <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener"><strong>https://discord.gg/khwxFSVNrS</strong></a>
+  <strong>Community &amp; Support:</strong> Come discuss GBA reverse engineering, modding, and translation, or report issues: <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener"><strong>https://discord.gg/khwxFSVNrS</strong></a>
 </div>
 <div class="grid">
   <div class="card"><div class="val">3,236</div><div class="lbl">GBA Releases (1,706 families)</div></div>
-  <div class="card"><div class="val">1,543</div><div class="lbl">Battery-Saving Cartridges</div></div>
-  <div class="card"><div class="val">1,693</div><div class="lbl">Stateless / Passcode Titles</div></div>
+  <div class="card"><div class="val">95.00%</div><div class="lbl">v43 ROM Coverage (1,706 Maps)</div></div>
+  <div class="card"><div class="val"><a href="guides/Common-Data-Formats.html" style="color:inherit">305</a></div><div class="lbl">Registered Formats (85 Codecs)</div></div>
+  <div class="card"><div class="val"><a href="gbakit/index.html#builtin-saves" style="color:inherit">1,451</a></div><div class="lbl">gbakit Built-In Saves</div></div>
   <div class="card"><div class="val"><a href="saves/index.html" style="color:inherit">1,254</a></div><div class="lbl">Save Specs (519 Families)</div></div>
   <div class="card"><div class="val"><a href="cartridge-hardware.html" style="color:inherit">78</a></div><div class="lbl">Cartridge Hardware (18 Families)</div></div>
   <div class="card"><div class="val"><a href="link-multiplayer.html" style="color:inherit">3,082</a></div><div class="lbl">Link &amp; Multiplayer (3,082 Titles)</div></div>
   <div class="card"><div class="val"><a href="multiboot-museum.html" style="color:inherit">642</a></div><div class="lbl">MultiBoot Museum (642 Payloads)</div></div>
-  <div class="card"><div class="val"><a href="gbakit/index.html#builtin-saves" style="color:inherit">1,451</a></div><div class="lbl">gbakit Built-In Saves</div></div>
-  <div class="card"><div class="val"><a href="patches/index.html" style="color:inherit">88</a></div><div class="lbl">Debug Menu Patches</div></div>
+  <div class="card"><div class="val"><a href="patches/index.html" style="color:inherit">90</a></div><div class="lbl">Debug Menu Patches</div></div>
 </div>
 
 <h2>Browse &amp; Filter 3,236 Games</h2>
@@ -85,7 +88,7 @@
     <option value="gbakit">gbakit Built-In Save (1,451)</option>
     <option value="hardware">Cartridge Hardware Peripheral (78)</option>
     <option value="comm">Has Link / Multiplayer (3,082)</option>
-    <option value="debug">Has Debug Menu Patch (88)</option>
+    <option value="debug">Has Debug Menu Patch (90)</option>
     <option value="vram">Has VRAM Tile Sheet (91)</option>
     <option value="audio">Has DirectSound PCM (70)</option>
   </select>

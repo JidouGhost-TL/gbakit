@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>16e771542c2db1728ee552ba8586c299968bb0b43d07bfc618f8034e2667d5e8</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AE3E-r0-16e771542c2db172-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AE3E-r0-16e771542c2db172-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -75,33 +80,6 @@ gbakit save fix    AE3E damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>6</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>21 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>AE3E</code> (<code>AE3E-r1-86a43ff6847a7830</code>, header family <code>AE3</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/AE3E-r1-86a43ff6847a7830.asset-map.json.gz" download>Download AE3E-r1-86a43ff6847a7830.asset-map.json.gz (198,724 B (194.1 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 10.39% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">362,712 B (354.2 KiB) (8.65%)</td><td class="num">1,831</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">73,220 B (71.5 KiB) (1.75%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,758,372 B (3.58 MiB) (89.61%)</td><td class="num">1,448</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">3,280</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>10.39%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">2,391 / 3,280 (72.90%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,823 &middot; 286,816 B (280.1 KiB)) &middot; <code>compress.bios-rle</code> (5 &middot; 70,435 B (68.8 KiB)) &middot; <code>compress.bios-lz77</code> (1 &middot; 4,589 B (4.5 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 680 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000760C0</code></td><td class='num'>189,152 B (184.7 KiB)</td><td class='num'><code>6.928</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00270A34</code></td><td class='num'>162,276 B (158.5 KiB)</td><td class='num'><code>5.311</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00037920</code></td><td class='num'>152,304 B (148.7 KiB)</td><td class='num'><code>6.572</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00298618</code></td><td class='num'>131,712 B (128.6 KiB)</td><td class='num'><code>5.591</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0000C5A0</code></td><td class='num'>88,292 B (86.2 KiB)</td><td class='num'><code>6.577</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AE3E-r1-86a43ff6847a7830.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AE3E-r1-86a43ff6847a7830.asset-map.json
-gbakit assets export rom.gba --asset-map AE3E-r1-86a43ff6847a7830.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

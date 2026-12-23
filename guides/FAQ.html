@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frequently Asked Questions — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Frequently Asked Questions (FAQ)</h2>
+<blockquote><strong><a href='../index.html'>← Home</a></strong> · <strong><a href='Getting-Started.html'>Getting Started</a></strong> · <strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong> · <strong><a href='Glossary.html'>Glossary</a></strong></blockquote>
+<p>Quick answers to the most common questions about <code>gbakit</code>, the Offline Browser Workbench, GBA saves, patching, audio, and reverse engineering.</p>
+<hr>
+<h3>1. Do I need to install Rust or use the command line?</h3>
+<p><strong>No.</strong> For inspecting ROMs, previewing graphics/tilemaps, playing and exporting BGM, editing or repairing battery saves, editing flagship data-table CSVs, expanding ROMs, unlocking Classic NES cartridges, and applying <code>.bps</code>/<code>.ips</code>/<code>.ups</code> patches, just open the <strong><a href='../workbench/'>Offline Browser Workbench ↗</a></strong> in any modern desktop browser. You only need the <code>gbakit</code> CLI (prebuilt binaries on <strong><a href='https://github.com/JidouGhost-TL/gbakit/releases'>GitHub Releases ↗</a></strong>, or compiled with Rust <code>1.94.1+</code>) for scripted pipelines, batch builds (<code>replace-batch</code>), PPU layer splitting, or AI agent workflows.</p>
+<h3>2. Are my ROMs or save files uploaded to a server?</h3>
+<p><strong>Never — 0 bytes are uploaded.</strong> The Browser Workbench runs <code>gbakit-wasm</code> (the compiled Rust engine) 100% locally inside your browser tab via WebAssembly. Your <code>.gba</code> ROMs and <code>.sav</code> files stay in local browser memory, and queued Mod Studio projects are saved locally in your browser&#x27;s IndexedDB.</p>
+<h3>3. Does <code>gbakit</code> include copyrighted ROMs or game assets?</h3>
+<p><strong>No.</strong> Neither <code>gbakit</code>, <code>gbakit-wiki</code>, nor <code>ghidra-gba</code> distributes copyrighted ROMs. All patches contain only byte differences, all asset maps and save definitions are clean-room JSON specifications, and you must supply your own legally dumped <code>.gba</code> ROMs and <code>.sav</code> files.</p>
+<h3>4. Should I use <code>.bps</code>, <code>.ups</code>, or <code>.ips</code> patches?</h3>
+<p><strong>Always prefer <code>.bps</code></strong> for GBA mods and public fan translations. <code>.bps</code> (and <code>.ups</code>) supports full <strong>32 MiB</strong> expanded GBA ROMs and automatically verifies source and target CRC-32 checksums so you cannot accidentally corrupt the wrong ROM revision. <code>.ips</code> has a hard <strong>16 MiB (<code>0xFFFFFF</code>)</strong> offset ceiling and performs no source-ROM checksum verification. See <strong><a href='How-To-Apply-a-Patch.html'>How to Apply a Patch</a></strong>.</p>
+<h3>5. Why is my EverDrive / EZ-Flash / mGBA <code>.sav</code> file a different size than the native save chip?</h3>
+<p>Emulators and flashcarts often pad smaller saves (like 8 KiB EEPROM or 32 KiB SRAM) to fixed <code>64 KiB</code> or <code>128 KiB</code> blocks, and mGBA appends a <strong>16-byte RTC footer</strong> to Real-Time Clock games (making a 128 KiB Flash save <code>131,088 B</code>). <code>gbakit</code> and the Browser Workbench <strong>preserve your file&#x27;s exact padding and RTC footer</strong> on export so edited saves drop straight back into your emulator or flashcart. Do <strong>not</strong> run <code>gbakit save trim</code> unless you specifically want to strip padding down to raw native chip size. See <strong><a href='Playing-and-Dumping-Saves.html'>Playing &amp; Dumping Saves</a></strong>.</p>
+<h3>6. What does <code>(unver)</code> mean on a Save Data checksum — can I still edit that save?</h3>
+<p>In <strong><a href='../saves/index.html'>Save Data</a></strong>:</p>
+<ul><li><strong><code>(OK)</code></strong> means the checksum algorithm and byte range are live-verified against real <code>.sav</code> dumps; <code>gbakit save fix</code> and the Workbench <strong>Fix Checksums</strong> button recompute it automatically.</li><li><strong><code>(unver)</code></strong> means a candidate checksum offset was found statically but not yet confirmed against a live <code>.sav</code> dump. You can still decode and inspect fields safely and test edits on a <strong>backup copy</strong>, though <code>save fix</code> will not rewrite unverified checksums.</li></ul>
+<h3>7. Why does <code>gbakit</code> support 21 audio engines instead of just M4A / Sappy?</h3>
+<p>While Nintendo&#x27;s <strong>M4A / Sappy</strong> engine powers roughly half of the GBA library (871 canonical ROMs), hundreds of major retail titles use third-party ARM7TDMI engines such as <strong>Shin&#x27;en GAX</strong> (182 ROMs), <strong>Factor 5 MusyX</strong> (108 ROMs), <strong>Krawall</strong> (95 ROMs), <strong>Engine Software EIRE</strong> (74 ROMs), <strong>Konami KCE</strong> (29 ROMs), <strong>Natsume Hybrid</strong> (28 ROMs), <strong>Logik State GBAModPlay</strong> (25 ROMs), and <strong>Torus Games</strong> (20 ROMs). Supporting all <strong><a href='Audio-Engines.html'>21 engines</a></strong> raises synth-capable corpus coverage to <strong>93.54%</strong> (<code>1,535 / 1,641</code> audio-capable ROMs).</p>
+<h3>8. Why do GBA ROM pointers start with <code>0x08000000</code>?</h3>
+<p>The GBA CPU maps cartridge ROM linearly onto <strong>Wait State 0</strong> starting at <code>0x08000000</code> through <code>0x09FFFFFF</code> (32 MiB max). A raw file offset <code>0x12340</code> inside a <code>.gba</code> file is read by the ARM7TDMI CPU at address <code>0x08012340</code>. Subtract <code>0x08000000</code> to convert a Ghidra/pointer-table address into a <code>.gba</code> file offset. Note that Thumb function pointers also have <strong>bit 0 set</strong> (<code>0x08012341</code> → Thumb code at file offset <code>0x012340</code>).</p>
+<h3>9. Why won&#x27;t my patched ROM boot on real GBA hardware (white screen or garbled Nintendo logo)?</h3>
+<p>Two common causes:</p>
+<ol><li><strong>Bad <code>0xBD</code> header complement checksum:</strong> If header bytes <code>0xA0..0xBC</code> changed, real hardware refuses to boot until byte <code>0xBD</code> is recomputed. Run <code>gbakit checksum patched.gba --fix -o fixed.gba --force</code>.</li><li><strong>Classic NES / Famicom Mini (<code>F***</code>) anti-piracy:</strong> Expanding or running <code>F***</code> ROMs on flashcarts triggers a Stage 2 ROM-mirroring check. Run <code>gbakit patch classic-nes-unlock</code> (see <strong><a href='ROM-Expansion-and-Classic-NES-Unlock.html'>ROM Expansion &amp; Classic NES Unlock</a></strong>).</li></ol>
+<h3>10. Why did RetroArch ignore my edited <code>.sav</code> file (or overwrite it)?</h3>
+<p>Two checks:</p>
+<ol><li>RetroArch&#x27;s <code>mGBA</code> core names saves <strong><code>&lt;RomName&gt;.srm</code></strong> inside RetroArch&#x27;s <code>saves/</code> folder (it is binary-identical to mGBA&#x27;s <code>.sav</code> — just rename the extension).</li><li>Always <strong>close the emulator completely</strong> before replacing a save file, and boot from the title screen rather than loading a save state (<code>.ss0</code> / <code>.state</code>), because loading a save state overwrites in-memory SRAM with the state&#x27;s older copy.</li></ol>
+<h3>11. What is the difference between <code>gbakit assets export</code> and <code>gbakit assets extract</code>?</h3>
+<ul><li><strong><code>gbakit assets export</code></strong> dumps all identified/mapped assets from a ROM into a directory alongside an <code>export-manifest.json</code> index.</li><li><strong><code>gbakit assets extract</code></strong> extracts mapped assets — or a single entry via <code>--id &lt;ENTRY_ID&gt;</code> — including decoding <code>gba.data.schema</code> tables directly into editable JSON.</li></ul>
+<h3>12. Where can I ask questions, report a bug, or share a project?</h3>
+<p>Join the <strong><a href='https://discord.gg/khwxFSVNrS'>Community Discord ↗</a></strong> or open an issue on <strong><a href='https://github.com/JidouGhost-TL/gbakit/issues'>JidouGhost-TL/gbakit ↗</a></strong> (or <strong><a href='https://github.com/JidouGhost-TL/ghidra-gba/issues'><code>ghidra-gba</code> ↗</a></strong> for Ghidra extension issues). Please include your <code>gbakit --version</code> and ROM Game Code — never attach copyrighted ROM files.</p>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

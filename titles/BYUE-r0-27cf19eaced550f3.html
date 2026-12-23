@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,12 +47,37 @@
   <dt>SHA-256</dt><dd><code>27cf19eaced550f31f3c9f08b0e30af2f171b9c7c2186aa910cf98ed0209ed41</code></dd>
   
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Yggdra Union - We&#x27;ll Never Fight Alone (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BYUE</code></td><th>ROM Size</th><td>32.00 MiB (33,554,432 B)</td></tr>
+      <tr><th>Publisher</th><td>atlus</td><th>Save Schema</th><td>EEPROM 64K (<code>byue</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>27,686 assets &middot; 1 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77, compress.bios-rle</code></td><th>ROM Coverage</th><td>94.6% accounted (91.8% typed, 5.3% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BYUE-r0-27cf19eaced550f3">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BYUE-r0-27cf19eaced550f3.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BYUE-r0-27cf19eaced550f3.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 94.60% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>100,552 B</code> &middot;
+    <a href="../workbench/?slug=BYUE-r0-27cf19eaced550f3">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BYUE-r0-27cf19eaced550f3.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BYUE-r0-27cf19eaced550f3.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BYUE-r0-27cf19eaced550f3.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BYUE-r0-27cf19eaced550f3.svg" alt="ROM coverage heatmap for BYUE-r0-27cf19eaced550f3" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>512,932 B</td><td class='num'>1.53%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>30,811,129 B</td><td class='num'>91.82%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>418,311 B</td><td class='num'>1.25%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>1,788,899 B</td><td class='num'>5.33%</td></tr></tbody>
+  </table>
+</section>
 
 
 <h2>Debug Menu Re-Enablement Patch (<code>.ips</code>)</h2>
 <p><a class="btn" href="../assets/patches/BYUE-r0-27cf19eaced550f3/BYUE-debug.ips" download>Download BYUE-debug.ips (25 B IPS / 12 B delta)</a></p>
 <dl class="kv">
-  <dt>Hook Mechanism</dt><dd><code>mode_table_redirect</code> &middot; Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (FUN_08005c04/FUN_08005e68/FUN_08006d28) for live Character/BGM/Effect/Event debug tester</dd>
+  <dt>Hook Mechanism</dt><dd><code>mode_table_redirect</code> &middot; Redirect 12-byte main mode-table triplet at 0x080ad76c to unreachable Debug Test Mode triplet at 0x080ad8c8 (0x08005C04/0x08005E68/0x08006D28) for live Character/BGM/Effect/Event debug tester</dd>
   <dt>IPS SHA-256</dt><dd><code>d73bf21197955a86b3e91b6fe2dd1afa43270d84a1bf6bdbf90eedc94b7c922b</code></dd>
 </dl>
 <pre><code>gbakit patch apply BYUE-debug.ips original.gba patched-debug.gba</code></pre>
@@ -84,33 +113,6 @@ gbakit save fix    BYUE damaged.sav -o repaired.sav</code></pre>
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BYUE-r0-27cf19eaced550f3.asset-map.json.gz" download>Download BYUE-r0-27cf19eaced550f3.asset-map.json.gz (365,496 B (356.9 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 0.50% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">166,958 B (163.0 KiB) (0.50%)</td><td class="num">3,297</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">252 B (0.00%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">33,387,222 B (31.84 MiB) (99.50%)</td><td class="num">2,939</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">33,554,432 B (32.00 MiB)</td><td class="num">6,237</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>0.50%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">3,502 / 6,237 (56.15%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (3,294 &middot; 129,408 B (126.4 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 33,182 B (32.4 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 4,176 B (4.1 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x001CCD98</code></td><td class='num'>31,666,540 B (30.20 MiB)</td><td class='num'><code>6.627</code> bits/B</td><td class='num'>8</td></tr><tr><td><code>0x00191940</code></td><td class='num'>238,600 B (233.0 KiB)</td><td class='num'><code>3.379</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0006CE14</code></td><td class='num'>69,292 B (67.7 KiB)</td><td class='num'><code>6.666</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00031270</code></td><td class='num'>50,168 B (49.0 KiB)</td><td class='num'><code>6.723</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000A24E8</code></td><td class='num'>45,648 B (44.6 KiB)</td><td class='num'><code>6.593</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BYUE-r0-27cf19eaced550f3.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BYUE-r0-27cf19eaced550f3.asset-map.json
-gbakit assets export rom.gba --asset-map BYUE-r0-27cf19eaced550f3.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

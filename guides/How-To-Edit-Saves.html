@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How to Edit &amp; Repair Saves (1,451 Games) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>How to Edit and Repair GBA Saves</h2>
+<p>Decode, edit, export, and repair checksums on Game Boy Advance battery save files (<code>.sav</code>, <code>.srm</code>, <code>.eep</code>, <code>.fla</code>) across <strong>1,451 built-in retail save definitions</strong> — either in your browser with zero installation or from the command line.</p>
+<blockquote><strong>Learning objectives:</strong> By the end of this guide, you will be able to: 1. Back up and safely inspect a GBA save file in the <strong>Offline Browser Workbench</strong> or via <code>gbakit save probe</code> and <code>gbakit save decode</code>. 2. Edit save fields and repair broken checksums using either the browser GUI or the <code>gbakit save</code> CLI while preserving emulator/flashcart file geometry. 3. Understand what <code>gbakit save fix</code> repairs automatically versus what it safely refuses.</blockquote>
+<hr>
+<h2>Before you start: Back up your save &amp; check file size</h2>
+<ol><li><strong>Always work on a copy.</strong> Copy your <code>.sav</code> / <code>.srm</code> file to <code>backup.sav</code> before editing anything.</li><li><strong>mGBA &amp; EverDrive / Flashcart Save Size Note:</strong></li></ol>
+<ul><li>Native GBA save chips come in five sizes: <strong>EEPROM</strong> (<code>512 B</code> or <code>8 KiB</code>), <strong>SRAM</strong> (<code>32 KiB</code>), and <strong>Flash</strong> (<code>64 KiB</code> or <code>128 KiB</code>).</li><li>Many emulators (including mGBA) and flashcarts (such as EverDrive GBA or EZ-Flash) pad <code>.sav</code> / <code>.srm</code> files to a fixed size (commonly <code>64 KiB</code> or <code>128 KiB</code>) or append a 16-byte Real-Time Clock (RTC) footer.</li><li><strong>Do NOT run <code>gbakit save trim</code></strong> if you plan to load the edited save directly back into an emulator or flashcart that expects a padded size! Only use <code>save trim</code> when converting a padded dump down to raw native chip size for archiving or sharing.</li></ul>
+<hr>
+<h2>Option 1: Edit or repair in your browser (No install)</h2>
+<p>The fastest way to inspect, edit, or repair a save file is the <strong><a href='../workbench/'>Offline GBA Browser Workbench ↗</a></strong> (100% local WebAssembly — <strong>0 bytes uploaded</strong>).</p>
+<ol><li>Open the <strong><a href='../workbench/'>Browser Workbench ↗</a></strong> and click <strong>3. Save Editor</strong>. (You do not need to load a ROM.)</li><li>Drop your <code>.sav</code>, <code>.srm</code>, <code>.eep</code>, <code>.fla</code>, or <code>.bin</code> file onto <strong>Load .sav File</strong> (or click to browse).</li><li>Use <strong>Search Save Definitions (Game Code or Title)</strong> to find your game (for example, <code>BPEE</code> for <em>Pokémon Emerald</em> or <code>AGSE</code> for <em>Golden Sun</em>) and select it in <strong>Save Definition</strong>.</li></ol>
+<ul><li>Not sure which 4-character Game Code matches your cartridge? Look it up in <strong><a href='../saves/index.html'>Save Data</a></strong> or check the 4th character for region (<code>E</code> = USA, <code>P</code> = Europe, <code>J</code> = Japan).</li></ul>
+<ol><li>Review the status badges (valid vs. checksum mismatch) and edit any writable field in the <strong>Decoded Save Fields</strong> table.</li><li>Export your updated save:</li></ol>
+<ul><li>Click <strong>Fix Checksums</strong> if you only want to repair broken checksums or sync mirrored slots.</li><li>Click <strong>Apply Edits &amp; Download .sav</strong> to write your field edits, recalculate all checksums and <code>CopyGroup</code> mirrors, and download the repaired file.</li></ul>
+<p>For a full walkthrough of all six Workbench tabs, see <strong><a href='Workbench-Guide.html'>Using the Offline Browser Workbench</a></strong>.</p>
+<hr>
+<h2>Option 2: Edit or repair from the CLI (<code>gbakit save</code>)</h2>
+<h3>Prerequisites</h3>
+<ul><li><code>gbakit</code> CLI installed (see <strong><a href='Getting-Started.html'>Getting Started</a></strong>).</li><li>A working copy of your save file (<code>cp original.sav work.sav</code>).</li></ul>
+<h3>Step 1: Identify the game code and verify the save</h3>
+<p>If you do not know which game a save file belongs to, probe it first:</p>
+<pre><code>gbakit save probe work.sav</code></pre>
+<p>Once you have the 4-character game code (e.g., <code>BPEE</code>), verify the save&#x27;s magic signatures and checksums:</p>
+<pre><code>gbakit save verify BPEE work.sav</code></pre>
+<h3>Step 2: Decode fields to discover field names</h3>
+<p>List every mapped field name, offset, type, and current value:</p>
+<pre><code>gbakit save decode BPEE work.sav</code></pre>
+<p><em>(For machine-readable output in scripts, append <code>--json</code> to any <code>gbakit save</code> command.)</em></p>
+<h3>Step 3: Edit a field (<code>save set</code>) or round-trip via JSON (<code>save export</code> / <code>save import</code>)</h3>
+<p>Change a single field directly — <code>gbakit</code> writes the updated value, syncs any mirrored <code>CopyGroup</code> slots, and recomputes all declared checksums automatically:</p>
+<pre><code>gbakit save set work.sav play_time_hours 42 --format BPEE -o edited.sav</code></pre>
+<p>To edit many fields at once, export the save to JSON, edit the JSON file in any text editor, and import it back:</p>
+<pre><code>gbakit save export work.sav --format BPEE -o save.json
+# ... edit save.json ...
+gbakit save import save.edited.json --format BPEE -o edited.sav</code></pre>
+<p>You can also export any of the 1,451 built-in definitions to a declarative <code>formatkit.schema/1</code> JSON file for <code>gbakit schema decode</code> / <code>patch</code> / <code>verify</code>:</p>
+<pre><code>gbakit save export-schema BPEE -o bpee.schema.json</code></pre>
+<h3>Step 4: Repair a damaged save (<code>save fix</code>)</h3>
+<p>If a save file has a mismatched checksum (for example after manual hex editing or a partial flashcart write), repair it into a new file:</p>
+<pre><code>gbakit save fix BPEE damaged.sav -o repaired.sav</code></pre>
+<p>Verify the repaired file before loading it into your emulator or flashcart:</p>
+<pre><code>gbakit save verify BPEE repaired.sav</code></pre>
+<p><em>(Only if you specifically need raw native chip size rather than an emulator/flashcart padded file, trim trailing padding with <code>gbakit save trim padded.sav --game BPEE -o trimmed.sav --force</code>.)</em></p>
+<hr>
+<h2>What <code>save fix</code> repairs vs. what it refuses</h2>
+<p><code>gbakit save fix</code> uses transactional repair (<code>fix_checksums_safe</code>) with built-in safety guards so it never fabricates a bogus save out of corrupted data:</p>
+<table><thead><tr><th>Condition</th><th>Behavior</th><th>Why</th></tr></thead><tbody><tr><td>Valid magic signature + mismatched checksum</td><td><strong>Repairs</strong> checksum(s) and writes output</td><td>Recomputes declared checksums (across 54+ algorithms, including encrypted <code>XorKeyMask</code> / <code>DynamicRotate</code> SRAM and <code>eeprom_rev8</code> 8-byte block-reversed EEPROM)</td></tr><tr><td>Mirrored save slots (<code>CopyGroup</code>) out of sync</td><td><strong>Repairs</strong> by syncing mirrors and recomputing all slot checksums</td><td>Prevents the game from silently discarding your edit or falling back to an older mirror copy</td></tr><tr><td>Blank / erased save (<code>0x00</code> or <code>0xFF</code> fill)</td><td><strong>Refuses</strong> repair</td><td>Anti-fabrication guard: a blank chip has no save data to recover</td></tr><tr><td>Missing or corrupted magic signature</td><td><strong>Refuses</strong> repair</td><td>Cannot safely guess where valid records start; repairing checksums over garbage would still fail in-game</td></tr><tr><td>Overwritten gameplay bytes (e.g., zeroed inventory)</td><td><strong>Does not</strong> reconstruct lost gameplay data</td><td><code>save fix</code> only fixes integrity metadata (checksums/mirrors), not erased game state</td></tr></tbody></table>
+<blockquote><strong>Note:</strong> Checksum verification confirms structural integrity against <code>gbakit</code>&#x27;s reverse-engineered schema, but always boot the repaired save in your emulator or flashcart to confirm the game accepts it cleanly.</blockquote>
+<hr>
+<h2>Troubleshooting</h2>
+<table><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td>Game says &quot;Save file is corrupted&quot; after loading in mGBA / EverDrive</td><td>Save file was trimmed or resized to a different byte length than the emulator/flashcart expects</td><td>Restore the padded size (skip <code>save trim</code>) and re-test from your backup copy.</td></tr><tr><td><code>save set</code> refuses to edit a field</td><td>The field overlaps a magic signature or checksum (<code>editable: false</code> guard)</td><td>Edit only writable gameplay fields; checksums are updated automatically on write.</td></tr><tr><td><code>save fix</code> refuses with blank/magic error</td><td>Input file is all <code>0x00</code>/<code>0xFF</code> or wrong game code was passed</td><td>Double-check the 4-character game code (including region letter: <code>E</code>/<code>P</code>/<code>J</code>) using <code>gbakit save probe</code> or <code>gbakit info game.gba</code>.</td></tr><tr><td>Same game code exists in multiple regions</td><td>Region is encoded in the 4th character (<code>E</code> = USA, <code>P</code> = Europe, <code>J</code> = Japan)</td><td>Match the exact 4-character code from your ROM header (<code>gbakit info game.gba</code>).</td></tr></tbody></table>
+<hr>
+<h2>Related</h2>
+<ul><li><strong><a href='../saves/index.html'>Save Data</a></strong> — searchable registry of all 1,451 built-in save definitions and 531 deep save maps.</li><li><strong><a href='../late-game-saves.html'>Late-Game Saves &amp; Unlocks</a></strong> — downloadable late-game <code>.sav</code> files and zero-patch hidden unlocks.</li><li><strong><a href='Workbench-Guide.html'>Using the Offline Browser Workbench</a></strong> — full click-by-click guide to all six Workbench tabs.</li><li><strong><a href='Getting-Started.html'>Getting Started with <code>gbakit</code></a></strong> — install the CLI and inspect your first ROM.</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

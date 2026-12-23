@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting Started with gbakit — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Getting Started with <code>gbakit</code></h2>
+<p>Inspect your first Game Boy Advance ROM and battery save file in under 5 minutes using <code>gbakit</code> — either in your browser with zero setup or from the command line.</p>
+<h2>What you&#x27;ll build</h2>
+<p>By the end of this tutorial, you will:</p>
+<ol><li><strong>Inspect a GBA ROM</strong> to read its cartridge header, 4-letter game code, save chip type, and physical cartridge sensors using either the offline Browser Workbench or the <code>gbakit</code> CLI in under 5 minutes.</li><li><strong>Verify and decode a battery save (<code>.sav</code>) file</strong> against <code>gbakit</code>&#x27;s 1,451 built-in save definitions without writing a custom binary parser.</li><li><strong>Generate and verify a whole-ROM asset map</strong> (<code>formatkit.asset-map.v1</code>) to locate compressed graphics, audio, text, and structured data tables.</li></ol>
+<p><strong>Time:</strong> ~5 minutes</p>
+<p><strong>Difficulty:</strong> Beginner</p>
+<h2>Prerequisites</h2>
+<p>Choose one of two paths:</p>
+<ul><li><strong>Zero-install browser path:</strong> Any modern web browser (Chrome, Firefox, Safari, or Edge) and a GBA ROM (<code>.gba</code>) or save file (<code>.sav</code>) from your own cartridge dump. Files stay 100% local in WebAssembly (WASM) — nothing is uploaded.</li><li><strong>Command-line path:</strong> Rust <code>1.94.1</code> or newer (<code>rustup</code> / <code>cargo</code>), Git, and a local <code>.gba</code> ROM file (plus an optional <code>.sav</code> file).</li></ul>
+<hr>
+<h2>Step 1: Launch the Offline Browser Workbench (or install the CLI)</h2>
+<h3>Option A: Open the Browser Workbench (fastest — no install)</h3>
+<p>Open the <strong><a href='../workbench/'>Offline GBA Browser Workbench ↗</a></strong> in your browser. It runs the full <code>gbakit</code> Rust engine locally in WebAssembly across six tabs (<strong>ROM Inspector &amp; Tools</strong>, <strong>Asset Browser &amp; Previewer</strong>, <strong>Save Editor</strong>, <strong>Data Tables &amp; Schema CSV</strong>, <strong>Patcher &amp; Mod Studio</strong>, and <strong>Audio / BGM Player</strong>) — <strong>0 bytes uploaded</strong>.</p>
+<p>For a complete click-by-click walkthrough of every tab, follow the <strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong>, or continue to Option B to run the same workflow from your terminal.</p>
+<h3>Option B: Install or build the <code>gbakit</code> CLI</h3>
+<p>Download a prebuilt binary from <strong><a href='https://github.com/JidouGhost-TL/gbakit/releases'>GitHub Releases ↗</a></strong> (when published for your platform), or compile from source with Rust <code>1.94.1+</code>:</p>
+<pre><code>git clone https://github.com/JidouGhost-TL/gbakit.git
+cd gbakit
+cargo build --release -p gbakit-cli</code></pre>
+<p>Verify the binary runs:</p>
+<pre><code>./target/release/gbakit --version</code></pre>
+<p>You should see:</p>
+<pre><code>gbakit 0.3.1</code></pre>
+<p><em>(For the rest of this tutorial, <code>gbakit</code> refers to <code>./target/release/gbakit</code> or <code>gbakit</code> on your <code>PATH</code>.)</em></p>
+<hr>
+<h2>Step 2: Inspect a GBA ROM header and cartridge hardware</h2>
+<p>Every GBA cartridge starts with a 192-byte <strong>AGB header</strong> (<code>AGB</code> is Nintendo&#x27;s internal hardware code for the Game Boy Advance). The header stores the title, a 4-character <strong>game code</strong> (such as <code>BPEE</code> for <em>Pokémon Emerald</em>), a maker code, and an 8-bit <strong>header complement checksum</strong> at byte offset <code>0xBD</code> that the GBA BIOS checks on boot.</p>
+<p>Run <code>gbakit info</code> on your ROM:</p>
+<pre><code>gbakit info game.gba</code></pre>
+<p>You should see a summary of the header, detected <strong>save media tags</strong> (the non-volatile chip inside the cartridge: <code>EEPROM</code>, <code>SRAM</code>, or <code>Flash</code>), and any detected cartridge peripherals (such as Real-Time Clock, Solar Sensor, Gyro, or Wireless Adapter RFU):</p>
+<pre><code>Title:       POKEMON EMER
+Game Code:   BPEE
+Maker Code:  01
+Revision:    0
+Header CRC:  0x3D (OK)
+ROM Size:    16777216 bytes (16.00 MiB)
+Save Tags:   FLASH1M_V103
+Peripherals: RTC (GPIO)</code></pre>
+<p>Add <code>--json</code> to any <code>gbakit</code> command to get deterministic machine-readable output for scripts:</p>
+<pre><code>gbakit info game.gba --json</code></pre>
+<hr>
+<h2>Step 3: Verify and decode a battery save (<code>.sav</code>)</h2>
+<p>A <code>.sav</code> file is a raw dump of the cartridge&#x27;s battery-backed or flash save chip. Most GBA games protect save slots with a checksum so the game rejects corrupted saves.</p>
+<p><code>gbakit</code> embeds <strong>1,451 built-in save definitions</strong> (<code>17,879</code> mapped fields, <code>98.41%</code> with 4+ fields) covering <code>100.0%</code> of active battery-backed retail GBA cartridges. Pass the 4-character game code from Step 2 to verify a <code>.sav</code> file:</p>
+<pre><code>gbakit save verify BPEE game.sav</code></pre>
+<p>You should see:</p>
+<pre><code>Game:   BPEE
+Status: VALID (all checksums verified)</code></pre>
+<p>Now decode its human-readable fields:</p>
+<pre><code>gbakit save decode BPEE game.sav</code></pre>
+<p>If a save file has a broken checksum (for example after manual hex editing), repair it safely into a new file:</p>
+<pre><code>gbakit save fix BPEE damaged.sav -o repaired.sav</code></pre>
+<blockquote><strong>Tip:</strong> If you do not know which game a <code>.sav</code> file belongs to, run <code>gbakit save probe mystery.sav</code> to identify matching titles and chip geometry automatically.</blockquote>
+<hr>
+<h2>Step 4: Generate and verify a whole-ROM asset map</h2>
+<p>A GBA ROM packs code, compressed graphics, audio banks, text scripts, and data tables into one flat binary image. <code>gbakit</code> scans <strong>305 registered formats</strong> and writes a declarative <strong><code>formatkit.asset-map.v1</code></strong> JSON index of everything it finds, explicitly marking remaining gaps with zero silent omissions.</p>
+<p>Generate an asset map for your ROM:</p>
+<pre><code>gbakit map generate game.gba -o game.asset-map.json</code></pre>
+<p>Verify that every entry in the map matches the ROM&#x27;s byte bounds, hashes, and test-decodes cleanly:</p>
+<pre><code>gbakit map verify game.gba game.asset-map.json</code></pre>
+<p>You should see:</p>
+<pre><code>Map verification: PASS (0 errors)</code></pre>
+<p>You can also render a human-readable Markdown summary of the map (pass <code>--rom</code> to include verification results):</p>
+<pre><code>gbakit map markdown game.asset-map.json --rom game.gba -o game-assets.md</code></pre>
+<hr>
+<h2>Quick Win: Rip Sprites, Music, or Unlock a Debug Menu</h2>
+<p>Want an immediate visual or audio payoff from any ROM? Try one of these single commands:</p>
+<pre><code># 1. Rip detected 4bpp/8bpp tilesets, palettes, and tilemaps to PNGs
+gbakit gfx rip game.gba -o ripped_gfx/
+
+# 2. Export an M4A / Sappy ROM&#x27;s instrument bank as a playable SoundFont 2 (.sf2)
+gbakit audio soundfont game.gba -o game.sf2
+
+# 3. Unlock a hidden developer debug menu (for any of the 90 supported retail titles)
+gbakit patch debug-menu game.gba -o game-debug.gba</code></pre>
+<hr>
+<h2>Complete example</h2>
+<p>Here is the full 5-minute inspection session from a single terminal:</p>
+<pre><code># 1. Inspect the ROM header, save chip tags, and peripherals
+gbakit info game.gba
+
+# 2. Verify and decode a matching battery save file
+gbakit save verify BPEE game.sav
+gbakit save decode BPEE game.sav
+
+# 3. Generate and verify a whole-ROM asset map
+gbakit map generate game.gba -o game.asset-map.json
+gbakit map verify game.gba game.asset-map.json</code></pre>
+<hr>
+<h2>What you learned</h2>
+<p>By completing this tutorial, you can now:</p>
+<ul><li>Inspect any GBA ROM&#x27;s AGB header, save chip tags, and cartridge peripherals using the offline Browser Workbench or <code>gbakit info</code> in under 5 minutes.</li><li>Verify, decode, and safely repair GBA <code>.sav</code> files using <code>gbakit</code>&#x27;s 1,451 built-in save definitions.</li><li>Generate and verify a declarative <code>formatkit.asset-map.v1</code> asset map across 305 registered GBA formats.</li></ul>
+<h2>Next steps</h2>
+<ul><li><strong>Use the zero-install GUI:</strong> Walk through all six tabs in the <strong><a href='Workbench-Guide.html'>Browser Workbench Guide</a></strong>.</li><li><strong>Edit or repair battery saves:</strong> Follow <strong><a href='How-To-Edit-Saves.html'>How to Edit &amp; Repair Saves</a></strong> for browser + CLI save workflows and mGBA/EverDrive sizing tips.</li><li><strong>Start a fan translation or ROM mod:</strong> Follow the <strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> to extract/replace text, audit shared background tiles, batch-apply edits, inspect PPU layers, and export IPS/BPS patches.</li><li><strong>Explore reverse-engineered data:</strong> Browse <strong><a href='../saves/index.html'>Save Data</a></strong> (1,451 definitions), <strong><a href='../debug-menus.html'>Debug Menus</a></strong> (90 verified micro-patches), <strong><a href='Button-Combo-Cheats.html'>Button-Combo Cheats</a></strong> (193 verified cheats), <strong><a href='Audio-Engines.html'>Audio Engines</a></strong> (21 engines), and <strong><a href='Common-Data-Formats.html'>Common Data Formats</a></strong> (149 formats · 49 flagship data schemas).</li><li><strong>Decompile ARM/Thumb code:</strong> Pair your <code>.asset-map.json</code> with the companion Ghidra 12.1.3 extension <strong><a href='https://github.com/JidouGhost-TL/ghidra-gba'><code>ghidra-gba</code> <code>v0.3.0</code> ↗</a></strong>.</li><li><strong>Read the crate architecture:</strong> See <strong><a href='Architecture.html'>Architecture</a></strong> for how <code>gbakit</code> and <code>formatkit</code> fit together.</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

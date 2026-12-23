@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>1c3991741b04750e2190a5927863673b1ff7d21351ace7308c07929338614a72</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-026'><code>comm-026</code></a> (8 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Sky Dancers - They Magically Fly! (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>B4DE</code></td><th>ROM Size</th><td>4.00 MiB (4,194,304 B)</td></tr>
+      <tr><th>Publisher</th><td>crave</td><th>Save Schema</th><td>None / Unmapped</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>2,858 assets &middot; 17 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.nsp8</code></td><th>ROM Coverage</th><td>92.9% accounted (68.7% typed, 5.9% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=B4DE-r0-1c3991741b04750e">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/B4DE-r0-1c3991741b04750e.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/B4DE-r0-1c3991741b04750e.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 92.86% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>651,676 B</code> &middot;
+    <a href="../workbench/?slug=B4DE-r0-1c3991741b04750e">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/B4DE-r0-1c3991741b04750e.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/B4DE-r0-1c3991741b04750e.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/B4DE-r0-1c3991741b04750e.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/B4DE-r0-1c3991741b04750e.svg" alt="ROM coverage heatmap for B4DE-r0-1c3991741b04750e" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>55,040 B</td><td class='num'>1.31%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>2,879,485 B</td><td class='num'>68.65%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>959,989 B</td><td class='num'>22.89%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>248,081 B</td><td class='num'>5.91%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/B4DE-r0-1c3991741b04750e-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/B4DE-r0-1c3991741b04750e-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify B4DE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/B4DE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/B4DE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -83,33 +112,6 @@
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>4 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd>None</dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/B4DE-r0-1c3991741b04750e.asset-map.json.gz" download>Download B4DE-r0-1c3991741b04750e.asset-map.json.gz (32,412 B (31.7 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 17.26% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">72,384 B (70.7 KiB) (1.73%)</td><td class="num">247</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">651,676 B (636.4 KiB) (15.54%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,470,244 B (3.31 MiB) (82.74%)</td><td class="num">237</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">485</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>17.26%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">258 / 485 (53.20%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (246 &middot; 72,192 B (70.5 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00020E1C</code></td><td class='num'>487,636 B (476.2 KiB)</td><td class='num'><code>6.650</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000D0D28</code></td><td class='num'>389,848 B (380.7 KiB)</td><td class='num'><code>3.889</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001F051C</code></td><td class='num'>246,176 B (240.4 KiB)</td><td class='num'><code>0.687</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000A7F00</code></td><td class='num'>138,552 B (135.3 KiB)</td><td class='num'><code>4.906</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x002CBA44</code></td><td class='num'>106,744 B (104.2 KiB)</td><td class='num'><code>6.401</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk B4DE-r0-1c3991741b04750e.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba B4DE-r0-1c3991741b04750e.asset-map.json
-gbakit assets export rom.gba --asset-map B4DE-r0-1c3991741b04750e.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

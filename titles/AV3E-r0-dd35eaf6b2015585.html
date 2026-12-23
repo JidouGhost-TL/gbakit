@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>dd35eaf6b201558564e231c2520b06ca62d3672bc63d26639e577e57fbfe3447</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-001'><code>comm-001</code></a> (196 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Spy Kids 3-D - Game Over (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>AV3E</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>disney</td><th>Save Schema</th><td>EEPROM 4K (<code>av3e</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>1,074 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>99.6% accounted (98.0% typed, 0.1% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=AV3E-r0-dd35eaf6b2015585">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/AV3E-r0-dd35eaf6b2015585.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/AV3E-r0-dd35eaf6b2015585.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.57% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_B_MODERATE</code> &middot; Largest contiguous free run: <code>29,330 B</code> &middot;
+    <a href="../workbench/?slug=AV3E-r0-dd35eaf6b2015585">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/AV3E-r0-dd35eaf6b2015585.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/AV3E-r0-dd35eaf6b2015585.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/AV3E-r0-dd35eaf6b2015585.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/AV3E-r0-dd35eaf6b2015585.svg" alt="ROM coverage heatmap for AV3E-r0-dd35eaf6b2015585" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>99,367 B</td><td class='num'>1.18%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>8,221,354 B</td><td class='num'>98.01%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>31,220 B</td><td class='num'>0.37%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>10,396 B</td><td class='num'>0.12%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AV3E-r0-dd35eaf6b2015585-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AV3E-r0-dd35eaf6b2015585-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
 
 
@@ -68,33 +97,6 @@ gbakit save fix    AV3E damaged.sav -o repaired.sav</code></pre>
 
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>1</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>8 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/AV3E-r0-dd35eaf6b2015585.asset-map.json.gz" download>Download AV3E-r0-dd35eaf6b2015585.asset-map.json.gz (121,986 B (119.1 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 1.48% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">95,056 B (92.8 KiB) (1.13%)</td><td class="num">1,011</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">29,330 B (28.6 KiB) (0.35%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,264,222 B (7.88 MiB) (98.52%)</td><td class="num">998</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">2,010</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>1.48%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,055 / 2,010 (52.49%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,009 &middot; 93,728 B (91.5 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 1,136 B (1.1 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x006BB044</code></td><td class='num'>274,668 B (268.2 KiB)</td><td class='num'><code>3.074</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00660200</code></td><td class='num'>268,236 B (261.9 KiB)</td><td class='num'><code>1.420</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00600D2C</code></td><td class='num'>258,772 B (252.7 KiB)</td><td class='num'><code>1.552</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004B5C4C</code></td><td class='num'>257,316 B (251.3 KiB)</td><td class='num'><code>0.796</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0043C85C</code></td><td class='num'>213,056 B (208.1 KiB)</td><td class='num'><code>0.325</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AV3E-r0-dd35eaf6b2015585.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AV3E-r0-dd35eaf6b2015585.asset-map.json
-gbakit assets export rom.gba --asset-map AV3E-r0-dd35eaf6b2015585.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

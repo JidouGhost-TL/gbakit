@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>4d57fc66d3f893e1ab94ef2f6a302f5843b2bce90051b386793e4f98a1871424</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-037'><code>comm-037</code></a> (5 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AH4P-r0-4d57fc66d3f893e1-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AH4P-r0-4d57fc66d3f893e1-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +89,6 @@ gbakit save fix    AH4P damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>AH4E</code> (<code>AH4E-r0-e716bce02239bfc8</code>, header family <code>AH4</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/AH4E-r0-e716bce02239bfc8.asset-map.json.gz" download>Download AH4E-r0-e716bce02239bfc8.asset-map.json.gz (110,306 B (107.7 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 62.50% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">1,128,189 B (1.08 MiB) (26.90%)</td><td class="num">1,212</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">1,493,432 B (1.42 MiB) (35.61%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">1,572,683 B (1.50 MiB) (37.50%)</td><td class="num">974</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">2,187</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>62.50%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,233 / 2,187 (56.38%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>compress.bios-lz77</code> (784 &middot; 826,381 B (807.0 KiB)) &middot; <code>rom.multiboot</code> (1 &middot; 262,144 B (256.0 KiB)) &middot; <code>gfx.gba-palette</code> (425 &middot; 38,560 B (37.7 KiB)) &middot; <code>audio.m4a-song-table</code> (1 &middot; 912 B) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000B9500</code></td><td class='num'>338,436 B (330.5 KiB)</td><td class='num'><code>7.031</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0005FF20</code></td><td class='num'>329,952 B (322.2 KiB)</td><td class='num'><code>7.307</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00128CC4</code></td><td class='num'>90,608 B (88.5 KiB)</td><td class='num'><code>7.012</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0010BF24</code></td><td class='num'>87,024 B (85.0 KiB)</td><td class='num'><code>7.219</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00025234</code></td><td class='num'>80,212 B (78.3 KiB)</td><td class='num'><code>6.484</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AH4E-r0-e716bce02239bfc8.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AH4E-r0-e716bce02239bfc8.asset-map.json
-gbakit assets export rom.gba --asset-map AH4E-r0-e716bce02239bfc8.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline Browser Workbench Guide — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main><p class="meta"><a href="../index.html">&larr; Games Catalog</a> &middot; <a href="index.html">All Guides</a></p>
+<div class='md-body'>
+<h2>Using the Offline Browser Workbench</h2>
+<p>Inspect Game Boy Advance ROMs, browse and preview mapped assets, edit and repair battery saves, edit structured data tables as CSV, synthesize BGM tracks, and build <code>.bps</code> / <code>.ips</code> patches directly in your browser using the <strong><a href='../workbench/'>Offline GBA Browser Workbench ↗</a></strong>.</p>
+<h2>What you&#x27;ll do</h2>
+<p>In this tutorial, you will load a <code>.gba</code> ROM (or <code>.sav</code> file) in the Browser Workbench, walk through all six tabs, preview graphics and audio, repair or edit a battery save, and export a playable patch — with zero command-line installation.</p>
+<blockquote><strong>Learning objectives:</strong> By the end of this tutorial, you will be able to: 1. Inspect a GBA ROM&#x27;s cartridge header, <code>0xBD</code> checksum, save media tags, and free space locally in your browser without uploading any files. 2. Browse, preview, and surgically replace mapped graphics, tilemaps, audio, or <code>gba.data.schema</code> tables using the <strong>Asset Browser &amp; Previewer</strong> and <strong>Data Tables &amp; Schema CSV</strong> tabs. 3. Decode, edit, and checksum-repair a GBA <code>.sav</code> / <code>.srm</code> / <code>.eep</code> file in the <strong>Save Editor</strong> tab, and build or apply <code>.bps</code> / <code>.ips</code> / <code>.ups</code> patches in the <strong>Patcher &amp; Mod Studio</strong> tab.</blockquote>
+<p><strong>Time:</strong> ~5 minutes</p>
+<p><strong>Difficulty:</strong> Beginner</p>
+<h2>Prerequisites</h2>
+<ul><li>A modern desktop browser with WebAssembly enabled (Chrome, Firefox, Edge, or Safari).</li><li>An <strong>unzipped</strong> Game Boy Advance ROM (<code>.gba</code>) that you legally own. Extract the file from any <code>.zip</code> or <code>.7z</code> archive first.</li><li><em>(Optional)</em> A battery save file (<code>.sav</code>, <code>.srm</code>, <code>.eep</code>, <code>.fla</code>, or <code>.bin</code>) from an emulator or flash cartridge if you want to try the Save Editor. (The Save Editor works standalone even without a ROM loaded.)</li></ul>
+<h2>How local execution works</h2>
+<p>The Workbench runs the full <code>gbakit</code> Rust engine compiled to WebAssembly (<code>gbakit-wasm</code>) directly inside your browser tab (<strong>0 Bytes Uploaded · 100% Local WASM</strong>):</p>
+<ul><li><strong>Your ROMs and saves never leave your device.</strong> All header parsing, asset scanning, graphics decoding, audio synthesis, save editing, and binary patching happen locally in browser memory with zero network uploads.</li><li><strong>Mod queues stay in your browser.</strong> Queued multi-asset edits in the <strong>Patcher &amp; Mod Studio</strong> tab are persisted locally in IndexedDB, and can be exported or imported as <code>.gbakit-mod.json</code> files.</li></ul>
+<hr>
+<h2>Tab 1: ROM Inspector &amp; Tools</h2>
+<ol><li>Open the <strong><a href='../workbench/'>Offline GBA Browser Workbench ↗</a></strong>.</li><li>Drag and drop your <code>.gba</code> file onto the top dropzone (or click to browse). One loaded ROM powers all six tabs.</li><li>Stay on <strong>1. ROM Inspector &amp; Tools</strong> to review:</li></ol>
+<ul><li><strong>ROM Header &amp; Metadata:</strong> Title, 4-character <strong>Game Code</strong> (e.g., <code>BPEE</code>), Maker Code, Revision, ROM size, and <strong>Header Checksum (<code>0xBD</code>)</strong> status.</li><li><strong>Audio Engines, Peripherals &amp; SDK Save Tags:</strong> Detected sound drivers, cartridge peripherals (Real-Time Clock, Solar Sensor, Gyro, Wireless Adapter RFU), and SDK save chip tags (<code>EEPROM_V...</code>, <code>SRAM_V...</code>, <code>FLASH1M_V...</code>).</li><li><strong>Free Space &amp; Classic NES Protection:</strong> Largest contiguous <code>0xFF</code> free-space runs and whether the ROM is a Classic NES / Famicom Mini (<code>F***</code>) title.</li></ul>
+<ol><li><em>(Optional)</em> Use the built-in ROM tools at the bottom of Tab 1:</li></ol>
+<ul><li><strong>ROM Expander:</strong> Choose a target size (<code>Next Pow2</code>, <code>4 MiB</code>, <code>8 MiB</code>, <code>16 MiB</code>, or <code>32 MiB</code>) and fill byte (<code>0xFF</code> recommended), then click <strong>Expand &amp; Download .gba</strong>. Keep <strong>Load expanded ROM into workbench</strong> checked to continue editing the expanded image immediately.</li><li><strong>Classic NES / Famicom Mini Unlock:</strong> Generate an unlock <code>.ips</code> patch or unlocked <code>.gba</code> ROM for <code>F***</code> cartridges (see <a href='ROM-Expansion-and-Classic-NES-Unlock.html'>ROM Expansion &amp; Classic NES Unlock</a>).</li></ul>
+<hr>
+<h2>Tab 2: Asset Browser &amp; Previewer</h2>
+<ol><li>Switch to <strong>2. Asset Browser &amp; Previewer</strong>.</li><li>Click <strong>Generate Asset Map</strong> to scan the loaded ROM across 305 registered GBA formats, or click <strong>Import Asset Map JSON</strong> to load an existing <code>formatkit.asset-map.v1</code> file.</li><li>Filter the <strong>Discovered Assets</strong> list using the search box (by ID, <code>0x</code> offset, or format/codec) or the semantic category pills across the top.</li><li>Click any entry to inspect it in <strong>Preview &amp; Surgical Replace</strong>:</li></ol>
+<ul><li><strong>Graphics / Tiles:</strong> Pick a detected <strong>Palette</strong> and <strong>Sub-Palette (16-color BGR555)</strong>, adjust <strong>Tiles / Row</strong> (<code>Auto</code>, <code>1</code>–<code>32</code>, or <code>Custom</code>) and <strong>Zoom</strong> (<code>1x</code>, <code>2x</code>, <code>4x</code>).</li><li><strong>Composite Tilemaps:</strong> When a tilemap entry is selected, choose a paired <strong>Composite Tileset</strong>, set <strong>Map Width (Tiles)</strong> (<code>16</code>, <code>32</code>, or <code>64</code>) and <code>8bpp</code> if needed, then click <strong>Render Composite</strong>.</li><li><strong>Inline Audio Preview:</strong> When an audio entry is selected, click <strong>Play</strong>, <strong>Stop</strong>, or <strong>Download .wav</strong>.</li><li><strong>Archive / Table Inspector &amp; Inline <code>gba.data.schema</code> Editor:</strong> Browse archive entries or edit structured JSON directly, then click <strong>Patch Schema &amp; Download .gba</strong> or <strong>Queue Schema Edit to Mod Studio</strong>.</li><li><strong>Hex + ASCII Inspector:</strong> Jump to any <code>0x</code> offset at the bottom of Tab 2 to inspect raw ROM bytes 256 bytes at a time.</li></ul>
+<ol><li>Export or replace an asset:</li></ol>
+<ul><li>Click <strong>Extract / Download Bytes</strong> to save the raw/decoded asset.</li><li>Click <strong>Choose Replacement File</strong>, leave <strong>Allow Relocate</strong> checked if your replacement is larger than the original slot, then click <strong>Repack &amp; Download .gba</strong>, <strong>Download IPS/BPS Patch</strong>, or <strong>Queue to Mod Studio</strong> to combine multiple edits in Tab 5.</li></ul>
+<hr>
+<h2>Tab 3: Save Editor</h2>
+<p>The <strong>3. Save Editor</strong> tab works standalone — you do not need to load a ROM first.</p>
+<ol><li>Switch to <strong>3. Save Editor</strong>.</li><li>Drop your <code>.sav</code>, <code>.srm</code>, <code>.eep</code>, <code>.fla</code>, or <code>.bin</code> file onto <strong>Load .sav File</strong> (or click to browse).</li></ol>
+<ul><li>If a ROM is already loaded, the matching save definition is pre-selected. Otherwise, use <strong>Search Save Definitions (Game Code or Title)</strong> and pick your game from <strong>Save Definition</strong> (1,451 built-in retail definitions).</li></ul>
+<ol><li>Check the status badges at the top of the card to see whether the save&#x27;s magic signatures and checksums are valid or need repair.</li><li>Edit any writable value in the <strong>Decoded Save Fields</strong> table (protected magic/checksum bytes are marked read-only so you cannot accidentally corrupt the header).</li><li>Save your changes:</li></ol>
+<ul><li>Click <strong>Fix Checksums</strong> to recompute checksums and synchronize mirrored <code>CopyGroup</code> slots without changing field values.</li><li>Click <strong>Apply Edits &amp; Download .sav</strong> to write your edits, recalculate all checksums/mirrors, and download the repaired save file.</li><li>Click <strong>Export formatkit.schema/1 JSON</strong> if you want to reuse the game&#x27;s save schema in the CLI (<code>gbakit schema</code>).</li></ul>
+<blockquote><strong>mGBA &amp; EverDrive / Flashcart Save Size Tip:</strong> Emulators like mGBA and flashcarts like EverDrive GBA often pad <code>.sav</code> / <code>.srm</code> files to a fixed size (such as 64 KiB or 128 KiB). The Save Editor preserves your file&#x27;s geometry on export so it drops straight back into your emulator or SD card. Always keep a backup copy of your original save before overwriting it! For full CLI save-editing recipes and troubleshooting, see <strong><a href='How-To-Edit-Saves.html'>How to Edit &amp; Repair Saves</a></strong>.</blockquote>
+<hr>
+<h2>Tab 4: Data Tables &amp; Schema CSV</h2>
+<ol><li>Switch to <strong>4. Data Tables &amp; Schema CSV</strong>.</li><li>To load one of the <strong>49 bundled retail-verified flagship schemas</strong> (such as RPG item/monster/move tables), choose it from <strong>Bundled Flagship Schemas</strong> and click <strong>Load</strong>.</li><li>Or scan any loaded ROM for unknown tables: select <strong>All (Pointer + Record)</strong>, <strong>Pointer Tables Only</strong>, or <strong>Record Tables Only</strong>, set minimum entries, and click <strong>Scan Loaded ROM</strong>, then export a table&#x27;s schema.</li><li>Click <strong>Decode to CSV</strong> to render the table rows in the <strong>Editable CSV</strong> box.</li><li>Edit values directly in the CSV text area (or paste from a spreadsheet), then click <strong>Patch CSV &amp; Download</strong> to write the updated table back into a downloadable <code>.gba</code> ROM.</li></ol>
+<hr>
+<h2>Tab 5: Patcher &amp; Mod Studio</h2>
+<p>Tab 5 has three cards for applying, creating, and combining patches:</p>
+<ul><li><strong>Apply Patch (IPS / BPS / UPS):</strong> Drop your original <code>.gba</code> ROM (or click <strong>Use Loaded ROM as Original</strong>) and drop a <code>.ips</code>, <code>.bps</code>, or <code>.ups</code> patch file, then click <strong>Apply Patch &amp; Download ROM</strong>. Format detection and BPS CRC-32 validation happen automatically.</li><li><strong>Create Patch (IPS / BPS / UPS):</strong> Drop the original <code>.gba</code> and your modified <code>.gba</code>, select <strong>Patch Format</strong> (<code>BPS</code> is recommended — it verifies CRC-32 checksums and supports ROMs &gt; 16 MiB), and click <strong>Create &amp; Download Patch</strong>.</li><li><strong>Multi-Asset Mod Studio (IndexedDB Persisted):</strong> Review all edits queued from Tab 2, export/import your project as <code>.gbakit-mod.json</code>, and click <strong>Build Combined Patch</strong> (<code>.bps</code> / <code>.ips</code> / <code>.ups</code>) or <strong>Build Patched .gba</strong>.</li></ul>
+<blockquote><strong>Note:</strong> Prefer <strong>BPS</strong> over <strong>IPS</strong> whenever your ROM is larger than 16 MiB (for example after expanding to 32 MiB in Tab 1), because IPS uses 24-bit offsets and cannot patch past <code>0xFFFFFF</code>.</blockquote>
+<hr>
+<h2>Tab 6: Audio / BGM Player</h2>
+<ol><li>Switch to <strong>6. Audio / BGM Player</strong> with a ROM loaded. The Workbench lazily scans the ROM across <strong>21 GBA sound engines</strong> (M4A/Sappy, GAX, MusyX, Krawall, Engine 0x05, and more) and populates <strong>Discovered Tracks</strong>.</li><li>Click any track in the table, pick a <strong>Render Length</strong> (<code>2s</code>, <code>5s</code>, <code>10s</code>, or <code>15s</code>), and click <strong>Render Track WAV</strong>.</li><li>Use the <strong>Channel Mixer (Mute / Solo 0..7)</strong> on the right to isolate individual instruments or channels, or click <strong>Reset Mixer</strong> to re-enable all channels.</li><li>Click <strong>Download WAV</strong> to save the rendered track to disk.</li></ol>
+<hr>
+<h2>When to graduate to the <code>gbakit</code> CLI</h2>
+<table><thead><tr><th>Need</th><th>Browser Workbench</th><th><code>gbakit</code> CLI</th></tr></thead><tbody><tr><td>Zero-install ROM inspection, save repair, and quick edits</td><td>Yes</td><td>Requires binary download or Rust build</td></tr><tr><td>Interactive graphics, tilemap, and audio previews</td><td>Yes</td><td>Outputs PNG/WAV/SF2 files to disk</td></tr><tr><td>Automated builds, Git diffs, and CI pipelines</td><td>Manual export/import</td><td>Scriptable (<code>gbakit assets replace-batch</code>, <code>gbakit patch create</code>)</td></tr><tr><td>Unlocking the 90 embedded debug-menu micro-patches</td><td>Apply exported IPS in Tab 5</td><td>One command (<code>gbakit patch debug-menu game.gba -o out.gba</code>)</td></tr><tr><td>Large fan translations (hundreds of scripts/assets + ASM hooks)</td><td><code>.gbakit-mod.json</code> queue</td><td>Full batch workflow (<code>Translation-Starter-Guide</code>)</td></tr></tbody></table>
+<hr>
+<h2>What you learned</h2>
+<p>By completing this tutorial, you can now:</p>
+<ul><li>Inspect any GBA ROM&#x27;s header, checksum, peripherals, and free space locally in WebAssembly without uploading files.</li><li>Browse, preview, and replace mapped graphics, tilemaps, audio, and <code>gba.data.schema</code> tables.</li><li>Edit and checksum-repair battery save files across 1,451 retail titles.</li><li>Apply or create <code>.bps</code>, <code>.ips</code>, and <code>.ups</code> patches and build multi-asset mods in your browser.</li></ul>
+<h2>Next steps</h2>
+<ul><li><strong><a href='How-To-Edit-Saves.html'>How to Edit &amp; Repair Saves</a></strong> — full GUI + CLI save editing, mGBA/EverDrive sizing rules, and checksum repair details.</li><li><strong><a href='Getting-Started.html'>Getting Started with <code>gbakit</code></a></strong> — install and run the <code>gbakit</code> CLI from your terminal.</li><li><strong><a href='Translation-Starter-Guide.html'>Translation Starter Guide</a></strong> — end-to-end fan-translation workflow with text relocation, shared-tile auditing, and atomic batch builds.</li><li><strong><a href='../debug-menus.html'>Debug Menus</a></strong> — browse all 90 verified debug-menu micro-patches.</li></ul>
+</div></main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

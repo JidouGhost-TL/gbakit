@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>9d21385eaf6565942197d57b493b13ec58e2cd808a0fd201216b2d6ee9a8df96</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-030'><code>comm-030</code></a> (6 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Power Poke Dash (Japan)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BBQJ</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>konami</td><th>Save Schema</th><td>SRAM 256K (<code>bbqj</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>9,814 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.konami-pawapoke-rle</code></td><th>ROM Coverage</th><td>88.0% accounted (65.5% typed, 11.9% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BBQJ-r0-9d21385eaf656594">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BBQJ-r0-9d21385eaf656594.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BBQJ-r0-9d21385eaf656594.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 88.00% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>1,313,492 B</code> &middot;
+    <a href="../workbench/?slug=BBQJ-r0-9d21385eaf656594">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BBQJ-r0-9d21385eaf656594.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BBQJ-r0-9d21385eaf656594.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BBQJ-r0-9d21385eaf656594.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BBQJ-r0-9d21385eaf656594.svg" alt="ROM coverage heatmap for BBQJ-r0-9d21385eaf656594" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>571,075 B</td><td class='num'>6.81%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>5,495,181 B</td><td class='num'>65.51%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>1,315,122 B</td><td class='num'>15.68%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>999,279 B</td><td class='num'>11.91%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BBQJ-r0-9d21385eaf656594-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BBQJ-r0-9d21385eaf656594-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    BBQJ damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>0</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>147 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>SRAM_V113</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BBQJ-r0-9d21385eaf656594.asset-map.json.gz" download>Download BBQJ-r0-9d21385eaf656594.asset-map.json.gz (183,598 B (179.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 16.98% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">111,104 B (108.5 KiB) (1.32%)</td><td class="num">1,787</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">1,313,444 B (1.25 MiB) (15.66%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">6,964,060 B (6.64 MiB) (83.02%)</td><td class="num">1,611</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">3,399</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>16.98%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,893 / 3,399 (55.69%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (1,786 &middot; 110,912 B (108.3 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00524420</code></td><td class='num'>1,683,772 B (1.61 MiB)</td><td class='num'><code>7.106</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0023D158</code></td><td class='num'>747,364 B (729.8 KiB)</td><td class='num'><code>6.740</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0035AC54</code></td><td class='num'>639,552 B (624.6 KiB)</td><td class='num'><code>6.326</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x003F72EC</code></td><td class='num'>186,976 B (182.6 KiB)</td><td class='num'><code>6.421</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001B1B28</code></td><td class='num'>162,456 B (158.6 KiB)</td><td class='num'><code>6.130</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BBQJ-r0-9d21385eaf656594.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BBQJ-r0-9d21385eaf656594.asset-map.json
-gbakit assets export rom.gba --asset-map BBQJ-r0-9d21385eaf656594.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

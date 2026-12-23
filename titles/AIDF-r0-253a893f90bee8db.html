@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,7 @@
   <dt>SHA-256</dt><dd><code>253a893f90bee8db2e4f9f090a54716646b07ca1b1d6639c49c87fe9b880327f</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-008'><code>comm-008</code></a> (54 families)</dd>
 </dl>
+
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AIDF-r0-253a893f90bee8db-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AIDF-r0-253a893f90bee8db-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -85,33 +90,6 @@ gbakit save fix    AIDE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>DirectSound PCM Samples</dt><dd><strong>2</strong> WaveData samples (0 looped, 122,112 B PCM)</dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>AIDE</code> (<code>AIDE-r0-c7c40bc964e62fdd</code>, header family <code>AID</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/AIDE-r0-c7c40bc964e62fdd.asset-map.json.gz" download>Download AIDE-r0-c7c40bc964e62fdd.asset-map.json.gz (12,561 B (12.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 5.17% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">10,688 B (10.4 KiB) (0.25%)</td><td class="num">89</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">206,112 B (201.3 KiB) (4.91%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">3,977,504 B (3.79 MiB) (94.83%)</td><td class="num">87</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">4,194,304 B (4.00 MiB)</td><td class="num">177</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>5.17%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">92 / 177 (51.98%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>gfx.gba-palette</code> (88 &middot; 10,496 B (10.2 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00182448</code></td><td class='num'>964,268 B (941.7 KiB)</td><td class='num'><code>5.803</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00291F3C</code></td><td class='num'>450,756 B (440.2 KiB)</td><td class='num'><code>7.131</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00367200</code></td><td class='num'>376,492 B (367.7 KiB)</td><td class='num'><code>6.625</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00333878</code></td><td class='num'>210,824 B (205.9 KiB)</td><td class='num'><code>6.951</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x0030082C</code></td><td class='num'>207,624 B (202.8 KiB)</td><td class='num'><code>6.924</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk AIDE-r0-c7c40bc964e62fdd.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba AIDE-r0-c7c40bc964e62fdd.asset-map.json
-gbakit assets export rom.gba --asset-map AIDE-r0-c7c40bc964e62fdd.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

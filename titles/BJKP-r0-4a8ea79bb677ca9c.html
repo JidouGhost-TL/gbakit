@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -49,6 +53,7 @@
 
 
 
+
 <h2>Link Cable &amp; Multiplayer Communications</h2>
 <div class="callout">
   This title contains detected communication capabilities: <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
@@ -67,33 +72,6 @@
 
 
 
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-<p class='meta'>Family representative map from <code>BJKE</code> (<code>BJKE-r0-f8b190797f13f811</code>, header family <code>BJK</code>).</p>
-<p><a class="btn" href="../assets/asset-maps/BJKE-r0-f8b190797f13f811.asset-map.json.gz" download>Download BJKE-r0-f8b190797f13f811.asset-map.json.gz (151,931 B (148.4 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 24.88% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">3,720,292 B (3.55 MiB) (22.17%)</td><td class="num">1,476</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">453,115 B (442.5 KiB) (2.70%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">12,603,809 B (12.02 MiB) (75.12%)</td><td class="num">1,391</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">2,868</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>24.88%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">1,512 / 2,868 (52.72%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.krawall-sample</code> (287 &middot; 3,491,524 B (3.33 MiB)) &middot; <code>gfx.gba-palette</code> (1,188 &middot; 228,576 B (223.2 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x000A0344</code></td><td class='num'>11,218,786 B (10.70 MiB)</td><td class='num'><code>5.679</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00EC3A92</code></td><td class='num'>842,611 B (822.9 KiB)</td><td class='num'><code>5.816</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x00010270</code></td><td class='num'>66,956 B (65.4 KiB)</td><td class='num'><code>6.914</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00B925F8</code></td><td class='num'>44,086 B (43.1 KiB)</td><td class='num'><code>6.336</code> bits/B</td><td class='num'>1</td></tr><tr><td><code>0x00023FD0</code></td><td class='num'>42,608 B (41.6 KiB)</td><td class='num'><code>6.915</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BJKE-r0-f8b190797f13f811.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BJKE-r0-f8b190797f13f811.asset-map.json
-gbakit assets export rom.gba --asset-map BJKE-r0-f8b190797f13f811.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

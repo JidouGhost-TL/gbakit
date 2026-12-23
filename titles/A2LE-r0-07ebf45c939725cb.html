@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>07ebf45c939725cbbc89d446c1a0a95f1456f305fb7b7e2de9ecd9b8d40d88aa</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-004'><code>comm-004</code></a> (98 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; Legends of Wrestling II (USA, Europe)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>A2LE</code></td><th>ROM Size</th><td>8.00 MiB (8,388,608 B)</td></tr>
+      <tr><th>Publisher</th><td>acclaim</td><th>Save Schema</th><td>EEPROM 4K (<code>a2le</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>495 assets &middot; 0 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>None detected</code></td><th>ROM Coverage</th><td>99.7% accounted (97.2% typed, 0.2% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=A2LE-r0-07ebf45c939725cb">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/A2LE-r0-07ebf45c939725cb.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/A2LE-r0-07ebf45c939725cb.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 99.74% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_B_MODERATE</code> &middot; Largest contiguous free run: <code>16,988 B</code> &middot;
+    <a href="../workbench/?slug=A2LE-r0-07ebf45c939725cb">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/A2LE-r0-07ebf45c939725cb.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/A2LE-r0-07ebf45c939725cb.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/A2LE-r0-07ebf45c939725cb.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/A2LE-r0-07ebf45c939725cb.svg" alt="ROM coverage heatmap for A2LE-r0-07ebf45c939725cb" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>196,075 B</td><td class='num'>2.34%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>8,151,976 B</td><td class='num'>97.18%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>17,266 B</td><td class='num'>0.21%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>19,611 B</td><td class='num'>0.23%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/A2LE-r0-07ebf45c939725cb-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/A2LE-r0-07ebf45c939725cb-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -60,7 +89,7 @@
   <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique 240x160 framebuffer and RAM/VRAM state transition distinct from control, wrong, and reversed inputs</dd>
 </dl>
 <pre><code>gbakit cheat verify A2LE</code></pre>
-<div class='gallery'><figure><img src='../assets/cheats/A2LE/control.png' alt='Before (Control)' loading='lazy'><figcaption>Before (Control)</figcaption></figure><figure><img src='../assets/cheats/A2LE/reaction.png' alt='After (Cheat Reaction)' loading='lazy'><figcaption>After (Cheat Reaction)</figcaption></figure></div>
+
 
 
 
@@ -100,33 +129,6 @@ gbakit save fix    A2LE damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>225</strong> streams &middot; RLE (<code>0x30</code>): <strong>0</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>21 tables (0 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V122</code></dd><dt>VRAM / Palette Snapshot</dt><dd>683 non-zero 8&times;8 tiles &middot; 32 palettes &middot; Direct ROM matches: <strong>0</strong> VRAM blocks, <strong>1</strong> palette blocks</dd></dl><div class='gallery'><figure><img src='../assets/vram-sheets/A2LE-r0-07ebf45c939725cb-vram.png' alt='VRAM 4bpp tile sheet' style='width:256px;height:256px;image-rendering:pixelated' loading='lazy'><figcaption>VRAM 4bpp Tile Sheet</figcaption></figure></div>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/A2LE-r0-07ebf45c939725cb.asset-map.json.gz" download>Download A2LE-r0-07ebf45c939725cb.asset-map.json.gz (37,071 B (36.2 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 4.50% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">360,944 B (352.5 KiB) (4.30%)</td><td class="num">284</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">16,960 B (16.6 KiB) (0.20%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">8,010,704 B (7.64 MiB) (95.50%)</td><td class="num">267</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">8,388,608 B (8.00 MiB)</td><td class="num">552</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>4.50%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">262 / 552 (47.46%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.konami-sample</code> (28 &middot; 284,548 B (277.9 KiB)) &middot; <code>gfx.gba-palette</code> (254 &middot; 60,928 B (59.5 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 15,276 B (14.9 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00247F40</code></td><td class='num'>777,152 B (758.9 KiB)</td><td class='num'><code>7.651</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x004C8218</code></td><td class='num'>647,448 B (632.3 KiB)</td><td class='num'><code>7.612</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x000FE614</code></td><td class='num'>367,532 B (358.9 KiB)</td><td class='num'><code>7.648</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00313C30</code></td><td class='num'>320,724 B (313.2 KiB)</td><td class='num'><code>7.582</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x001DB394</code></td><td class='num'>293,996 B (287.1 KiB)</td><td class='num'><code>7.679</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk A2LE-r0-07ebf45c939725cb.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba A2LE-r0-07ebf45c939725cb.asset-map.json
-gbakit assets export rom.gba --asset-map A2LE-r0-07ebf45c939725cb.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>

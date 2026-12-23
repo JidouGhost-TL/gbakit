@@ -8,9 +8,12 @@
 </head>
 <body>
   <header>
-    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v2.0</span></a></div>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.1</span></a></div>
     <nav>
       <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
       <a href="../saves/index.html">Save Formats</a>
       <a href="../late-game-saves.html">Late-Game Saves</a>
       <a href="../patches/index.html">Debug Patches</a>
@@ -25,6 +28,7 @@
       <a href="../engines/index.html">Engines &amp; Hardware</a>
       <a href="../families/index.html">Families</a>
       <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
       <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
     </nav>
   </header>
@@ -43,6 +47,31 @@
   <dt>SHA-256</dt><dd><code>74b44acfe3b55d4f4c06bcc56ca993a9a8605994a15e3659bf66d568608499fe</code></dd>
   <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-006'><code>comm-006</code></a> (66 families)</dd>
 </dl>
+<section class="game-vitals-card" aria-label="Game Vitals">
+  <h2>Game Vitals &mdash; LEGO Star Wars II - The Original Trilogy (USA)</h2>
+  <table>
+    <tbody>
+      <tr><th>Game Code</th><td><code>BL7E</code></td><th>ROM Size</th><td>16.00 MiB (16,777,216 B)</td></tr>
+      <tr><th>Publisher</th><td>lucasarts</td><th>Save Schema</th><td>EEPROM 4K (<code>bl7e</code>)</td></tr>
+      <tr><th>Assets / Fonts / Tables</th><td>14,335 assets &middot; 2 fonts &middot; 0 schemas</td><th>Text Encoding</th><td>Unverified</td></tr>
+      <tr><th>Compression Codecs</th><td><code>compress.bios-lz77, compress.bios-rle, compress.griptonite-lzrle</code></td><th>ROM Coverage</th><td>96.7% accounted (93.2% typed, 3.2% dark)</td></tr>
+    </tbody>
+  </table>
+  <p class="vitals-links"><a href="../workbench/?slug=BL7E-r0-74b44acfe3b55d4f">Open in Browser Workbench</a> &middot; <a href="../data/rom-maps/BL7E-r0-74b44acfe3b55d4f.json">ROM Map JSON</a> &middot; <a href="../data/asset-maps/BL7E-r0-74b44acfe3b55d4f.json.gz">Asset Map JSON.gz</a></p>
+</section>
+
+<section class="rom-coverage-v43">
+  <h2>ROM Coverage Map (<code>v43</code> &mdash; 96.68% Accounted)</h2>
+  <p class="meta">Headroom: <code>TIER_A_ABUNDANT</code> &middot; Largest contiguous free run: <code>261,384 B</code> &middot;
+    <a href="../workbench/?slug=BL7E-r0-74b44acfe3b55d4f">Open in Browser Workbench</a> &middot;
+    <a href="../data/rom-maps/BL7E-r0-74b44acfe3b55d4f.json">ROM Map JSON</a> &middot;
+    <a href="../data/asset-maps/BL7E-r0-74b44acfe3b55d4f.json.gz">Asset Map JSON.gz</a></p>
+  <p><a href="../assets/rom-maps/BL7E-r0-74b44acfe3b55d4f.svg" target="_blank" rel="noopener"><img src="../assets/rom-maps/BL7E-r0-74b44acfe3b55d4f.svg" alt="ROM coverage heatmap for BL7E-r0-74b44acfe3b55d4f" loading="lazy" style="max-width:100%;height:auto;border:1px solid #334155;border-radius:6px"></a></p>
+  <table>
+    <thead><tr><th>Byte Class</th><th class="num">Bytes</th><th class="num">Share</th></tr></thead>
+    <tbody><tr><td>Static Code (ARM/Thumb)</td><td class='num'>294,036 B</td><td class='num'>1.75%</td></tr><tr><td>Typed Assets (305 Formats)</td><td class='num'>15,627,168 B</td><td class='num'>93.15%</td></tr><tr><td>Opaque Assets</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Padding / Free Space</td><td class='num'>298,724 B</td><td class='num'>1.78%</td></tr><tr><td>Noise / Alignment Slack</td><td class='num'>0 B</td><td class='num'>0.00%</td></tr><tr><td>Dark Matter (Unmapped)</td><td class='num'>534,644 B</td><td class='num'>3.19%</td></tr></tbody>
+  </table>
+</section>
 <h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BL7E-r0-74b44acfe3b55d4f-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BL7E-r0-74b44acfe3b55d4f-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
 
 
@@ -84,33 +113,6 @@ gbakit save fix    BL7E damaged.sav -o repaired.sav</code></pre>
 </dl>
 
 <h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>591</strong> streams &middot; RLE (<code>0x30</code>): <strong>178</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>40 tables (1 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
-
-<h2>Asset Map (<code>formatkit.asset-map.v1</code>)</h2>
-
-<p><a class="btn" href="../assets/asset-maps/BL7E-r0-74b44acfe3b55d4f.asset-map.json.gz" download>Download BL7E-r0-74b44acfe3b55d4f.asset-map.json.gz (386,401 B (377.3 KiB))</a>
-<span class="badge badge-emerald">Verified PASS &middot; 16.81% coverage</span></p>
-<table>
-  <thead><tr><th>Metric</th><th class="num">Bytes / Value</th><th class="num">Entries</th></tr></thead>
-  <tbody>
-    <tr><td><strong>Identified</strong></td><td class="num">2,554,406 B (2.44 MiB) (15.23%)</td><td class="num">3,227</td></tr>
-    <tr><td><strong>Mapped</strong></td><td class="num">0 B (0.00%)</td><td class="num">0</td></tr>
-    <tr><td><strong>Opaque</strong></td><td class="num">266,103 B (259.9 KiB) (1.59%)</td><td class="num">1</td></tr>
-    <tr><td><strong>Unknown</strong></td><td class="num">13,956,707 B (13.31 MiB) (83.19%)</td><td class="num">3,077</td></tr>
-    <tr><td><strong>Total ROM Size</strong></td><td class="num">16,777,216 B (16.00 MiB)</td><td class="num">6,305</td></tr>
-    <tr><td><strong>Coverage %</strong></td><td class="num"><strong>16.81%</strong></td><td class="num">—</td></tr>
-    <tr><td><strong>Entries w/ Code Refs</strong></td><td class="num">3,477 / 6,305 (55.15%)</td><td class="num">—</td></tr>
-  </tbody>
-</table>
-<p><strong>Top Identified Formats:</strong> <code>audio.krawall-sample</code> (302 &middot; 2,401,140 B (2.29 MiB)) &middot; <code>gfx.gba-palette</code> (2,795 &middot; 121,600 B (118.8 KiB)) &middot; <code>compress.bios-huffman</code> (1 &middot; 24,540 B (24.0 KiB)) &middot; <code>compress.bios-rle</code> (31 &middot; 3,553 B (3.5 KiB)) &middot; <code>compress.bios-lz77</code> (97 &middot; 3,381 B (3.3 KiB)) &middot; <code>gba.rom-header</code> (1 &middot; 192 B)</p>
-
-<h3>Largest <code>unknown</code> Extents (Headerless / Custom Asset Candidates)</h3>
-<table>
-  <thead><tr><th>Offset</th><th class="num">Size</th><th class="num">Shannon Entropy</th><th class="num">Code Refs</th></tr></thead>
-  <tbody><tr><td><code>0x00CCC028</code></td><td class='num'>299,176 B (292.2 KiB)</td><td class='num'><code>7.922</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00A5DA94</code></td><td class='num'>267,060 B (260.8 KiB)</td><td class='num'><code>7.861</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00D1DA04</code></td><td class='num'>260,108 B (254.0 KiB)</td><td class='num'><code>7.930</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00D70608</code></td><td class='num'>254,988 B (249.0 KiB)</td><td class='num'><code>7.936</code> bits/B</td><td class='num'>0</td></tr><tr><td><code>0x00B85680</code></td><td class='num'>224,360 B (219.1 KiB)</td><td class='num'><code>7.932</code> bits/B</td><td class='num'>0</td></tr></tbody>
-</table>
-
-<pre><code>gzip -dk BL7E-r0-74b44acfe3b55d4f.asset-map.json.gz &amp;&amp; gbakit map verify rom.gba BL7E-r0-74b44acfe3b55d4f.asset-map.json
-gbakit assets export rom.gba --asset-map BL7E-r0-74b44acfe3b55d4f.asset-map.json -o out/</code></pre>
 
 
 <h2>Text, Fonts &amp; Scene Data</h2>
