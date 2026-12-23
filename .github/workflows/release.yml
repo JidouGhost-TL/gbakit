@@ -135,13 +135,23 @@ jobs:
             echo "error: candidate manifest commit ($MANIFEST_COMMIT) != validated source_commit ($SOURCE_COMMIT)" >&2
             exit 1
           fi
+          if ! gh api "repos/${REPOSITORY}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
+            TAG_SHA="$(gh api --method POST "repos/${REPOSITORY}/git/tags" \
+              -f tag="$RELEASE_TAG" \
+              -f message="gbakit ${RELEASE_TAG}" \
+              -f object="$SOURCE_COMMIT" \
+              -f type="commit" \
+              --jq '.sha')"
+            gh api --method POST "repos/${REPOSITORY}/git/refs" \
+              -f ref="refs/tags/${RELEASE_TAG}" \
+              -f sha="$TAG_SHA" >/dev/null
+          fi
           gh release create "$RELEASE_TAG" \
             "$RUNNER_TEMP/candidate/"*.tar.gz \
             "$RUNNER_TEMP/candidate/"*.zip \
             "$RUNNER_TEMP/candidate/SHA256SUMS" \
             "$RUNNER_TEMP/candidate/candidate-manifest.json" \
             --repo "$REPOSITORY" \
-            --target "$SOURCE_COMMIT" \
             --title "gbakit ${RELEASE_TAG}" \
             --notes "Verified release promoted from immutable candidate artifact ${ARTIFACT_ID} at ${SOURCE_COMMIT} (receipt: ${RECEIPT})."
 
