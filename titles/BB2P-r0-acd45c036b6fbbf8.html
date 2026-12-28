@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beyblade G-Revolution (Europe) (En,De,Es,It) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>BB2</code></p>
+<h1>Beyblade G-Revolution (Europe) (En,De,Es,It)</h1>
+<p><span class='badge badge-slate'>EEPROM 64K</span> <span class='badge badge-emerald'>Save Format Mapped (Family Spec)</span> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>BB2P</code> (Family <code>BB2</code>)</dd>
+  <dt>Header Title</dt><dd><code>BEYBLADEGREV</code></dd>
+  <dt>Maker / Revision</dt><dd><code>70</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>4.0 MiB (4,194,304 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 64K</code></dd>
+  <dt>SHA-256</dt><dd><code>acd45c036b6fbbf8a2710f641c43a0c25c510f5501d47c07450b929b0fd29738</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-017'><code>comm-017</code></a> (19 families)</dd>
+</dl>
+
+<h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BB2P-r0-acd45c036b6fbbf8-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BB2P-r0-acd45c036b6fbbf8-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x06f478</code>, <code>0x06f4b4</code>, <code>0x06f5e0</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x06f81c</code>, <code>0x06f94c</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x008368</code>, <code>0x0bdda0</code>, <code>0x0ca5fa</code>, <code>0x0cf4bc</code></dd>
+</dl>
+
+
+<h2>Battery Save Format Specification (Family Shared)</h2>
+<div class="callout">
+  This release shares its save architecture with canonical family reference <a href="../titles/BB2E-r0-c4a568adc896bace.html"><strong>Beyblade G-Revolution (USA)</strong></a> (Family <code>BB2</code>).
+</div>
+<p><a class='btn' href='../saves/BB2E-r0-c4a568adc896bace.html'>Open Family Save Format Spec (BB2E)</a><a class='btn btn-secondary' href='../assets/formats/BB2E-r0-c4a568adc896bace/save-format.json' download>Download save-format.json</a></p>
+<dl class="kv">
+  <dt>Canonical Specification</dt><dd><code>BB2E</code> &middot; <strong>3</strong> mapped fields &middot; <strong>0</strong> verified checksum(s) &middot; Confidence: <span class="badge badge-indigo">HIGH</span></dd>
+  <dt>gbakit Built-In Support</dt><dd><span class="badge badge-emerald">Built-in (BB2E)</span></dd>
+</dl>
+<pre><code>gbakit save verify BB2E save.sav
+gbakit save decode BB2E save.sav
+gbakit save fix    BB2E damaged.sav -o repaired.sav</code></pre>
+
+
+
+<h2>Observed Battery Save Layout</h2>
+<dl class="kv">
+  <dt>Fill Byte &amp; Active Size</dt><dd><code>0xFF</code> fill &middot; 24–24 / 8,192 B active (entropy 0.00 bits/B)</dd>
+  <dt>Active Offset Ranges</dt><dd><code>0x0–0x17</code> (1 total)</dd>
+  <dt>ASCII Magic / Headers</dt><dd>None detected</dd>
+  <dt>Observed Variable Regions</dt><dd>0 bytes across 0 spans: None</dd>
+  <dt>Candidate Checksum/Counter Spans</dt><dd>None</dd>
+  
+</dl>
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Plain ASCII (uncompressed)</strong> (<code>8,410</code> ASCII strings &middot; <code>1</code> LZ77 ASCII blocks)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>5</code> &middot; LZ77 <code>0x11/12</code>: <code>6</code> &middot; Huffman <code>0x13</code>: <code>0</code> &middot; RLE <code>0x14/15</code>: <code>9</code></dd><dt>Scene &amp; Packaging</dt><dd><code>49</code> ROM pointer tables (&ge;32 entries, <code>21</code> &ge;200) &middot; <code>9</code> relative <code>u32</code> TOCs &middot; <code>264</code> OAM metasprite hits</dd></dl>
+
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>ppu_display</code></dt><dd><code>0x8041848</code>, <code>0x8065d68</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>BB2</code>)</h2><ul><li><a href='BB2E-r0-c4a568adc896bace.html'>Beyblade G-Revolution (USA)</a> (<code>BB2E</code>, 4 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

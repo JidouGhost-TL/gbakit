@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokemon - Ruby Version (USA, Europe) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>AXV</code></p>
+<h1>Pokemon - Ruby Version (USA, Europe)</h1>
+<p><span class='badge badge-slate'>Flash 1M</span> <span class='badge badge-emerald'>Save Format Spec</span> <span class='badge badge-emerald'>gbakit Built-In</span> <a href='../cartridge-hardware.html#rtc'><span class='badge badge-blue'>⏰ Real-Time Clock (RTC)</span></a> <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a> <a href='../cartridge-hardware.html#niche-ereader'><span class='badge badge-amber'>🔌 e-Reader Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>AXVE</code> (Family <code>AXV</code>)</dd>
+  <dt>Header Title</dt><dd><code>POKEMON RUBY</code></dd>
+  <dt>Maker / Revision</dt><dd><code>01</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>16.0 MiB (16,777,216 B)</dd>
+  <dt>Save Media</dt><dd><code>Flash 1M</code></dd>
+  <dt>SHA-256</dt><dd><code>53d591215de2cab847d14fbcf8c516f0128cfa8556f1236065e0535aa5936d4e</code></dd>
+  
+</dl>
+
+
+
+
+
+<h2>Cartridge Hardware &amp; Physical Peripherals</h2>
+<div class="callout">
+  This cartridge PCB features physical hardware peripherals: <a href='../cartridge-hardware.html#rtc'><span class='badge badge-blue'>⏰ Real-Time Clock (RTC)</span></a>.
+  Detailed register specifications, GPIO pinouts, and hardware architecture are available in the <a href="../cartridge-hardware.html"><strong>Cartridge Hardware Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>RTC SDK Signature</dt><dd><code>SIIRTC_V001</code> at offset <code>0x6b08c0</code></dd><dt>Cartridge GPIO Port</dt><dd><code>0x080000C4</code> (<code>GPIO_PORT_DIRECTION</code>) &middot; 4 load instruction references in code</dd><dt>Cartridge GPIO Port</dt><dd><code>0x080000C6</code> (<code>GPIO_PORT_DATA</code>) &middot; 4 load instruction references in code</dd><dt>Cartridge GPIO Port</dt><dd><code>0x080000C8</code> (<code>GPIO_PORT_CONTROL</code>) &middot; 2 load instruction references in code</dd>
+</dl>
+
+
+<h2>Niche &amp; Rare Accessories</h2>
+<div class="callout">
+  Detected niche/rare GBA accessory support: <a href='../cartridge-hardware.html#niche-ereader'><span class='badge badge-amber'>🔌 e-Reader Link</span></a>.
+  Full 343-ROM corpus breakdown in the <a href="../cartridge-hardware.html#niche-accessories"><strong>Cartridge Hardware &amp; Niche Accessories Reference</strong></a> &middot; auto-detected from ROM bytes via <code>gbakit inspect</code>.
+</div>
+<dl class="kv">
+  <dt>e-Reader Link</dt><dd>Game-side e-Reader Link / Card-e compatible title</dd>
+</dl>
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x007660</code>, <code>0x007e68</code>, <code>0x0086c8</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x008d94</code>, <code>0x008e58</code>, <code>0x1dce04</code></dd><dt>GameCube Joybus</dt><dd>Register literal <code>REG_JOYCNT</code> (<code>0x04000140</code>) at offset <code>0x156154</code></dd><dt>GameCube Joybus</dt><dd>Register literal <code>REG_JOYCNT</code> (<code>0x04000140</code>) at offset <code>0x15f59c</code></dd><dt>GameCube Joybus</dt><dd>Register literal <code>REG_JOY_TRANS</code> (<code>0x04000154</code>) at offset <code>0xd24bdc</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x22849c</code>, <code>0x23712c</code>, <code>0x46e466</code>, <code>0x4b57f0</code></dd>
+</dl>
+
+
+<h2>Battery Save Format Specification</h2>
+<p><a class='btn' href='../saves/AXVE-r0-53d591215de2cab8.html'>Open Full Save Format Spec</a><a class='btn btn-secondary' href='../assets/formats/AXVE-r0-53d591215de2cab8/save-format.json' download>Download save-format.json</a></p>
+<p class='meta'>This specification also governs 14 regional editions &amp; revisions in Family <code>AXV</code>.</p>
+<dl class="kv">
+  <dt>Specification Coverage</dt><dd><strong>2</strong> mapped fields &middot; <strong>1</strong> verified checksum(s) &middot; Confidence: <span class="badge badge-indigo">HIGH</span></dd>
+  <dt>gbakit Built-In Support</dt><dd><span class="badge badge-emerald">Built-in (AXVE)</span></dd>
+  
+</dl>
+<pre><code>gbakit save verify AXVE save.sav
+gbakit save decode AXVE save.sav
+gbakit save fix    AXVE damaged.sav -o repaired.sav</code></pre>
+
+
+
+
+
+
+
+
+<h2>Regional Variants &amp; Revisions (Family <code>AXV</code>)</h2><ul><li><a href='AXVJ-r0-e911caa1ffbf8704.html'>Pocket Monsters - Ruby (Japan)</a> (<code>AXVJ</code>, 8 MiB)</li><li><a href='AXVJ-r0-da5b5bfe2fe98de6.html'>Pocket Monsters - Ruby (Japan) (Pokemon Box)</a> (<code>AXVJ</code>, 8 MiB)</li><li><a href='AXVJ-r1-a7ea012b67a27da2.html'>Pocket Monsters - Ruby (Japan) (Rev 1)</a> (<code>AXVJ</code>, 8 MiB)</li><li><a href='AXVS-r0-b03c3d0230889a40.html'>Pokemon - Edicion Rubi (Spain)</a> (<code>AXVS</code>, 16 MiB)</li><li><a href='AXVS-r1-0db39958c19abced.html'>Pokemon - Edicion Rubi (Spain) (Rev 1)</a> (<code>AXVS</code>, 16 MiB)</li><li><a href='AXVD-r0-22b28a91be484178.html'>Pokemon - Rubin-Edition (Germany)</a> (<code>AXVD</code>, 16 MiB)</li><li><a href='AXVD-r0-548e9db988d387f8.html'>Pokemon - Rubin-Edition (Germany) (Debug Version)</a> (<code>AXVD</code>, 16 MiB)</li><li><a href='AXVD-r1-e0b620d576bc503e.html'>Pokemon - Rubin-Edition (Germany) (Rev 1)</a> (<code>AXVD</code>, 16 MiB)</li><li><a href='AXVE-r1-0d80909998a901c7.html'>Pokemon - Ruby Version (USA, Europe) (Rev 1)</a> (<code>AXVE</code>, 16 MiB)</li><li><a href='AXVE-r2-0fdd36e92b75bed6.html'>Pokemon - Ruby Version (USA, Europe) (Rev 2)</a> (<code>AXVE</code>, 16 MiB)</li><li><a href='AXVF-r0-160185eb928c649b.html'>Pokemon - Version Rubis (France)</a> (<code>AXVF</code>, 16 MiB)</li><li><a href='AXVF-r1-9678645ca67932a4.html'>Pokemon - Version Rubis (France) (Rev 1)</a> (<code>AXVF</code>, 16 MiB)</li><li><a href='AXVI-r0-61844250fc2766db.html'>Pokemon - Versione Rubino (Italy)</a> (<code>AXVI</code>, 16 MiB)</li><li><a href='AXVI-r1-be116b6fa8d8c12d.html'>Pokemon - Versione Rubino (Italy) (Rev 1)</a> (<code>AXVI</code>, 16 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

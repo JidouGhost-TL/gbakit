@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teenage Mutant Ninja Turtles 2 - Battle Nexus (Europe) (En,Fr,De,Es,It) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>BT2</code></p>
+<h1>Teenage Mutant Ninja Turtles 2 - Battle Nexus (Europe) (En,Fr,De,Es,It)</h1>
+<p><span class='badge badge-slate'>EEPROM 64K</span> <span class='badge badge-emerald'>gbakit Built-In</span> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>BT2P</code> (Family <code>BT2</code>)</dd>
+  <dt>Header Title</dt><dd><code>TMNT GBA 2</code></dd>
+  <dt>Maker / Revision</dt><dd><code>A4</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>8.0 MiB (8,388,608 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 64K</code></dd>
+  <dt>SHA-256</dt><dd><code>4c8c21b75b3d20a5be8e92eb3521399b919703d9842fd2ab2c47028f477d4857</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-002'><code>comm-002</code></a> (145 families)</dd>
+</dl>
+
+
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x014178</code>, <code>0x014778</code>, <code>0x014ccc</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x015388</code>, <code>0x0155e8</code>, <code>0x01579c</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x66edc6</code>, <code>0x749156</code>, <code>0x74f756</code>, <code>0x79ec48</code></dd>
+</dl>
+
+
+<h2>Battery Save Support in <code>gbakit</code></h2>
+<p><span class="badge badge-emerald">Built-in definition (BT2P)</span></p>
+<pre><code>gbakit save verify BT2P save.sav
+gbakit save decode BT2P save.sav
+gbakit save fix    BT2P damaged.sav -o repaired.sav</code></pre>
+
+
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Plain ASCII (uncompressed)</strong> (<code>207</code> ASCII strings &middot; <code>1</code> Shift-JIS runs &middot; <code>1</code> LZ77 ASCII blocks)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>8</code> &middot; LZ77 <code>0x11/12</code>: <code>22</code> &middot; Huffman <code>0x13</code>: <code>12</code> &middot; RLE <code>0x14/15</code>: <code>10</code></dd><dt>Scene &amp; Packaging</dt><dd><code>99</code> ROM pointer tables (&ge;32 entries, <code>39</code> &ge;200) &middot; <code>2</code> relative <code>u32</code> TOCs &middot; <code>378</code> OAM metasprite hits</dd></dl>
+
+
+
+<h2>Password System</h2>
+<dl class="kv"><dt>Save Media</dt><dd><span class='badge badge-emerald'>Battery-Backed (EEPROM)</span></dd><dt>Password Class</dt><dd><strong>Static Password Lookup Table</strong> (<code>static_password_table</code>)</dd><dt>Static Table(s)</dt><dd><code>0x63b25c</code></dd><dt>Password UI Strings</dt><dd><code>password</code></dd></dl>
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>ppu_display</code></dt><dd><code>0x800f8f8</code>, <code>0x801029c</code>, <code>0x8010308</code>, <code>0x80105fc</code>, <code>0x8011198</code>, <code>0x8011844</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>BT2</code>)</h2><ul><li><a href='BT2E-r0-fb728fd8e940f351.html'>Teenage Mutant Ninja Turtles 2 - Battle Nexus (USA)</a> (<code>BT2E</code>, 8 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sonic Advance 2 (Japan) (En,Ja,Fr,De,Es,It) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>A2N</code></p>
+<h1>Sonic Advance 2 (Japan) (En,Ja,Fr,De,Es,It)</h1>
+<p><span class='badge badge-slate'>Flash 512K</span> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>A2NJ</code> (Family <code>A2N</code>)</dd>
+  <dt>Header Title</dt><dd><code>SONICADVANC2</code></dd>
+  <dt>Maker / Revision</dt><dd><code>8P</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>16.0 MiB (16,777,216 B)</dd>
+  <dt>Save Media</dt><dd><code>Flash 512K</code></dd>
+  <dt>SHA-256</dt><dd><code>138c6e73d019235377141ae546da3183408f3bdf747ce264b34164e1f2450b0e</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-016'><code>comm-016</code></a> (22 families)</dd>
+</dl>
+
+
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x000440</code>, <code>0x0007d0</code>, <code>0x000850</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x00094c</code>, <code>0x0009b0</code>, <code>0x000a20</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x097096</code>, <code>0xb31a50</code>, <code>0xc2bfca</code>, <code>0xc33c32</code></dd>
+</dl>
+
+
+
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Plain ASCII (uncompressed)</strong> (<code>114</code> ASCII strings &middot; <code>1</code> Shift-JIS runs)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>10</code> &middot; LZ77 <code>0x11/12</code>: <code>3</code> &middot; Huffman <code>0x13</code>: <code>2</code> &middot; RLE <code>0x14/15</code>: <code>4</code></dd><dt>Scene &amp; Packaging</dt><dd><code>37</code> ROM pointer tables (&ge;32 entries, <code>9</code> &ge;200) &middot; <code>0</code> relative <code>u32</code> TOCs &middot; <code>254</code> OAM metasprite hits</dd></dl>
+
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>ppu_display</code></dt><dd><code>0x80019a0</code></dd><dt><code>save_bus_sram_flash</code></dt><dd><code>0x809672c</code>, <code>0x8096980</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>A2N</code>)</h2><ul><li><a href='A2NP-r0-09fca4e79e2d07ac.html'>Sonic Advance 2 (Europe) (En,Ja,Fr,De,Es,It)</a> (<code>A2NP</code>, 16 MiB)</li><li><a href='A2NJ-r0-515afde689070d3d.html'>Sonic Advance 2 (Japan) (En,Ja,Fr,De,Es,It) (Virtual Console)</a> (<code>A2NJ</code>, 16 MiB)</li><li><a href='A2NE-r0-f77c546f528c7bed.html'>Sonic Advance 2 (USA) (Beta) (2002-10-25)</a> (<code>A2NE</code>, 16 MiB)</li><li><a href='A2NE-r0-f2b7a3329401a027.html'>Sonic Advance 2 (USA) (En,Ja,Fr,De,Es,It)</a> (<code>A2NE</code>, 16 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

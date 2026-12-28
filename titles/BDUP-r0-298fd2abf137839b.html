@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duel Masters - Shadow of the Code (Europe) (En,Fr,De,Es,It) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>BDU</code></p>
+<h1>Duel Masters - Shadow of the Code (Europe) (En,Fr,De,Es,It)</h1>
+<p><span class='badge badge-slate'>EEPROM 4K</span> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>BDUP</code> (Family <code>BDU</code>)</dd>
+  <dt>Header Title</dt><dd><code>DM SHADOW</code></dd>
+  <dt>Maker / Revision</dt><dd><code>70</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>16.0 MiB (16,777,216 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 4K</code></dd>
+  <dt>SHA-256</dt><dd><code>298fd2abf137839b76da1eac3fd8341c73fa46fc8af4de2bed7bf19a6f96edc4</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-003'><code>comm-003</code></a> (128 families)</dd>
+</dl>
+
+
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x341b24</code>, <code>0x341c60</code>, <code>0x342020</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x3422cc</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x010c04</code>, <code>0x026e2c</code>, <code>0x4521c8</code>, <code>0x8365ba</code></dd>
+</dl>
+
+
+
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Plain ASCII (uncompressed)</strong> (<code>2,985</code> ASCII strings &middot; <code>1</code> Shift-JIS runs)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>9</code> &middot; LZ77 <code>0x11/12</code>: <code>15</code> &middot; Huffman <code>0x13</code>: <code>5</code> &middot; RLE <code>0x14/15</code>: <code>17</code></dd><dt>Scene &amp; Packaging</dt><dd><code>18</code> ROM pointer tables (&ge;32 entries, <code>6</code> &ge;200) &middot; <code>91</code> relative <code>u32</code> TOCs &middot; <code>128</code> OAM metasprite hits &middot; FourCC: <code>GBAMOD30</code></dd></dl>
+
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>dma_transfer</code></dt><dd><code>0x8340bb0</code></dd><dt><code>ppu_display</code></dt><dd><code>0x8324014</code>, <code>0x832bd3c</code>, <code>0x832c070</code>, <code>0x832d408</code>, <code>0x832dc10</code>, <code>0x832e108</code>, <code>0x832e304</code>, <code>0x832e41c</code>, <code>0x832e764</code>, <code>0x832e7c8</code> (+4 more)</dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>BDU</code>)</h2><ul><li><a href='BDUE-r0-edab01ce5be69cce.html'>Duel Masters - Shadow of the Code (USA)</a> (<code>BDUE</code>, 16 MiB)</li><li><a href='BDUJ-r0-e3a7c39f6094b477.html'>Duel Masters 3 (Japan)</a> (<code>BDUJ</code>, 8 MiB)</li><li><a href='BDUJ-r1-9d5ed334af86a7ae.html'>Duel Masters 3 (Japan) (Rev 1)</a> (<code>BDUJ</code>, 8 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

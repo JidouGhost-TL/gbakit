@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Extreme Skate Adventure (Europe) (Fr,De) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>BES</code></p>
+<h1>Extreme Skate Adventure (Europe) (Fr,De)</h1>
+<p><span class='badge badge-slate'>EEPROM 4K</span> <span class='badge badge-emerald'>Save Format Mapped (Family Spec)</span> <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>BESX</code> (Family <code>BES</code>)</dd>
+  <dt>Header Title</dt><dd><code>DISNEY SKATE</code></dd>
+  <dt>Maker / Revision</dt><dd><code>52</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>8.0 MiB (8,388,608 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 4K</code></dd>
+  <dt>SHA-256</dt><dd><code>c36bd46b540f72e32a668fb7cbf287f4fe64c5d4941c75a3cbc3b856ce19a4c4</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-005'><code>comm-005</code></a> (81 families)</dd>
+</dl>
+
+<h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BESX-r0-c36bd46b540f72e3-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BESX-r0-c36bd46b540f72e3-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>GameCube Joybus</dt><dd>RCNT mode literal <code>0x0000c304</code> (mode <code>0xC000</code>) at offset <code>0x01eeb0</code> (RCNT literal at <code>0x01eeac</code>)</dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x2f0fa8</code>, <code>0x5d1ce8</code>, <code>0x5d2810</code>, <code>0x5d595a</code></dd>
+</dl>
+
+
+<h2>Battery Save Format Specification (Family Shared)</h2>
+<div class="callout">
+  This release shares its save architecture with canonical family reference <a href="../titles/BESE-r1-da101d63777c3fcd.html"><strong>Extreme Skate Adventure (USA) (Rev 1)</strong></a> (Family <code>BES</code>).
+</div>
+<p><a class='btn' href='../saves/BESE-r1-da101d63777c3fcd.html'>Open Family Save Format Spec (BESE)</a><a class='btn btn-secondary' href='../assets/formats/BESE-r1-da101d63777c3fcd/save-format.json' download>Download save-format.json</a></p>
+<dl class="kv">
+  <dt>Canonical Specification</dt><dd><code>BESE</code> &middot; <strong>3</strong> mapped fields &middot; <strong>0</strong> verified checksum(s) &middot; Confidence: <span class="badge badge-indigo">HIGH</span></dd>
+  <dt>gbakit Built-In Support</dt><dd><span class="badge badge-emerald">Built-in (BESE)</span></dd>
+</dl>
+<pre><code>gbakit save verify BESE save.sav
+gbakit save decode BESE save.sav
+gbakit save fix    BESE damaged.sav -o repaired.sav</code></pre>
+
+
+
+<h2>Observed Battery Save Layout</h2>
+<dl class="kv">
+  <dt>Fill Byte &amp; Active Size</dt><dd><code>0x00</code> fill &middot; 2–2 / 512 B active (entropy 1.00 bits/B)</dd>
+  <dt>Active Offset Ranges</dt><dd><code>0x6–0x7</code> (1 total)</dd>
+  <dt>ASCII Magic / Headers</dt><dd>None detected</dd>
+  <dt>Observed Variable Regions</dt><dd>0 bytes across 0 spans: None</dd>
+  <dt>Candidate Checksum/Counter Spans</dt><dd>None</dd>
+  
+</dl>
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Plain ASCII (uncompressed)</strong> (<code>424</code> ASCII strings)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>1</code> &middot; LZ77 <code>0x11/12</code>: <code>5</code> &middot; Huffman <code>0x13</code>: <code>2</code> &middot; RLE <code>0x14/15</code>: <code>3</code></dd><dt>Scene &amp; Packaging</dt><dd><code>42</code> ROM pointer tables (&ge;32 entries, <code>2</code> &ge;200) &middot; <code>32</code> relative <code>u32</code> TOCs &middot; <code>241</code> OAM metasprite hits &middot; FourCC: <code>GAX2</code></dd></dl>
+
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>ppu_display</code></dt><dd><code>0x80063ac</code>, <code>0x800b630</code>, <code>0x8012d50</code>, <code>0x801d420</code>, <code>0x802599c</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>BES</code>)</h2><ul><li><a href='BESE-r1-da101d63777c3fcd.html'>Extreme Skate Adventure (USA) (Rev 1)</a> (<code>BESE</code>, 8 MiB)</li><li><a href='BESE-r0-192c2f02312e4371.html'>Extreme Skate Adventure (USA, Europe)</a> (<code>BESE</code>, 8 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

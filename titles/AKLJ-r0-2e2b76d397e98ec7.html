@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kaze no Klonoa - Yumemiru Teikoku (Japan) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>AKL</code></p>
+<h1>Kaze no Klonoa - Yumemiru Teikoku (Japan)</h1>
+<p><span class='badge badge-slate'>EEPROM 4K</span> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>AKLJ</code> (Family <code>AKL</code>)</dd>
+  <dt>Header Title</dt><dd><code>KLONOA</code></dd>
+  <dt>Maker / Revision</dt><dd><code>AF</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>4.0 MiB (4,194,304 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 4K</code></dd>
+  <dt>SHA-256</dt><dd><code>2e2b76d397e98ec7364833f4bb34ce288c4c0451c6c24ed8bc1b618c8abb0831</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-009'><code>comm-009</code></a> (51 families)</dd>
+</dl>
+
+<h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/AKLJ-r0-2e2b76d397e98ec7-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/AKLJ-r0-2e2b76d397e98ec7-loaded.png' alt='Loaded Save' loading='lazy'><figcaption>Loaded Save</figcaption></figure></div>
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x18fcf8</code>, <code>0x24cfe0</code>, <code>0x2b8308</code>, <code>0x2e9144</code></dd>
+</dl>
+
+
+
+
+<h2>Observed Battery Save Layout</h2>
+<dl class="kv">
+  <dt>Fill Byte &amp; Active Size</dt><dd><code>0x00</code> fill &middot; 145–145 / 512 B active (entropy 0.06 bits/B)</dd>
+  <dt>Active Offset Ranges</dt><dd><code>0x78–0x7F</code>, <code>0xF8–0xFF</code>, <code>0x178–0x17F</code>, <code>0x187–0x1FF</code> (4 total)</dd>
+  <dt>ASCII Magic / Headers</dt><dd>None detected</dd>
+  <dt>Observed Variable Regions</dt><dd>0 bytes across 0 spans: None</dd>
+  <dt>Candidate Checksum/Counter Spans</dt><dd>None</dd>
+  
+</dl>
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Compressed / custom-encoded text</strong> (<code>3</code> ASCII strings)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>19</code> &middot; LZ77 <code>0x11/12</code>: <code>10</code> &middot; Huffman <code>0x13</code>: <code>6</code> &middot; RLE <code>0x14/15</code>: <code>15</code></dd><dt>Scene &amp; Packaging</dt><dd><code>32</code> ROM pointer tables (&ge;32 entries, <code>2</code> &ge;200) &middot; <code>0</code> relative <code>u32</code> TOCs &middot; <code>69</code> OAM metasprite hits</dd></dl>
+
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>ppu_display</code></dt><dd><code>0x80482d0</code>, <code>0x804843c</code>, <code>0x8048868</code>, <code>0x80491bc</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>AKL</code>)</h2><ul><li><a href='AKLP-r0-9d9ee01e608782dd.html'>Klonoa - Empire of Dreams (Europe)</a> (<code>AKLP</code>, 4 MiB)</li><li><a href='AKLE-r0-7fe0b833376b560b.html'>Klonoa - Empire of Dreams (USA)</a> (<code>AKLE</code>, 4 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

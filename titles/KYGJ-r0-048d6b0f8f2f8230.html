@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yoshi no Banyuuinryoku (Japan) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>KYG</code></p>
+<h1>Yoshi no Banyuuinryoku (Japan)</h1>
+<p><span class='badge badge-zinc'>Stateless / Passcode</span> <a href='../cartridge-hardware.html#tilt_gyro'><span class='badge badge-purple'>🎯 Tilt / Gyro Sensor</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>KYGJ</code> (Family <code>KYG</code>)</dd>
+  <dt>Header Title</dt><dd><code>YOSHI&#x27;S U/G</code></dd>
+  <dt>Maker / Revision</dt><dd><code>01</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>8.0 MiB (8,388,608 B)</dd>
+  <dt>Save Media</dt><dd><code>None / Unknown</code></dd>
+  <dt>SHA-256</dt><dd><code>048d6b0f8f2f823007f0ef93438e394ff7e67dd2e0cbdb85f25ca40ebc44388a</code></dd>
+  
+</dl>
+
+<h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/KYGJ-r0-048d6b0f8f2f8230-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/KYGJ-r0-048d6b0f8f2f8230-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
+
+
+
+<h2>Cartridge Hardware &amp; Physical Peripherals</h2>
+<div class="callout">
+  This cartridge PCB features physical hardware peripherals: <a href='../cartridge-hardware.html#tilt_gyro'><span class='badge badge-purple'>🎯 Tilt / Gyro Sensor</span></a>.
+  Detailed register specifications, GPIO pinouts, and hardware architecture are available in the <a href="../cartridge-hardware.html"><strong>Cartridge Hardware Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Tilt Accelerometer (SRAM Bus)</dt><dd><code>rohm_bu3668k_accelerometer</code> &middot; Context string: <code>Motion Sensor</code> at <code>0x403f68</code><br>&bull; <code>0x0E008000 (write 0x55 sample start)</code><br>&bull; <code>0x0E008100 (write 0xAA sample start)</code><br>&bull; <code>0x0E008200 (read X low)</code><br>&bull; <code>0x0E008300 (read X high / ready flag)</code><br>&bull; <code>0x0E008400 (read Y low)</code><br>&bull; <code>0x0E008500 (read Y high)</code></dd>
+</dl>
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x2d7f48</code>, <code>0x316f8c</code>, <code>0x39ef0a</code>, <code>0x472ccc</code></dd>
+</dl>
+
+
+<h2>Cartridge Storage Architecture: Stateless / Passcode</h2>
+<div class="callout">
+  <strong>Zero non-volatile battery hardware:</strong> This cartridge PCB contains ROM only (no SRAM, Flash, or EEPROM chips). Progression is preserved via on-screen passcodes or session-only gameplay. No <code>.sav</code> file is generated or required.
+</div>
+
+
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>16-bit / UTF-16LE text</strong> (<code>2</code> ASCII strings)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>2</code> &middot; LZ77 <code>0x11/12</code>: <code>4</code> &middot; Huffman <code>0x13</code>: <code>0</code> &middot; RLE <code>0x14/15</code>: <code>5</code></dd><dt>Scene &amp; Packaging</dt><dd><code>23</code> ROM pointer tables (&ge;32 entries, <code>2</code> &ge;200) &middot; <code>7</code> relative <code>u32</code> TOCs &middot; <code>84</code> OAM metasprite hits</dd></dl>
+
+
+
+
+<h2>Regional Variants &amp; Revisions (Family <code>KYG</code>)</h2><ul><li><a href='KYGE-r0-0a65d4c44c4cb803.html'>Yoshi Topsy-Turvy (USA)</a> (<code>KYGE</code>, 8 MiB)</li><li><a href='KYGP-r0-036017d870770c16.html'>Yoshi&#x27;s Universal Gravitation (Europe) (En,Fr,De,Es,It)</a> (<code>KYGP</code>, 8 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

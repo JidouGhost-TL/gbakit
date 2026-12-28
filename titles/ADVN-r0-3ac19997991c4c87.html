@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adventures of Mr. Bean (Europe) (Demo) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>ADV</code></p>
+<h1>Adventures of Mr. Bean (Europe) (Demo)</h1>
+<p><span class='badge badge-zinc'>Stateless / Passcode</span> <span class='badge badge-indigo'>2 PCM Samples</span></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>ADVN</code> (Family <code>ADV</code>)</dd>
+  <dt>Header Title</dt><dd><code>Mr.Bean</code></dd>
+  <dt>Maker / Revision</dt><dd><code>IN</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>2.0 MiB (2,097,152 B)</dd>
+  <dt>Save Media</dt><dd><code>None / Unknown</code></dd>
+  <dt>SHA-256</dt><dd><code>3ac19997991c4c87357a6579cb6763b6991420639dd3fa40ab7a761fefae717f</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-071'><code>comm-071</code></a> (2 families)</dd>
+</dl>
+
+
+
+
+
+
+
+
+<h2>Cartridge Storage Architecture: Stateless / Passcode</h2>
+<div class="callout">
+  <strong>Zero non-volatile battery hardware:</strong> This cartridge PCB contains ROM only (no SRAM, Flash, or EEPROM chips). Progression is preserved via on-screen passcodes or session-only gameplay. No <code>.sav</code> file is generated or required.
+</div>
+
+
+
+<h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>DirectSound PCM Samples</dt><dd><strong>2</strong> WaveData samples (0 looped, 318,281 B PCM)</dd></dl>
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>16-bit / UTF-16LE text</strong> (<code>14</code> ASCII strings &middot; <code>1</code> Shift-JIS runs)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>2</code> &middot; LZ77 <code>0x11/12</code>: <code>5</code> &middot; Huffman <code>0x13</code>: <code>1</code> &middot; RLE <code>0x14/15</code>: <code>5</code></dd><dt>Scene &amp; Packaging</dt><dd><code>19</code> ROM pointer tables (&ge;32 entries, <code>4</code> &ge;200) &middot; <code>6</code> relative <code>u32</code> TOCs &middot; <code>568</code> OAM metasprite hits &middot; FourCC: <code>TEXT</code></dd></dl>
+
+
+
+<h2>Password System</h2>
+<dl class="kv"><dt>Save Media</dt><dd><span class='badge badge-emerald'>Battery-Backed (EEPROM)</span></dd><dt>Password Class</dt><dd><strong>Password UI Strings Detected</strong> (<code>password_ui_strings_only</code>)</dd><dt>Password UI Strings</dt><dd><code>password</code>, <code>codice segreto</code>, <code>contrasena</code>, <code>mot de passe</code>, <code>passwort</code></dd></dl>
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>audio_sound</code></dt><dd><code>0x8009114</code></dd><dt><code>dma_transfer</code></dt><dd><code>0x8009114</code>, <code>0x8009494</code>, <code>0x800d6f8</code>, <code>0x800d708</code>, <code>0x800d710</code></dd><dt><code>ppu_display</code></dt><dd><code>0x8001f94</code>, <code>0x80020a8</code>, <code>0x8009114</code></dd><dt><code>timers</code></dt><dd><code>0x8009114</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>ADV</code>)</h2><ul><li><a href='ADVP-r0-f983483fd892b845.html'>Driven (Europe) (En,Fr,De,Es,It)</a> (<code>ADVP</code>, 4 MiB)</li><li><a href='ADVE-r0-3b430b6ca1d5a949.html'>Driven (USA) (En,Fr,De,Es,It)</a> (<code>ADVE</code>, 4 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

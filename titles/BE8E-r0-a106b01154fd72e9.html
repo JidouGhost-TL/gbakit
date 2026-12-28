@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fire Emblem - The Sacred Stones (USA) (Virtual Console) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>BE8</code></p>
+<h1>Fire Emblem - The Sacred Stones (USA) (Virtual Console)</h1>
+<p><span class='badge badge-slate'>SRAM 256K</span> <span class='badge badge-emerald'>Save Format Mapped (Family Spec)</span> <span class='badge badge-emerald'>gbakit Built-In</span> <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>BE8E</code> (Family <code>BE8</code>)</dd>
+  <dt>Header Title</dt><dd><code>FIREEMBLEM2E</code></dd>
+  <dt>Maker / Revision</dt><dd><code>01</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>16.0 MiB (16,777,216 B)</dd>
+  <dt>Save Media</dt><dd><code>SRAM 256K</code></dd>
+  <dt>SHA-256</dt><dd><code>a106b01154fd72e909ec8cc1a25e02246e143fabf181caec3cfd971a27d6d50e</code></dd>
+  
+</dl>
+
+
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x041620</code>, <code>0x04166c</code>, <code>0x0416a4</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x041a84</code>, <code>0x04db10</code>, <code>0x04db74</code></dd><dt>GameCube Joybus</dt><dd>Register literal <code>REG_JOY_RECV</code> (<code>0x04000150</code>) at offset <code>0x6438f8</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x0d169a</code>, <code>0x1f5a3e</code>, <code>0x1fcd82</code>, <code>0x27f826</code></dd>
+</dl>
+
+
+<h2>Battery Save Format Specification (Family Shared)</h2>
+<div class="callout">
+  This release shares its save architecture with canonical family reference <a href="../titles/BE8E-r0-638cda9d9b726572.html"><strong>Fire Emblem - The Sacred Stones (USA, Australia)</strong></a> (Family <code>BE8</code>).
+</div>
+<p><a class='btn' href='../saves/BE8E-r0-638cda9d9b726572.html'>Open Family Save Format Spec (BE8E)</a><a class='btn btn-secondary' href='../assets/formats/BE8E-r0-638cda9d9b726572/save-format.json' download>Download save-format.json</a></p>
+<dl class="kv">
+  <dt>Canonical Specification</dt><dd><code>BE8E</code> &middot; <strong>21</strong> mapped fields &middot; <strong>1</strong> verified checksum(s) &middot; Confidence: <span class="badge badge-indigo">HIGH</span></dd>
+  <dt>gbakit Built-In Support</dt><dd><span class="badge badge-emerald">Built-in (BE8E)</span></dd>
+</dl>
+<pre><code>gbakit save verify BE8E save.sav
+gbakit save decode BE8E save.sav
+gbakit save fix    BE8E damaged.sav -o repaired.sav</code></pre>
+
+
+<h2>Late-Game / Unlocked Battery Save</h2>
+<div class="callout">
+  Synthesized clean-room with <strong>zero ROM patching</strong> and verified live in headless <code>libmgba.so.0.10</code> &mdash;
+  see the <a href="../late-game-saves.html"><strong>Late-Game Saves &amp; Boundary Fuzzing Showcase</strong></a>.
+</div>
+<dl class="kv"><dt>Deep In-Game Warp</dt><dd><a href='../assets/saves/late-game/be8e_deep.sav' download><strong>Download <code>be8e_deep.sav</code></strong></a> (32 KiB) &middot; <span class='badge badge-emerald'>Emulator Verified</span> <code>SRAM (32 KiB)</code> &middot; <code>sum16_plus_xor16_le (0x0060 over [0x0000..0x0050))</code><br>Eirika/Ephraim/Difficult cleared + Creature Campaign -&gt; Support Conversation unlocked in Extras and Sound Room entered live</dd><dt>Hidden / Post-Game Unlock</dt><dd><a href='../assets/saves/late-game/be8e_unlocked.sav' download><strong>Download <code>be8e_unlocked.sav</code></strong></a> (32 KiB) &middot; <span class='badge badge-emerald'>Emulator Verified</span> <code>sum16_plus_xor16_le</code><br>Support Conversation Viewer in Extras &middot; Sound Room (The Valiant) &middot; Creature Campaign / Difficult Mode clear flags</dd></dl>
+<div class='gallery'><figure><img src='../images/late-game-saves/be8e_baseline.png' alt='BE8E Baseline' loading='lazy'><figcaption>Baseline (Fresh Save)</figcaption></figure><figure><img src='../images/late-game-saves/be8e_ingame.png' alt='BE8E Deep In-Game' loading='lazy'><figcaption>Deep In-Game Warp</figcaption></figure></div>
+
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Custom 16-bit Huffman</strong> (<code>11</code> ASCII strings &middot; <code>4</code> Shift-JIS runs)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>95</code> &middot; LZ77 <code>0x11/12</code>: <code>27</code> &middot; Huffman <code>0x13</code>: <code>11</code> &middot; RLE <code>0x14/15</code>: <code>11</code></dd><dt>Scene &amp; Packaging</dt><dd><code>110</code> ROM pointer tables (&ge;32 entries, <code>7</code> &ge;200) &middot; <code>2</code> relative <code>u32</code> TOCs &middot; <code>121</code> OAM metasprite hits</dd></dl>
+
+<div class="callout">
+  <strong>Verified Deep-Dive Offsets &amp; Notes</strong> (Intelligent Systems / Nintendo &middot; Tactical RPG) &mdash;
+  see the <a href="../text-and-fonts.html"><strong>GBA Text &amp; Fonts Guide</strong></a> for VWF, charmap, and <code>gbakit text</code> workflows.
+</div>
+<dl class="kv"><dt>Verified Text Encoding</dt><dd>Custom canonical Huffman (2,903-node u16-pair tree @ 0x15A72C, root @ 0x15D484, 3,404-entry ptr table @ 0x15D488)</dd><dt>Sample String Offset</dt><dd><code>0xf4b36</code></dd><dt>Sample Decoded Text</dt><dd><code>\x0D\x10+\x01\x0DBehold, the secret strike of\x01Frelia&#x27;s pegasus knights!\x1F\x03\x01Tr</code></dd><dt>VWF Font Table</dt><dd><code>0x58C76C</code></dd><dt>VWF Glyph Struct</dt><dd><code>{next_ptr: u32, glyph_byte: u8, width_px: u8, pad: u16, bitmap_2bpp: [u8; 64]}</code></dd><dt>Sample Glyph &#x27;A&#x27; Offset</dt><dd><code>0x589d2c</code></dd><dt>Sample Glyph &#x27;A&#x27; Width</dt><dd><code>4 px</code></dd><dt>Chapter Asset Pointer Table</dt><dd><code>0x9A2E00</code> (254 entries)</dd></dl>
+
+
+
+
+<h2>Regional Variants &amp; Revisions (Family <code>BE8</code>)</h2><ul><li><a href='BE8J-r0-44fd343625ab9e6b.html'>Fire Emblem - Seima no Kouseki (Japan)</a> (<code>BE8J</code>, 16 MiB)</li><li><a href='BE8J-r0-9901c7f03f413532.html'>Fire Emblem - Seima no Kouseki (Japan) (Virtual Console)</a> (<code>BE8J</code>, 16 MiB)</li><li><a href='BE8P-r0-80f94bf10da412e6.html'>Fire Emblem - The Sacred Stones (Europe) (En,Fr,De,Es,It)</a> (<code>BE8P</code>, 32 MiB)</li><li><a href='BE8P-r0-457e6b6b6b46f891.html'>Fire Emblem - The Sacred Stones (Europe) (En,Fr,De,Es,It) (Virtual Console)</a> (<code>BE8P</code>, 32 MiB)</li><li><a href='BE8E-r0-638cda9d9b726572.html'>Fire Emblem - The Sacred Stones (USA, Australia)</a> (<code>BE8E</code>, 16 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

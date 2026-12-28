@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bomberman Max 2 - Max Version (Japan) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>AMY</code></p>
+<h1>Bomberman Max 2 - Max Version (Japan)</h1>
+<p><span class='badge badge-slate'>EEPROM 64K</span> <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>AMYJ</code> (Family <code>AMY</code>)</dd>
+  <dt>Header Title</dt><dd><code>B-MAX2MAX</code></dd>
+  <dt>Maker / Revision</dt><dd><code>18</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>8.0 MiB (8,388,608 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 64K</code></dd>
+  <dt>SHA-256</dt><dd><code>03b06c4df0aca1127d4561408a0d8982e248d8faacd260ca0b3139436e912a24</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-079'><code>comm-079</code></a> (2 families)</dd>
+</dl>
+
+
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#joybus'><span class='badge badge-purple'>📺 Joybus</span></a> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x000bb4</code>, <code>0x000e08</code>, <code>0x000e64</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x000f24</code>, <code>0x000f88</code>, <code>0x000ff4</code></dd><dt>GameCube Joybus</dt><dd>Register literal <code>REG_JOYCNT</code> (<code>0x04000140</code>) at offset <code>0x0734c8</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x0672e2</code>, <code>0x193e58</code>, <code>0x283f56</code>, <code>0x2a9ea4</code></dd>
+</dl>
+
+
+
+
+<h2>Observed Battery Save Layout</h2>
+<dl class="kv">
+  <dt>Fill Byte &amp; Active Size</dt><dd><code>0xFF</code> fill &middot; 2,304–2,304 / 8,192 B active (entropy 2.00 bits/B)</dd>
+  <dt>Active Offset Ranges</dt><dd><code>0x0–0x8FF</code> (1 total)</dd>
+  <dt>ASCII Magic / Headers</dt><dd><code>AMREBMOB</code>, <code>2XAM-N</code></dd>
+  <dt>Observed Variable Regions</dt><dd>0 bytes across 0 spans: None</dd>
+  <dt>Candidate Checksum/Counter Spans</dt><dd>None</dd>
+  
+</dl>
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>16-bit / UTF-16LE text · custom 1-byte charmap (base &#x27;A&#x27; = 0x25)</strong> (<code>1</code> ASCII strings &middot; <code>4</code> Shift-JIS runs)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>0</code> &middot; LZ77 <code>0x11/12</code>: <code>3</code> &middot; Huffman <code>0x13</code>: <code>0</code> &middot; RLE <code>0x14/15</code>: <code>0</code></dd><dt>Scene &amp; Packaging</dt><dd><code>42</code> ROM pointer tables (&ge;32 entries, <code>2</code> &ge;200) &middot; <code>25</code> relative <code>u32</code> TOCs &middot; <code>391</code> OAM metasprite hits</dd></dl>
+
+
+
+
+<h2>Regional Variants &amp; Revisions (Family <code>AMY</code>)</h2><ul><li><a href='AMYP-r0-3fff7d76166a9cc8.html'>Bomberman Max 2 - Red Advance (Europe) (En,Fr,De)</a> (<code>AMYP</code>, 16 MiB)</li><li><a href='AMYE-r0-268eda4c9bfed2cd.html'>Bomberman Max 2 - Red Advance (USA)</a> (<code>AMYE</code>, 8 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

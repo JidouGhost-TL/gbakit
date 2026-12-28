@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starsky &amp; Hutch (USA) (Beta) (2003-02-11) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>AYH</code></p>
+<h1>Starsky &amp; Hutch (USA) (Beta) (2003-02-11)</h1>
+<p><span class='badge badge-slate'>EEPROM 4K</span> <span class='badge badge-emerald'>gbakit Built-In</span> <a href='../patches/index.html#zero-patch-cheats'><span class='badge badge-purple'>🎮 Button Cheat</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>AYHE</code> (Family <code>AYH</code>)</dd>
+  <dt>Header Title</dt><dd><code>STARSKYHUTCH</code></dd>
+  <dt>Maker / Revision</dt><dd><code>01</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>4.0 MiB (4,231,928 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 4K</code></dd>
+  <dt>SHA-256</dt><dd><code>deb78e7419b6d5584c3ecf44c3d6bf970fa589f08b588d35b0b459b377b60015</code></dd>
+  
+</dl>
+
+
+
+
+<h2>Verified Button-Combo Cheat</h2>
+<div class="callout">
+  <strong>Zero-patch retail controller cheat:</strong> Verified in headless <code>libmgba</code>. See all verified titles in the <a href="../patches/index.html#zero-patch-cheats"><strong>Button-Combo Cheats Catalog</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Effect</dt><dd>Hidden Controller Sequence Unlock (ROM table 0x0816f6b0)</dd>
+  <dt>Button Sequence</dt><dd><code>LEFT, RIGHT, A, B, R, L</code></dd>
+  <dt>Verification Verdict</dt><dd><span class='badge badge-blue'>RAM Unique Reaction</span></dd>
+  <dt>Target RAM Address</dt><dd><code>0x03007E18</code></dd>
+  <dt>ROM Table Address</dt><dd><code>0x0816f6b0</code></dd>
+  <dt>Timing Protocol</dt><dd><code>boot=360f</code>, <code>hold=6f</code>, <code>release=6f</code>, <code>settle=60f</code></dd>
+  <dt>Activation Indicator</dt><dd>Headless libmgba 4-way counterfactual verified: unique IWRAM/EWRAM state transition distinct from control, wrong, and reversed inputs</dd>
+</dl>
+<pre><code>gbakit cheat verify AYHE</code></pre>
+
+
+
+
+
+
+<h2>Battery Save Support in <code>gbakit</code></h2>
+<p><span class="badge badge-emerald">Built-in definition (AYHE)</span></p>
+<pre><code>gbakit save verify AYHE save.sav
+gbakit save decode AYHE save.sav
+gbakit save fix    AYHE damaged.sav -o repaired.sav</code></pre>
+
+
+
+
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>Plain ASCII (uncompressed)</strong> (<code>110</code> ASCII strings)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>18</code> &middot; LZ77 <code>0x11/12</code>: <code>18</code> &middot; Huffman <code>0x13</code>: <code>5</code> &middot; RLE <code>0x14/15</code>: <code>9</code></dd><dt>Scene &amp; Packaging</dt><dd><code>1,134</code> ROM pointer tables (&ge;32 entries, <code>59</code> &ge;200) &middot; <code>168</code> relative <code>u32</code> TOCs &middot; <code>206</code> OAM metasprite hits &middot; FourCC: <code>PACK</code> <code>TEXT</code></dd></dl>
+
+
+
+<h2>Password System</h2>
+<dl class="kv"><dt>Save Media</dt><dd><span class='badge badge-emerald'>Battery-Backed (EEPROM)</span></dd><dt>Password Class</dt><dd><strong>Static Password Lookup Table</strong> (<code>static_password_table</code>)</dd><dt>Static Table(s)</dt><dd><code>0xeef08</code></dd><dt>Password UI Strings</dt><dd><code>enter passcode</code></dd></dl>
+
+
+
+<h2>Regional Variants &amp; Revisions (Family <code>AYH</code>)</h2><ul><li><a href='AYHP-r0-84e9600291cabb4b.html'>Starsky &amp; Hutch (Europe) (En,Fr,De,Es,It)</a> (<code>AYHP</code>, 4 MiB)</li><li><a href='AYHE-r0-751657d72c8c747c.html'>Starsky &amp; Hutch (USA)</a> (<code>AYHE</code>, 4 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>

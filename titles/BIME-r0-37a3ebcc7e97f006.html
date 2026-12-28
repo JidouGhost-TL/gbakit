@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dogz 2 (USA) — gbakit GBA Reference</title>
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><a href="../index.html" style="color:inherit">gbakit GBA Reference <span class="badge badge-emerald">v0.3.2</span></a></div>
+    <nav>
+      <a href="../index.html">Games</a>
+      <a href="../guides/index.html">Guides</a>
+      <a href="../workbench/">Workbench</a>
+      <a href="../guides/AI-Agents-and-Skills.html">AI Agents &amp; Skills</a>
+      <a href="../saves/index.html">Save Formats</a>
+      <a href="../late-game-saves.html">Late-Game Saves</a>
+      <a href="../patches/index.html">Debug Patches</a>
+      <a href="../debug-menus.html">Debug Gallery</a>
+      <a href="../non-retail-cartridges.html">Non-Retail</a>
+      <a href="../cartridge-hardware.html">Cartridge Hardware</a>
+      <a href="../link-multiplayer.html">Link &amp; Multiplayer</a>
+      <a href="../multiboot-museum.html">MultiBoot Museum</a>
+      <a href="../assets/index.html">Assets &amp; Audio</a>
+      <a href="../text-and-fonts.html">Text &amp; Fonts</a>
+      <a href="../modding-showcase.html">Modding Showcase</a>
+      <a href="../engines/index.html">Engines &amp; Hardware</a>
+      <a href="../families/index.html">Families</a>
+      <a href="../gbakit/index.html">Using gbakit</a>
+      <a href="../data/rom-index.json">JSON API</a>
+      <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Discord</a>
+    </nav>
+  </header>
+  <main>
+<p class="meta"><a href="../index.html">&larr; Games</a> &middot; Family <code>BIM</code></p>
+<h1>Dogz 2 (USA)</h1>
+<p><span class='badge badge-slate'>EEPROM 64K</span> <span class='badge badge-emerald'>gbakit Built-In</span> <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a></p>
+
+<h2>Cartridge Identity</h2>
+<dl class="kv">
+  <dt>Game Code</dt><dd><code>BIME</code> (Family <code>BIM</code>)</dd>
+  <dt>Header Title</dt><dd><code>DOGZ2</code></dd>
+  <dt>Maker / Revision</dt><dd><code>41</code> / rev <code>0</code></dd>
+  <dt>ROM Size</dt><dd>16.0 MiB (16,777,216 B)</dd>
+  <dt>Save Media</dt><dd><code>EEPROM 64K</code></dd>
+  <dt>SHA-256</dt><dd><code>37a3ebcc7e97f0067e4e58f956e3d0f99d0c7db5cb5ef9b23c02e0002767c767</code></dd>
+  <dt>Engine / SDK Group</dt><dd><a href='../engines/index.html#comm-002'><code>comm-002</code></a> (145 families)</dd>
+</dl>
+
+<h2>Screenshots</h2><div class='gallery'><figure><img src='../assets/thumbs/BIME-r0-37a3ebcc7e97f006-boot.png' alt='Boot Screen' loading='lazy'><figcaption>Boot Screen</figcaption></figure><figure><img src='../assets/thumbs/BIME-r0-37a3ebcc7e97f006-after.png' alt='In-Game' loading='lazy'><figcaption>In-Game</figcaption></figure></div>
+
+
+
+
+
+<h2>Link Cable &amp; Multiplayer Communications</h2>
+<div class="callout">
+  This title contains detected communication capabilities: <a href='../link-multiplayer.html#multiboot'><span class='badge badge-amber'>💾 MultiBoot</span></a> <a href='../link-multiplayer.html#sio-multi'><span class='badge badge-blue'>🎮 4P Link</span></a>.
+  Detailed protocol specifications, SIO registers, Joybus commands, and MultiBoot sequences are documented in the <a href="../link-multiplayer.html"><strong>Link &amp; Multiplayer Reference</strong></a>.
+</div>
+<dl class="kv">
+  <dt>Multi-Player SIO (4P)</dt><dd>16-bit ring network &middot; SIOCNT (<code>0x04000128</code>) literals: <code>0x001884</code>, <code>0x0018e8</code>, <code>0x001914</code> &middot; SIODATA32/SIOMULTI0 (<code>0x04000120</code>) literals: <code>0x001c88</code></dd><dt>Single-Cart MultiBoot</dt><dd>Single-Cartridge MultiBoot (Download Play) client/server handler &middot; Thumb SWI 0x25 (<code>0xDF25</code>): <code>0x15ce18</code>, <code>0x6c7b6e</code>, <code>0x6f5770</code>, <code>0x6f8e0c</code></dd>
+</dl>
+
+
+<h2>Battery Save Support in <code>gbakit</code></h2>
+<p><span class="badge badge-emerald">Built-in definition (BIME)</span></p>
+<pre><code>gbakit save verify BIME save.sav
+gbakit save decode BIME save.sav
+gbakit save fix    BIME damaged.sav -o repaired.sav</code></pre>
+
+
+
+<h2>ROM Assets, Compression &amp; Audio</h2><dl class='kv'><dt>BIOS Compression</dt><dd>LZ77 (<code>0x10</code>): <strong>368</strong> streams &middot; RLE (<code>0x30</code>): <strong>10,380</strong> streams</dd><dt>ROM Pointer Tables</dt><dd>266 tables (133 pointing to validated compressed streams)</dd><dt>SDK Backup Tags</dt><dd><code>EEPROM_V124</code></dd></dl>
+
+
+<h2>Text, Fonts &amp; Scene Data</h2>
+<dl class="kv"><dt>Primary Text Encoding</dt><dd><strong>16-bit / UTF-16LE text</strong> (<code>70</code> ASCII strings &middot; <code>7</code> Shift-JIS runs)</dd><dt>Font &amp; VWF Indicators</dt><dd><span class='badge badge-emerald'>VWF Width Table</span> <span class='badge badge-blue'>1bpp Font</span> &middot; BIOS SWIs: BitUnPack <code>0x10</code>: <code>4</code> &middot; LZ77 <code>0x11/12</code>: <code>7</code> &middot; Huffman <code>0x13</code>: <code>4</code> &middot; RLE <code>0x14/15</code>: <code>11</code></dd><dt>Scene &amp; Packaging</dt><dd><code>131</code> ROM pointer tables (&ge;32 entries, <code>46</code> &ge;200) &middot; <code>9</code> relative <code>u32</code> TOCs &middot; <code>185</code> OAM metasprite hits</dd></dl>
+
+
+
+<h2>Hardware MMIO Subsystems</h2><dl class='kv'><dt><code>ppu_display</code></dt><dd><code>0x80990dc</code>, <code>0x80990f8</code>, <code>0x8099110</code></dd></dl>
+<h2>Regional Variants &amp; Revisions (Family <code>BIM</code>)</h2><ul><li><a href='BIMP-r0-0a60f7e2b8283aa0.html'>Dogz 2 (Europe)</a> (<code>BIMP</code>, 16 MiB)</li><li><a href='BIMX-r0-55e077556bf8ed02.html'>Dogz 2 (Europe) (En,Fr,De,It)</a> (<code>BIMX</code>, 16 MiB)</li><li><a href='BIME-r1-b3d540d84def7989.html'>Dogz 2 (USA) (Rev 1)</a> (<code>BIME</code>, 16 MiB)</li></ul>
+</main>
+  <footer>gbakit GBA Format Reference &middot; <a href="https://github.com/JidouGhost-TL/gbakit">GitHub: JidouGhost-TL/gbakit</a> &middot; <a href="https://discord.gg/khwxFSVNrS" target="_blank" rel="noopener">Community Discord</a> &middot; Clean-room GBA binary format specs &amp; Rust toolkit.</footer>
+</body>
+</html>
