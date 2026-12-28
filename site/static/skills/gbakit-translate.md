@@ -7,7 +7,7 @@ description: Tool reference for extracting GBA text, tables, and graphics with g
 
 ## Tools
 
-- `gbakit` (`v0.2.9+`)
+- `gbakit` (`v0.3.2+`)
 - `img-tl` (`>= 0.1.1`; `pip install img-tl` for offline deterministic rendering, or `pip install "img-tl[gemini]"` for optional Gemini detection/redraw)
 
 ## 1. Identify ROM, Fetch Asset Map & Extract
@@ -175,7 +175,7 @@ gbakit assets replace-batch game.gba asset-map.json --spec batch.json \
   --allocate --allow-relocate --force --json
 ```
 
-- Pass `--write-palette` on `gfx replace` to also update the paired BGR555 palette.
+- Pass `--write-palette` (requires `--palette-offset <hex|dec>`) on `gfx replace` to also update the paired BGR555 palette.
 - Pass `--capacity N` to enforce a strict in-place byte budget without relocation.
 - `batch.json` accepts either a JSON array `[{"id": "...", "input": "..."}]` or a wrapped object `{"code_mods": [...], "replacements": [...], "order": "code-mods-first", "allow_overlap": false}`. Each replacement `"input"` can be a `.strings.json` bundle, `gba.data.schema` JSON, tilemap PNG/PPM, or raw binary.
 - Relative `"input"` / `"patch"` paths inside `batch.json` resolve relative to **`batch.json`'s parent directory**, not the current working directory.

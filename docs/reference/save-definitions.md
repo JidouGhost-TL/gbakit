@@ -3,7 +3,7 @@
 Complete reference for declarative GBA battery-save definitions in `gbakit-save`, covering media types, `eeprom_rev8`, reversible transforms, 55 checksum algorithms, field types/constraints, copy groups, protected-range rules, and the `formatkit-schema` bridge.
 
 - **Machine-readable schema:** [save-definition.schema.json](../schemas/save-definition.schema.json)
-- **Implementation:** `crates/gbakit-save/src/lib.rs`, `crates/gbakit-save/src/schema.rs`, `crates/gbakit-saves/` (1,451 embedded definitions)
+- **Implementation:** `crates/gbakit-save/src/lib.rs`, `crates/gbakit-save/src/schema.rs`, `crates/gba-saves/` (1,451 embedded definitions)
 
 ---
 

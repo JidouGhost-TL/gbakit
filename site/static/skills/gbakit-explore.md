@@ -75,14 +75,14 @@ gbakit sound list game.gba --json
 gbakit sound render game.gba --track 0 -o track_000.wav --seconds 30 --fade-seconds 2 --force --json
 gbakit sound render-all game.gba -o tracks/ --limit 10 --force --json
 
-# List, decode, and encode GBA BIOS and studio compression streams (85 codecs)
+# List, decode, and encode GBA BIOS and studio compression streams (86 codecs)
 gbakit compress list --json
 gbakit compress decode --codec bios-lz77 game.gba --offset 0x10000 -o decoded.bin --force --json
 gbakit compress encode --codec bios-lz77 decoded.bin -o encoded.lz77 --force --json
 ```
 
 - `sound render` supports `--sample-rate <HZ>` (default `32768`) and channel isolation via `--mute-mask <MASK>` or `--channels <LIST>`.
-- `compress list` enumerates all 85 registered `compress.*` codecs, decode/encode capabilities, and short aliases (e.g., `lz77`, `lz11`, `rle`, `huffman`, `rnc2`, `gzip`).
+- `compress list` enumerates all 86 registered `compress.*` codecs, decode/encode capabilities, and short aliases (e.g., `lz77`, `lz11`, `rle`, `huffman`, `rnc2`, `gzip`).
 
 ## 4. Trace ARM/Thumb Code & MultiBoot Payloads
 

@@ -93,7 +93,7 @@ def check_versions_and_pins(repo: Path, allow_unreleased_changelog: bool):
             else:
                 errors.append(f"Cargo.toml {dep_name} has unsupported dependency spec")
 
-        if dep_name == "gbakit" or dep_name.startswith("gba-"):
+        if dep_name == "gbakit" or dep_name.startswith("gba-") or dep_name.startswith("gbakit-"):
             if isinstance(spec, dict) and "path" in spec:
                 ver = spec.get("version")
                 expected = f"={ws_version}" if ws_version else None
@@ -194,6 +194,36 @@ def check_licenses(repo: Path):
         p = repo / name
         if not p.is_file() or p.stat().st_size == 0:
             errors.append(f"missing or empty license file: {name}")
+    return errors
+
+
+def check_wasm_schema_parity(repo: Path):
+    errors = []
+    src_dir = repo / "schemas" / "data"
+    dst_dir = repo / "crates" / "gbakit-wasm" / "schemas" / "data"
+    if not src_dir.is_dir():
+        return [f"missing schema directory: {src_dir.relative_to(repo)}"]
+    if not dst_dir.is_dir():
+        return [f"missing wasm schema directory: {dst_dir.relative_to(repo)}"]
+
+    src_files = {p.name: p for p in sorted(src_dir.glob("*.schema.json")) if p.is_file()}
+    dst_files = {p.name: p for p in sorted(dst_dir.glob("*.schema.json")) if p.is_file()}
+    if not src_files:
+        errors.append("schemas/data has no *.schema.json files")
+
+    missing = sorted(set(src_files) - set(dst_files))
+    extra = sorted(set(dst_files) - set(src_files))
+    for name in missing:
+        errors.append(f"crates/gbakit-wasm/schemas/data missing {name}")
+    for name in extra:
+        errors.append(f"crates/gbakit-wasm/schemas/data has extra file {name}")
+
+    for name in sorted(set(src_files) & set(dst_files)):
+        if src_files[name].read_bytes() != dst_files[name].read_bytes():
+            errors.append(
+                f"schema drift between schemas/data/{name} and crates/gbakit-wasm/schemas/data/{name}"
+            )
+
     return errors
 
 
@@ -311,10 +341,18 @@ def main():
     repo = args.repo.resolve()
     ws_version, fk_version, ver_errors = check_versions_and_pins(repo, args.allow_unreleased_changelog)
     license_errors = check_licenses(repo)
+    schema_parity_errors = check_wasm_schema_parity(repo)
     tracked_count, artifact_errors, privacy_errors = check_tracked_repo_files(repo)
     dist_errors = check_dist_dir(args.dist_dir) if args.dist_dir is not None else []
 
-    all_errors = ver_errors + license_errors + artifact_errors + privacy_errors + dist_errors
+    all_errors = (
+        ver_errors
+        + license_errors
+        + schema_parity_errors
+        + artifact_errors
+        + privacy_errors
+        + dist_errors
+    )
     status = "PASS" if not all_errors else "FAIL"
 
     report = {
@@ -326,6 +364,7 @@ def main():
         "checks": {
             "version_and_pins": "PASS" if not ver_errors else "FAIL",
             "licenses": "PASS" if not license_errors else "FAIL",
+            "wasm_schema_parity": "PASS" if not schema_parity_errors else "FAIL",
             "no_private_artifacts": "PASS" if not artifact_errors else "FAIL",
             "privacy_and_credentials": "PASS" if not privacy_errors else "FAIL",
             "dist_dir": (

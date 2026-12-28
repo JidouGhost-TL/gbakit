@@ -11,7 +11,7 @@ Game Boy Advance text localization library: `.tbl` charmaps (8 built-in presets)
 
 ## Safety & Dependencies
 
-- `#![deny(unsafe_code)]`
+- `#![forbid(unsafe_code)]`
 - Built on pinned `formatkit-core`, `formatkit-pixel`, `gba-compress`, `gba-rom`, and `gba-gfx`.
 
 See the [root README](../../README.md) and [Text Definitions Reference](../../docs/reference/text-definitions.md).

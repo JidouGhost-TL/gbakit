@@ -45,13 +45,8 @@ jobs:
           set -euo pipefail
           rm -rf _pages_stage
           mkdir -p _pages_stage
-          if git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --depth=1 origin gh-pages || true; then
-            if git rev-parse --verify FETCH_HEAD >/dev/null 2>&1; then
-              git archive FETCH_HEAD | tar -x -C _pages_stage
-            else
-              echo "warn: origin/gh-pages branch not found; staging fresh _pages_stage/"
-            fi
-          fi
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" fetch --depth=1 origin gh-pages
+          git archive FETCH_HEAD | tar -x -C _pages_stage
           rm -rf _pages_stage/workbench
           mkdir -p _pages_stage/workbench
           cp -a web/dist/. _pages_stage/workbench/
@@ -66,7 +61,7 @@ jobs:
       - name: Built-site HTML audit and skills verification
         run: |
           set -euo pipefail
-          node site/scripts/audit-site.mjs _pages_stage/workbench --base /gbakit/workbench --json
+          node site/scripts/audit-site.mjs _pages_stage --base /gbakit --json
           shopt -s nullglob
           skill_files=(_pages_stage/skills/gbakit-*.md)
           if [ "${#skill_files[@]}" -eq 0 ]; then

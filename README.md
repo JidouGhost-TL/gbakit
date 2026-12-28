@@ -124,7 +124,7 @@ Every write-back pipeline (`gbakit gfx replace`, `gbakit audio replace`, `gbakit
 ### Research Corpus & Companion Tools
 
 - **Corpus Cartography (`rom-cartography-v19`):** **3,409 / 3,409** unique GBA ROMs cataloged (3,052 retail + 357 non-retail incl. 32 GBA Video carts; `60.662%` honest accounted, `46.301%` `asset_typed`, `37.202%` `dark_matter`, Wave 17 `+139.43 MiB` pure).
-- **Format & Schema Registry:** **149** registered clean-room formats (`0` capabilities drift; **135** Tier 3 + **14** Tier 2), **49** retail-verified flagship `gba.data.schema` packs across **22** titles, **1,451** embedded battery-save definitions (`1,449/1,451` = `99.86%` with mapped fields, `1,428/1,451` = `98.41%` with `4+` fields, `17,879` total fields, `1,016` checksummed across `54+` algorithms, `1,451/1,451` `formatkit-schema` parity & idempotency, incl. **34 / 34** Classic NES / Famicom Mini `EEPROM_V124` defs), **90** debug-menu micro-patches (Waves 1–15), **193** button-combo cheats, and a `-46%` slim **Browser Workbench WASM** (`5.25 MiB` raw / `2.63 MiB` gzipped).
+- **Format & Schema Registry:** **305** registered clean-room formats (`0` capabilities drift; **289** Tier 3 + **16** Tier 2), **49** retail-verified flagship `gba.data.schema` packs across **22** titles, **1,451** embedded battery-save definitions (`1,449/1,451` = `99.86%` with mapped fields, `1,428/1,451` = `98.41%` with `4+` fields, `17,879` total fields, `1,016` checksummed across `54+` algorithms, `1,451/1,451` `formatkit-schema` parity & idempotency, incl. **34 / 34** Classic NES / Famicom Mini `EEPROM_V124` defs), **90** debug-menu micro-patches (Waves 1–15), **193** button-combo cheats, and a `-46%` slim **Browser Workbench WASM** (`5.25 MiB` raw / `2.63 MiB` gzipped).
 - **Companion Ghidra Extension:** **[`JidouGhost-TL/ghidra-gba`](https://github.com/JidouGhost-TL/ghidra-gba)** (`v0.3.0`) — Clean-room Ghidra GBA ARM7TDMI loader, compiler-tuned analyzers, MMIO/SWI/BIOS auto-annotator, and save/audio analyzer.
 
 ### Workspace Crates
@@ -139,7 +139,7 @@ Every write-back pipeline (`gbakit gfx replace`, `gbakit audio replace`, `gbakit
 | `gbakit-save` | Declarative GBA battery-save Schema v2 engine, `SaveGeometry` detection & trimming, loose save probing, 54+ checksum algorithms, reversible `SaveTransform` & EEPROM `rev8` block reversal, verification, repair, and field decode/edit. |
 | `gba-saves` | Embedded registry of 1,451 battery-save definitions (raw-DEFLATE compressed at build time for slim native & WASM binaries). |
 | `gba-patches` | Embedded registry of 90 live-verified `.ips` debug-menu micro-patches, 193 retail button-combo cheats, Classic NES / Famicom Mini Stage 2 unlocker, and unified IPS / UPS / BPS patcher. |
-| `gbakit` / `gbakit-cli` | Facade crate and CLI covering 149 formats ([CAPABILITIES.md](CAPABILITIES.md)) and 49 flagship `gba.data.schema` packs. |
+| `gbakit` / `gbakit-cli` | Facade crate and CLI covering 305 formats ([CAPABILITIES.md](CAPABILITIES.md)) and 49 flagship `gba.data.schema` packs. |
 | `gbakit-wasm` | Slim Browser Workbench WASM bundle (`5.25 MiB` raw / `2.63 MiB` gzipped) backed by `gbakit` and core domain crates. |
 
 ### 21 Byte-Exact GBA Synth Crates (`93.54%` Synth-Capable Coverage)

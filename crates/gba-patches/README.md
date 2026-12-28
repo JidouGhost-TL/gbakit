@@ -10,7 +10,7 @@ Game Boy Advance patching and cheat registry: unified IPS, UPS, and BPS creation
 
 ## Safety & Dependencies
 
-- `#![deny(unsafe_code)]`
+- `#![forbid(unsafe_code)]`
 - Built on pinned `formatkit-core`, `formatkit-patch`, `gba-compress`, and `gba-rom`.
 
 See the [root README](../../README.md) and [CLI Reference](../../docs/reference/cli-reference.md).

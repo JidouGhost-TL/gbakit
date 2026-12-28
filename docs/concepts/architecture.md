@@ -2,7 +2,7 @@
 
 ## Overview
 
-`gbakit` is a clean-room Game Boy Advance (GBA) format toolkit written in Rust on top of **FormatKit (`0.2.3`)**. It separates low-level hardware codecs, format registries, declarative asset maps, and binary schemas into composable crates so the same verified parsing and write-back logic powers the native CLI (`gbakit-cli`), Rust library consumers (`gbakit`), and the Browser Workbench (`gbakit-wasm`).
+`gbakit` is a clean-room Game Boy Advance (GBA) format toolkit written in Rust on top of **FormatKit (`0.2.5`)**. It separates low-level hardware codecs, format registries, declarative asset maps, and binary schemas into composable crates so the same verified parsing and write-back logic powers the native CLI (`gbakit-cli`), Rust library consumers (`gbakit`), and the Browser Workbench (`gbakit-wasm`).
 
 For plain-English definitions of GBA hardware terms (`AGB header`, `Wait State 0`, `BGR555`, `CopyGroup`, `VWF`), see the [GBA & Preservation Glossary](../reference/glossary.md).
 
@@ -17,15 +17,15 @@ GBA ROM hacking and preservation tools have historically been fragmented across 
 `gbakit` addresses these constraints with three foundational design rules:
 
 1. **Clean-room, memory-safe Rust:** Workspace crates enforce `#![forbid(unsafe_code)]` (or `#![deny(unsafe_code)]` in standalone `#![no_std]` synth crates) and validate every offset, length, and decompression bound against explicit limits.
-2. **FormatKit contract:** Every format registers into a code-generated capability manifest (`formatkit.capabilities.v1` — **149** registered formats on `gbakit 0.2.9` with `0` capabilities drift: **135** Tier 3 + **14** Tier 2).
+2. **FormatKit contract:** Every format registers into a code-generated capability manifest (`formatkit.capabilities.v1` — **305** registered formats on `gbakit 0.3.2` with `0` capabilities drift: **289** Tier 3 + **16** Tier 2).
 3. **Byte-exact verification:** Parsers, codecs, audio synthesizers, save schemas, and modding write-back pipelines are verified against headless `libmgba` ARM7TDMI goldens and round-trip idempotency tests.
 
 ### Capability Tiers and Verbs (`CAPABILITIES.md`)
 
 Every format in [CAPABILITIES.md](../../CAPABILITIES.md) declares a **maturity tier** and a set of **capability verbs**:
 
-- **Tier 3 (Production-Verified — 135 formats):** Enforces strict structural invariants and/or byte-identical repacking verified against retail ROMs and round-trip tests.
-- **Tier 2 (Umbrella / Multi-Variant Scanner — 14 formats):** Covers umbrella or multi-variant scanners (for example, `compress.studio-codecs` or `audio.arm-sound-engines`) where manual verification with `gbakit map verify` is recommended before patching.
+- **Tier 3 (Production-Verified — 289 formats):** Enforces strict structural invariants and/or byte-identical repacking verified against retail ROMs and round-trip tests.
+- **Tier 2 (Umbrella / Multi-Variant Scanner — 16 formats):** Covers umbrella or multi-variant scanners (for example, `compress.studio-codecs` or `audio.arm-sound-engines`) where manual verification with `gbakit map verify` is recommended before patching.
 - **Capability verbs:**
   - `parse`: Identify format headers, bounds, and metadata cleanly.
   - `decode`: Convert binary ROM/save data into usable assets (PNG, WAV, MIDI, JSON, CSV).
@@ -60,7 +60,7 @@ flowchart TD
         PATCH["gba-patches (IPS/BPS/UPS, 90 Debug Menus, 193 Cheats)"]
     end
 
-    subgraph External["FormatKit 0.2.3 & 23 Standalone Crates"]
+    subgraph External["FormatKit 0.2.5 & 23 Standalone Crates"]
         FK["formatkit-* (core, layout, pixel, codec, image, audio, patch, schema)"]
         STANDALONE["21 #![no_std] Synth Crates + gba-ereader + mobiclip"]
     end
@@ -73,7 +73,7 @@ flowchart TD
     GB --> STANDALONE
 ```
 
-- **Foundation (`formatkit-* =0.2.3`):** Provides shared pixel distance metrics, palette quantization, patch codecs, layout primitives, and the `formatkit.schema/1` declarative binary engine. `gbakit` pins `formatkit-*` with an exact `=0.2.3` lockstep pin during `0.2.x` pre-1.0 schema evolution so `formatkit.asset-map.v1`, `formatkit.capabilities.v1`, and `formatkit.schema/1` serialization stay guaranteed compatible across workspace and downstream builds.
+- **Foundation (`formatkit-* =0.2.5`):** Provides shared pixel distance metrics, palette quantization, patch codecs, layout primitives, and the `formatkit.schema/1` declarative binary engine. `gbakit` pins `formatkit-*` with an exact `=0.2.5` lockstep pin during `0.2.x` pre-1.0 schema evolution so `formatkit.asset-map.v1`, `formatkit.capabilities.v1`, and `formatkit.schema/1` serialization stay guaranteed compatible across workspace and downstream builds.
 - **23 Standalone Crates:** All **21** shipped GBA audio engines (`93.54%` synth-capable coverage across `1,535 / 1,641` audio-bearing ROMs) live in zero-dependency, `#![no_std]` crates verified against ARM7TDMI mixer goldens, alongside `gba-ereader` (DotCode + `vpk0` + Reed-Solomon ECC) and `mobiclip` (MOC5/VXGB video + FastAudio).
 - **Domain Crates:** Each GBA subsystem (`gba-rom`, `gba-compress`, `gba-gfx`, `gba-sound`, `gba-text`, `gbakit-save`/`gba-saves`, `gba-patches`) owns its hardware invariants and exposes pure-Rust APIs.
 - **Facade (`gbakit`):** Combines domain crates into whole-ROM workflows: `formatkit.asset-map.v1` generation/verification, `gba.data.schema` extraction/patching, `replace_batch_with_code_mods`, and hardware PPU layer compositing.
@@ -118,13 +118,13 @@ The Browser Workbench compiles `gbakit-wasm` against the `gbakit` facade and cor
 
 The **`-46%`** slim WASM reduction (`9.68 MiB → 5.25 MiB` raw / `2.63 MiB` gzipped) comes from two build-time optimizations rather than dropping core functionality:
 
-1. **Build-time save registry compression:** `crates/gbakit-saves/build.rs` raw-DEFLATE compresses all 1,451 embedded save definitions into a compact blob decompressed on demand.
+1. **Build-time save registry compression:** `crates/gba-saves/build.rs` raw-DEFLATE compresses all 1,451 embedded save definitions into a compact blob decompressed on demand.
 2. **Binary size optimization:** `wasm-pack` runs `wasm-opt = ["-Oz"]` in release profile (`crates/gbakit-wasm/Cargo.toml`).
 
 ## Tradeoffs and Limitations
 
 - **Dynamic Pointer Computation:** Automatic relocation (`--allow-relocate`) patches literal `0x08xxxxxx` ROM pointers stored in tables or literal pools. If a game computes an asset address via base-plus-offset arithmetic in Thumb/ARM code, relocation alone cannot update the code; you must either stay within the original byte capacity or include an assembly `code_mod` in `replace-batch`.
-- **Heuristic vs. Verified Formats:** Tier 3 formats (135/149) enforce strict structural invariants and/or byte-identical repacking. Tier 2 formats (14/149) cover umbrella or multi-variant scanners where manual verification with `gbakit map verify` is recommended before patching.
+- **Heuristic vs. Verified Formats:** Tier 3 formats (289/305) enforce strict structural invariants and/or byte-identical repacking. Tier 2 formats (16/305) cover umbrella or multi-variant scanners where manual verification with `gbakit map verify` is recommended before patching.
 - **Clean-Room Scope:** `gbakit` is a format toolkit, not an emulator. Live runtime verification of modified ROMs requires an external GBA emulator (such as mGBA) or real hardware.
 
 ## When to Use Asset Maps vs. Direct Offset Commands

@@ -1,6 +1,6 @@
 # gbakit CLI Reference
 
-Complete command-line reference for `gbakit` (`0.2.9`, FormatKit `0.2.3`). Every command, subcommand, argument, exit code, and option below is verified against `gbakit --help` and `crates/gbakit-cli/src/`.
+Complete command-line reference for `gbakit` (`0.3.2`, FormatKit `0.2.5`). Every command, subcommand, argument, exit code, and option below is verified against `gbakit --help` and `crates/gbakit-cli/src/`.
 
 ## Global Options and Contract
 

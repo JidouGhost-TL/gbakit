@@ -2,6 +2,13 @@
 
 All notable changes to `gbakit` are documented in this file.
 
+## [0.3.2] - 2026-12-28
+
+### Fixed
+- **`gbakit-cli` & `gbakit-wasm` crates.io packaging:** Fixed `crates/gbakit-cli/build.rs` to parse `formatkit-core` from `CARGO_MANIFEST_DIR/Cargo.toml` before falling back to `../../Cargo.toml` and `"0.2.5"`; enforced `#![forbid(unsafe_code)]` in `crates/gbakit-wasm/build.rs` and added a `305`-format fallback when `../../capabilities.json` is absent inside a crates.io tarball.
+- **Release & Site Audit Hardening:** Extended `tools/check-release.py` to validate `gbakit-*` internal pins (including `gbakit-save`) and byte-identical parity between `schemas/data/*.schema.json` and `crates/gbakit-wasm/schemas/data/*.schema.json`; updated `site/scripts/audit-site.mjs` to match both double- and single-quoted `href`/`src` attributes; enabled `main` branch triggers in `ci.yml`; removed `|| true` on `gh-pages` fetch and audited full `_pages_stage` in `deploy-pages.yml`.
+- **Browser Workbench & Documentation:** Added `?slug=` query-parameter banner support in the Browser Workbench (`web/src/main.ts`), fixed broken `crates/gbakit-saves/` doc references to `crates/gba-saves/`, updated AI agent skills (`gbakit-translate.md`, `gbakit-explore.md`, `site/static/guides/agents/index.html`), and synchronized stale format counts and `#![forbid(unsafe_code)]` crate README notes.
+
 ## [0.3.1] - 2026-12-20
 
 ### Changed

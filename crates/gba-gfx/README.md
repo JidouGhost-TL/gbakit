@@ -10,7 +10,7 @@ Game Boy Advance PPU graphics decoding, encoding, ripping, and write-back: `BGR5
 
 ## Safety & Dependencies
 
-- `#![deny(unsafe_code)]`
+- `#![forbid(unsafe_code)]`
 - Built on pinned `formatkit-core`, `formatkit-image`, `formatkit-pixel`, `gba-compress`, and `gba-rom`.
 
 See the [root README](../../README.md) and [GBA Hardware Reference](../../docs/reference/hardware.md).

@@ -3471,6 +3471,15 @@ async function bootstrap(): Promise<void> {
   renderModStudio();
   renderAudioPanel();
   updateStatusBar();
+
+  const slugParam = new URLSearchParams(window.location.search).get("slug")?.trim();
+  if (slugParam) {
+    setNotice(
+      "inspector-notice",
+      "info",
+      `Selected ROM: ${slugParam} — drop your .gba file to inspect.`,
+    );
+  }
 }
 
 bootstrap().catch((err) => {

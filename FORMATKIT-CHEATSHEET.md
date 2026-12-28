@@ -1,12 +1,12 @@
 # gbakit FormatKit Cheatsheet
 
-Quick reference for `gbakit` **0.2.8** built on **FormatKit 0.2.3** — synchronized with [capabilities.json](capabilities.json) and [CAPABILITIES.md](CAPABILITIES.md).
+Quick reference for `gbakit` **0.3.2** built on **FormatKit 0.2.5** — synchronized with [capabilities.json](capabilities.json) and [CAPABILITIES.md](CAPABILITIES.md).
 
 ## Identity & Capabilities
 
 ```bash
 gbakit --version --json          # formatkit.build-identity.v1
-gbakit capabilities --json       # formatkit.capabilities.v1 (132 formats: 118 Tier 3, 14 Tier 2)
+gbakit capabilities --json       # formatkit.capabilities.v1 (305 formats: 289 Tier 3, 16 Tier 2)
 gbakit detect <file> --json      # Magic/invariant format detection (ignores file extensions)
 ```
 
@@ -14,8 +14,8 @@ gbakit detect <file> --json      # Magic/invariant format detection (ignores fil
 
 | Tier | Meaning | Count |
 |---:|---|---:|
-| **3** | Production-verified (full parse/decode/reproduce or edit/author, retail-verified and/or byte-identical repacking) | 118 |
-| **2** | Partial / heuristic / multi-variant umbrella | 14 |
+| **3** | Production-verified (full parse/decode/reproduce or edit/author, retail-verified and/or byte-identical repacking) | 289 |
+| **2** | Partial / heuristic / multi-variant umbrella | 16 |
 | **1** | Experimental / prototype | 0 |
 
 ### Coverage Summary by Category

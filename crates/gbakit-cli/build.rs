@@ -19,28 +19,65 @@ fn git_output(args: &[&str]) -> Option<String> {
     }
 }
 
-fn parse_formatkit_version() -> String {
-    let workspace_toml = Path::new("../../Cargo.toml");
-    if let Ok(contents) = fs::read_to_string(workspace_toml) {
-        for line in contents.lines() {
-            let trimmed = line.trim();
-            if let Some(rest) = trimmed.strip_prefix("formatkit-core") {
+fn extract_quoted_version(rhs: &str) -> Option<String> {
+    let start = rhs.find('"')?;
+    let after = &rhs[start + 1..];
+    let end = after.find('"')?;
+    let ver = after[..end].trim_start_matches(['=', '^', '~', '>', '<', ' ']);
+    if ver.is_empty() {
+        None
+    } else {
+        Some(ver.to_string())
+    }
+}
+
+fn parse_formatkit_version_from_toml(contents: &str) -> Option<String> {
+    let mut in_formatkit_core_section = false;
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') {
+            in_formatkit_core_section = trimmed == "[dependencies.formatkit-core]"
+                || trimmed == "[workspace.dependencies.formatkit-core]";
+            continue;
+        }
+        if in_formatkit_core_section {
+            if let Some(rest) = trimmed.strip_prefix("version") {
                 if let Some(eq_idx) = rest.find('=') {
-                    let rhs = rest[eq_idx + 1..].trim();
-                    if let Some(start) = rhs.find('"') {
-                        let after = &rhs[start + 1..];
-                        if let Some(end) = after.find('"') {
-                            let ver = after[..end].trim_start_matches(['=', '^', '~', '>', '<', ' ']);
-                            if !ver.is_empty() {
-                                return ver.to_string();
-                            }
-                        }
+                    if let Some(ver) = extract_quoted_version(rest[eq_idx + 1..].trim()) {
+                        return Some(ver);
+                    }
+                }
+            }
+        } else if let Some(rest) = trimmed.strip_prefix("formatkit-core") {
+            let next = rest.chars().next();
+            if matches!(next, Some(' ' | '\t' | '=')) {
+                if let Some(eq_idx) = rest.find('=') {
+                    if let Some(ver) = extract_quoted_version(rest[eq_idx + 1..].trim()) {
+                        return Some(ver);
                     }
                 }
             }
         }
     }
-    "0.1.17".to_string()
+    None
+}
+
+fn parse_formatkit_version() -> String {
+    let manifest_toml = env::var_os("CARGO_MANIFEST_DIR")
+        .map(|dir| PathBuf::from(dir).join("Cargo.toml"))
+        .unwrap_or_else(|| PathBuf::from("Cargo.toml"));
+    if let Ok(contents) = fs::read_to_string(&manifest_toml) {
+        if let Some(ver) = parse_formatkit_version_from_toml(&contents) {
+            return ver;
+        }
+    }
+    let workspace_toml = Path::new("../../Cargo.toml");
+    if let Ok(contents) = fs::read_to_string(workspace_toml) {
+        if let Some(ver) = parse_formatkit_version_from_toml(&contents) {
+            return ver;
+        }
+    }
+    "0.2.5".to_string()
 }
 
 fn resolve_git_dir(repo_root: &Path) -> Option<PathBuf> {
@@ -99,6 +136,7 @@ fn emit_git_rerun_hints(repo_root: &Path) {
 }
 
 fn main() {
+    println!("cargo:rerun-if-changed=Cargo.toml");
     println!("cargo:rerun-if-changed=../../Cargo.toml");
     emit_git_rerun_hints(Path::new("../.."));
 

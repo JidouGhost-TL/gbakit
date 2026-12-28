@@ -110,8 +110,8 @@ const issues = {
   jsLeak: [],
 };
 
-const HREF_RE = /<a\b[^>]*\bhref="([^"]+)"/gi;
-const SRC_RE = /<(?:img|source)\b[^>]*\bsrc="([^"]+)"/gi;
+const HREF_RE = /<a\b[^>]*\bhref=(["'])([^"']+)\1/gi;
+const SRC_RE = /<(?:img|source)\b[^>]*\bsrc=(["'])([^"']+)\1/gi;
 const STRIP_NON_TEXT_RE = /<(script|style|noscript|pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi;
 const ESCAPED_HTML_RE =
   /&lt;\/?(?:b|i|em|strong|code|br|a|sub|sup|p|td|tr|table|img|div|span)\b[^&]{0,30}&gt;|&lt;\/?(?:b|i|em|strong|br|sub|sup)\s*\/?>/gi;
@@ -125,9 +125,9 @@ for (const file of htmlFiles) {
   // Strip <script> and <style> before scanning href/src so JS template literals don't false-positive
   const htmlWithoutScripts = raw.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
 
-  // 1. Check <a href="...">
+  // 1. Check <a href="..."> or <a href='...'>
   for (const m of htmlWithoutScripts.matchAll(HREF_RE)) {
-    const h = m[1].trim();
+    const h = m[2].trim();
     if (
       !h ||
       h.startsWith('#') ||
@@ -148,9 +148,9 @@ for (const file of htmlFiles) {
     }
   }
 
-  // 2. Check <img|source src="...">
+  // 2. Check <img|source src="..."> or <img|source src='...'>
   for (const m of htmlWithoutScripts.matchAll(SRC_RE)) {
-    const s = m[1].trim();
+    const s = m[2].trim();
     if (
       !s ||
       s.startsWith('data:') ||

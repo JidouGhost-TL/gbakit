@@ -14,7 +14,7 @@ All commands support deterministic `--json` output on `stdout` and structured JS
 
 ## Safety & Dependencies
 
-- `#![deny(unsafe_code)]`
+- `#![forbid(unsafe_code)]`
 - Built on `gbakit`, pinned `formatkit-core`, `formatkit-audio`, `formatkit-patch`, `formatkit-schema`, and `gba-ereader`.
 
 See the [root README](../../README.md) and [CLI Reference](../../docs/reference/cli-reference.md).
